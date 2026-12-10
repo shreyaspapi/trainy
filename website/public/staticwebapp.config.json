@@ -6,6 +6,8 @@
     "X-Robots-Tag": "index, follow, max-snippet:-1, max-image-preview:large"
   },
   "routes": [
+    { "route": "/privacy", "rewrite": "/privacy.html" },
+    { "route": "/support", "rewrite": "/support.html" },
     {
       "route": "/_next/static/*",
       "headers": {
