@@ -29,6 +29,36 @@ public struct StopDTO: Codable, Sendable {
     public let platform: String?
     /// `departed`, `next` or `upcoming`
     public let status: String
+    /// Stations between this stop and the next where the train does not
+    /// stop. Older servers leave it out; empty when the provider has none.
+    public var passing: [PassingDTO]? = nil
+}
+
+/// A station the train runs through without stopping. Times are estimates.
+public struct PassingDTO: Codable, Sendable {
+    public let code: String
+    public let name: String
+    public let lat: Double?
+    public let lon: Double?
+    public let distanceKm: Double?
+    public let scheduledPass: Date?
+    public let expectedPass: Date?
+    /// `passed`, `next` or `upcoming`
+    public let status: String
+
+    public init(
+        code: String, name: String, lat: Double? = nil, lon: Double? = nil, distanceKm: Double? = nil,
+        scheduledPass: Date? = nil, expectedPass: Date? = nil, status: String
+    ) {
+        self.code = code
+        self.name = name
+        self.lat = lat
+        self.lon = lon
+        self.distanceKm = distanceKm
+        self.scheduledPass = scheduledPass
+        self.expectedPass = expectedPass
+        self.status = status
+    }
 }
 
 public struct LiveDTO: Codable, Sendable {

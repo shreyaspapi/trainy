@@ -148,7 +148,12 @@ public enum TripBuilder {
         }
 
         let notStarted = !isLive && !hasArrived
-        let shownStops = stops.map { stop(from: $0, notStarted: notStarted, cancelled: cancelled, now: now) }
+        var shownStops = stops.map { stop(from: $0, notStarted: notStarted, cancelled: cancelled, now: now) }
+        // Stations without a stop hang off the stop before them.
+        for index in shownStops.indices.dropLast() {
+            guard let passing = stops[index].passing, !passing.isEmpty else { continue }
+            shownStops[index].passing = Passing.stations(passing, from: stops[index].status, to: stops[index + 1].status, now: now)
+        }
 
         // Ticket.
         let seated = pnr?.passengers.first { $0.coach != nil && $0.berth != nil }
