@@ -56,6 +56,9 @@ struct RootView: View {
         .sensoryFeedback(.selection, trigger: tab)
         .tint(Color.accentBlue)
         .preferredColorScheme(.dark)
+        .fullScreenCover(isPresented: Binding(get: { !store.hasOnboarded }, set: { if !$0 { store.hasOnboarded = true } })) {
+            WelcomeView().environment(store)
+        }
         .environment(store)
         .task { await store.refresh() }
         .onChange(of: scenePhase) { _, phase in

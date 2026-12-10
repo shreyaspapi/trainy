@@ -10,6 +10,14 @@
  */
 import { join } from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
+import { FileAccountRepository, type AccountRepository } from './accounts/AccountRepository.js';
+import { AccountService } from './accounts/AccountService.js';
+import {
+  AppleRestRevoker,
+  JwksAppleIdentityVerifier,
+  type AppleIdentityVerifier,
+  type AppleTokenRevoker,
+} from './accounts/AppleIdentity.js';
 import { RequestBudget, type BudgetStore } from './budget/RequestBudget.js';
 import { JsonFileBudgetStore } from './budget/stores.js';
 import type { Config } from './config.js';
@@ -39,6 +47,9 @@ export interface ContainerOverrides {
   /** Budget stores of the other providers. */
   budgetStores?: Partial<Record<ProviderName, BudgetStore>>;
   shareRepository?: ShareRepository;
+  accountRepository?: AccountRepository;
+  appleVerifier?: AppleIdentityVerifier;
+  appleRevoker?: AppleTokenRevoker;
   /** Pause before the single upstream retry (RailRadar). */
   retryDelayMs?: number;
 }
@@ -147,9 +158,20 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     clock,
   });
 
+  const accounts = new AccountService({
+    repository: overrides.accountRepository ?? new FileAccountRepository(join(config.dataDir, 'accounts')),
+    verifier: overrides.appleVerifier ?? new JwksAppleIdentityVerifier(config.apple.audiences),
+    revoker:
+      overrides.appleRevoker ??
+      (config.apple.signInKey ? new AppleRestRevoker(config.apple.signInKey, overrides.fetch, logger) : undefined),
+    shares,
+    clock,
+  });
+
   return {
     rail,
     shares,
+    accounts,
     providerName: router.name,
     budget: () => primaryBudget.snapshot(),
     providers: () => router.status(),

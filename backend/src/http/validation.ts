@@ -90,6 +90,19 @@ export const ShareParams = z.object({
     .pipe(ShareCodeSchema),
 });
 
+export const AppleSignInBody = z.object({
+  identityToken: requiredString('An identity token is required.')
+    .min(20, 'The identity token is not valid.')
+    .max(8192, 'The identity token is not valid.'),
+  authorizationCode: z.string({ error: 'The authorization code must be text.' }).max(1024, 'The authorization code is too long.').optional(),
+});
+
+/** `Authorization: Bearer <token>` → the token, or `undefined` when missing or malformed. */
+export function bearerToken(header: unknown): string | undefined {
+  if (typeof header !== 'string') return undefined;
+  return /^Bearer ([A-Za-z0-9_-]{43})$/.exec(header.trim())?.[1];
+}
+
 const FIELD_MESSAGES: Record<string, string> = {
   type: 'The type must be departures or arrivals.',
   hours: 'The hours must be 2, 4 or 8.',

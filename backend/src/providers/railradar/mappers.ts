@@ -428,6 +428,8 @@ export function mapTrainsBetween(data: RrTrainsBetweenData, date: string): Train
     trains.push({
       number: item.train.number.trim(),
       name: item.train.name.trim(),
+      // `from.day` counts from 1 on the day the train leaves its origin.
+      startDate: addDays(date, 1 - Math.max(1, wholeNumber(item.from.day) ?? 1)),
       departure: toIstIso(departureMs),
       arrival: toIstIso(departureMs + durationMinutes * MINUTE_MS),
       durationMinutes,

@@ -113,6 +113,9 @@ public struct ClassDTO: Codable, Sendable {
 public struct BetweenDTO: Codable, Sendable {
     public let number: String
     public let name: String
+    /// `yyyy-MM-dd` the run left its origin; earlier than `departure` for a
+    /// train that reaches the station on day 2 or later. Older servers omit it.
+    public let startDate: String?
     public let departure: Date
     public let arrival: Date
     public let durationMinutes: Double?

@@ -394,10 +394,8 @@ export function mapTrainsBetween(body: IdTrainsBetweenBody, date: string): Train
     if (departureMinutes === null) continue;
 
     const days = (item.runningDays ?? []).map((day) => day.trim().slice(0, 3).toUpperCase()).filter(Boolean);
-    if (days.length > 0 && days.length < 7) {
-      const originDate = addDays(date, -Math.max(0, item.fromStationDayOffset ?? 0));
-      if (!days.includes(weekdayOf(originDate))) continue;
-    }
+    const originDate = addDays(date, -Math.max(0, item.fromStationDayOffset ?? 0));
+    if (days.length > 0 && days.length < 7 && !days.includes(weekdayOf(originDate))) continue;
 
     const departureMs = offsetToMs(date, departureMinutes);
     let durationMinutes = toNumber(item.durationMin);
@@ -418,6 +416,7 @@ export function mapTrainsBetween(body: IdTrainsBetweenBody, date: string): Train
     trains.push({
       number: item.trainNo.trim(),
       name: item.trainName.trim(),
+      startDate: originDate,
       departure: toIstIso(departureMs),
       arrival: toIstIso(departureMs + durationMinutes * MINUTE_MS),
       durationMinutes,

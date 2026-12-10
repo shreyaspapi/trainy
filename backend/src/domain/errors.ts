@@ -1,8 +1,9 @@
 /** Error codes of the HTTP contract. */
-export type ErrorCode = 'bad_request' | 'not_found' | 'rate_limited' | 'upstream_unavailable' | 'internal';
+export type ErrorCode = 'bad_request' | 'unauthorized' | 'not_found' | 'rate_limited' | 'upstream_unavailable' | 'internal';
 
 const HTTP_STATUS: Record<ErrorCode, number> = {
   bad_request: 400,
+  unauthorized: 401,
   not_found: 404,
   rate_limited: 429,
   upstream_unavailable: 503,
@@ -30,6 +31,13 @@ export class AppError extends Error {
 export class BadRequestError extends AppError {
   constructor(message: string, options?: { cause?: unknown }) {
     super('bad_request', message, options);
+  }
+}
+
+/** Missing, unknown or expired sign-in, or an Apple token that does not check out. */
+export class UnauthorizedError extends AppError {
+  constructor(message = 'Please sign in again.', options?: { cause?: unknown }) {
+    super('unauthorized', message, options);
   }
 }
 

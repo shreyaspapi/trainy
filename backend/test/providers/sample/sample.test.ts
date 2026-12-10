@@ -314,6 +314,7 @@ describe('SampleProvider', () => {
       expect(data.find((train) => train.number === '12952')).toEqual({
         number: '12952',
         name: 'Mumbai Rajdhani',
+        startDate: '2026-12-09',
         departure: '2026-12-09T16:55:00+05:30',
         arrival: '2026-12-10T08:35:00+05:30',
         durationMinutes: 940,

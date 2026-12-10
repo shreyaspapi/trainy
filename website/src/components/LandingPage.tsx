@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { MotionConfig, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ChevronDown, Sparkles, TrainFront } from "lucide-react";
 import {
   CREDIBILITY_ITEMS,
@@ -31,11 +31,14 @@ const FLAP_STATES = [
 
 function SplitFlapDelayBoard() {
   const [idx, setIdx] = useState(0);
+  const reduceMotion = useReducedMotion();
 
+  // With reduced motion the board only changes when clicked.
   useEffect(() => {
+    if (reduceMotion) return;
     const id = setInterval(() => setIdx((prev) => (prev + 1) % FLAP_STATES.length), 4200);
     return () => clearInterval(id);
-  }, []);
+  }, [reduceMotion]);
 
   const current = FLAP_STATES[idx];
 
@@ -108,7 +111,17 @@ function SplitFlapDelayBoard() {
   );
 }
 
+/** `reducedMotion="user"` turns Framer Motion's movement off for visitors who ask for less motion; fades remain. */
 export default function LandingPage() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <LandingContent />
+    </MotionConfig>
+  );
+}
+
+function LandingContent() {
+  const reduceMotion = useReducedMotion();
   const [activePhase, setActivePhase] = useState<JourneyPhaseId>("before");
   const [favCoach, setFavCoach] = useState("B4");
   const [navScrolled, setNavScrolled] = useState(false);
@@ -125,8 +138,9 @@ export default function LandingPage() {
     target: heroStageRef,
     offset: ["start end", "end start"],
   });
-  const driftUp = useTransform(scrollYProgress, [0, 1], [22, -26]);
-  const driftDown = useTransform(scrollYProgress, [0, 1], [-18, 24]);
+  // Scroll-linked drift isn't an animation MotionConfig can stop, so it is flattened here.
+  const driftUp = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [22, -26]);
+  const driftDown = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [-18, 24]);
 
   const phase = JOURNEY_PHASES.find((p) => p.id === activePhase) || JOURNEY_PHASES[0];
 

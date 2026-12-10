@@ -1,10 +1,11 @@
 /** The HTTP contract: one handler per endpoint, each a thin validate → service → envelope. */
 import type { FastifyInstance } from 'fastify';
-import type { Health, Meta } from '../domain/contract.js';
+import { SyncDataSchema, type Health, type Meta } from '../domain/contract.js';
 import { istDateOf, toIstIso } from '../domain/time.js';
 import type { ServiceResult } from '../services/RailService.js';
 import type { AppDeps } from './app.js';
 import {
+  AppleSignInBody,
   BetweenQuery,
   BoardQuery,
   PnrParams,
@@ -15,11 +16,15 @@ import {
   StationParams,
   TrainParams,
   TrainQuery,
+  bearerToken,
   parseRequest,
 } from './validation.js';
 
+/** Synced data holds up to 3,000 past trips; everything else stays at the 8 KB default. */
+const SYNC_BODY_LIMIT = 2 * 1024 * 1024;
+
 export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
-  const { rail, shares, clock } = deps;
+  const { rail, shares, accounts, clock } = deps;
 
   /** Wraps a service result in the success envelope. */
   const envelope = <T>(result: ServiceResult<T>): { data: T; meta: Meta } => ({
@@ -103,5 +108,39 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
     await shares.delete(code, key);
     return reply.status(204).send();
+  });
+
+  // Accounts. Everything under /v1/me needs `Authorization: Bearer <token>`.
+
+  app.post('/v1/auth/apple', async (request) => {
+    const body = parseRequest(AppleSignInBody, request.body);
+    return fresh(await accounts.signInWithApple(body.identityToken, body.authorizationCode));
+  });
+
+  app.post('/v1/auth/signout', async (request, reply) => {
+    await accounts.signOut(bearerToken(request.headers.authorization) ?? '');
+    return reply.status(204).send();
+  });
+
+  app.get('/v1/me', async (request) => {
+    const account = await accounts.authenticate(bearerToken(request.headers.authorization));
+    return fresh(accounts.view(account));
+  });
+
+  app.delete('/v1/me', async (request, reply) => {
+    const account = await accounts.authenticate(bearerToken(request.headers.authorization));
+    await accounts.delete(account);
+    return reply.status(204).send();
+  });
+
+  app.get('/v1/me/data', async (request) => {
+    const account = await accounts.authenticate(bearerToken(request.headers.authorization));
+    return fresh(accounts.synced(account));
+  });
+
+  app.put('/v1/me/data', { bodyLimit: SYNC_BODY_LIMIT }, async (request) => {
+    const account = await accounts.authenticate(bearerToken(request.headers.authorization));
+    const data = parseRequest(SyncDataSchema, request.body);
+    return fresh(await accounts.saveData(account, data));
   });
 }

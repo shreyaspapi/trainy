@@ -51,6 +51,9 @@ struct ProfileView: View {
             }
             .buttonStyle(.plain)
 
+            SectionLabel(text: "Account")
+            AccountCard()
+
             SectionLabel(text: "Train data")
             Card(spacing: 12) {
                 statusRow
@@ -97,7 +100,9 @@ struct ProfileView: View {
             Button("Erase", role: .destructive) { store.resetData() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Your followed trains, friends, alerts and past trips are removed. This cannot be undone.")
+            Text(store.isSignedIn
+                ? "Your followed trains, friends, alerts and past trips are removed from this phone and from your backup. This cannot be undone."
+                : "Your followed trains, friends, alerts and past trips are removed. This cannot be undone.")
         }
     }
 

@@ -1,6 +1,8 @@
 /** Every route through `app.inject`, on the sample provider: happy path, validation, not found, envelope. */
 import { pino } from 'pino';
 import { afterEach, describe, expect, it } from 'vitest';
+import { MemoryAccountRepository } from '../../src/accounts/AccountRepository.js';
+import { AccountService } from '../../src/accounts/AccountService.js';
 import { ErrorEnvelopeSchema, HealthSchema, MetaSchema } from '../../src/domain/contract.js';
 import { buildApp } from '../../src/http/app.js';
 import type { RailService } from '../../src/services/RailService.js';
@@ -281,7 +283,7 @@ describe('GET /v1/trains/between', () => {
     expect(response.body.meta).toEqual(freshMeta);
     expect(response.body.data.map((train: any) => train.number)).toEqual(['12904', '12952', '12954', '22210']);
     expect(Object.keys(response.body.data[0])).toEqual([
-      'number', 'name', 'departure', 'arrival', 'durationMinutes', 'averageDelayMinutes', 'classes',
+      'number', 'name', 'startDate', 'departure', 'arrival', 'durationMinutes', 'averageDelayMinutes', 'classes',
     ]);
   });
 
@@ -462,9 +464,16 @@ describe('errors', () => {
         throw new Error('database password is hunter2, PNR 8524631907');
       },
     } as unknown as RailService;
+    const shares = new ShareService({ repository: new MemoryShareRepository(), clock });
     const app = buildApp({
       rail,
-      shares: new ShareService({ repository: new MemoryShareRepository(), clock }),
+      shares,
+      accounts: new AccountService({
+        repository: new MemoryAccountRepository(),
+        verifier: { verify: async () => ({ sub: 'unused', audience: 'unused' }) },
+        shares,
+        clock,
+      }),
       providerName: 'sample',
       budget: () => ({ used: 0, limit: 100 }),
       clock,

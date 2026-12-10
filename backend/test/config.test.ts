@@ -34,6 +34,7 @@ describe('loadConfig', () => {
       trustProxy: false,
       dataDir: './data',
       logLevel: 'info',
+      apple: { audiences: ['in.co.trainy.app', 'XTL-FYS9RNAGTV.in.co.trainy.app'], signInKey: undefined },
     });
   });
 
@@ -70,6 +71,10 @@ describe('loadConfig', () => {
         TRUST_PROXY: 'true',
         DATA_DIR: '/var/lib/trainy',
         LOG_LEVEL: 'debug',
+        APPLE_AUDIENCES: ' in.co.trainy.app , in.co.trainy.app.beta',
+        APPLE_TEAM_ID: 'FYS9RNAGTV',
+        APPLE_SIGNIN_KEY_ID: 'ABC123DEFG',
+        APPLE_SIGNIN_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nMIGT\\n-----END PRIVATE KEY-----',
       }),
     ).toEqual({
       port: 9000,
@@ -105,6 +110,10 @@ describe('loadConfig', () => {
       trustProxy: true,
       dataDir: '/var/lib/trainy',
       logLevel: 'debug',
+      apple: {
+        audiences: ['in.co.trainy.app', 'in.co.trainy.app.beta'],
+        signInKey: { teamId: 'FYS9RNAGTV', keyId: 'ABC123DEFG', privateKey: '-----BEGIN PRIVATE KEY-----\nMIGT\n-----END PRIVATE KEY-----' },
+      },
     });
   });
 

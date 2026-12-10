@@ -103,7 +103,9 @@ struct FollowPrompt {
         number = result.number
         name = result.name
         detail = "\(result.times) · \(result.duration)"
-        self.date = date
+        // A train reaching the station on day 2 started the day before:
+        // follow that run, not the one starting on the picked day.
+        self.date = result.startDate.flatMap(IST.date(isoDay:)) ?? date
         action = "Follow on \(dayTitle)"
     }
 }

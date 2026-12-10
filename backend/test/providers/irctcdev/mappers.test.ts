@@ -286,6 +286,7 @@ describe('mapTrainsBetween (real MMCT → NDLS)', () => {
       {
         number: '12951',
         name: 'NDLS TEJAS RAJ',
+        startDate: '2026-12-11',
         departure: '2026-12-11T17:00:00+05:30',
         arrival: '2026-12-12T08:32:00+05:30',
         durationMinutes: 932,
@@ -303,7 +304,9 @@ describe('mapTrainsBetween (real MMCT → NDLS)', () => {
     expect(mapTrainsBetween(body, '2026-12-12')).toHaveLength(0);
     // Passing `from` on day 2 of its run: the run started the day before.
     body.data[0]!.fromStationDayOffset = 1;
-    expect(mapTrainsBetween(body, '2026-12-12')).toHaveLength(1);
+    const [train] = mapTrainsBetween(body, '2026-12-12');
+    expect(train?.startDate).toBe('2026-12-11');
+    expect(train?.departure).toBe('2026-12-12T17:00:00+05:30');
   });
 
   it('works out the duration from the clock times and day offsets when it is missing', () => {

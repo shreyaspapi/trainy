@@ -1,3 +1,5 @@
+import AuthenticationServices
+import CryptoKit
 import Foundation
 import Observation
 import SwiftUI
@@ -41,6 +43,39 @@ struct MyShare: Codable {
     var sentAt: Date?
 }
 
+/// A signed-in Trainy account. Kept in the Keychain, never logged.
+struct AccountSession: Codable {
+    let token: String
+    let accountID: String
+    /// Apple's ID for this person in this app, to ask Apple whether the sign-in still stands.
+    let appleUserID: String
+}
+
+/// The last readings fetched from the server, kept on disk so saved trains
+/// and friends still show (as old data) after a relaunch without a connection.
+private struct Readings: Codable {
+    struct Saved: Codable {
+        let id: String
+        let train: TrainDTO
+        let pnr: PNRDTO?
+    }
+
+    struct Friend: Codable {
+        let code: String
+        let share: ShareDTO
+        let trip: SharedTripDTO?
+        let train: TrainDTO?
+    }
+
+    var saved: [Saved] = []
+    var friends: [Friend] = []
+    var friendTrains: [String: TrainDTO] = [:]
+
+    static var file: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("readings.json")
+    }
+}
+
 /// Something worth telling the user about one of their trains.
 struct AppAlert: Codable, Identifiable, Hashable {
     var id = UUID()
@@ -80,7 +115,14 @@ struct Loaded<Value> {
 final class AppStore {
     // MARK: Settings (kept between launches)
 
-    var userName: String { didSet { defaults.set(userName, forKey: Keys.name) } }
+    var userName: String {
+        didSet {
+            defaults.set(userName, forKey: Keys.name)
+            scheduleSync()
+        }
+    }
+    /// False until the welcome screen has been seen once.
+    var hasOnboarded: Bool { didSet { defaults.set(hasOnboarded, forKey: Keys.onboarded) } }
     var notifyPlatform: Bool { didSet { defaults.set(notifyPlatform, forKey: Keys.notifyPlatform) } }
     var notifyDelays: Bool { didSet { defaults.set(notifyDelays, forKey: Keys.notifyDelays) } }
     var notifyChart: Bool { didSet { defaults.set(notifyChart, forKey: Keys.notifyChart) } }
@@ -116,7 +158,24 @@ final class AppStore {
     @ObservationIgnored private var saved: [SavedTrip]
     @ObservationIgnored private var shareCodes: [String]
     /// Set once the user has shared their trains; kept in step with My Trains.
-    private(set) var myShare: MyShare?
+    /// Lives in the Keychain, so the code survives reinstalling the app.
+    private(set) var myShare: MyShare? {
+        didSet {
+            Keychain.setValue(myShare, Keys.myShare)
+            scheduleSync()
+        }
+    }
+    /// Set while signed in with Apple; everything above then syncs to the account.
+    private(set) var session: AccountSession? { didSet { Keychain.setValue(session, Keys.session) } }
+    /// Said once on Profile after the account was signed out from elsewhere.
+    var accountNotice: String?
+    /// When this phone and the account last agreed.
+    private(set) var lastSynced: Date? { didSet { defaults.set(lastSynced, forKey: Keys.lastSynced) } }
+    @ObservationIgnored private var syncTask: Task<Void, Never>?
+    @ObservationIgnored private var pushing = false
+    @ObservationIgnored private var applyingRemote = false
+    @ObservationIgnored private var lastPull = Date.distantPast
+    @ObservationIgnored private var checkedApple = false
     private(set) var friendTrains: [FriendTrain]
     @ObservationIgnored private var fetched: [String: (train: TrainDTO, pnr: PNRDTO?)] = [:]
     /// Per share code: the share and the train chosen to show (nil when none is coming up).
@@ -134,6 +193,8 @@ final class AppStore {
         static let saved = "savedTrips", shares = "friendShareCodes", myShare = "myShare", friendTrains = "friendTrains"
         static let history = "pastTrips", alerts = "alerts"
         static let dataVersion = "dataVersion"
+        static let onboarded = "hasOnboarded", session = "session"
+        static let syncedAt = "syncedAt", syncedHash = "syncedHash", lastSynced = "lastSynced"
     }
 
     init() {
@@ -152,16 +213,57 @@ final class AppStore {
             defaults.set(2, forKey: Keys.dataVersion)
         }
         userName = defaults.string(forKey: Keys.name) ?? ""
+        hasOnboarded = defaults.bool(forKey: Keys.onboarded)
+        session = Keychain.value(AccountSession.self, Keys.session)
+        lastSynced = defaults.object(forKey: Keys.lastSynced) as? Date
         notifyPlatform = defaults.bool(forKey: Keys.notifyPlatform)
         notifyDelays = defaults.bool(forKey: Keys.notifyDelays)
         notifyChart = defaults.bool(forKey: Keys.notifyChart)
         notifyArrival = defaults.bool(forKey: Keys.notifyArrival)
         saved = Self.read([SavedTrip].self, Keys.saved, defaults) ?? []
         shareCodes = defaults.stringArray(forKey: Keys.shares) ?? []
-        myShare = Self.read(MyShare.self, Keys.myShare, defaults)
+        // Builds from December 2026 kept the share in UserDefaults; move it over.
+        let oldShare = Self.read(MyShare.self, Keys.myShare, defaults)
+        myShare = Keychain.value(MyShare.self, Keys.myShare) ?? oldShare
+        if let oldShare {
+            Keychain.setValue(oldShare, Keys.myShare)
+            defaults.removeObject(forKey: Keys.myShare)
+        }
         friendTrains = Self.read([FriendTrain].self, Keys.friendTrains, defaults) ?? []
         history = Self.read([PastTrip].self, Keys.history, defaults) ?? []
         ownAlerts = Self.read([AppAlert].self, Keys.alerts, defaults) ?? []
+        restoreReadings()
+        rebuild()
+    }
+
+    /// Shows the last readings until fresh ones arrive.
+    private func restoreReadings() {
+        guard let data = try? Data(contentsOf: Readings.file),
+              let readings = try? JSONDecoder().decode(Readings.self, from: data) else { return }
+        for item in readings.saved where saved.contains(where: { $0.id == item.id }) {
+            fetched[item.id] = (item.train, item.pnr)
+        }
+        for item in readings.friends where shareCodes.contains(item.code) {
+            let shown = item.trip.flatMap { trip in item.train.map { (trip: trip, train: $0) } }
+            friendData[item.code] = (item.share, shown)
+        }
+        for item in friendTrains {
+            friendTrainData[item.id] = readings.friendTrains[item.id]
+        }
+    }
+
+    private func saveReadings() {
+        var readings = Readings()
+        readings.saved = saved.compactMap { item in
+            fetched[item.id].map { Readings.Saved(id: item.id, train: $0.train, pnr: $0.pnr) }
+        }
+        readings.friends = shareCodes.compactMap { code in
+            friendData[code].map { Readings.Friend(code: code, share: $0.share, trip: $0.shown?.trip, train: $0.shown?.train) }
+        }
+        readings.friendTrains = friendTrainData.filter { id, _ in friendTrains.contains { $0.id == id } }
+        if let data = try? JSONEncoder().encode(readings) {
+            try? data.write(to: Readings.file, options: .atomic)
+        }
     }
 
     private static func read<T: Decodable>(_ type: T.Type, _ key: String, _ defaults: UserDefaults) -> T? {
@@ -170,6 +272,12 @@ final class AppStore {
 
     private func write<T: Encodable>(_ value: T, _ key: String) {
         if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
+        scheduleSync()
+    }
+
+    private func saveShareCodes() {
+        defaults.set(shareCodes, forKey: Keys.shares)
+        scheduleSync()
     }
 
     private func api(timeout: TimeInterval = 12) -> TrainyAPI {
@@ -203,11 +311,15 @@ final class AppStore {
         do {
             let health = try await self.api(timeout: 6).health()
             status = .online(provider: health.provider, used: health.budget?.used, limit: health.budget?.limit)
+            await checkAppleSignIn()
+            // Changes made on another phone, at most every few minutes.
+            if session != nil, Date().timeIntervalSince(lastPull) > 300 { await pullSync() }
             await loadTrips(api)
             await loadFriends(api)
             await loadFriendTrains(api)
             lastFetch = Date()
             rebuild()
+            saveReadings()
             await syncShare()
         } catch {
             status = .offline((error as? APIError)?.message ?? "Trainy can't be reached right now.")
@@ -274,7 +386,7 @@ final class AppStore {
                 shareCodes.removeAll { $0 == code }
             } catch {}
         }
-        defaults.set(shareCodes, forKey: Keys.shares)
+        saveShareCodes()
     }
 
     /// The friend's train worth showing: one on its way now, else the next
@@ -447,6 +559,7 @@ final class AppStore {
         fetched[pending.saved.id] = (train, pending.pnr)
         write(saved, Keys.saved)
         rebuild()
+        saveReadings()
         Task { await syncShare() }
     }
 
@@ -518,8 +631,9 @@ final class AppStore {
         let share = try await api.share(code: code)
         friendData[code] = (share, await shownTrip(of: share, api))
         if !shareCodes.contains(code) { shareCodes.append(code) }
-        defaults.set(shareCodes, forKey: Keys.shares)
+        saveShareCodes()
         rebuild()
+        saveReadings()
         return share.name
     }
 
@@ -527,7 +641,7 @@ final class AppStore {
     func removeFriend(id: String) {
         shareCodes.removeAll { $0 == id }
         friendData[id] = nil
-        defaults.set(shareCodes, forKey: Keys.shares)
+        saveShareCodes()
         if let item = friendTrains.first(where: { $0.rowID == id }) {
             friendTrains.removeAll { $0.id == item.id }
             friendTrainData[item.id] = nil
@@ -552,6 +666,7 @@ final class AppStore {
         friendTrainData[item.id] = train
         write(friendTrains, Keys.friendTrains)
         rebuild()
+        saveReadings()
     }
 
     /// What friends who follow this phone's code see: every train in My Trains
@@ -575,9 +690,7 @@ final class AppStore {
             throw APIError(kind: .badRequest, message: "Add your name first, so friends know whose trains these are.")
         }
         let created = try await api().createShare(request)
-        let share = MyShare(code: created.code, key: created.key, sent: request, sentAt: Date())
-        myShare = share
-        write(share, Keys.myShare)
+        myShare = MyShare(code: created.code, key: created.key, sent: request, sentAt: Date())
         return created.code
     }
 
@@ -592,14 +705,15 @@ final class AppStore {
         defer { syncingShare = false }
         do {
             _ = try await api().updateShare(code: share.code, key: share.key, request)
+            // Sharing may have been stopped (or the data erased) while this
+            // waited; don't bring a deleted code back.
+            guard myShare?.code == share.code else { return }
             share.sent = request
             share.sentAt = Date()
             myShare = share
-            write(share, Keys.myShare)
         } catch let error as APIError where error.kind == .notFound {
             // Lapsed after weeks without use. Friends need the new code.
-            myShare = nil
-            defaults.removeObject(forKey: Keys.myShare)
+            if myShare?.code == share.code { myShare = nil }
         } catch {}
     }
 
@@ -610,7 +724,199 @@ final class AppStore {
             try await api().deleteShare(code: share.code, key: share.key)
         } catch let error as APIError where error.kind == .notFound {}
         myShare = nil
-        defaults.removeObject(forKey: Keys.myShare)
+    }
+
+    // MARK: Account (Sign in with Apple)
+
+    var isSignedIn: Bool { session != nil }
+
+    /// Signs in with what Apple returned, then joins this phone's trains with
+    /// the account's: nothing on either side is lost.
+    func signIn(with credential: ASAuthorizationAppleIDCredential) async throws {
+        guard let tokenData = credential.identityToken, let identityToken = String(data: tokenData, encoding: .utf8) else {
+            throw APIError(kind: .unauthorized, message: "Sign in with Apple did not finish. Please try again.")
+        }
+        let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+        let api = api()
+        let created = try await api.signInWithApple(identityToken: identityToken, authorizationCode: code)
+        session = AccountSession(token: created.token, accountID: created.account.id, appleUserID: credential.user)
+        accountNotice = nil
+        // Apple shares the name only on the very first sign-in.
+        if userName.trimmingCharacters(in: .whitespaces).isEmpty, let given = credential.fullName?.givenName, !given.isEmpty {
+            userName = given
+        }
+        setSynced(at: nil, hash: nil)
+        let remote = try? await api.syncedData(token: created.token)
+        apply(SyncDataDTO.merge(local: syncData, remote: remote?.data))
+        lastPull = Date()
+        await pushSync()
+        await refresh()
+    }
+
+    /// Signs this phone out. Its trains stay here; the account keeps its copy.
+    func signOut() async {
+        guard let session else { return }
+        syncTask?.cancel()
+        await pushSync()
+        try? await api().signOut(token: session.token)
+        endSession()
+    }
+
+    /// Deletes the account and everything kept with it on the server,
+    /// including the share code. This phone's trains stay here.
+    func deleteAccount() async throws {
+        guard let session else { return }
+        syncTask?.cancel()
+        do {
+            try await api().deleteAccount(token: session.token)
+        } catch let error as APIError where error.kind == .unauthorized {}
+        if myShare != nil {
+            // The server deleted the share that was synced; make sure this one goes too.
+            try? await stopSharing()
+        }
+        endSession()
+    }
+
+    private func endSession() {
+        syncTask?.cancel()
+        session = nil
+        lastSynced = nil
+        setSynced(at: nil, hash: nil)
+    }
+
+    /// Called when the server or Apple no longer accepts the sign-in.
+    private func sessionExpired() {
+        endSession()
+        accountNotice = "You were signed out. Sign in again to keep your trains backed up."
+    }
+
+    /// Once a launch: a sign-in revoked in Settings (or the Apple ID gone) signs the app out.
+    private func checkAppleSignIn() async {
+        guard let session, !checkedApple else { return }
+        checkedApple = true
+        let state: ASAuthorizationAppleIDProvider.CredentialState? = await withCheckedContinuation { continuation in
+            ASAuthorizationAppleIDProvider().getCredentialState(forUserID: session.appleUserID) { state, error in
+                continuation.resume(returning: error == nil ? state : nil)
+            }
+        }
+        if state == .revoked || state == .notFound { sessionExpired() }
+    }
+
+    /// Everything that follows the account to a new phone.
+    private var syncData: SyncDataDTO {
+        SyncDataDTO(
+            name: String(userName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)),
+            savedTrips: saved.map { SyncTripDTO(trainNumber: $0.trainNumber, date: $0.date, pnr: $0.pnr) },
+            friendCodes: shareCodes,
+            friendTrains: friendTrains.filter { !$0.name.isEmpty }.map {
+                SyncFriendTrainDTO(id: $0.id, name: $0.name, trainNumber: $0.trainNumber, date: $0.date, fromCode: $0.fromCode, toCode: $0.toCode)
+            },
+            pastTrips: history.map { $0.thinnedForSync() },
+            myShare: myShare.map { SyncShareDTO(code: $0.code, key: $0.key) }
+        ).trimmed()
+    }
+
+    /// The account's `updatedAt` and a fingerprint of what was last sent or
+    /// received, so unchanged data isn't sent again and another phone's
+    /// changes are noticed.
+    private var syncedAt: String? { defaults.string(forKey: Keys.syncedAt) }
+    private var syncedHash: String? { defaults.string(forKey: Keys.syncedHash) }
+
+    private func setSynced(at updatedAt: String?, hash: String?) {
+        defaults.set(updatedAt, forKey: Keys.syncedAt)
+        defaults.set(hash, forKey: Keys.syncedHash)
+    }
+
+    private static func fingerprint(_ data: SyncDataDTO) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        guard let json = try? encoder.encode(data) else { return "" }
+        return SHA256.hash(data: json).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Sends this phone's data a moment after the last change.
+    private func scheduleSync() {
+        guard session != nil, !applyingRemote else { return }
+        syncTask?.cancel()
+        syncTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            await self?.pushSync()
+        }
+    }
+
+    private func pushSync() async {
+        guard !pushing else { return }
+        pushing = true
+        defer { pushing = false }
+        // Changes made while a save was on its way go in the next round.
+        while let session = self.session {
+            let data = syncData
+            let hash = Self.fingerprint(data)
+            guard hash != syncedHash else { return }
+            do {
+                let saved = try await api().saveData(data, token: session.token)
+                guard self.session?.token == session.token else { return }
+                setSynced(at: saved.updatedAt, hash: hash)
+                lastSynced = Date()
+            } catch let error as APIError where error.kind == .unauthorized {
+                sessionExpired()
+                return
+            } catch {
+                return
+            }
+        }
+    }
+
+    /// Takes in what another phone saved. Unsent changes here are joined with
+    /// it; otherwise the account's copy is used as it is, so a train removed
+    /// on the other phone goes here too.
+    private func pullSync() async {
+        guard let session else { return }
+        lastPull = Date()
+        do {
+            let remote = try await api().syncedData(token: session.token)
+            guard self.session?.token == session.token else { return }
+            if let data = remote.data, remote.updatedAt != syncedAt {
+                let local = syncData
+                let unsent = Self.fingerprint(local) != syncedHash
+                if unsent {
+                    apply(SyncDataDTO.merge(local: local, remote: data))
+                    setSynced(at: remote.updatedAt, hash: syncedHash)
+                } else {
+                    apply(data)
+                    setSynced(at: remote.updatedAt, hash: Self.fingerprint(syncData))
+                }
+            }
+            lastSynced = Date()
+            await pushSync()
+        } catch let error as APIError where error.kind == .unauthorized {
+            sessionExpired()
+        } catch {}
+    }
+
+    /// Replaces this phone's lists with `data`.
+    private func apply(_ data: SyncDataDTO) {
+        applyingRemote = true
+        defer { applyingRemote = false }
+        if !data.name.isEmpty, data.name != userName { userName = data.name }
+        saved = data.savedTrips.map { SavedTrip(trainNumber: $0.trainNumber, date: $0.date, pnr: $0.pnr) }
+        fetched = fetched.filter { id, _ in saved.contains { $0.id == id } }
+        shareCodes = data.friendCodes
+        friendData = friendData.filter { code, _ in shareCodes.contains(code) }
+        friendTrains = data.friendTrains.map {
+            FriendTrain(id: $0.id, name: $0.name, trainNumber: $0.trainNumber, date: $0.date, fromCode: $0.fromCode, toCode: $0.toCode)
+        }
+        friendTrainData = friendTrainData.filter { id, _ in friendTrains.contains { $0.id == id } }
+        history = data.pastTrips
+        if data.myShare?.code != myShare?.code || data.myShare?.key != myShare?.key {
+            myShare = data.myShare.map { MyShare(code: $0.code, key: $0.key) }
+        }
+        write(saved, Keys.saved)
+        write(friendTrains, Keys.friendTrains)
+        write(history, Keys.history)
+        defaults.set(shareCodes, forKey: Keys.shares)
+        rebuild()
     }
 
     // MARK: Housekeeping
@@ -635,10 +941,13 @@ final class AppStore {
         fetched = [:]
         friendData = [:]
         friendTrainData = [:]
-        for key in [Keys.saved, Keys.shares, Keys.myShare, Keys.friendTrains, Keys.history, Keys.alerts] {
+        for key in [Keys.saved, Keys.shares, Keys.friendTrains, Keys.history, Keys.alerts] {
             defaults.removeObject(forKey: key)
         }
+        try? FileManager.default.removeItem(at: Readings.file)
         rebuild()
+        // Signed in, the backup is emptied too.
+        scheduleSync()
     }
 
     static func describe(_ error: Error) -> String {

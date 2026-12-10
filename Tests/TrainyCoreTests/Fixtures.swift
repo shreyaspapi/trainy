@@ -119,7 +119,7 @@ enum Fixtures {
 
     static let between = """
     [
-      { "number": "22210", "name": "Mumbai Duronto", "departure": "2026-12-15T23:10:00+05:30", "arrival": "2026-12-16T15:55:00+05:30",
+      { "number": "22210", "name": "Mumbai Duronto", "startDate": "2026-12-14", "departure": "2026-12-15T23:10:00+05:30", "arrival": "2026-12-16T15:55:00+05:30",
         "durationMinutes": 1005, "averageDelayMinutes": 10, "classes": [ { "code": "3A", "status": "AVL 18", "fare": 2560 } ] },
       { "number": "12904", "name": "Golden Temple Mail", "departure": "2026-12-15T07:20:00+05:30", "arrival": "2026-12-16T05:05:00+05:30",
         "durationMinutes": null, "averageDelayMinutes": 35,

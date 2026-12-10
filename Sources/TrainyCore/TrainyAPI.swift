@@ -6,7 +6,7 @@ import FoundationNetworking
 /// Why a request to the Trainy backend failed, in terms a screen can act on.
 public struct APIError: Error, Equatable {
     public enum Kind: Equatable, Sendable {
-        case badRequest, notFound, rateLimited, upstreamUnavailable, server, offline, decoding
+        case badRequest, unauthorized, notFound, rateLimited, upstreamUnavailable, server, offline, decoding
     }
 
     public let kind: Kind
@@ -120,6 +120,30 @@ public struct TrainyAPI: Sendable {
 
     // MARK: Plumbing
 
+    private static func bearer(_ token: String?) -> [String: String] {
+        token.map { ["Authorization": "Bearer \($0)"] } ?? [:]
+    }
+
+    /// A request with no body whose answer is decoded from the envelope.
+    func send<T: Decodable>(_ method: String, _ path: String, token: String? = nil) async throws -> T {
+        let (data, status) = try await raw(method, path, headers: Self.bearer(token))
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+        return try Self.unwrap(T.self, from: data)
+    }
+
+    /// A request with a JSON body whose answer is decoded from the envelope.
+    func send<T: Decodable, Body: Encodable>(_ method: String, _ path: String, _ body: Body, token: String? = nil) async throws -> T {
+        let (data, status) = try await raw(method, path, body: try JSONEncoder().encode(body), headers: Self.bearer(token))
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+        return try Self.unwrap(T.self, from: data)
+    }
+
+    /// A request answered with no content.
+    func sendEmpty(_ method: String, _ path: String, token: String? = nil) async throws {
+        let (data, status) = try await raw(method, path, headers: Self.bearer(token))
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+    }
+
     private func get<T: Decodable>(_ path: String, query: [String: String?] = [:]) async throws -> T {
         let (data, status) = try await raw("GET", path, query: query)
         guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
@@ -213,6 +237,7 @@ public struct TrainyAPI: Sendable {
         let kind: APIError.Kind
         switch (body?.error.code, status) {
         case ("bad_request", _), (nil, 400): kind = .badRequest
+        case ("unauthorized", _), (nil, 401): kind = .unauthorized
         case ("not_found", _), (nil, 404): kind = .notFound
         case ("rate_limited", _), (nil, 429): kind = .rateLimited
         case ("upstream_unavailable", _), (nil, 502), (nil, 503), (nil, 504): kind = .upstreamUnavailable

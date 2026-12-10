@@ -30,15 +30,25 @@ public enum TripBuilder {
         let depExpected = origin?.expectedDeparture ?? origin?.expectedArrival ?? depScheduled
         let arrExpected = dest?.expectedArrival ?? dest?.expectedDeparture ?? arrScheduled
 
-        let cancelled = liveStatus == "cancelled"
-        let afterArrival = arrExpected.map { now >= $0 } ?? false
-        let afterDeparture = depExpected.map { now >= $0 } ?? false
-        let hasArrived = !cancelled && (liveStatus == "arrived" || (afterArrival && liveStatus != "running"))
-        let isLive = !cancelled && !hasArrived && (liveStatus == "running" || (train.live == nil && afterDeparture))
-
         // Where the train is along the line.
         let lastDeparted = stops.lastIndex { $0.status == "departed" }
         let nextIndex = stops.firstIndex { $0.status == "next" }
+
+        // A ticket for part of the route is live only between its own two
+        // stops, even while the train runs before and after them.
+        let cancelled = liveStatus == "cancelled"
+        let running = liveStatus == "running"
+        let afterArrival = arrExpected.map { now >= $0 } ?? false
+        let afterDeparture = depExpected.map { now >= $0 } ?? false
+        let left = lastDeparted ?? -1
+        let pastDestination = running && destIndex < stops.count - 1
+            ? left >= destIndex || (afterArrival && nextIndex == destIndex)
+            : liveStatus == "arrived" || (afterArrival && !running)
+        let boarded = running
+            ? originIndex == 0 || left >= originIndex || afterDeparture
+            : train.live == nil && afterDeparture
+        let hasArrived = !cancelled && pastDestination
+        let isLive = !cancelled && !hasArrived && boarded
         var fraction = 0.0
         if let lastDeparted, let nextIndex,
            let t0 = stops[lastDeparted].expectedDeparture ?? stops[lastDeparted].scheduledDeparture,
@@ -381,7 +391,8 @@ public enum TripBuilder {
                         fare: seat.fare.map { Format.rupees(Int($0.rounded())) } ?? "",
                         kind: kind
                     )
-                }
+                },
+                startDate: item.startDate
             )
         }
     }

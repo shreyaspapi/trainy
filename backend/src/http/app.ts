@@ -3,6 +3,7 @@
  * else, so tests can build an app around fakes and drive it with `app.inject`.
  */
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyError, type FastifyInstance } from 'fastify';
+import type { AccountService } from '../accounts/AccountService.js';
 import type { ErrorEnvelope, ProviderName } from '../domain/contract.js';
 import { AppError, httpStatusFor, type ErrorCode } from '../domain/errors.js';
 import { maskPnrsInText } from '../domain/pnr.js';
@@ -16,6 +17,7 @@ import { registerRoutes } from './routes.js';
 export interface AppDeps {
   rail: RailService;
   shares: ShareService;
+  accounts: AccountService;
   /** Reported as `meta.source` and by `/health`. */
   providerName: ProviderName;
   /** Upstream requests used this month and the monthly cap, of the first provider. */

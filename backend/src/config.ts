@@ -63,6 +63,19 @@ const EnvSchema = z.object({
   RATE_LIMIT_PER_MINUTE: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(300)),
   TRUST_PROXY: z.preprocess(blankAsUnset, z.enum(['true', 'false', '1', '0']).default('false')),
   DATA_DIR: z.preprocess(blankAsUnset, z.string().default('./data')),
+  /** Bundle IDs whose Sign in with Apple tokens are accepted. The XTL- one is xtool's development signing. */
+  APPLE_AUDIENCES: z.preprocess(
+    blankAsUnset,
+    z
+      .string()
+      .default('in.co.trainy.app,XTL-FYS9RNAGTV.in.co.trainy.app')
+      .transform((value) => value.split(',').map((item) => item.trim()).filter(Boolean))
+      .pipe(z.array(z.string()).min(1)),
+  ),
+  APPLE_TEAM_ID: z.preprocess(blankAsUnset, z.string().trim().optional()),
+  APPLE_SIGNIN_KEY_ID: z.preprocess(blankAsUnset, z.string().trim().optional()),
+  /** The Sign in with Apple `.p8` contents; `\n` escapes are accepted for one-line settings. */
+  APPLE_SIGNIN_PRIVATE_KEY: z.preprocess(blankAsUnset, z.string().optional()),
   LOG_LEVEL: z.preprocess(blankAsUnset, z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info')),
 });
 
@@ -118,6 +131,11 @@ export interface Config {
   trustProxy: boolean;
   dataDir: string;
   logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
+  apple: {
+    audiences: string[];
+    /** All three set: Apple grants are revoked when an account is deleted. */
+    signInKey: { teamId: string; keyId: string; privateKey: string } | undefined;
+  };
 }
 
 /** Parses the environment; throws an `Error` naming every invalid variable. */
@@ -173,5 +191,16 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     trustProxy: values.TRUST_PROXY === 'true' || values.TRUST_PROXY === '1',
     dataDir: values.DATA_DIR,
     logLevel: values.LOG_LEVEL,
+    apple: {
+      audiences: values.APPLE_AUDIENCES,
+      signInKey:
+        values.APPLE_TEAM_ID && values.APPLE_SIGNIN_KEY_ID && values.APPLE_SIGNIN_PRIVATE_KEY
+          ? {
+              teamId: values.APPLE_TEAM_ID,
+              keyId: values.APPLE_SIGNIN_KEY_ID,
+              privateKey: values.APPLE_SIGNIN_PRIVATE_KEY.replaceAll('\\n', '\n'),
+            }
+          : undefined,
+    },
   };
 }

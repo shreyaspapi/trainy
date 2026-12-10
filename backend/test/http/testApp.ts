@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { MemoryAccountRepository } from '../../src/accounts/AccountRepository.js';
 import { MemoryBudgetStore } from '../../src/budget/stores.js';
 import { loadConfig } from '../../src/config.js';
 import { createContainer, type ContainerOverrides } from '../../src/container.js';
@@ -27,6 +28,7 @@ export function createTestApp(env: Record<string, string> = {}, overrides: Conta
     budgetStore: new MemoryBudgetStore(),
     budgetStores: { irctcdev: new MemoryBudgetStore() },
     shareRepository: new MemoryShareRepository(),
+    accountRepository: new MemoryAccountRepository(),
     retryDelayMs: 0,
     ...overrides,
   });

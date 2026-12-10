@@ -180,6 +180,8 @@ public struct TrainResult: Identifiable {
     public let punctuality: String
     public let punctualityKind: StatusKind
     public let classes: [ClassAvailability]
+    /// `yyyy-MM-dd` the run left its origin: the date to follow it by.
+    public var startDate: String? = nil
 }
 
 public struct AlertItem: Identifiable {

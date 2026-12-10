@@ -54,8 +54,10 @@ curl http://localhost:8787/v1/trains/12951
 | `CACHE_MAX_ENTRIES` | `20000` | Cached answers kept in memory. |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Requests per client IP per minute; `0` = off. Generous because mobile carriers share IPs. |
 | `TRUST_PROXY` | `false` | `true` behind a reverse proxy you control, so the rate limit sees real client IPs. |
-| `DATA_DIR` | `./data` | Where `budget.json` and `shares.json` are kept. Git-ignored. |
+| `DATA_DIR` | `./data` | Where `budget.json`, `shares.json` and `accounts/` are kept. Git-ignored. |
 | `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. |
+| `APPLE_AUDIENCES` | `in.co.trainy.app,XTL-FYS9RNAGTV.in.co.trainy.app` | Bundle IDs whose Sign in with Apple tokens are accepted. The `XTL-` one is xtool's development signing. |
+| `APPLE_TEAM_ID`, `APPLE_SIGNIN_KEY_ID`, `APPLE_SIGNIN_PRIVATE_KEY` | not set | A Sign in with Apple key (developer portal → Keys). With all three, Apple's grant is revoked when a user deletes their account, as App Review expects. The private key is the `.p8` contents, line breaks written as `\n`. Never commit it. |
 
 ## HTTP contract
 
@@ -213,12 +215,12 @@ Defaults: `departures`, `4`.
 
 ### 7. `GET /v1/trains/between?from=CODE&to=CODE&date=YYYY-MM-DD`
 
-`date` is the departure date at `from`; it defaults to today in IST.
+`date` is the departure date at `from`; it defaults to today in IST. `startDate` is the day that run left its origin, the date to follow it by with `GET /v1/trains/:number?date=`. It is earlier than `date` for a train that reaches `from` on day 2 or later.
 
 ```json
 {
   "data": [
-    { "number": "12952", "name": "Mumbai Rajdhani",
+    { "number": "12952", "name": "Mumbai Rajdhani", "startDate": "2026-12-09",
       "departure": "2026-12-09T16:55:00+05:30", "arrival": "2026-12-10T08:35:00+05:30",
       "durationMinutes": 940, "averageDelayMinutes": 4,
       "classes": [ { "code": "3A", "status": "AVL 42", "fare": 3085 } ] }
@@ -273,6 +275,16 @@ curl -X POST http://localhost:8787/v1/shares -H 'content-type: application/json'
 - `PUT /v1/shares/:code` with `X-Share-Key` and the same body as `POST` replaces the name and trips and answers the share. A wrong key answers `404`, like an unknown code.
 - `DELETE /v1/shares/:code` with `X-Share-Key` answers `204` with no body, also when the code does not exist.
 - A share is removed 45 days after its last update or its last trip, whichever is later.
+
+### 10. Accounts (Sign in with Apple)
+
+Optional. Signed-in users get their trains, friends, passport and share code back on a new phone.
+
+- `POST /v1/auth/apple` with `{ "identityToken": "...", "authorizationCode": "..." }` (the code is optional) checks the token against Apple's keys, issuer and `APPLE_AUDIENCES`, finds or creates the account, and answers `{ token, account: { id, createdAt }, isNew }`. A token Apple did not sign answers `401 unauthorized`.
+- Every route below takes `Authorization: Bearer <token>` and answers `401` without a valid one. Sessions unused for 180 days stop working; an account keeps its 10 newest.
+- `GET /v1/me` answers the account. `DELETE /v1/me` deletes it with its data and share, revokes Apple's grant when a key is configured, and answers `204`.
+- `GET /v1/me/data` answers `{ data, updatedAt }` (`null` before the first save). `PUT /v1/me/data` replaces it: `name`, `savedTrips` (with PNRs), `friendCodes`, `friendTrains`, `pastTrips` (opaque app records, up to 3,000) and `myShare` (`{ code, key }` or `null`). Up to 2 MB.
+- `POST /v1/auth/signout` ends that session and answers `204`.
 
 ## Sample provider
 
@@ -380,6 +392,7 @@ Worst-case cost of one request, in upstream calls: train 3 with RailRadar alone,
 - Outbound requests carry the lookup itself (train number, station code, date, search text, PNR) and the API key (`Authorization` for RailRadar, `x-api-key` for irctc.dev). Nothing about the app user or their device is forwarded. Tests assert both header sets.
 - A PNR is never logged in full: URLs and error text are masked to the last three digits (`*******907`) before logging, and Fastify's own request logging is switched off because it prints raw URLs.
 - Share records (a first name and trains) stay in `DATA_DIR/shares.json` and are never sent upstream.
+- Accounts store Apple's per-app user ID, hashed session tokens and the synced data, one file each in `DATA_DIR/accounts/`. No email address or name is taken from Apple. Request bodies and the `Authorization` header are never logged. Deleting an account removes its file and its share.
 
 ## Providers and routing
 

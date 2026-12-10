@@ -33,7 +33,8 @@ export type Meta = z.infer<typeof MetaSchema>;
 
 export const envelopeOf = <T extends z.ZodType>(data: T) => z.strictObject({ data, meta: MetaSchema });
 
-export const ErrorCodeSchema = z.enum(['bad_request', 'not_found', 'rate_limited', 'upstream_unavailable', 'internal']);
+/** `unauthorized` was added in December 2026 with accounts. */
+export const ErrorCodeSchema = z.enum(['bad_request', 'unauthorized', 'not_found', 'rate_limited', 'upstream_unavailable', 'internal']);
 export const ErrorEnvelopeSchema = z.strictObject({
   error: z.strictObject({ code: ErrorCodeSchema, message: z.string().min(1) }),
 });
@@ -196,6 +197,8 @@ export type ClassAvailability = z.infer<typeof ClassAvailabilitySchema>;
 export const TrainBetweenSchema = z.strictObject({
   number: z.string().min(1),
   name: z.string().min(1),
+  /** The day this run left its origin: the date to follow it by. Earlier than `departure` for a train that reaches `from` on day 2 or later. */
+  startDate: isoDate,
   departure: isoTimestamp,
   arrival: isoTimestamp,
   durationMinutes: minutes,
@@ -259,3 +262,58 @@ export type CreatedShare = z.infer<typeof CreatedShareSchema>;
 /** What is kept on disk: the key itself is never stored, only its SHA-256. */
 export const StoredShareSchema = z.strictObject({ ...ShareSchema.shape, keyHash: z.string().regex(/^[0-9a-f]{64}$/) });
 export type StoredShare = z.infer<typeof StoredShareSchema>;
+
+// 10. Accounts (Sign in with Apple), added in December 2026.
+
+/** An account holds no email and no name of its own: the name lives in the synced data. */
+export const AccountSchema = z.strictObject({
+  id: z.uuid(),
+  createdAt: isoTimestamp,
+});
+export type Account = z.infer<typeof AccountSchema>;
+
+/** The answer to signing in. `token` goes in `Authorization: Bearer` from then on. */
+export const SessionSchema = z.strictObject({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  account: AccountSchema,
+  /** True when this sign-in created the account. */
+  isNew: z.boolean(),
+});
+export type Session = z.infer<typeof SessionSchema>;
+
+export const SYNC_LIMITS = { trips: 200, friends: 200, pastTrips: 3000 } as const;
+
+/**
+ * Everything the app keeps for a signed-in user, so it follows them to a new
+ * phone. Replaced whole on every save (the app merges before saving).
+ */
+export const SyncDataSchema = z.strictObject({
+  name: z.string().max(40),
+  savedTrips: z
+    .array(z.strictObject({ trainNumber, date: isoDate, pnr: z.string().regex(/^\d{10}$/).nullable() }))
+    .max(SYNC_LIMITS.trips),
+  friendCodes: z.array(ShareCodeSchema).max(SYNC_LIMITS.friends),
+  friendTrains: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1).max(64),
+        name: z.string().min(1).max(40),
+        trainNumber,
+        date: isoDate,
+        fromCode: stationCode,
+        toCode: stationCode,
+      }),
+    )
+    .max(SYNC_LIMITS.friends),
+  /** Finished journeys, in the app's own format; the server only stores them. */
+  pastTrips: z.array(z.record(z.string(), z.unknown())).max(SYNC_LIMITS.pastTrips),
+  myShare: z.strictObject({ code: ShareCodeSchema, key: ShareKeySchema }).nullable(),
+});
+export type SyncData = z.infer<typeof SyncDataSchema>;
+
+export const SyncedSchema = z.strictObject({
+  /** `null` until the first save. */
+  data: SyncDataSchema.nullable(),
+  updatedAt: isoTimestamp.nullable(),
+});
+export type Synced = z.infer<typeof SyncedSchema>;

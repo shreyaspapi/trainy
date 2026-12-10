@@ -578,6 +578,8 @@ describe('mapTrainsBetween (GET /v1/trains/between/{from}/{to})', () => {
       {
         number: '19304',
         name: 'Bhopal - Indore Express',
+        // Reaches Bhopal on day 2 of a run that started the day before.
+        startDate: '2026-11-02',
         departure: '2026-11-03T03:05:00+05:30',
         arrival: '2026-11-03T04:45:00+05:30',
         durationMinutes: 100,

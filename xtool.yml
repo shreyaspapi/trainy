@@ -1,5 +1,6 @@
 version: 1
-bundleID: com.example.Trainy
+bundleID: in.co.trainy.app
 product: Trainy
 infoPath: Info.plist
 iconPath: Resources/AppIcon.png
+entitlementsPath: Trainy.entitlements

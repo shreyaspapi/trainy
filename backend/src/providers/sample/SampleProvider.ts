@@ -263,6 +263,8 @@ export class SampleProvider implements RailProvider {
       return {
         number: c.number,
         name: c.name,
+        // Sample connections have no day offsets; treat each as starting at `from`.
+        startDate: date,
         departure: toIstIso(departureMs),
         arrival: toIstIso(departureMs + c.durationMinutes * MINUTE_MS),
         durationMinutes: c.durationMinutes,

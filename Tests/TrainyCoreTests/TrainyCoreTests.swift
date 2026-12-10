@@ -181,6 +181,32 @@ import Testing
         #expect(trip.fare == "–")
     }
 
+    @Test func ticketIsNotLiveBeforeBoarding() throws {
+        let train = try Fixtures.decode(TrainDTO.self, Fixtures.runningTrain)
+        // Ratlam to New Delhi: the train is still short of Ratlam.
+        let later = Fixtures.midRoutePNR
+            .replacingOccurrences(of: #""RTM", "name": "Ratlam Jn""#, with: #""NDLS", "name": "New Delhi""#)
+            .replacingOccurrences(of: #""BRC", "name": "Vadodara Jn""#, with: #""RTM", "name": "Ratlam Jn""#)
+        let trip = TripBuilder.trip(train: train, pnr: try Fixtures.decode(PNRDTO.self, later), now: now)
+        #expect(trip.fromCode == "RTM")
+        #expect(!trip.isLive)
+        #expect(!trip.hasArrived)
+        #expect(trip.headline.hasPrefix("Departs in"))
+    }
+
+    @Test func ticketArrivesWhileTheTrainRunsOn() throws {
+        let train = try Fixtures.decode(TrainDTO.self, Fixtures.runningTrain)
+        // Mumbai to Vadodara: the train has already left Vadodara.
+        let earlier = Fixtures.midRoutePNR
+            .replacingOccurrences(of: #""BRC", "name": "Vadodara Jn""#, with: #""MMCT", "name": "Mumbai Central""#)
+            .replacingOccurrences(of: #""RTM", "name": "Ratlam Jn""#, with: #""BRC", "name": "Vadodara Jn""#)
+        let trip = TripBuilder.trip(train: train, pnr: try Fixtures.decode(PNRDTO.self, earlier), now: now)
+        #expect(trip.toCode == "BRC")
+        #expect(trip.hasArrived)
+        #expect(!trip.isLive)
+        #expect(trip.countdownSmall == "ARRIVED")
+    }
+
     @Test func arrivedTrain() throws {
         let train = try Fixtures.decode(TrainDTO.self, Fixtures.runningTrain.replacingOccurrences(of: "\"running\"", with: "\"arrived\""))
         let trip = TripBuilder.trip(train: train, pnr: nil, now: Fixtures.date("2026-12-10T09:00:00+05:30"))
@@ -254,6 +280,9 @@ import Testing
         #expect(results[2].punctuality == "Avg 10m late")
         #expect(results[2].classes[0].fare == "₹2,560")
         #expect(results[2].classes[0].kind == .good)
+        // The run to follow: the day it left its origin, when the server says.
+        #expect(results[2].startDate == "2026-12-14")
+        #expect(results[0].startDate == nil)
     }
 
     @Test func punctuality() throws {
