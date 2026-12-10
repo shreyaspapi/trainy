@@ -146,6 +146,9 @@ struct HomeView: View {
                         Label("Remove from My Trains", systemImage: "trash")
                     }
                 }
+                .swipeToDelete(label: "Remove from My Trains") {
+                    withAnimation(.snappy) { store.remove(tripID: trip.id) }
+                }
                 if trip.id != trips.last?.id {
                     Divider().padding(.leading, 76)
                 }
