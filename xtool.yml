@@ -4,3 +4,8 @@ product: Trainy
 infoPath: Info.plist
 iconPath: Resources/AppIcon.png
 entitlementsPath: Trainy.entitlements
+extensions:
+- product: TrainyWidgets
+  bundleID: in.co.trainy.app.widgets
+  infoPath: Extensions/TrainyWidgets-Info.plist
+  entitlementsPath: Extensions/TrainyWidgets.entitlements
