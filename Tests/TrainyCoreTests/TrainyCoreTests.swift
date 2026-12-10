@@ -654,3 +654,77 @@ import Testing
         #expect(SampleData.searchStations("").count == SampleData.stations.count)
     }
 }
+
+@Suite struct ReportTests {
+    private func trip(_ number: String, _ name: String, to: String = "NDLS", date: String = "2026-01-01", minutes: Int = 600, km: Int = 1000, delay: Int = 0, cls: String = "3A", berth: String? = nil, cancelled: Bool? = nil) -> PastTrip {
+        PastTrip(number: number, name: name, fromCode: "MMCT", toCode: to, fromCity: "Mumbai", toCity: to == "NDLS" ? "New Delhi" : to,
+                 date: date, distanceKm: km, durationMinutes: minutes, delayMinutes: delay, classCode: cls, berthType: berth, cancelled: cancelled)
+    }
+
+    private var trips: [PastTrip] {
+        [
+            trip("12951", "Mumbai Rajdhani", date: "2026-07-08", delay: 42, berth: "LB"),
+            trip("12951", "Mumbai Rajdhani", date: "2026-08-14", delay: 65, berth: "SU"),
+            trip("12951", "Mumbai Rajdhani", date: "2026-09-01", delay: 3, cls: "2A", berth: "LB"),
+            trip("12627", "Karnataka Express", date: "2026-11-23", minutes: 2030, delay: 211, cls: "SL", berth: "UB"),
+            trip("12009", "Shatabdi Express", to: "ADI", date: "2026-03-03", minutes: 385, delay: 18, cls: "CC", berth: "WS"),
+            trip("22439", "Vande Bharat Express", to: "SVDK", minutes: 480, delay: 0, cls: "CC"),
+            trip("12301", "Howrah Rajdhani", cancelled: true),
+        ]
+    }
+
+    @Test func kinds() {
+        #expect(TrainKind.of(name: "Mumbai Rajdhani", number: "12951") == .rajdhani)
+        #expect(TrainKind.of(name: "Vande Bharat Express", number: "22439") == .vandeBharat)
+        #expect(TrainKind.of(name: "Karnataka Express", number: "12627") == .superfast)
+        #expect(TrainKind.of(name: "Golden Temple Mail", number: "12903") == .superfast)
+        #expect(TrainKind.of(name: "Udyan Express", number: "11301") == .express)
+        #expect(TrainKind.of(name: "Pune Local", number: "66101") == .local)
+    }
+
+    @Test func delayReport() {
+        let r = DelayReport(trips)
+        #expect(r.journeys == 7)
+        #expect(r.late == 4) // 42, 65, 211, 18; 3 minutes counts as on time
+        #expect(r.latePercent == 57)
+        #expect(r.lateMinutes == 336)
+        #expect(r.averageLateMinutes == 84)
+        #expect(r.worst?.number == "12627")
+        #expect(r.bands.map(\.count) == [2, 0, 2, 1, 1, 1])
+        #expect(r.bands.last?.label == "Cancelled")
+        #expect(r.mostDelayed.map(\.number) == ["12627", "12951", "12009"])
+        #expect(r.mostDelayed[1].minutes == 107)
+        #expect(r.byTrain.first { $0.code == "12951" }.map { ($0.late, $0.total) } ?? (0, 0) == (2, 3))
+        #expect(r.byTrain.last?.code == "22439")
+        #expect(r.worstStation?.code == "ADI")
+        #expect(r.lateTrips.map(\.delayMinutes) == [211, 65, 42, 18])
+    }
+
+    @Test func emptyDelayReport() {
+        let r = DelayReport([])
+        #expect(r.journeys == 0 && r.late == 0 && r.latePercent == 0 && r.worst == nil)
+        #expect(r.bands.allSatisfy { $0.percent == 0 })
+    }
+
+    @Test func trainStats() {
+        let s = TrainStats(trips)
+        #expect(s.journeys == 6) // the cancelled trip is left out
+        #expect(s.mostRidden?.number == "12951")
+        #expect(s.mostRidden?.journeys == 3)
+        #expect(s.regulars.map(\.number) == ["12951"])
+        #expect(s.kinds.first?.kind == .rajdhani)
+        #expect(s.topKindShare == "50% Rajdhani")
+        #expect(s.longest?.number == "12627")
+        #expect(s.shortest?.number == "12009")
+        #expect(s.classes.first { $0.name.hasSuffix("(CC)") }?.count == 2)
+        #expect(s.berths.map(\.count) == [2, 0, 1, 0, 1, 1])
+    }
+
+    @Test func berthNames() {
+        #expect(TrainStats.berth("Side Lower") == "Side Lower")
+        #expect(TrainStats.berth("sl") == "Side Lower")
+        #expect(TrainStats.berth("WS") == "Seat")
+        #expect(TrainStats.berth("??") == nil)
+        #expect(TrainStats.berth(nil) == nil)
+    }
+}

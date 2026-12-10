@@ -18,6 +18,7 @@ struct PassportView: View {
     @State private var showProfile = false
     @State private var showDetail = false
     @State private var showPro = false
+    @State private var report: ReportPage?
     /// A picture of the passport card, for sharing.
     @State private var cardImage: Image?
 
@@ -50,6 +51,7 @@ struct PassportView: View {
             PassportStatsView(topic: topic, trips: shownTrips, title: stats.title.capitalized)
         }
         .fullScreenCover(isPresented: $showDetail) { PassportDetailView() }
+        .fullScreenCover(item: $report) { ReportCover(page: $0) }
         .sheet(isPresented: $showProfile) { ProfileView() }
         .fullScreenCover(isPresented: $showPro) { TrainyProView() }
     }
@@ -135,7 +137,7 @@ struct PassportView: View {
                 Text(Passport.delayIsInHours(s) ? "hours lost to delays" : "lost to delays").font(.title3.weight(.semibold))
                 Text(s.delayNote).font(.subheadline).opacity(0.72)
             }
-            linkRow("All Delay Stats", ink: Color.white) { topic = .delays }
+            linkRow("Delay Report", ink: Color.white) { report = .delays }
         }
         .foregroundStyle(Color.white)
         .padding(16)
@@ -165,7 +167,7 @@ struct PassportView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
             .accessibilityHidden(true)
-            linkRow("All Train Stats", ink: navy) { topic = .trains }
+            linkRow("Train Stats", ink: navy) { report = .trains }
         }
         .foregroundStyle(navy)
         .padding(16)
@@ -427,6 +429,7 @@ struct PassportDetailView: View {
     /// nil means all-time; otherwise one year.
     @State private var year: Int?
     @State private var topic: PassportTopic?
+    @State private var report: ReportPage?
     /// A picture of the card for the chosen period, for sharing.
     @State private var cardImage: Image?
 
@@ -486,6 +489,7 @@ struct PassportDetailView: View {
         .sheet(item: $topic) { topic in
             PassportStatsView(topic: topic, trips: Passport.sorted(trips, by: .date), title: stats.title.capitalized)
         }
+        .fullScreenCover(item: $report) { ReportCover(page: $0) }
     }
 
     // MARK: Top bar
@@ -581,11 +585,11 @@ struct PassportDetailView: View {
             Divider().padding(.horizontal, -20)
             Text("More Stats").font(.title2.bold()).padding(.top, 18)
             VStack(spacing: 0) {
-                statLink("Trip Stats", detail: "By year, class and station", symbol: "tram.fill", topic: .trips)
+                statLink("Trip Stats", detail: "By year, class and station", symbol: "tram.fill") { topic = .trips }
                 Divider().padding(.leading, 52)
-                statLink("Delay Stats", detail: "Time lost and the most delayed trips", symbol: "clock.badge.exclamationmark", topic: .delays)
+                statLink("Delay Report", detail: "Time lost and the most delayed trips", symbol: "clock.badge.exclamationmark") { report = .delays }
                 Divider().padding(.leading, 52)
-                statLink("Train Stats", detail: "The trains you take most", symbol: "train.side.front.car", topic: .trains)
+                statLink("Train Stats", detail: "Trains, classes and berths", symbol: "train.side.front.car") { report = .trains }
             }
             .background(Color.black.opacity(0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
@@ -594,8 +598,8 @@ struct PassportDetailView: View {
         .padding(.bottom, 48)
     }
 
-    private func statLink(_ title: String, detail: String, symbol: String, topic: PassportTopic) -> some View {
-        Button { self.topic = topic } label: {
+    private func statLink(_ title: String, detail: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: symbol)
                     .font(.system(size: 17, weight: .semibold))
@@ -1067,5 +1071,17 @@ struct PassportSections: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Opens the right full-page report.
+struct ReportCover: View {
+    let page: ReportPage
+
+    var body: some View {
+        switch page {
+        case .delays: DelayReportView()
+        case .trains: TrainStatsView()
+        }
     }
 }
