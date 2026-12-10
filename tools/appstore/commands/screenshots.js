@@ -7,6 +7,7 @@
 //   POST /v1/appScreenshotSets
 //   GET  /v1/appScreenshotSets/{id}/appScreenshots, DELETE /v1/appScreenshots/{id}
 //   POST /v1/appScreenshots -> PUT parts -> PATCH {uploaded, sourceFileChecksum} -> poll assetDeliveryState
+//   (new screenshots are uploaded before old ones are deleted; ones with the same checksum are kept)
 //   PATCH /v1/appScreenshotSets/{id}/relationships/appScreenshots  (order)
 // https://developer.apple.com/documentation/appstoreconnectapi/uploading-assets-to-app-store-connect
 
@@ -105,7 +106,13 @@ async function readPng(p) {
   return Object.assign(asset, { width, height });
 }
 
-async function syncSet({ api, log }, localizationId, s) {
+/**
+ * @param {{api: import("../lib/client.js").Client, log: (l?: string) => void}} io
+ * @param {string} localizationId
+ * @param {{displayType: string, files: Array<Awaited<ReturnType<typeof readAsset>>>}} s
+ */
+async function syncSet(io, localizationId, s) {
+  const { api, log } = io;
   log("");
   log(`Screenshot set ${s.displayType}`);
   const found = await api.getAll(`/v1/appStoreVersionLocalizations/${localizationId}/appScreenshotSets`, { "filter[screenshotDisplayType]": s.displayType });
@@ -136,13 +143,23 @@ async function syncSet({ api, log }, localizationId, s) {
     order = plan.order;
     log("  same files, new order");
   } else {
-    log(`  replacing ${existing.length} screenshot(s) with ${s.files.length}`);
-    for (const id of plan.remove) await api.del(`/v1/appScreenshots/${id}`, { label: "old screenshot" });
+    const uploads = plan.slots.filter((slot) => "file" in slot).length;
+    log(`  uploading ${uploads}, keeping ${plan.slots.length - uploads}, removing ${plan.remove.length} of ${existing.length} existing`);
+    // Upload first, so a failed upload leaves the old screenshots in place.
+    // A set holds at most MAX_PER_SET, so only when the new ones would not fit
+    // are just enough old ones removed up front.
+    const early = plan.remove.slice(0, Math.max(0, existing.length + uploads - MAX_PER_SET));
+    for (const id of early) await api.del(`/v1/appScreenshots/${id}`, { label: "old screenshot (making room)" });
     order = [];
-    for (const f of s.files) {
-      const id = await uploadAsset(api, { type: "appScreenshots", createPath: "/v1/appScreenshots", relationship: ["appScreenshotSet", "appScreenshotSets", set.id], asset: f, log });
+    for (const slot of plan.slots) {
+      if ("id" in slot) {
+        order.push(slot.id);
+        continue;
+      }
+      const id = await uploadAsset(api, { type: "appScreenshots", createPath: "/v1/appScreenshots", relationship: ["appScreenshotSet", "appScreenshotSets", set.id], asset: slot.file, log });
       if (id) order.push(id);
     }
+    for (const id of plan.remove.slice(early.length)) await api.del(`/v1/appScreenshots/${id}`, { label: "old screenshot" });
   }
   if (!api.dryRun && order.length) {
     await api.patch(`/v1/appScreenshotSets/${set.id}/relationships/appScreenshots`, { data: order.map((id) => ({ type: "appScreenshots", id })) }, { label: "order by file name" });

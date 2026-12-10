@@ -97,10 +97,13 @@ export function missingCapabilities(existing, desired) {
  * Decides what to do with a screenshot set.
  * keep: same files (by MD5) in the same order, all processed.
  * reorder: same files, different order.
- * replace: anything else (delete all existing, upload all files).
+ * replace: anything else. `slots` follows the wanted order; each slot either
+ *   reuses an existing processed screenshot with the same MD5 (`id`) or names
+ *   a file to upload (`file`). `remove` lists the existing screenshots not reused.
  * @template {{fileName: string, md5: string}} F
  * @param {F[]} files  in the wanted order
  * @param {Array<{id: string, attributes: {sourceFileChecksum?: string, assetDeliveryState?: {state: string}}}>} existing  in current order
+ * @returns {{action: "keep"} | {action: "reorder", order: string[]} | {action: "replace", slots: Array<{id: string} | {file: F}>, remove: string[]}}
  */
 export function planScreenshotSet(files, existing) {
   const sums = existing.map((s) => s.attributes?.sourceFileChecksum ?? null);
@@ -114,7 +117,19 @@ export function planScreenshotSet(files, existing) {
       return { action: "reorder", order: want.map((m) => byMd5.get(m)) };
     }
   }
-  return { action: "replace", remove: existing.map((s) => s.id), upload: files };
+  // Processed screenshots by checksum; each one is reused at most once.
+  const reusable = new Map();
+  for (const s of existing) {
+    const sum = s.attributes?.sourceFileChecksum;
+    if (!sum || s.attributes?.assetDeliveryState?.state !== "COMPLETE") continue;
+    reusable.set(sum, [...(reusable.get(sum) ?? []), s.id]);
+  }
+  const slots = files.map((file) => {
+    const id = reusable.get(file.md5)?.shift();
+    return id ? { id } : { file };
+  });
+  const kept = new Set(slots.flatMap((s) => ("id" in s ? [s.id] : [])));
+  return { action: "replace", slots, remove: existing.filter((s) => !kept.has(s.id)).map((s) => s.id) };
 }
 
 /**

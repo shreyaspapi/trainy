@@ -311,6 +311,32 @@ describe('PushService', () => {
     await service.registerDevice(token, input);
     await expect(service.registerDevice('1'.repeat(64), input)).rejects.toThrow(/Too many devices/);
   });
+
+  it('stays within the limit when new tokens register at the same time', async () => {
+    // APNs answers only once every check has started, so all of them pass the first size check.
+    const apns = new FakeApns();
+    let release: () => void = () => {};
+    const answered = new Promise<void>((resolve) => (release = resolve));
+    apns.send = async (push) => {
+      apns.sent.push(push);
+      await answered;
+      return { ok: true };
+    };
+    const service = new PushService({ repository: memoryPushRepository(), clock: new TestClock(NOW), sender: apns, maxRecords: 2 });
+    const tokens = ['1', '2', '3'].map((digit) => digit.repeat(64));
+    const results = tokens.map((each) => service.registerDevice(each, input));
+    expect(apns.sent).toHaveLength(3);
+    release();
+    const settled = await Promise.allSettled(results);
+    expect(settled.map((result) => result.status)).toEqual(['fulfilled', 'fulfilled', 'rejected']);
+    expect((settled[2] as PromiseRejectedResult).reason).toBeInstanceOf(Error);
+    expect(String((settled[2] as PromiseRejectedResult).reason)).toMatch(/Too many devices/);
+    expect(service.repository.devices.size).toBe(2);
+
+    // A token already stored still updates while the store is full.
+    await service.registerDevice(tokens[0]!, input);
+    expect(service.repository.devices.size).toBe(2);
+  });
 });
 
 describe('filePushRepository', () => {

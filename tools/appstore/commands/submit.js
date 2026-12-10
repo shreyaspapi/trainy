@@ -69,16 +69,18 @@ export async function submit({ api, log, warn, opts }) {
   if (attached?.data?.id === build.id) log("  build already attached to the version");
   else await api.patch(`/v1/appStoreVersions/${version.id}/relationships/build`, ref("builds", build.id), { label: `attach build ${build.attributes.version}` });
 
-  // 2. Purchases to include
-  const products = await findProductVersions(api, app.id);
+  // 2. Purchases to include (none with --version-only, which doesn't look them up at all)
   const productItems = [];
-  for (const p of products) {
-    const vs = p.version?.attributes?.state ?? "none";
-    if (p.missing) warn(`${p.label} doesn't exist; run "iap" first`);
-    else if (!p.version) warn(`${p.label} has no metadata version; run "iap" first`);
-    else if (vs === "PREPARE_FOR_SUBMISSION" || vs === "READY_FOR_REVIEW") productItems.push(p);
-    else log(`  ${p.label}: metadata version is ${vs}, not adding`);
-    if (p.productState === "MISSING_METADATA") warn(`${p.label} is MISSING_METADATA (price, availability, localization or review screenshot); App Review will refuse it`);
+  if (opts["version-only"]) log("  --version-only: purchases are left out");
+  else {
+    for (const p of await findProductVersions(api, app.id)) {
+      const vs = p.version?.attributes?.state ?? "none";
+      if (p.missing) warn(`${p.label} doesn't exist; run "iap" first`);
+      else if (!p.version) warn(`${p.label} has no metadata version; run "iap" first`);
+      else if (vs === "PREPARE_FOR_SUBMISSION" || vs === "READY_FOR_REVIEW") productItems.push(p);
+      else log(`  ${p.label}: metadata version is ${vs}, not adding`);
+      if (p.productState === "MISSING_METADATA") warn(`${p.label} is MISSING_METADATA (price, availability, localization or review screenshot); App Review will refuse it`);
+    }
   }
 
   // 3. Review submission: reuse an unsubmitted draft, or a rejected one (UNRESOLVED_ISSUES)
@@ -93,7 +95,7 @@ export async function submit({ api, log, warn, opts }) {
     );
     if (!created) {
       log(`  (dry-run) would add: appStoreVersion ${version.id}${productItems.map((p) => `, ${p.itemRelationship} ${p.version.id} (${p.label})`).join("")}`);
-      log("  (dry-run) then PATCH /v1/reviewSubmissions/{id} submitted=true");
+      log(opts.draft ? "  (dry-run) then stop: --draft leaves the submission unsubmitted" : "  (dry-run) then PATCH /v1/reviewSubmissions/{id} submitted=true");
       return;
     }
     submission = created.data;
@@ -129,11 +131,9 @@ export async function submit({ api, log, warn, opts }) {
   if (versionFailure) throw versionFailure.error;
 
   const failures = [];
-  if (!opts["version-only"]) {
-    for (const p of productItems) {
-      const f = await addItem(p.itemRelationship, p.versionType, p.version.id, p.label);
-      if (f) failures.push(f);
-    }
+  for (const p of productItems) {
+    const f = await addItem(p.itemRelationship, p.versionType, p.version.id, p.label);
+    if (f) failures.push(f);
   }
 
   if (failures.length) {

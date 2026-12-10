@@ -58,7 +58,7 @@ Every command accepts `--version <x.y>` (default `1.0`).
 
 ### Screenshot folders
 
-`--dir` must hold the design export's subfolders. Each PNG's size is checked before anything is uploaded. A set with the same files (compared by MD5) in the same order is left alone.
+`--dir` must hold the design export's subfolders. Each PNG's size is checked before anything is uploaded. A set with the same files (compared by MD5) in the same order is left alone. Otherwise the new files are uploaded first, then the old screenshots that are not reused are deleted, so a failed upload leaves the old set in place. Screenshots already in the set with the same MD5 are kept as they are. A set holds at most 10, so when the new files would not fit next to the old ones, just enough old ones are deleted first.
 
 | Folder | Display type | Accepted sizes |
 |---|---|---|

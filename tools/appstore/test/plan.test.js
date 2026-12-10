@@ -74,7 +74,18 @@ test("planScreenshotSet: keep, reorder, replace", () => {
   assert.deepEqual(planScreenshotSet(files, [shot("y", "b"), shot("x", "a")]), { action: "reorder", order: ["x", "y"] });
   assert.equal(planScreenshotSet(files, [shot("x", "a"), shot("y", "c")]).action, "replace");
   assert.equal(planScreenshotSet(files, [shot("x", "a"), shot("y", "b", "UPLOAD_COMPLETE")]).action, "replace");
-  assert.deepEqual(planScreenshotSet(files, []), { action: "replace", remove: [], upload: files });
+  assert.deepEqual(planScreenshotSet(files, []), { action: "replace", slots: [{ file: files[0] }, { file: files[1] }], remove: [] });
+});
+
+test("planScreenshotSet: replace reuses processed screenshots with the same checksum", () => {
+  const shot = (id, sum, state = "COMPLETE") => ({ id, attributes: { sourceFileChecksum: sum, assetDeliveryState: { state } } });
+  const files = [{ fileName: "1.png", md5: "a" }, { fileName: "2.png", md5: "b" }, { fileName: "3.png", md5: "a" }];
+  // "a" exists once (reused once), "b" exists but is not processed (uploaded again).
+  assert.deepEqual(planScreenshotSet(files, [shot("y", "b", "FAILED"), shot("x", "a"), shot("z", "c")]), {
+    action: "replace",
+    slots: [{ id: "x" }, { file: files[1] }, { file: files[2] }],
+    remove: ["y", "z"],
+  });
 });
 
 test("planProductVersion picks the latest version and its mode", () => {

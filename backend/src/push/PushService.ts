@@ -105,15 +105,14 @@ export class PushService {
   async registerDevice(token: string, input: DeviceInput): Promise<void> {
     const { devices } = this.repository;
     const existing = devices.get(token);
-    if (!existing && devices.size >= this.maxRecords) {
-      this.removeExpired();
-      if (devices.size >= this.maxRecords) throw new RateLimitedError(FULL);
-    }
+    if (!existing) this.requireRoom(devices);
     const alreadyValid = existing !== null && existing.validated && existing.environment === input.environment;
     const validated = alreadyValid || (await this.check(token, input.environment)) === 'validated';
 
-    // Read again: the record may have changed while APNs answered.
+    // Read again: the record may have changed while APNs answered, and other
+    // new tokens may have filled the store meanwhile.
     const current = devices.get(token);
+    if (!current) this.requireRoom(devices);
     const before = new Map((current?.trips ?? []).map((trip) => [tripKey(trip), trip]));
     const seen = new Set<string>();
     const trips: StoredDevice['trips'] = [];
@@ -267,6 +266,13 @@ export class PushService {
       if (now - Date.parse(start.updatedAt) > DEVICE_IDLE_MS && startTokens.delete(start.token)) removed += 1;
     }
     return removed;
+  }
+
+  /** Throws `rate_limited` when `store` is full even after expired records are dropped. */
+  private requireRoom(store: { readonly size: number }): void {
+    if (store.size < this.maxRecords) return;
+    this.removeExpired();
+    if (store.size >= this.maxRecords) throw new RateLimitedError(FULL);
   }
 
   private requireDevice(deviceToken: string, environment: ApnsEnvironment): void {
