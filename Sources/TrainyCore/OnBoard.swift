@@ -23,13 +23,22 @@ public enum OnBoard {
     /// Sample trips never count, since there is no real train to ride.
     public static func isOnBoard(_ trip: Trip, at location: Coordinate) -> Bool {
         guard !trip.isSample else { return false }
-        let line = trip.route.isEmpty ? trip.stops.map(\.coordinate).filter(isKnown) : trip.route
-        return isOnBoard(at: location, isLive: trip.isLive, route: line, trainPosition: trip.position)
+        return isOnBoard(at: location, isLive: trip.isLive, lines: [trip.route, stationLine(trip)], trainPosition: trip.position)
     }
 
-    /// The rule above, on plain values.
-    public static func isOnBoard(at location: Coordinate, isLive: Bool, route: [Coordinate], trainPosition: Coordinate?) -> Bool {
-        guard isLive, let fromLine = distance(from: location, toLine: route), fromLine <= routeTolerance else { return false }
+    /// Every station in order, stops and the ones passed without stopping.
+    /// With stations a few km apart this follows the track closely, even when
+    /// the route is missing or only joins the stops.
+    public static func stationLine(_ trip: Trip) -> [Coordinate] {
+        trip.stops.flatMap { stop in [stop.coordinate] + stop.passing.compactMap(\.coordinate) }.filter(isKnown)
+    }
+
+    /// The rule above, on plain values. `lines` are alternative drawings of
+    /// the same track; the closest one counts.
+    public static func isOnBoard(at location: Coordinate, isLive: Bool, lines: [[Coordinate]], trainPosition: Coordinate?) -> Bool {
+        guard isLive else { return false }
+        let fromLine = lines.compactMap { distance(from: location, toLine: $0) }.min()
+        guard let fromLine, fromLine <= routeTolerance else { return false }
         if let trainPosition, distance(location, trainPosition) > trainTolerance { return false }
         return true
     }

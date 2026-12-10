@@ -50,19 +50,37 @@ import Testing
 
     @Test func withoutATrainPositionTheLineIsEnough() {
         let line = [c(19, 75), c(21, 75)]
-        #expect(OnBoard.isOnBoard(at: c(20, 75.005), isLive: true, route: line, trainPosition: nil))
-        #expect(!OnBoard.isOnBoard(at: c(20, 75.05), isLive: true, route: line, trainPosition: nil))
+        #expect(OnBoard.isOnBoard(at: c(20, 75.005), isLive: true, lines: [line], trainPosition: nil))
+        #expect(!OnBoard.isOnBoard(at: c(20, 75.05), isLive: true, lines: [line], trainPosition: nil))
+    }
+
+    @Test func theClosestDrawingOfTheTrackCounts() {
+        // Two stops 200 km apart joined by a straight line, while the track bends
+        // 20 km east through a station passed without stopping.
+        let straight = [c(19, 75), c(21, 75)]
+        let stations = [c(19, 75), c(20, 75.19), c(21, 75)]
+        let rider = c(20, 75.19)
+        #expect(!OnBoard.isOnBoard(at: rider, isLive: true, lines: [straight], trainPosition: nil))
+        #expect(OnBoard.isOnBoard(at: rider, isLive: true, lines: [straight, stations], trainPosition: nil))
+    }
+
+    @Test func stationLineRunsThroughStopsAndPassedStations() {
+        let trip = live
+        let line = OnBoard.stationLine(trip)
+        let passed = trip.stops.flatMap { $0.passing.compactMap(\.coordinate) }
+        #expect(line.count == trip.stops.filter { $0.coordinate.latitude != 0 || $0.coordinate.longitude != 0 }.count + passed.count)
+        #expect(line.first == trip.stops.first?.coordinate)
     }
 
     @Test func aTrainThatIsNotRunningHasNobodyOnBoard() {
         let line = [c(19, 75), c(21, 75)]
-        #expect(!OnBoard.isOnBoard(at: c(20, 75), isLive: false, route: line, trainPosition: c(20, 75)))
+        #expect(!OnBoard.isOnBoard(at: c(20, 75), isLive: false, lines: [line], trainPosition: c(20, 75)))
         // An upcoming sample trip.
         var upcoming = SampleData.trips.first { !$0.isLive && !$0.route.isEmpty }!
         upcoming.isSample = false
         #expect(!OnBoard.isOnBoard(upcoming, at: upcoming.route[0]))
         // A route-less live trip has nothing to match against.
-        #expect(!OnBoard.isOnBoard(at: c(20, 75), isLive: true, route: [], trainPosition: nil))
+        #expect(!OnBoard.isOnBoard(at: c(20, 75), isLive: true, lines: [[]], trainPosition: nil))
     }
 
     @Test func sampleTripsNeverCount() {

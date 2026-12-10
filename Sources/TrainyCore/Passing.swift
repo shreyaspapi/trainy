@@ -43,7 +43,8 @@ public enum Passing {
                 name: station.name,
                 time: (station.expectedPass ?? station.scheduledPass).map(IST.time) ?? "–",
                 km: Int((station.distanceKm ?? 0).rounded()),
-                state: state
+                state: state,
+                coordinate: station.lat.flatMap { lat in station.lon.map { Coordinate(latitude: lat, longitude: $0) } }
             )
         }
     }
