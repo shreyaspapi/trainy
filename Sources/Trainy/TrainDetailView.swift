@@ -82,6 +82,7 @@ struct TrainDetailPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             statusCard
+            LiveActivityControl(trip: trip)
             ends
             HStack(spacing: 10) {
                 ticketTile

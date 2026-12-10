@@ -548,6 +548,9 @@ final class AppStore {
         )
     }
 
+    /// The last data loaded for a saved train (for the Live Activity and widget).
+    func train(for tripID: String) -> TrainDTO? { fetched[tripID]?.train }
+
     func isFollowing(_ pending: PendingTrip) -> Bool {
         trips.contains { $0.id == pending.trip.id }
     }
@@ -774,6 +777,7 @@ final class AppStore {
             // The server deleted the share that was synced; make sure this one goes too.
             try? await stopSharing()
         }
+        await PushCenter.shared.forgetDevice()
         endSession()
     }
 
@@ -932,6 +936,7 @@ final class AppStore {
             // Best effort: friends should stop seeing the trains too.
             Task { try? await api().deleteShare(code: share.code, key: share.key) }
         }
+        Task { await PushCenter.shared.forgetDevice() }
         saved = []
         shareCodes = []
         myShare = nil
