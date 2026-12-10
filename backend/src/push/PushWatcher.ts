@@ -213,7 +213,9 @@ export class PushWatcher {
       stats.removed += await this.revalidatePending(now);
       const runs = this.collectRuns(now);
       for (const [index, run] of runs.entries()) {
-        if (index >= this.maxRuns) {
+        // The cap counts live readings taken, so runs outside their watch
+        // window cost nothing and never hold back the ones that are open.
+        if (stats.runs >= this.maxRuns) {
           stats.skippedRuns = runs.length - index;
           this.logger.warn({ runs: runs.length, maxRuns: this.maxRuns }, 'push watch capped: raise PUSH_MAX_RUNS');
           break;

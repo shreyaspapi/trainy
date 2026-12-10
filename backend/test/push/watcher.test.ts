@@ -768,6 +768,21 @@ describe('PushWatcher trust and bounds', () => {
     expect(s.provider.getTimetable.mock.calls).toEqual([['12951']]);
     expect(s.logger.lines()).toContain('push watch capped');
   });
+
+  it('does not count runs outside their watch window against maxRuns', async () => {
+    // Today's run sorts first but its window opens hours from now; yesterday's is still open.
+    const s = setup({ now: '2026-12-10T04:00:00', live: notStarted('5'), maxRuns: 1 });
+    await s.register(TOKEN_A, {
+      trips: [
+        { ...trip, date: '2026-12-10', pnr: null },
+        { ...trip, pnr: null },
+      ],
+    });
+    const stats = await s.watcher.tick();
+    expect(stats.runs).toBe(1);
+    expect(stats.skippedRuns).toBe(0);
+    expect(s.provider.getLiveStatus).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('PushWatcher push-to-start', () => {

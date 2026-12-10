@@ -58,13 +58,24 @@ import Testing
         // The halt keeps its own line.
         #expect(trip.nextText == "Next Ratlam Jn 00:27")
 
-        // Once Dahod's time has come, Meghnagar is next, even before the server says so.
+        // A late train stays where the server put it, even after Dahod's time has gone by.
         let later = TripBuilder.trip(train: try train(), pnr: nil, now: Fixtures.date("2026-12-09T23:05:00+05:30"))
+        #expect(later.stops[1].passing.map(\.state) == [.passed, .next, .upcoming])
+        #expect(later.nextStationText == "Next station: Dahod · 23:01")
+    }
+
+    @Test func clockMovesOnOnlyWithoutAServerPosition() throws {
+        let unplaced = try Fixtures.decode(TrainDTO.self, Self.json.replacingOccurrences(
+            of: #""expectedPass": "2026-12-09T23:01:00+05:30", "status": "next""#,
+            with: #""expectedPass": "2026-12-09T23:01:00+05:30", "status": "upcoming""#
+        ))
+        // Once Dahod's time has come, Meghnagar is next.
+        let later = TripBuilder.trip(train: unplaced, pnr: nil, now: Fixtures.date("2026-12-09T23:05:00+05:30"))
         #expect(later.stops[1].passing.map(\.state) == [.passed, .passed, .next])
         #expect(later.nextStationText == "Next station: Meghnagar · 23:19")
 
         // Past them all, the next station is the stop: no extra line.
-        let past = TripBuilder.trip(train: try train(), pnr: nil, now: Fixtures.date("2026-12-09T23:40:00+05:30"))
+        let past = TripBuilder.trip(train: unplaced, pnr: nil, now: Fixtures.date("2026-12-09T23:40:00+05:30"))
         #expect(past.nextPassingStation == nil)
         #expect(past.nextStationText == "")
     }
@@ -86,11 +97,15 @@ import Testing
         #expect(Passing.states(stations, from: "departed", to: "departed", now: now) == [.passed, .passed, .passed])
         #expect(Passing.states(stations, from: "next", to: "upcoming", now: now) == [.upcoming, .upcoming, .upcoming])
         #expect(Passing.states(stations, from: "upcoming", to: "upcoming", now: now) == [.upcoming, .upcoming, .upcoming])
-        // On this leg: A's time has come, B is next.
+        // On this leg the server's next station wins, whatever the clock says.
         #expect(Passing.states(stations, from: "departed", to: "next", now: now) == [.passed, .next, .upcoming])
-        // A station without a time is passed only when the server says so.
-        #expect(Passing.states(stations, from: "departed", to: "next", now: Fixtures.date("2026-12-09T23:00:00+05:30")) == [.passed, .passed, .next])
-        let reported = [stations[0], stations[1], PassingDTO(code: "C", name: "C", status: "passed")]
+        #expect(Passing.states(stations, from: "departed", to: "next", now: Fixtures.date("2026-12-09T23:00:00+05:30")) == [.passed, .next, .upcoming])
+        // Without a server position: by the clock, and a station without a time
+        // is passed only when the server says so.
+        let unplaced = stations.map { PassingDTO(code: $0.code, name: $0.name, scheduledPass: $0.scheduledPass, expectedPass: $0.expectedPass, status: "upcoming") }
+        #expect(Passing.states(unplaced, from: "departed", to: "next", now: now) == [.passed, .next, .upcoming])
+        #expect(Passing.states(unplaced, from: "departed", to: "next", now: Fixtures.date("2026-12-09T23:00:00+05:30")) == [.passed, .passed, .next])
+        let reported = [unplaced[0], unplaced[1], PassingDTO(code: "C", name: "C", status: "passed")]
         #expect(Passing.states(reported, from: "departed", to: "next", now: Fixtures.date("2026-12-09T23:00:00+05:30")) == [.passed, .passed, .passed])
     }
 

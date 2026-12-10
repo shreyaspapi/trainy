@@ -9,8 +9,9 @@ public enum Passing {
     ///
     /// Every station is passed once the train is past the leg and upcoming
     /// while the leg is still ahead. On the leg the train is running, a station
-    /// is passed when the server said so or its estimated time has come; the
-    /// first one after those is next.
+    /// follows the server's position when it gave one. Without one, a station
+    /// is passed when the server said so or its estimated time has come, and
+    /// the first one after those is next.
     ///
     /// - Parameters:
     ///   - from: Status of the stop the leg starts at (`departed`, `next`, `upcoming`).
@@ -18,6 +19,11 @@ public enum Passing {
     public static func states(_ stations: [PassingDTO], from: String, to: String, now: Date) -> [PassingState] {
         if to == "departed" { return stations.map { _ in .passed } }
         guard from == "departed", to == "next" else { return stations.map { _ in .upcoming } }
+        // The server placed the train: trust it, even when the train is running
+        // late and the estimated times have gone by.
+        if let serverNext = stations.firstIndex(where: { $0.status == "next" }) {
+            return stations.indices.map { $0 < serverNext ? .passed : $0 == serverNext ? .next : .upcoming }
+        }
         var nextSeen = false
         return stations.map { station in
             if nextSeen { return .upcoming }
