@@ -16,6 +16,24 @@
 	     transaction history, so they come back on reinstall or a new phone. -->
 	<key>SKIncludeConsumableInAppPurchaseHistory</key>
 	<true/>
+	<!-- A followed train on the Lock Screen and in the Dynamic Island, kept
+	     current by pushes from the Trainy server. -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
+	<true/>
+	<!-- trainy://train/<number>/<yyyy-MM-dd>, opened from the Live Activity and widget. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>in.co.trainy.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>trainy</string>
+			</array>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UISupportedInterfaceOrientations</key>

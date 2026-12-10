@@ -146,6 +146,12 @@ public struct TrainyAPI: Sendable {
         guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
     }
 
+    /// A request with a JSON body answered with no content.
+    func sendEmpty<Body: Encodable>(_ method: String, _ path: String, _ body: Body) async throws {
+        let (data, status) = try await raw(method, path, body: try JSONEncoder().encode(body))
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+    }
+
     private func get<T: Decodable>(_ path: String, query: [String: String?] = [:]) async throws -> T {
         let (data, status) = try await raw("GET", path, query: query)
         guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }

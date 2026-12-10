@@ -85,6 +85,7 @@ struct TrainDetailPanel: View {
         let pro = store.hasPro(tripID: trip.id)
         VStack(alignment: .leading, spacing: 18) {
             statusCard
+            LiveActivityControl(trip: trip)
             ends
             HStack(spacing: 10) {
                 ticketTile

@@ -4,11 +4,14 @@ import TrainyCore
 /// Changes Trainy noticed on your trains (platform, delay, chart, arrival),
 /// plus a preview of the lock-screen card.
 ///
-/// Alerts are collected while the app is open. Push notifications and a real
-/// lock-screen Live Activity need a push server, an Apple push key and a widget
-/// extension, which are not part of this build.
+/// The switches also decide which push notifications the Trainy server sends
+/// (see `PushCenter`); the real Lock Screen card is a Live Activity started
+/// from a train's sheet (see `LiveActivityCenter`).
 struct AlertsView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.openURL) private var openURL
+    private var push: PushCenter { .shared }
+    private var live: LiveActivityCenter { .shared }
 
     private var liveTrip: Trip? { store.trips.first { $0.isLive } }
 
@@ -64,7 +67,30 @@ struct AlertsView: View {
             }
             .tint(Color.green)
 
-            Text("Alerts are collected while Trainy is open. Notifications while the app is closed are not part of this version.")
+            if push.authorization == .denied {
+                Button {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                } label: {
+                    Card {
+                        Text("Notifications are off").font(.headline)
+                        Text("Turn on notifications for Trainy in Settings to get these alerts while the app is closed.")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+
+            SectionLabel(text: "Lock Screen")
+            Card(spacing: 12) {
+                Toggle("Go live on the Lock Screen a few hours before my train leaves", isOn: Binding(
+                    get: { live.autoStart },
+                    set: { live.autoStart = $0 }
+                ))
+            }
+            .tint(Color.green)
+
+            Text("Trainy sends these as notifications, even when the app is closed. Platform alerts and the Lock Screen card are part of Trainy Pro.")
                 .font(.footnote)
                 .foregroundStyle(Color.secondary)
         }

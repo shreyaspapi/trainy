@@ -70,6 +70,14 @@ struct RootView: View {
         }
         .environment(store)
         .task { await store.refresh() }
+        .trainyServices(store) { id in
+            // A tapped notification, Live Activity or widget: open that train.
+            withAnimation(.snappy(duration: 0.35)) {
+                tab = .trains
+                mapTab = .trains
+                selectedTripID = id
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, store.hasLoaded {
                 Task { await store.refresh() }
