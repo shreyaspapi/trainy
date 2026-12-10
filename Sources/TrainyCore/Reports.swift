@@ -67,7 +67,10 @@ public struct DelayReport: Sendable {
     /// A train counts as late when it arrives more than this many minutes behind.
     public static let lateAfterMinutes = 5
 
+    /// Journeys whose delay is known (cancelled ones included).
     public let journeys: Int
+    /// Journeys left out because their delay was never seen.
+    public let unknown: Int
     public let late: Int
     public let lateMinutes: Int
     public let averageLateMinutes: Int
@@ -85,7 +88,10 @@ public struct DelayReport: Sendable {
         byStation.filter { $0.late > 0 }.max { ($0.percent, $0.total) < ($1.percent, $1.total) }
     }
 
-    public init(_ trips: [PastTrip]) {
+    public init(_ all: [PastTrip]) {
+        // Trips whose delay was never seen are left out of every figure here.
+        unknown = all.filter { $0.delayUnknown == true && $0.cancelled != true }.count
+        let trips = all.filter { $0.delayUnknown != true || $0.cancelled == true }
         let ran = trips.filter { $0.cancelled != true }
         let isLate = { (t: PastTrip) in t.delayMinutes > Self.lateAfterMinutes }
         let lateOnes = ran.filter(isLate)

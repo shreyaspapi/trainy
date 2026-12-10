@@ -29,6 +29,9 @@ export const BUNDLE_IDS = [
       },
       { type: "PUSH_NOTIFICATIONS" },
       { type: "APP_GROUPS" },
+      // WeatherKit (com.apple.developer.weatherkit) is needed too, but the API
+      // has no capability type for it: tick WeatherKit for this App ID by hand
+      // in the developer portal, under both Capabilities and App Services.
       // Usually on by default for explicit App IDs; a failure here is only a warning.
       { type: "IN_APP_PURCHASE", optional: true },
     ],

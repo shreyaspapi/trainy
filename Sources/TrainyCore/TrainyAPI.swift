@@ -121,6 +121,32 @@ public struct TrainyAPI: Sendable {
         guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
     }
 
+    /// Tells `friend`'s share that the owner of `code` added it, so the
+    /// friend's phone adds them back. Repeating it is harmless.
+    public func follow(code: String, key: String, friend: String) async throws {
+        let (data, status) = try await raw("PUT", "v1/shares/\(code.uppercased())/follows/\(friend.uppercased())", headers: [Self.shareKeyHeader: key])
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+    }
+
+    /// Takes the owner of `code` off `friend`'s followers.
+    public func unfollow(code: String, key: String, friend: String) async throws {
+        let (data, status) = try await raw("DELETE", "v1/shares/\(code.uppercased())/follows/\(friend.uppercased())", headers: [Self.shareKeyHeader: key])
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+    }
+
+    /// Takes `follower` off this share's list, so no phone of this account adds them back.
+    public func removeFollower(code: String, key: String, follower: String) async throws {
+        let (data, status) = try await raw("DELETE", "v1/shares/\(code.uppercased())/followers/\(follower.uppercased())", headers: [Self.shareKeyHeader: key])
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+    }
+
+    /// The codes of everyone who added this phone's code, oldest first.
+    public func followers(code: String, key: String) async throws -> [String] {
+        let (data, status) = try await raw("GET", "v1/shares/\(code.uppercased())/followers", headers: [Self.shareKeyHeader: key])
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+        return try Self.unwrap(ShareFollowersDTO.self, from: data).followers
+    }
+
     static let shareKeyHeader = "X-Share-Key"
 
     // MARK: Plumbing

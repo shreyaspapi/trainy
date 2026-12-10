@@ -87,12 +87,16 @@ export const ShareKeyHeaders = z.object({
   'x-share-key': requiredString('The share key is required.').pipe(ShareKeySchema),
 });
 
-export const ShareParams = z.object({
-  code: requiredString('A share code is required.')
+const shareCodeParam = () =>
+  requiredString('A share code is required.')
     .trim()
     .transform((code) => code.toUpperCase())
-    .pipe(ShareCodeSchema),
-});
+    .pipe(ShareCodeSchema);
+
+export const ShareParams = z.object({ code: shareCodeParam() });
+
+/** `/v1/shares/:code/follows/:friend`: the caller's own code, then the code they added. */
+export const FollowParams = z.object({ code: shareCodeParam(), friend: shareCodeParam() });
 
 export const AppleSignInBody = z.object({
   identityToken: requiredString('An identity token is required.')

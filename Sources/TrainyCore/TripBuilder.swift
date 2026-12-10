@@ -236,7 +236,11 @@ public enum TripBuilder {
             passengers: passengers,
             journeyDate: train.date,
             hasArrived: hasArrived,
-            isSample: false
+            isSample: false,
+            depTime: depExpected,
+            arrTime: arrExpected,
+            fromCoordinate: origin.flatMap(coordinate(of:)),
+            toCoordinate: dest.flatMap(coordinate(of:))
         )
     }
 
@@ -501,7 +505,18 @@ public enum TripBuilder {
     // MARK: Passport
 
     /// The record kept once a journey is over.
-    public static func pastTrip(train: TrainDTO, pnr: PNRDTO?, now: Date) -> PastTrip {
+    /// How late this reading says the train reaches `toCode`, in minutes;
+    /// nil when the reading has no live part (then the delays are only the
+    /// timetable's zeros).
+    public static func arrivalDelay(train: TrainDTO, toCode: String) -> Int? {
+        guard train.live != nil else { return nil }
+        let stop = train.stops.last { $0.code == toCode }
+        return max(0, Int((stop?.delayMinutes ?? train.live?.delayMinutes ?? 0).rounded()))
+    }
+
+    /// The finished journey for the Passport. `seenDelay` is the last delay a
+    /// live reading showed, used when this reading has none.
+    public static func pastTrip(train: TrainDTO, pnr: PNRDTO?, now: Date, seenDelay: Int? = nil) -> PastTrip {
         let trip = trip(train: train, pnr: pnr, now: now)
         let first = train.stops.first { $0.code == trip.fromCode }
         let last = train.stops.last { $0.code == trip.toCode }
@@ -510,6 +525,9 @@ public enum TripBuilder {
         if let start = first?.scheduledDeparture, let end = last?.scheduledArrival, end > start {
             minutes = end.timeIntervalSince(start) / 60
         }
+        // Without a live reading the provider sends the bare timetable, every
+        // delay 0: that says nothing about how late the train really was.
+        let delay = arrivalDelay(train: train, toCode: trip.toCode) ?? seenDelay
         return PastTrip(
             number: train.number,
             name: train.name,
@@ -520,11 +538,12 @@ public enum TripBuilder {
             date: train.date,
             distanceKm: Int(km.rounded()),
             durationMinutes: Int(minutes.rounded()),
-            delayMinutes: max(0, Int((last?.delayMinutes ?? train.live?.delayMinutes ?? 0).rounded())),
+            delayMinutes: delay ?? 0,
             classCode: pnr?.classCode ?? "",
             route: trip.route.isEmpty ? nil : trip.route,
             berthType: pnr?.passengers.first?.berthType,
-            cancelled: train.live?.status == "cancelled" ? true : nil
+            cancelled: train.live?.status == "cancelled" ? true : nil,
+            delayUnknown: delay == nil ? true : nil
         )
     }
 }

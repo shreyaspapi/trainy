@@ -63,8 +63,10 @@ struct DelayReportView: View {
             if r.journeys == 0 {
                 lostBoard(r)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("No journeys yet").font(.title.bold())
-                    Text("Trains you follow move here once they arrive, with how late they ran.")
+                    Text(r.unknown > 0 ? "No delays known yet" : "No journeys yet").font(.title.bold())
+                    Text(r.unknown > 0
+                         ? "Trains added after they ran have no live record, so how late they were isn't known. Follow a train before it leaves and its delay shows here."
+                         : "Trains you follow move here once they arrive, with how late they ran.")
                         .font(.subheadline)
                         .foregroundStyle(Self.blush)
                 }
@@ -75,6 +77,14 @@ struct DelayReportView: View {
                     Text("\(r.late) of \(r.journeys) journeys reached after the scheduled time")
                         .font(.subheadline)
                         .foregroundStyle(Self.blush)
+                    if r.unknown > 0 {
+                        Text(r.unknown == 1
+                             ? "1 journey added after it ran is left out: its delay isn't known."
+                             : "\(r.unknown) journeys added after they ran are left out: their delays aren't known.")
+                            .font(.footnote)
+                            .foregroundStyle(Self.blush.opacity(0.8))
+                            .padding(.top, 4)
+                    }
                 }
 
                 lostBoard(r)

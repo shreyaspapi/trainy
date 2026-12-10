@@ -103,6 +103,11 @@ struct TrainDetailPanel: View {
             guard !Task.isCancelled else { return }
             punctuality = result.value
         }
+        // Again when the train sets off (the departure end drops out), when a
+        // delay moves the expected times, and on arrival (the card goes).
+        .task(id: "\(trip.id)-\(trip.isLive)-\(trip.hasArrived)-\(trip.depTime?.timeIntervalSince1970 ?? 0)-\(trip.arrTime?.timeIntervalSince1970 ?? 0)") {
+            await WeatherCenter.shared.load(for: trip)
+        }
     }
 
     // MARK: Status
@@ -311,6 +316,7 @@ struct TrainDetailPanel: View {
     @ViewBuilder private var goodToKnow: some View {
         Text("Good to Know").font(.title2.bold()).padding(.top, 6)
         VStack(spacing: 10) {
+            weatherCard
             ForEach(Array(notes.enumerated()), id: \.offset) { _, note in
                 VStack(alignment: .leading, spacing: 0) {
                     if let station = note.station {
@@ -346,6 +352,93 @@ struct TrainDetailPanel: View {
         }
     }
 
+    // MARK: Weather
+
+    /// The forecast where you board and where you get off, for the times the train is there.
+    @ViewBuilder private var weatherCard: some View {
+        if let w = WeatherCenter.shared.ends[trip.id], !w.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                if let departure = w.departure, let arrival = w.arrival {
+                    HStack(alignment: .top, spacing: 0) {
+                        weatherEnd(departure, leaving: true)
+                        Rectangle().fill(Color.white.opacity(0.1)).frame(width: 1, height: 84).padding(.horizontal, 14)
+                        weatherEnd(arrival, leaving: false)
+                    }
+                } else if let only = w.arrival ?? w.departure {
+                    weatherSingle(only, leaving: w.arrival == nil)
+                }
+                weatherAttribution
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        }
+    }
+
+    private func weatherEnd(_ end: EndWeather, leaving: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(leaving ? "Leaving" : "Arriving") \(end.code) · \(IST.time(end.time))")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.secondary)
+                .lineLimit(1)
+            HStack(spacing: 8) {
+                Image(systemName: end.hour.symbol)
+                    .symbolRenderingMode(.multicolor)
+                    .font(.system(size: 26))
+                Text(JourneyWeather.degrees(end.hour.celsius))
+                    .font(.system(size: 30, weight: .bold).monospacedDigit())
+            }
+            Text(end.hour.condition).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
+            if let rain = JourneyWeather.rain(end.hour.precipitationChance) {
+                Label(rain, systemImage: "drop.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.cyan)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// One end only (on board, the departure is behind you): the conditions move to the right.
+    private func weatherSingle(_ end: EndWeather, leaving: Bool) -> some View {
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(leaving ? "Leaving" : "Arriving") \(end.code) · \(IST.time(end.time))")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.secondary)
+                HStack(spacing: 8) {
+                    Image(systemName: end.hour.symbol).symbolRenderingMode(.multicolor).font(.system(size: 26))
+                    Text(JourneyWeather.degrees(end.hour.celsius)).font(.system(size: 30, weight: .bold).monospacedDigit())
+                }
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(end.hour.condition).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                if let rain = JourneyWeather.rain(end.hour.precipitationChance) {
+                    Label(rain, systemImage: "drop.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.cyan)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Apple's Weather mark and a link to its data sources, as WeatherKit's terms ask.
+    @ViewBuilder private var weatherAttribution: some View {
+        let center = WeatherCenter.shared
+        if let legal = center.legalURL {
+            HStack(spacing: 8) {
+                if let mark = center.markURL {
+                    AsyncImage(url: mark) { image in
+                        image.resizable().scaledToFit()
+                    } placeholder: {
+                        Text("\u{F8FF} Weather").font(.caption2.weight(.semibold))
+                    }
+                    .frame(height: 12)
+                }
+                Link("Data sources", destination: legal).font(.caption2).foregroundStyle(Color.secondary)
+            }
+        }
+    }
+
     private struct Note {
         var station: String?
         var stationName: String?
@@ -359,6 +452,14 @@ struct TrainDetailPanel: View {
         var list: [Note] = []
         for disruption in punctuality?.disruptions ?? [] where !disruption.title.lowercased().hasPrefix("no ") {
             list.append(Note(symbol: "exclamationmark.triangle.fill", title: disruption.title, detail: disruption.detail, tint: Color.orange))
+        }
+        if let w = WeatherCenter.shared.ends[trip.id], let advice = JourneyWeather.advice(departure: w.departure, arrival: w.arrival) {
+            let look: (symbol: String, tint: Color) = switch advice.kind {
+            case .rain: ("umbrella.fill", Color.cyan)
+            case .heat: ("thermometer.sun.fill", Color.orange)
+            case .cold: ("thermometer.snowflake", Color.cyan)
+            }
+            list.append(Note(symbol: look.symbol, title: advice.title, detail: advice.detail, tint: look.tint))
         }
         if !trip.hasArrived, !trip.isLive, trip.depPlatform != "–" {
             list.append(Note(

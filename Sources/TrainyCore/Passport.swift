@@ -30,7 +30,7 @@ public enum Passport {
         let minutes = trips.reduce(0) { $0 + $1.durationMinutes }
         let stationCodes = Set(trips.flatMap { [$0.fromCode, $0.toCode] })
         let states = Set(stationCodes.compactMap { stateByStation[$0] })
-        let delayed = trips.filter { $0.delayMinutes > 0 }
+        let delayed = trips.filter { $0.delayMinutes > 0 && $0.delayUnknown != true }
         let delayMinutes = delayed.reduce(0) { $0 + $1.delayMinutes }
         let longest = trips.map(\.distanceKm).max() ?? 0
 

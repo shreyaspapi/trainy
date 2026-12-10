@@ -293,9 +293,24 @@ export type Share = z.infer<typeof ShareSchema>;
 export const CreatedShareSchema = z.strictObject({ ...ShareSchema.shape, key: ShareKeySchema });
 export type CreatedShare = z.infer<typeof CreatedShareSchema>;
 
-/** What is kept on disk: the key itself is never stored, only its SHA-256. */
-export const StoredShareSchema = z.strictObject({ ...ShareSchema.shape, keyHash: z.string().regex(/^[0-9a-f]{64}$/) });
+/** At most this many followers are remembered on one share; the oldest go first. */
+export const SHARE_MAX_FOLLOWERS = 200;
+
+/**
+ * What is kept on disk: the key itself is never stored, only its SHA-256.
+ * `followers` holds the codes of people who added this code, so the owner's
+ * phone can add them back (friendship goes both ways). Only the owner reads it.
+ */
+export const StoredShareSchema = z.strictObject({
+  ...ShareSchema.shape,
+  keyHash: z.string().regex(/^[0-9a-f]{64}$/),
+  followers: z.array(ShareCodeSchema).max(SHARE_MAX_FOLLOWERS).optional(),
+});
 export type StoredShare = z.infer<typeof StoredShareSchema>;
+
+/** The answer to an owner asking who added their code. */
+export const ShareFollowersSchema = z.strictObject({ followers: z.array(ShareCodeSchema) });
+export type ShareFollowers = z.infer<typeof ShareFollowersSchema>;
 
 // 10. Accounts (Sign in with Apple), added in December 2026.
 

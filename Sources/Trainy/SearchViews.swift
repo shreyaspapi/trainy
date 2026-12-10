@@ -774,7 +774,7 @@ struct AddTrainContent: View {
             message = nil
             withAnimation(.snappy) { added = true }
         } label: {
-            Label(addTitle, systemImage: added ? "checkmark" : "plus")
+            Label(addTitle(pending), systemImage: added ? "checkmark" : "plus")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
@@ -787,12 +787,14 @@ struct AddTrainContent: View {
         }
     }
 
-    private var addTitle: String {
+    private func addTitle(_ pending: PendingTrip) -> String {
         if forFriend {
             let first = cleanName.split(separator: " ").first.map(String.init) ?? ""
             if added { return "Added to Friends" }
             return first.isEmpty ? "Add to Friends" : "Add as \(first)'s Train"
         }
+        // A journey that's already over goes straight to the Passport.
+        if store.goesToPassport(pending) { return added ? "In Your Passport" : "Add to Passport" }
         return added ? "In My Trains" : "Add to My Trains"
     }
 

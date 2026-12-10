@@ -88,6 +88,66 @@ describe('ShareService', () => {
     });
   });
 
+  describe('friends both ways', () => {
+    it('tells the friend who added their code, once, and only its owner can see that', async () => {
+      const { service } = setup();
+      const aarav = await service.create(input);
+      const priya = await service.create({ name: 'Priya', trips: [] });
+      expect(await service.followers(aarav.code, aarav.key)).toEqual([]);
+
+      await service.follow(priya.code, priya.key, aarav.code);
+      await service.follow(priya.code, priya.key, aarav.code);
+      expect(await service.followers(aarav.code, aarav.key)).toEqual([priya.code]);
+      // Nobody else learns who follows Aarav, and friends still see only name and trains.
+      await expect(service.followers(aarav.code, priya.key)).rejects.toBeInstanceOf(NotFoundError);
+      expect(await service.get(aarav.code)).not.toHaveProperty('followers');
+
+      await service.unfollow(priya.code, priya.key, aarav.code);
+      expect(await service.followers(aarav.code, aarav.key)).toEqual([]);
+      await expect(service.unfollow(priya.code, priya.key, 'ZZZZZZ')).resolves.toBeUndefined();
+    });
+
+    it('lets the owner take a follower off the list, and nobody else', async () => {
+      const { service } = setup();
+      const aarav = await service.create(input);
+      const priya = await service.create({ name: 'Priya', trips: [] });
+      await service.follow(priya.code, priya.key, aarav.code);
+      await expect(service.removeFollower(aarav.code, priya.key, priya.code)).rejects.toBeInstanceOf(NotFoundError);
+      expect(await service.followers(aarav.code, aarav.key)).toEqual([priya.code]);
+
+      await service.removeFollower(aarav.code, aarav.key, priya.code);
+      expect(await service.followers(aarav.code, aarav.key)).toEqual([]);
+      await expect(service.removeFollower(aarav.code, aarav.key, priya.code)).resolves.toBeUndefined();
+    });
+
+    it('needs the follower to own their code and the friend code to exist', async () => {
+      const { service } = setup();
+      const aarav = await service.create(input);
+      const priya = await service.create({ name: 'Priya', trips: [] });
+      await expect(service.follow(priya.code, aarav.key, aarav.code)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(service.follow(priya.code, priya.key, 'ZZZZZZ')).rejects.toBeInstanceOf(NotFoundError);
+      await expect(service.follow(priya.code, priya.key, priya.code)).rejects.toBeInstanceOf(BadRequestError);
+      expect(await service.followers(aarav.code, aarav.key)).toEqual([]);
+    });
+
+    it('keeps followers through updates, leaves the friend share expiry alone and drops lapsed followers', async () => {
+      const { service, repository, clock } = setup();
+      const aarav = await service.create({ name: 'Aarav', trips: [] });
+      const priya = await service.create({ name: 'Priya', trips: [] });
+      clock.set('2026-12-20T10:00:00+05:30');
+      await service.update(aarav.code, aarav.key, { name: 'Aarav', trips: [] });
+      await service.follow(priya.code, priya.key, aarav.code);
+      expect((await repository.get(aarav.code))?.updatedAt).toBe('2026-12-20T10:00:00+05:30');
+      await service.update(aarav.code, aarav.key, { name: 'Aarav M', trips: [] });
+      expect(await service.followers(aarav.code, aarav.key)).toEqual([priya.code]);
+
+      // Priya's share was last touched on 9 December: 45 days later it has lapsed.
+      clock.set('2027-01-24T10:00:00+05:30');
+      await service.update(aarav.code, aarav.key, { name: 'Aarav M', trips: [] });
+      expect(await service.followers(aarav.code, aarav.key)).toEqual([]);
+    });
+  });
+
   describe('deleting', () => {
     it('needs the key, and deleting twice is not an error', async () => {
       const { service } = setup();
