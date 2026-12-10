@@ -18,7 +18,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Infinite horizontal station ticker animations (Flighty-style) */
+/* Infinite horizontal station ticker animations */
 @keyframes marquee-left {
   0% {
     transform: translate3d(0%, 0, 0);

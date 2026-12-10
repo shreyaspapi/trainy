@@ -1,6 +1,6 @@
 ﻿# Trainy
 
-> A calm, Flighty-style iPhone app for Indian Railways: track live train position on a map of India, know your platform number and exact coach spot before the announcement, forecast delays from recent runs, share live trips with family, and build a personal Trainy Passport.
+> A calm iPhone app for Indian Railways: track live train position on a map of India, know your platform number and exact coach spot before the announcement, forecast delays from recent runs, share live trips with family, and build a personal Trainy Passport.
 
 Trainy is a native SwiftUI iOS 26 travel companion built specifically for Indian Railways passengers. Unlike cluttered, ad-heavy train trackers, Trainy requires zero account signup, shows zero ads, and delivers live running status, 10-digit PNR sync, platform numbers, coach position from the engine, historical arrival delay forecasts, iOS Lock Screen Live Activities, family trip sharing, and lifetime rail travel statistics.
 

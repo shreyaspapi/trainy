@@ -37,11 +37,10 @@ export const metadata: Metadata = {
     template: "%s | Trainy",
   },
   description:
-    "The calm, Flighty-style iPhone app for Indian Railways. Track live train position on a map of India, know your platform number and coach position, forecast delays from recent runs, share trips with family, and build your Trainy Passport. Zero ads, no login needed.",
+    "The calm iPhone app for Indian Railways. Track live train position on a map of India, know your platform number and coach position, forecast delays from recent runs, share trips with family, and build your Trainy Passport. Zero ads, no login needed.",
   keywords: [
     "Trainy",
     "Indian Railways live train tracking app",
-    "Flighty for Indian trains",
     "PNR status iPhone app",
     "Indian Railways coach position",
     "train platform number alert",
@@ -94,7 +93,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Trainy · Know Your Train Before the Platform Board",
     description:
-      "Flighty-style live Indian Railways tracker for iPhone: live map, PF numbers, coach position, delay forecasts, and Passport. Zero ads.",
+      "Live Indian Railways tracker for iPhone: live map, PF numbers, coach position, delay forecasts, and Passport. Zero ads.",
     images: ["/og-image.png"],
   },
   manifest: "/manifest.webmanifest",
@@ -121,7 +120,7 @@ function buildJsonLd() {
           url: `${SITE_URL}/icon-512.png`,
         },
         description:
-          "Independent maker of Trainy, a calm Flighty-inspired iPhone companion for Indian Railways travelers.",
+          "Independent maker of Trainy, a calm iPhone companion for Indian Railways travelers.",
         areaServed: "IN",
       },
       {
@@ -142,7 +141,7 @@ function buildJsonLd() {
         applicationCategory: "TravelApplication",
         applicationSubCategory: "Indian Railways Live Train Tracker",
         description:
-          "A Flighty-style native iPhone app for Indian Railways: follow a train by 10-digit PNR or train number, watch it move on a live map of India, know your platform number and coach stop position, forecast arrival delays, and share live trips with family.",
+          "A native iPhone app for Indian Railways: follow a train by 10-digit PNR or train number, watch it move on a live map of India, know your platform number and coach stop position, forecast arrival delays, and share live trips with family.",
         url: SITE_URL,
         screenshot: `${SITE_URL}/og-image.png`,
         softwareVersion: "1.0",

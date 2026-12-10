@@ -111,6 +111,14 @@ function SplitFlapDelayBoard() {
 export default function LandingPage() {
   const [activePhase, setActivePhase] = useState<JourneyPhaseId>("before");
   const [favCoach, setFavCoach] = useState("B4");
+  const [navScrolled, setNavScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setNavScrolled(window.scrollY > 48);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const heroStageRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
@@ -140,39 +148,51 @@ export default function LandingPage() {
       </div>
 
       {/* =========================================================
-          2. FLOATING WHITE PILL NAVIGATION (Flighty Signature)
+          2. ADAPTIVE NAVIGATION (Transparent at top -> Floating Dark Glass Pill on scroll)
       ========================================================= */}
-      <header className="sticky top-4 z-50 mt-6 sm:mt-8 px-4 pointer-events-none">
+      <header
+        className={`sticky z-50 px-4 pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          navScrolled ? "top-4 mt-4 sm:mt-6" : "top-0 mt-3 sm:mt-5"
+        }`}
+      >
         <nav
           aria-label="Primary navigation"
-          className="pointer-events-auto mx-auto w-full max-w-[680px] rounded-full bg-white/[0.96] backdrop-blur-xl px-3 py-2 flex items-center justify-between gap-4 sm:gap-8 shadow-[0_14px_38px_rgba(0,0,0,0.38)] ring-1 ring-black/5"
+          className={`pointer-events-auto mx-auto w-full rounded-full flex items-center justify-between gap-4 sm:gap-8 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            navScrolled
+              ? "max-w-[660px] bg-[#0D101B]/82 backdrop-blur-2xl px-3 py-2 ring-1 ring-white/[0.14] shadow-[0_18px_48px_rgba(0,0,0,0.48)]"
+              : "max-w-[1060px] bg-transparent px-2 py-2.5 ring-1 ring-transparent shadow-none"
+          }`}
         >
           <a href="#" className="flex items-center gap-2.5 pl-1.5 shrink-0">
             <TrainyLogoIcon className="w-[30px] h-[30px]" />
-            <span className="text-[16px] font-bold tracking-tight text-[#0B0D14]">Trainy</span>
+            <span className="text-[16px] font-bold tracking-tight text-white">Trainy</span>
           </a>
 
-          <div className="hidden md:flex items-center gap-6 text-[14px] font-medium text-[#4A5162]">
-            <a href="#features" className="hover:text-[#0B0D14] transition-colors">
+          <div className="hidden md:flex items-center gap-6 text-[14px] font-medium text-white/65">
+            <a href="#features" className="hover:text-white transition-colors">
               Features
             </a>
-            <a href="#friends" className="hover:text-[#0B0D14] transition-colors">
+            <a href="#friends" className="hover:text-white transition-colors">
               Friends
             </a>
-            <a href="#passport" className="hover:text-[#0B0D14] transition-colors">
+            <a href="#passport" className="hover:text-white transition-colors">
               Passport
             </a>
-            <a href="#pro" className="hover:text-[#0B0D14] transition-colors">
+            <a href="#pro" className="hover:text-white transition-colors">
               Pro
             </a>
-            <a href="#faq" className="hover:text-[#0B0D14] transition-colors">
+            <a href="#faq" className="hover:text-white transition-colors">
               FAQ
             </a>
           </div>
 
           <a
             href="#waitlist"
-            className="rounded-full bg-[#0B0D14] text-white text-[13px] font-semibold px-4 py-2 hover:bg-[#1E2230] transition-colors shrink-0"
+            className={`rounded-full text-[13px] font-semibold px-4 py-2 transition-all duration-300 shrink-0 ${
+              navScrolled
+                ? "bg-white text-[#0B0D14] hover:bg-[#E7ECF5]"
+                : "bg-white/[0.10] text-white ring-1 ring-white/[0.16] hover:bg-white/[0.18]"
+            }`}
           >
             Get the app
           </a>
@@ -723,7 +743,7 @@ export default function LandingPage() {
         </section>
 
         {/* =========================================================
-            7. GALLERY-WHITE SECTION 1: FRIENDS (Signature Flighty Shift!)
+            7. GALLERY-WHITE SECTION 1: FRIENDS
         ========================================================= */}
         <section
           id="friends"

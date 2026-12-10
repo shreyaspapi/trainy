@@ -1,7 +1,7 @@
 ﻿{
   "name": "Trainy",
   "tagline": "Know your train. Before the platform board.",
-  "summary": "A Flighty-style native iPhone app for Indian Railways: live map of India, platform numbers, coach position, historical delay forecasts, Lock Screen Live Activities, family trip sharing, and Trainy Passport.",
+  "summary": "A native iPhone app for Indian Railways: live map of India, platform numbers, coach position, historical delay forecasts, Lock Screen Live Activities, family trip sharing, and Trainy Passport.",
   "url": "https://trainy.co.in",
   "platform": "iOS 26 (iPhone, SwiftUI)",
   "status": "Coming soon on the App Store",
