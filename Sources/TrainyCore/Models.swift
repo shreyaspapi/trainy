@@ -52,13 +52,16 @@ public struct PassingStation: Identifiable, Hashable, Sendable {
     public let time: String
     public let km: Int
     public let state: PassingState
+    /// Where the station is, when the server knows; helps tell if you are on the line.
+    public let coordinate: Coordinate?
 
-    public init(code: String, name: String, time: String, km: Int, state: PassingState) {
+    public init(code: String, name: String, time: String, km: Int, state: PassingState, coordinate: Coordinate? = nil) {
         self.code = code
         self.name = name
         self.time = time
         self.km = km
         self.state = state
+        self.coordinate = coordinate
     }
 }
 
@@ -109,7 +112,7 @@ public struct Trip: Identifiable {
     public let toGo: String
     public let route: [Coordinate]
     /// Index in `route` up to which the train has already travelled.
-    public let liveIndex: Int?
+    public var liveIndex: Int?
     /// Exact reported position when the backend gives one.
     public var livePosition: Coordinate? = nil
     public let stops: [Stop]

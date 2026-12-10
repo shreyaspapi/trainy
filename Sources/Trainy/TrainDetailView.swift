@@ -133,6 +133,13 @@ struct TrainDetailPanel: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
+                // The phone is riding this train, so the map shows it where you are.
+                if LocationCenter.shared.isOnBoard(trip) {
+                    Text("You're on board")
+                        .font(.footnote)
+                        .foregroundStyle(Color.secondary)
+                        .lineLimit(1)
+                }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)

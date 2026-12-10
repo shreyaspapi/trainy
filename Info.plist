@@ -34,6 +34,10 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Asked only when a running train is opened. While Using only; the
+	     location stays on the phone. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Trainy uses your location to show where you are on the map and to place your train exactly while you're on board. It stays on your iPhone.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UISupportedInterfaceOrientations</key>

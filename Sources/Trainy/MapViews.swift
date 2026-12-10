@@ -130,6 +130,8 @@ struct TrainMap: View {
     let bottomInset: CGFloat
     let leadingInset: CGFloat
     let showsControls: Bool
+    /// Shows the phone's location as the blue dot.
+    let showsUser: Bool
 
     @State private var position: MapCameraPosition
     @State private var camera: MapCamera?
@@ -145,7 +147,8 @@ struct TrainMap: View {
         focusID: String = "default",
         bottomInset: CGFloat = 0,
         leadingInset: CGFloat = 0,
-        showsControls: Bool = true
+        showsControls: Bool = true,
+        showsUser: Bool = false
     ) {
         self.routes = routes
         self.pins = pins
@@ -154,6 +157,7 @@ struct TrainMap: View {
         self.bottomInset = bottomInset
         self.leadingInset = leadingInset
         self.showsControls = showsControls
+        self.showsUser = showsUser
         _position = State(initialValue: .region(region))
     }
 
@@ -175,6 +179,9 @@ struct TrainMap: View {
                 Annotation(pin.title, coordinate: pin.coordinate.cl, anchor: .center) {
                     PinView(kind: pin.kind)
                 }
+            }
+            if showsUser {
+                UserAnnotation()
             }
         }
         .mapStyle(look.style)
