@@ -8,7 +8,10 @@ import {
   AppleSignInBody,
   BetweenQuery,
   BoardQuery,
+  DeviceBody,
+  LiveActivityBody,
   PnrParams,
+  PushTokenParams,
   SearchQuery,
   ShareBody,
   ShareKeyHeaders,
@@ -137,6 +140,34 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     const account = await accounts.authenticate(bearerToken(request.headers.authorization));
     return fresh(accounts.synced(account));
   });
+
+  // Push registrations. The APNs token is the identifier; no sign-in.
+  const { push } = deps;
+  if (push) {
+    app.put('/v1/devices/:token', async (request, reply) => {
+      const { token } = parseRequest(PushTokenParams, request.params);
+      push.registerDevice(token, parseRequest(DeviceBody, request.body));
+      return reply.status(204).send();
+    });
+
+    app.delete('/v1/devices/:token', async (request, reply) => {
+      const { token } = parseRequest(PushTokenParams, request.params);
+      push.unregisterDevice(token);
+      return reply.status(204).send();
+    });
+
+    app.put('/v1/live-activities/:token', async (request, reply) => {
+      const { token } = parseRequest(PushTokenParams, request.params);
+      push.registerLiveActivity(token, parseRequest(LiveActivityBody, request.body));
+      return reply.status(204).send();
+    });
+
+    app.delete('/v1/live-activities/:token', async (request, reply) => {
+      const { token } = parseRequest(PushTokenParams, request.params);
+      push.unregisterLiveActivity(token);
+      return reply.status(204).send();
+    });
+  }
 
   app.put('/v1/me/data', { bodyLimit: SYNC_BODY_LIMIT }, async (request) => {
     const account = await accounts.authenticate(bearerToken(request.headers.authorization));
