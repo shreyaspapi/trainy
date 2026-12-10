@@ -405,6 +405,7 @@ import Testing
     @Test func mapsServerErrors() async {
         let cases: [(Int, String, APIError.Kind)] = [
             (404, #"{"error":{"code":"not_found","message":"No such train."}}"#, .notFound),
+            (404, #"{"error":{"code":"not_running","message":"It leaves on Mon, Fri."}}"#, .notRunning),
             (400, #"{"error":{"code":"bad_request","message":"Bad number."}}"#, .badRequest),
             (429, #"{"error":{"code":"rate_limited","message":"Monthly limit reached."}}"#, .rateLimited),
             (502, #"{"error":{"code":"upstream_unavailable","message":"Railway data is down."}}"#, .upstreamUnavailable),

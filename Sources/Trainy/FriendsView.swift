@@ -31,7 +31,7 @@ struct FriendsView: View {
 
                 chips
 
-                if !friends.isEmpty { StaleBanner() } else if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
+                if !friends.isEmpty || store.refreshFailed { StaleBanner() } else if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
 
                 if friends.isEmpty {
                     EmptyState(

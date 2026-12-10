@@ -763,10 +763,14 @@ struct AddTrainContent: View {
 
         Button {
             if forFriend {
-                store.addForFriend(pending, name: cleanName)
+                guard store.addForFriend(pending, name: cleanName) else {
+                    message = store.isSignedIn ? "This train couldn't be added. Try again." : "Sign in with Apple to add friends."
+                    return
+                }
             } else {
                 store.add(pending)
             }
+            message = nil
             withAnimation(.snappy) { added = true }
         } label: {
             Label(addTitle, systemImage: added ? "checkmark" : "plus")

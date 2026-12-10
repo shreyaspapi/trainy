@@ -158,6 +158,9 @@ final class AppStore {
     /// Set while some of the trains shown could not be refreshed (offline, or
     /// the server is up but train requests fail): when the oldest one shown was fetched.
     private(set) var staleSince: Date?
+    /// Set when the server answered but some train requests failed, even when
+    /// nothing was loaded before (so there is no `staleSince`).
+    private(set) var refreshFailed = false
 
     // MARK: Private state
 
@@ -349,7 +352,8 @@ final class AppStore {
             lastFetch = Date()
             // The server answered but some trains did not: keep their old
             // readings and say how old, instead of passing them off as current.
-            staleSince = failedFetches > 0 ? oldestReading() : nil
+            refreshFailed = failedFetches > 0
+            staleSince = refreshFailed ? oldestReading() : nil
             rebuild()
             saveReadings()
             await syncShare()
@@ -363,7 +367,7 @@ final class AppStore {
 
     /// Called every half minute: keeps countdowns current and refetches when a train is moving.
     func tick() async {
-        if isOffline || staleSince != nil {
+        if isOffline || refreshFailed || staleSince != nil {
             // Try again about once a minute.
             if Date().timeIntervalSince(lastAttempt) > 55 { await refresh() }
             return
@@ -399,11 +403,15 @@ final class AppStore {
         write(saved, Keys.saved)
     }
 
-    private func fetchTrain(_ api: TrainyAPI, number: String, date: String) async -> TrainDTO? {
+    /// The run starting on `date`. A train that doesn't leave that day stays a
+    /// failure, so a saved date is never moved to another run, unless
+    /// `anyRun` (a booking's date can be the day of boarding, not of the start).
+    private func fetchTrain(_ api: TrainyAPI, number: String, date: String, anyRun: Bool = false) async -> TrainDTO? {
         let train: TrainDTO?
         do {
             train = try await api.train(number: number, date: date)
-        } catch let error as APIError where error.kind == .notFound || error.kind == .badRequest {
+        } catch let error as APIError
+                    where error.kind == .notFound || error.kind == .badRequest || (anyRun && error.kind == .notRunning) {
             train = try? await api.train(number: number)
         } catch {
             train = nil
@@ -569,7 +577,7 @@ final class AppStore {
         }
         let api = api()
         let booking = try await api.pnr(digits)
-        guard let train = await fetchTrain(api, number: booking.trainNumber, date: booking.date) else {
+        guard let train = await fetchTrain(api, number: booking.trainNumber, date: booking.date, anyRun: true) else {
             throw APIError(kind: .upstreamUnavailable, message: "The booking was found, but the train's schedule could not be loaded. Try again.")
         }
         return PendingTrip(
@@ -705,9 +713,10 @@ final class AppStore {
     }
 
     /// Follows a train for a friend who doesn't share their own. Shows on the
-    /// Friends tab under their name; nobody else sees it.
-    func addForFriend(_ pending: PendingTrip, name: String) {
-        guard isSignedIn, let train = pending.train else { return }
+    /// Friends tab under their name; nobody else sees it. False when it was
+    /// not saved (signed out, for example after the session expired).
+    func addForFriend(_ pending: PendingTrip, name: String) -> Bool {
+        guard isSignedIn, let train = pending.train else { return false }
         let item = FriendTrain(
             name: String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)),
             trainNumber: pending.saved.trainNumber,
@@ -722,6 +731,7 @@ final class AppStore {
         write(friendTrains, Keys.friendTrains)
         rebuild()
         saveReadings()
+        return true
     }
 
     /// What friends who follow this phone's code see: every train in My Trains

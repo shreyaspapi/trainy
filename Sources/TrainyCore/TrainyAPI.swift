@@ -7,6 +7,8 @@ import FoundationNetworking
 public struct APIError: Error, Equatable {
     public enum Kind: Equatable, Sendable {
         case badRequest, unauthorized, notFound, rateLimited, upstreamUnavailable, server, offline, decoding
+        /// The train is known but does not leave on the date asked for.
+        case notRunning
     }
 
     public let kind: Kind
@@ -239,6 +241,7 @@ public struct TrainyAPI: Sendable {
         case ("bad_request", _), (nil, 400): kind = .badRequest
         case ("unauthorized", _), (nil, 401): kind = .unauthorized
         case ("not_found", _), (nil, 404): kind = .notFound
+        case ("not_running", _): kind = .notRunning
         case ("rate_limited", _), (nil, 429): kind = .rateLimited
         case ("upstream_unavailable", _), (nil, 502), (nil, 503), (nil, 504): kind = .upstreamUnavailable
         default: kind = .server
