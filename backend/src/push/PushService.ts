@@ -73,7 +73,11 @@ export interface PushServiceOptions {
   maxRecords?: number;
 }
 
+/** Live Activities followed per device at once (iOS shows only a few anyway). */
+export const MAX_ACTIVITIES_PER_DEVICE = 20;
+
 const FULL = 'Too many devices are registered right now. Please try again later.';
+const TOO_MANY_ACTIVITIES = 'Too many Live Activities are registered for this device.';
 const FOREIGN_TOKEN = 'This push token is not valid for Trainy.';
 const UNKNOWN_DEVICE = 'This device is not registered for Trainy alerts yet. Register it first.';
 
@@ -187,6 +191,8 @@ export class PushService {
       this.removeExpired();
       if (liveActivities.size >= this.maxRecords) throw new RateLimitedError(FULL);
     }
+    const others = liveActivities.list().filter((activity) => activity.deviceToken === input.deviceToken && activity.token !== token);
+    if (others.length >= MAX_ACTIVITIES_PER_DEVICE) throw new RateLimitedError(TOO_MANY_ACTIVITIES);
     const stamp = toIstIso(this.clock.now());
     const trip: PushTrip = { trainNumber: input.trainNumber, date: input.date, fromCode: input.fromCode, toCode: input.toCode };
     const sameTrip = existing !== null && tripKey(existing) === tripKey(trip);
@@ -226,6 +232,10 @@ export class PushService {
       if (seen.has(key)) continue;
       seen.add(key);
       trips.push({ trainNumber: trip.trainNumber, date: trip.date, fromCode: trip.fromCode, toCode: trip.toCode, started: started.get(key) ?? false });
+    }
+    // A phone has one push-to-start token at a time: a new one replaces the old.
+    for (const other of startTokens.list()) {
+      if (other.deviceToken === input.deviceToken && other.token !== token) startTokens.delete(other.token);
     }
     const stamp = toIstIso(this.clock.now());
     startTokens.put({

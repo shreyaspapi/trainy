@@ -287,6 +287,24 @@ describe('PushService', () => {
     expect(service.repository.startTokens.size).toBe(0);
   });
 
+  it('follows at most 20 Live Activities and one start token per device', async () => {
+    const service = new PushService({ repository: memoryPushRepository(), clock: new TestClock(NOW) });
+    await service.registerDevice(token, input);
+    const activity = (index: number) => index.toString(16).padStart(64, 'a');
+    for (let index = 0; index < 20; index += 1) {
+      service.registerLiveActivity(activity(index), { ...journey, environment: 'production', deviceToken: token });
+    }
+    expect(() => service.registerLiveActivity(activity(20), { ...journey, environment: 'production', deviceToken: token })).toThrow(
+      /Too many Live Activities/,
+    );
+    // Registering one of the 20 again is fine.
+    service.registerLiveActivity(activity(3), { ...journey, environment: 'production', deviceToken: token });
+
+    service.registerStartToken(START, { environment: 'production', deviceToken: token, trips: [journey] });
+    service.registerStartToken('8'.repeat(64), { environment: 'production', deviceToken: token, trips: [journey] });
+    expect(service.repository.startTokens.list().map((start) => start.token)).toEqual(['8'.repeat(64)]);
+  });
+
   it('refuses new registrations when full', async () => {
     const service = new PushService({ repository: memoryPushRepository(), clock: new TestClock(NOW), maxRecords: 1 });
     await service.registerDevice(token, input);

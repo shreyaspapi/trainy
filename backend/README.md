@@ -319,7 +319,7 @@ Alerts about a saved trip, and Lock Screen Live Activity updates and starts, sen
 { "environment": "production", "deviceToken": "<the phone's device token>", "trainNumber": "12951", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS" }
 ```
 
-`deviceToken` (required) must be registered with `PUT /v1/devices/:token` in the same environment, else `404 not_found`. A Live Activity token cannot be checked with a test push (any push to it changes what the Lock Screen shows), so it is trusted through its device: it is watched only while that device is validated. It is removed once its journey ends (after the `end` push), 2 days after its last update, or by `DELETE /v1/live-activities/:token`.
+`deviceToken` (required) must be registered with `PUT /v1/devices/:token` in the same environment, else `404 not_found`. At most 20 Live Activities per device (`429 rate_limited` beyond). A Live Activity token cannot be checked with a test push (any push to it changes what the Lock Screen shows), so it is trusted through its device: it is watched only while that device is validated. It is removed once its journey ends (after the `end` push), 2 days after its last update, or by `DELETE /v1/live-activities/:token`.
 
 `PUT /v1/live-activities/start-tokens/:token` with the app's push-to-start token (`Activity<TrainActivityAttributes>.pushToStartTokenUpdates`, iOS 17.2 and later) lists the trips whose Live Activity the server should start, about 3 hours before departure:
 
@@ -328,7 +328,7 @@ Alerts about a saved trip, and Lock Screen Live Activity updates and starts, sen
   "trips": [ { "trainNumber": "12951", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS" } ] }
 ```
 
-- At most 20 trips; `deviceToken` as for a Live Activity (a start token cannot be checked with a test push either: it would start an activity). Send the whole list each time it changes (Pro trips the user wants live and that are not live yet); a trip that stays keeps its "started" mark, so it is never started twice. Removed 30 days after its last update, with its device, or by `DELETE /v1/live-activities/start-tokens/:token`.
+- At most 20 trips; `deviceToken` as for a Live Activity (a start token cannot be checked with a test push either: it would start an activity). One start token per device: a new one replaces the device's old one. Send the whole list each time it changes (Pro trips the user wants live and that are not live yet); a trip that stays keeps its "started" mark, so it is never started twice. Removed 30 days after its last update, with its device, or by `DELETE /v1/live-activities/start-tokens/:token`.
 
 **Alerts** (`apns-push-type: alert`, topic `APNS_TOPIC`, priority 10), each only when its preference is `true` and never twice:
 
