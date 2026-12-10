@@ -9,6 +9,8 @@ import { AppError, httpStatusFor, type ErrorCode } from '../domain/errors.js';
 import { maskPnrsInText } from '../domain/pnr.js';
 import type { Clock } from '../domain/time.js';
 import type { ProviderStatus } from '../providers/router/ProviderRouter.js';
+import type { PushService } from '../push/PushService.js';
+import type { PushWatcher } from '../push/PushWatcher.js';
 import type { RailService } from '../services/RailService.js';
 import type { ShareService } from '../shares/ShareService.js';
 import { registerRateLimit } from './rateLimit.js';
@@ -18,6 +20,10 @@ export interface AppDeps {
   rail: RailService;
   shares: ShareService;
   accounts: AccountService;
+  /** Push registrations; without it the device and Live Activity routes are absent. */
+  push?: PushService;
+  /** Started by the server (not by `buildApp`), stopped when the app closes. */
+  watcher?: PushWatcher;
   /** Reported as `meta.source` and by `/health`. */
   providerName: ProviderName;
   /** Upstream requests used this month and the monthly cap, of the first provider. */
@@ -32,6 +38,10 @@ export interface AppDeps {
   /** Take the client address from `X-Forwarded-For` (only behind a trusted reverse proxy). */
   trustProxy?: boolean;
 }
+
+/** A request URL fit for the log: PNRs masked, push tokens left out. */
+export const loggableUrl = (url: string): string =>
+  maskPnrsInText(url).replace(/\/v1\/(devices|live-activities)\/[^/?#]*/g, '/v1/$1/:token');
 
 const errorBody = (code: ErrorCode, message: string): ErrorEnvelope => ({ error: { code, message } });
 
@@ -54,6 +64,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     // Fastify's own request log prints the raw URL, which can contain a PNR.
     logController: new LogController({ disableRequestLogging: true }),
     bodyLimit: 8 * 1024,
+    // Push tokens in the path are up to 200 characters; longer ones get our own 400.
+    routerOptions: { maxParamLength: 512 },
     trustProxy: deps.trustProxy ?? false,
   });
 
@@ -63,7 +75,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     request.log.info(
       {
         method: request.method,
-        url: maskPnrsInText(request.url),
+        url: loggableUrl(request.url),
         status: reply.statusCode,
         ms: Math.round(reply.elapsedTime),
       },
@@ -85,9 +97,11 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       return reply.status(described.status).send(errorBody(described.code, described.message));
     }
     const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-    request.log.error({ url: maskPnrsInText(request.url), error: maskPnrsInText(detail) }, 'unhandled error');
+    request.log.error({ url: loggableUrl(request.url), error: maskPnrsInText(detail) }, 'unhandled error');
     return reply.status(httpStatusFor('internal')).send(errorBody('internal', 'Something went wrong on our side.'));
   });
+
+  app.addHook('onClose', async () => deps.watcher?.stop());
 
   registerRoutes(app, deps);
   return app;

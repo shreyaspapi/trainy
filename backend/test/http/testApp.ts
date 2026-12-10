@@ -4,6 +4,7 @@ import { MemoryBudgetStore } from '../../src/budget/stores.js';
 import { loadConfig } from '../../src/config.js';
 import { createContainer, type ContainerOverrides } from '../../src/container.js';
 import { buildApp } from '../../src/http/app.js';
+import { memoryPushRepository } from '../../src/push/PushRepository.js';
 import { MemoryShareRepository } from '../../src/shares/ShareRepository.js';
 import { TestClock } from '../helpers.js';
 
@@ -29,6 +30,7 @@ export function createTestApp(env: Record<string, string> = {}, overrides: Conta
     budgetStores: { irctcdev: new MemoryBudgetStore() },
     shareRepository: new MemoryShareRepository(),
     accountRepository: new MemoryAccountRepository(),
+    pushRepository: memoryPushRepository(),
     retryDelayMs: 0,
     ...overrides,
   });

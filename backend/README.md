@@ -54,10 +54,13 @@ curl http://localhost:8787/v1/trains/12951
 | `CACHE_MAX_ENTRIES` | `20000` | Cached answers kept in memory. |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Requests per client IP per minute; `0` = off. Generous because mobile carriers share IPs. |
 | `TRUST_PROXY` | `false` | `true` behind a reverse proxy you control, so the rate limit sees real client IPs. |
-| `DATA_DIR` | `./data` | Where `budget.json`, `shares.json` and `accounts/` are kept. Git-ignored. |
+| `DATA_DIR` | `./data` | Where `budget.json`, `shares.json`, `accounts/`, `devices/` and `live-activities/` are kept. Git-ignored. |
 | `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. |
 | `APPLE_AUDIENCES` | `in.co.trainy.app,XTL-FYS9RNAGTV.in.co.trainy.app` | Bundle IDs whose Sign in with Apple tokens are accepted. The `XTL-` one is xtool's development signing. |
 | `APPLE_TEAM_ID`, `APPLE_SIGNIN_KEY_ID`, `APPLE_SIGNIN_PRIVATE_KEY` | not set | A Sign in with Apple key (developer portal → Keys). With all three, Apple's grant is revoked when a user deletes their account, as App Review expects. The private key is the `.p8` contents, line breaks written as `\n`. Never commit it. |
+| `APNS_KEY_ID`, `APNS_PRIVATE_KEY` | not set | An APNs auth key (developer portal → Keys, with Apple Push Notifications service enabled). With both, alerts and Live Activity updates are sent (see [Push notifications](#11-push-notifications-and-live-activities)); without them nothing is sent, but registrations are still stored. The private key is the `.p8` contents, line breaks written as `\n`. Never commit it. |
+| `APNS_TEAM_ID` | `FYS9RNAGTV` | Team that owns the APNs key. |
+| `APNS_TOPIC` | `in.co.trainy.app` | The app's bundle ID. Alerts go to it, Live Activity updates to `<APNS_TOPIC>.push-type.liveactivity`. |
 
 ## HTTP contract
 
@@ -286,6 +289,65 @@ Optional. Signed-in users get their trains, friends, passport and share code bac
 - `GET /v1/me/data` answers `{ data, updatedAt }` (`null` before the first save). `PUT /v1/me/data` replaces it: `name`, `savedTrips` (with PNRs), `friendCodes`, `friendTrains`, `pastTrips` (opaque app records, up to 3,000) and `myShare` (`{ code, key }` or `null`). Up to 2 MB.
 - `POST /v1/auth/signout` ends that session and answers `204`.
 
+### 11. Push notifications and Live Activities
+
+Alerts about a saved trip, and Lock Screen Live Activity updates, sent by the server while the app is closed. No sign-in: the APNs token is the identifier. Tokens are hex, 64 to 200 characters, in any case. Every route answers `204` with no body, or `400 bad_request` for a bad token or body.
+
+`PUT /v1/devices/:token` replaces the device's registration:
+
+```json
+{
+  "environment": "production",
+  "prefs": { "platform": true, "delays": true, "chart": true, "arrival": true },
+  "trips": [ { "trainNumber": "12951", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS", "pnr": "8524631907" } ]
+}
+```
+
+- `environment` is `sandbox` (development builds) or `production` (TestFlight and the App Store); it picks the APNs host.
+- `trips`: at most 20; `trainNumber` 5 digits; `date` a real date, the run's start date at the train's origin (as for `GET /v1/trains/:number?date=`); station codes 1 to 10 letters or digits, the user's own boarding and destination stations; `pnr` 10 digits or `null` (may be left out). Repeats are dropped; unknown fields are ignored.
+- Send the whole list each time the trips or preferences change. What was already sent for a trip that stays in the list is remembered, so re-registering never repeats an alert. A registration not updated for 30 days is removed.
+- `DELETE /v1/devices/:token` removes it, also when unknown.
+
+`PUT /v1/live-activities/:token` with the Live Activity's push token registers one journey:
+
+```json
+{ "environment": "production", "trainNumber": "12951", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS" }
+```
+
+It is removed once its journey ends (after the `end` push), 2 days after its last update, or by `DELETE /v1/live-activities/:token`.
+
+**Alerts** (`apns-push-type: alert`, topic `APNS_TOPIC`, priority 10), each only when its preference is `true` and never twice:
+
+```json
+{ "aps": { "alert": { "title": "12951 Mumbai Rajdhani", "body": "Platform 5 at Mumbai Central" }, "sound": "default", "thread-id": "12951-2026-12-09" },
+  "trip": { "trainNumber": "12951", "date": "2026-12-09" } }
+```
+
+| Preference | When | Example body |
+|---|---|---|
+| `platform` | Once there is a live reading: the platform at `fromCode` is first known or changes before departure from it; after departure, the platform at `toCode` likewise. | `Platform 5 at Mumbai Central`, `Platform changed to 6 at Mumbai Central` |
+| `delays` | The delay at the next relevant stop (`fromCode` before departure, then the next stop) reaches 15 min, or moves by 15 min or more since the last delay alert, either way. Also a cancellation. | `Running 25 min late. Departs Mumbai Central at 17:25.`, `Now running on time. Arrives New Delhi at 08:32.`, `Cancelled for the journey on 9 Dec.` |
+| `chart` | Trips with a `pnr`: the chart is prepared. Looked up at most every 30 min per PNR, from 6 h before departure until departure. | `Chart prepared. Coach B4, berth 23.` |
+| `arrival` | About 15 min before the expected arrival at `toCode`. | `Arriving at New Delhi in about 15 min. Platform 3.` |
+
+Times in alert text are IST.
+
+**Live Activity updates** (`apns-push-type: liveactivity`, topic `<APNS_TOPIC>.push-type.liveactivity`). Times are unix seconds:
+
+```json
+{ "aps": { "timestamp": 1796834400, "event": "update",
+           "content-state": { "status": "running", "delayMinutes": 20, "nextStopName": "Kota Jn", "nextStopArrival": 1796853900,
+                              "destinationArrival": 1796872920, "platform": "3", "progress": 0.324, "updatedAt": 1796834400 },
+           "stale-date": 1796836200 } }
+```
+
+- `status`: `upcoming` (not yet left `fromCode`), `running`, `arrived` (reached `toCode`) or `cancelled`. `delayMinutes` is the delay at the next relevant stop, as for alerts. `nextStopName`/`nextStopArrival`: `fromCode` and its expected departure while upcoming, then the next stop and its expected arrival; `null` once over. `destinationArrival`: expected arrival at `toCode`. `platform`: at `fromCode` before departure from it, at `toCode` after. `progress`: 0 to 1 along the user's own journey, by distance (by stops when distances are unknown). `updatedAt`: when the reading behind it was taken.
+- An `update` is sent when the status, platform or next stop changes, or when a new live reading changes anything shown; never for the same reading twice. `stale-date` is 30 min after the push.
+- `end` is sent when the journey reaches `toCode` or the train is cancelled, with `dismissal-date` (and `stale-date`) 15 min after the push.
+- Priority 10 for the first update, a platform change, a delay change of 15 min or more, the last 15 min before arrival and `end`; 5 otherwise.
+
+How the server watches (`src/push/PushWatcher.ts`): once a minute it looks at every trip with a registration or a Live Activity, groups them by train run, and reads each run whose watch window is open (from 6 h before the scheduled departure at `fromCode` until an hour after the arrival at `toCode`, plus the known delay) once, through `RailService`, so the cache and the live refresh rules apply: one live reading per run per `LIVE_REFRESH_SECONDS` to `LIVE_REFRESH_MAX_SECONDS` however many devices follow it, shared with app users. While every trip of a run is more than 2 h from departure, the run is read at most every 15 min. Track geometry and coach order are never fetched for it. Trips far from today cost nothing. A token APNs reports as gone (410, `BadDeviceToken`, `Unregistered`) is removed; a push that failed on the network or with a 5xx or 429 is tried again next minute. Without the APNs settings the watcher does not run at all and makes no upstream requests.
+
 ## Sample provider
 
 Active when neither `IRCTCDEV_API_KEY` nor `RAILRADAR_API_KEY` is set, and never with `NODE_ENV=production`. It is never mixed with real providers, so a failing real provider is never answered with sample data. All times are generated relative to the time of the request, so the data always looks current:
@@ -322,6 +384,9 @@ src/
   services/       cache.ts (Cache port + in-memory TTL), CachedFetcher.ts, RailService.ts, assembleTrain.ts
   budget/         RequestBudget.ts and its stores (JSON file, memory)
   shares/         ShareRepository.ts (JSON file, memory), ShareService.ts
+  push/           model.ts, PushRepository.ts (file per token, memory), PushService.ts (registrations),
+                  journey.ts (one user's journey, content state, alert texts), PushWatcher.ts (the scheduler),
+                  ApnsSender.ts (HTTP/2 to APNs with a provider JWT)
   http/           app.ts (buildApp(deps)), routes.ts, validation.ts
   data/           directory.ts   well-known stations and trains
   config.ts       environment parsing
@@ -392,6 +457,7 @@ Worst-case cost of one request, in upstream calls: train 3 with RailRadar alone,
 - Outbound requests carry the lookup itself (train number, station code, date, search text, PNR) and the API key (`Authorization` for RailRadar, `x-api-key` for irctc.dev). Nothing about the app user or their device is forwarded. Tests assert both header sets.
 - A PNR is never logged in full: URLs and error text are masked to the last three digits (`*******907`) before logging, and Fastify's own request logging is switched off because it prints raw URLs.
 - Share records (a first name and trains) stay in `DATA_DIR/shares.json` and are never sent upstream.
+- Push registrations (for the privacy policy). A device registration (`DATA_DIR/devices/`, one file per device, named by a hash of the token) stores: the APNs device token, the APNs environment, the four alert preferences, and the trips the user saved (train number, date, boarding and destination station, and the PNR when they entered one), with what has been sent for each. It is replaced on every registration and removed by `DELETE`, or 30 days after its last update. A Live Activity registration (`DATA_DIR/live-activities/`) stores the Live Activity push token, the environment, one trip (no PNR) and the last content sent; it is removed when the journey ends, by `DELETE`, or 2 days after its last update. No name, account or device identifier other than the push token is stored, and nothing is linked to an account. Tokens are sent only to Apple (APNs); the train and PNR lookups the watcher makes carry only the train, date or PNR, like any other lookup. Tokens, PNRs, the APNs key and its JWT are never logged (request logs show `/v1/devices/:token`); the watcher logs counts only. In memory only: the last PNR status per PNR (30 min) and the last delay per run.
 - Accounts store Apple's per-app user ID, hashed session tokens and the synced data, one file each in `DATA_DIR/accounts/`. No email address or name is taken from Apple. Request bodies and the `Authorization` header are never logged. Deleting an account removes its file and its share.
 
 ## Providers and routing
