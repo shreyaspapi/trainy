@@ -205,15 +205,15 @@ test("screenshots: replaces a set in file-name order and places the header artwo
   const w = f.writes();
   const summary = w.map((r) => `${r.method} ${r.path.replace(/\/R\d+(\/\d)?$/, "/R")}`);
   assert.deepEqual(summary, [
+    "POST /v1/appScreenshots",
+    "PUT /R",
+    "PUT /R",
+    "PATCH /v1/appScreenshots/R",
+    "POST /v1/appScreenshots",
+    "PUT /R",
+    "PUT /R",
+    "PATCH /v1/appScreenshots/R",
     "DELETE /v1/appScreenshots/OLD",
-    "POST /v1/appScreenshots",
-    "PUT /R",
-    "PUT /R",
-    "PATCH /v1/appScreenshots/R",
-    "POST /v1/appScreenshots",
-    "PUT /R",
-    "PUT /R",
-    "PATCH /v1/appScreenshots/R",
     "PATCH /v1/appScreenshotSets/SET/relationships/appScreenshots",
     "POST /v1/appAssetLibraryImages",
     "PUT /R",
@@ -223,8 +223,8 @@ test("screenshots: replaces a set in file-name order and places the header artwo
     "DELETE /v1/appAssetLibraryPlacements/PL-OLD",
     "POST /v1/appAssetLibraryPlacements",
   ]);
-  assert.equal(w[1].body.data.attributes.fileName, "2 map.png");
-  assert.equal(w[5].body.data.attributes.fileName, "10 friends.png");
+  assert.equal(w[0].body.data.attributes.fileName, "2 map.png");
+  assert.equal(w[4].body.data.attributes.fileName, "10 friends.png");
   assert.deepEqual(w[9].body.data.map((d) => d.id), ["R1", "R2"]);
   assert.equal(w[10].body.data.attributes.category, "CREATIVE_ASSETS");
   assert.deepEqual(w[13].body.data.attributes, { uploaded: true });
@@ -241,6 +241,72 @@ test("screenshots: a file of the wrong size stops before any write", async () =>
   const f = fakeAsc({});
   await assert.rejects(screenshots(ctx(f.api, { opts: { dir: export_ } })), /APP_IPHONE_67 accepts/);
   assert.equal(f.requests.length, 0);
+});
+
+/** A one-set export folder ("2 map.png", "10 friends.png") and a fake set holding `existing`. */
+async function screenshotSetCase(name, existing, { failUpload = 0 } = {}) {
+  const export_ = join(dir, name);
+  const phone = join(export_, "2 iPhone 6.3 inch REQUIRED (1206x2622)");
+  await mkdir(phone, { recursive: true });
+  await writeFile(join(phone, "2 map.png"), fakePng(1206, 2622, 2, "a"));
+  await writeFile(join(phone, "10 friends.png"), fakePng(1206, 2622, 2, "b"));
+  let n = 0;
+  const f = fakeAsc({
+    "GET /v1/apps": () => list([APP]),
+    "GET /v1/apps/100/appStoreVersions": () => list([{ type: "appStoreVersions", id: "V1", attributes: { versionString: "1.0", appVersionState: "PREPARE_FOR_SUBMISSION" } }]),
+    "GET /v1/appStoreVersions/V1/appStoreVersionLocalizations": () => list([{ type: "appStoreVersionLocalizations", id: "VL", attributes: { locale: "en-US" } }]),
+    "GET /v1/appStoreVersionLocalizations/VL/appScreenshotSets": () => list([{ type: "appScreenshotSets", id: "SET", attributes: { screenshotDisplayType: "APP_IPHONE_61" } }]),
+    "GET /v1/appScreenshotSets/SET/appScreenshots": () => list(existing),
+    "DELETE /v1/appScreenshots/*": () => null,
+    "POST /v1/appScreenshots": ({ body }) =>
+      ++n === failUpload
+        ? new Response(JSON.stringify({ errors: [{ status: "409", code: "STATE_ERROR", title: "x", detail: "upload refused" }] }), { status: 409 })
+        : reservation("appScreenshots", `R${n}`, body.data.attributes.fileSize),
+    "PUT /R*": () => null,
+    "PATCH /v1/appScreenshots/*": ({ body }) => one(body.data),
+    "GET /v1/appScreenshots/*": () => one({ id: "x", attributes: { assetDeliveryState: { state: "COMPLETE" } } }),
+    "PATCH /v1/appScreenshotSets/SET/relationships/appScreenshots": () => null,
+  });
+  return { f, c: ctx(f.api, { opts: { dir: export_ } }) };
+}
+
+const shotSummary = (f) => f.writes().map((r) => `${r.method} ${r.path.replace(/\/R\d+(\/\d)?$/, "/R")}`);
+
+test("screenshots: a failed upload leaves the old screenshots in place", async () => {
+  const { f, c } = await screenshotSetCase("failed-upload", [{ type: "appScreenshots", id: "OLD", attributes: { sourceFileChecksum: "zzz", assetDeliveryState: { state: "COMPLETE" } } }], { failUpload: 2 });
+  await assert.rejects(screenshots(c), /upload refused/);
+  assert.ok(!f.writes().some((r) => r.method === "DELETE"), "nothing deleted");
+  assert.ok(!f.writes().some((r) => r.path.endsWith("/relationships/appScreenshots")), "not reordered");
+});
+
+test("screenshots: a screenshot with the same checksum is kept, the others replaced", async () => {
+  const md5 = md5Hex(fakePng(1206, 2622, 2, "a"));
+  const { f, c } = await screenshotSetCase("reuse", [
+    { type: "appScreenshots", id: "OLD", attributes: { sourceFileChecksum: "zzz", assetDeliveryState: { state: "COMPLETE" } } },
+    { type: "appScreenshots", id: "MAP", attributes: { sourceFileChecksum: md5, assetDeliveryState: { state: "COMPLETE" } } },
+  ]);
+  await screenshots(c);
+  assert.deepEqual(shotSummary(f), [
+    "POST /v1/appScreenshots",
+    "PUT /R",
+    "PUT /R",
+    "PATCH /v1/appScreenshots/R",
+    "DELETE /v1/appScreenshots/OLD",
+    "PATCH /v1/appScreenshotSets/SET/relationships/appScreenshots",
+  ]);
+  const w = f.writes();
+  assert.equal(w[0].body.data.attributes.fileName, "10 friends.png");
+  assert.deepEqual(w[5].body.data.map((d) => d.id), ["MAP", "R1"]);
+});
+
+test("screenshots: a full set has only as many old screenshots removed first as the new ones need", async () => {
+  const old = Array.from({ length: 10 }, (_, i) => ({ type: "appScreenshots", id: `OLD${i}`, attributes: { sourceFileChecksum: `x${i}`, assetDeliveryState: { state: "COMPLETE" } } }));
+  const { f, c } = await screenshotSetCase("full", old);
+  await screenshots(c);
+  const summary = shotSummary(f);
+  assert.deepEqual(summary.slice(0, 3), ["DELETE /v1/appScreenshots/OLD0", "DELETE /v1/appScreenshots/OLD1", "POST /v1/appScreenshots"]);
+  assert.equal(summary.filter((s) => s.startsWith("DELETE")).length, 10);
+  assert.equal(summary.at(-1), "PATCH /v1/appScreenshotSets/SET/relationships/appScreenshots");
 });
 
 test("check and status only read", async () => {

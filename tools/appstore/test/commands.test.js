@@ -287,6 +287,40 @@ test("submit: attaches the build, adds the version and 4 purchase versions, subm
   assert.deepEqual(w.at(-1).body.data.attributes, { submitted: true });
 });
 
+test("submit --version-only: never looks up purchases, so a lookup error can't stop it", async () => {
+  const routes = submitRoutes();
+  routes["GET /v1/apps/100/inAppPurchasesV2"] = () => /** @type {any} */ (new Response(JSON.stringify({ errors: [{ status: "403", code: "FORBIDDEN_ERROR", title: "x" }] }), { status: 403 }));
+  const f = fakeAsc(routes);
+  const code = await submit(ctx(f.api, { opts: { "version-only": true } }));
+  assert.equal(code, undefined);
+  assert.deepEqual(writeSummary(f), [
+    "PATCH /v1/builds/BLD",
+    "PATCH /v1/appStoreVersions/V1/relationships/build",
+    "POST /v1/reviewSubmissions",
+    "POST /v1/reviewSubmissionItems",
+    "PATCH /v1/reviewSubmissions/RS",
+  ]);
+  assert.ok(!f.requests.some((r) => /inAppPurchases|subscription/i.test(r.path)), "no purchase lookups");
+});
+
+test("submit --dry-run: the preview of a new submission follows --draft and --version-only", async () => {
+  const run = async (opts) => {
+    const f = fakeAsc(submitRoutes(), { dryRun: true });
+    const c = ctx(f.api, { opts });
+    await submit(c);
+    assert.deepEqual(f.writes(), []);
+    return c.lines.filter((l) => l.includes("(dry-run)"));
+  };
+  const full = await run({});
+  assert.match(full[0], /would add: appStoreVersion V1, inAppPurchaseVersion /);
+  assert.match(full[1], /submitted=true/);
+
+  const appOnly = await run({ "version-only": true, draft: true });
+  assert.equal(appOnly[0], "  (dry-run) would add: appStoreVersion V1");
+  assert.doesNotMatch(appOnly[1], /submitted=true/);
+  assert.match(appOnly[1], /--draft/);
+});
+
 test("submit: if Apple refuses the purchases, it stops before submitting", async () => {
   const f = fakeAsc(submitRoutes({ refuseIap: true, drafts: [{ type: "reviewSubmissions", id: "RS", attributes: { state: "READY_FOR_REVIEW", platform: "IOS" } }] }));
   const c = ctx(f.api);
