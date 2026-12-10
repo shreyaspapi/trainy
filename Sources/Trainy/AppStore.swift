@@ -413,6 +413,9 @@ final class AppStore {
         } catch let error as APIError
                     where error.kind == .notFound || error.kind == .badRequest || (anyRun && error.kind == .notRunning) {
             train = try? await api.train(number: number)
+        } catch let error as APIError where error.kind == .notRunning {
+            // A date the train never leaves on: retrying won't help, so it is not a failed refresh.
+            return nil
         } catch {
             train = nil
         }
