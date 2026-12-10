@@ -34,7 +34,15 @@ export type Meta = z.infer<typeof MetaSchema>;
 export const envelopeOf = <T extends z.ZodType>(data: T) => z.strictObject({ data, meta: MetaSchema });
 
 /** `unauthorized` was added in December 2026 with accounts. */
-export const ErrorCodeSchema = z.enum(['bad_request', 'unauthorized', 'not_found', 'rate_limited', 'upstream_unavailable', 'internal']);
+export const ErrorCodeSchema = z.enum([
+  'bad_request',
+  'unauthorized',
+  'not_found',
+  'not_running',
+  'rate_limited',
+  'upstream_unavailable',
+  'internal',
+]);
 export const ErrorEnvelopeSchema = z.strictObject({
   error: z.strictObject({ code: ErrorCodeSchema, message: z.string().min(1) }),
 });

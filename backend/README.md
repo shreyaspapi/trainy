@@ -96,6 +96,7 @@ Errors use the matching HTTP status and this body:
 |---|---|---|
 | `bad_request` | 400 (413 or 415 for an oversized or non-JSON body) | A parameter or body is missing or malformed. |
 | `not_found` | 404 | Unknown train, PNR, station, share code or address. |
+| `not_running` | 404 | The train is known but does not leave on the date asked for (`GET /v1/trains/:number?date=`). |
 | `rate_limited` | 429 | An upstream limit is reached (monthly budget, pacing or per-minute) and nothing cached can stand in, or this client sent too many requests (with `Retry-After`). |
 | `upstream_unavailable` | 503 | The provider failed, timed out or sent something unreadable, and nothing cached can stand in. |
 | `internal` | 500 | A bug here. |

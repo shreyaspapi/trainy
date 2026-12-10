@@ -21,7 +21,7 @@ import type {
   TrainBetween,
   TrainSummary,
 } from '../domain/contract.js';
-import { AppError, NotFoundError } from '../domain/errors.js';
+import { AppError, NotRunningError } from '../domain/errors.js';
 import type { StationBoardData } from '../domain/model.js';
 import {
   DEFAULT_LIVE_REFRESH,
@@ -160,7 +160,7 @@ export class RailService {
     // A weekly train asked for on a day it doesn't leave has no run that day.
     if (date !== undefined && !runsOn(timetable, date)) {
       const days = (timetable.runningDays ?? []).map((day) => day.charAt(0) + day.slice(1).toLowerCase());
-      throw new NotFoundError(`This train does not run on that day. It leaves on ${days.join(', ')}.`);
+      throw new NotRunningError(`This train does not run on that day. It leaves on ${days.join(', ')}.`);
     }
     const now = this.clock.now();
     const liveKeyOf = (day: string): string => `live:${trainNumber}:${day}`;

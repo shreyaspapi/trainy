@@ -139,23 +139,33 @@ export function assembleTrain(input: AssembleTrainInput): Train {
     durationMinutes: timetable.durationMinutes ?? Math.max(0, endOffset - startOffset),
     stops,
     route: thinRoute(input.geometry.length >= 2 ? input.geometry : stopCoordinates, MAX_ROUTE_POINTS),
-    live: live ? assembleLive(live, stops, nextIndex, input.liveFetchedAtMs) : null,
+    live: live ? assembleLive(live, stops, nextIndex, lastServedIndex(timetable, updates), input.liveFetchedAtMs) : null,
     formation: [...input.formation],
   };
+}
+
+/** The last stop the run calls at: the timetable's last unless the reading marks it skipped. */
+function lastServedIndex(timetable: Timetable, updates: ReadonlyMap<string, LiveStopUpdate>): number {
+  let index = timetable.stops.length - 1;
+  while (index > 0 && updates.get(timetable.stops[index]!.code)?.state === 'skipped') index -= 1;
+  return index;
 }
 
 function assembleLive(
   live: LiveSnapshot,
   stops: readonly TrainStop[],
   nextIndex: number | null,
+  endIndex: number,
   liveFetchedAtMs: number,
 ): TrainLive {
   const origin = stops[0]!;
-  const terminus = stops[stops.length - 1]!;
+  // Where the run ends, which is short of the timetable's last stop when that one is skipped.
+  const terminus = stops[endIndex] ?? stops[stops.length - 1]!;
   // The codes always name stops of this response, so the app can match them:
-  // "next" is the stop marked next (the terminus once arrived), "last" the one before it.
-  const next = nextIndex === null ? terminus : (stops[nextIndex] ?? terminus);
-  const previous = nextIndex === null ? terminus : (stops[nextIndex - 1] ?? origin);
+  // "next" is the stop marked next, "last" the one before it; both are the terminus once arrived.
+  const done = nextIndex === null || nextIndex > endIndex;
+  const next = done ? terminus : (stops[nextIndex] ?? terminus);
+  const previous = done ? terminus : (stops[nextIndex - 1] ?? origin);
 
   // Without a reported position the train is drawn at the last station it is known to be at.
   const anchor = live.status === 'arrived' ? terminus : live.status === 'running' ? previous : origin;
