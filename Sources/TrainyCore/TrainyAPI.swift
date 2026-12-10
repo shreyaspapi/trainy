@@ -63,8 +63,11 @@ public struct TrainyAPI: Sendable {
         return try Self.decode(HealthDTO.self, from: data)
     }
 
-    public func train(number: String, date: String? = nil) async throws -> TrainDTO {
-        try await get("v1/trains/\(number)", query: ["date": date])
+    /// The run starting on `date`. With `from`, `date` is instead the day the
+    /// train leaves that station (a booking's boarding date), and the server
+    /// works out the run's start date from the timetable.
+    public func train(number: String, date: String? = nil, from: String? = nil) async throws -> TrainDTO {
+        try await get("v1/trains/\(number)", query: ["date": date, "from": date == nil ? nil : from?.uppercased()])
     }
 
     public func pnr(_ pnr: String) async throws -> PNRDTO {

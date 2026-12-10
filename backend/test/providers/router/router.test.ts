@@ -308,6 +308,30 @@ describe('ProviderRouter', () => {
       expect(timetableEnricher.merge(timetable(), { ...complete, number: '12952' })).toEqual(timetable());
     });
 
+    it('brings in the stations without a stop, moved onto the first provider’s distances', () => {
+      const point = (code: string, distanceKm: number) => ({ code, name: code, lat: null, lon: null, distanceKm });
+      const [mmct, ndls] = timetable().stops as [Timetable['stops'][number], Timetable['stops'][number]];
+      // The other provider measures the line 1% longer and halts at Kota, where the first does not.
+      const other = timetable({
+        stops: [
+          { ...mmct, passing: [point('BVI', 30.3), point('BRC', 395.9)] },
+          { ...mmct, code: 'KOTA', name: 'Kota Jn', lat: 25.18, lon: 75.85, distanceKm: 928.2, passing: [point('MTJ', 1373.3)] },
+          { ...ndls, distanceKm: 1399.9 },
+        ],
+      });
+      const merged = timetableEnricher.merge(timetable(), other);
+      expect(merged.stops.map((stop) => stop.code)).toEqual(['MMCT', 'NDLS']);
+      expect(merged.stops[0]!.passing).toEqual([point('BVI', 30), point('BRC', 392), { code: 'KOTA', name: 'Kota Jn', lat: 25.18, lon: 75.85, distanceKm: 919 }, point('MTJ', 1359.7)]);
+      expect(merged.stops[1]!.passing).toBeUndefined();
+
+      // Stations the first provider already lists are kept as they are.
+      const own = timetable({ stops: [{ ...mmct, passing: [point('ST', 263)] }, ndls] });
+      expect(timetableEnricher.merge(own, other).stops[0]!.passing).toEqual([point('ST', 263)]);
+      // Without distances at both ends nothing can be placed.
+      const blind = timetable({ stops: [{ ...other.stops[0]!, distanceKm: null }, ...other.stops.slice(1)] });
+      expect(timetableEnricher.merge(timetable(), blind).stops[0]!.passing).toBeUndefined();
+    });
+
     it('is cached with the answer: a second request costs nothing', async () => {
       const clock = new TestClock(NOW);
       const first = fakeProvider('irctcdev', {

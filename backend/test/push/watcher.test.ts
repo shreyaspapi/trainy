@@ -3,13 +3,13 @@ import type { PnrStatus } from '../../src/domain/contract.js';
 import type { LiveSnapshot, LiveStopUpdate, Timetable } from '../../src/domain/model.js';
 import type { RailProvider } from '../../src/providers/RailProvider.js';
 import { DisabledPushSender, type Push, type PushResult, type PushSender } from '../../src/push/ApnsSender.js';
-import { ContentStateSchema, type PushPrefs } from '../../src/push/model.js';
+import { ContentStateSchema, type ApnsEnvironment, type PushPrefs } from '../../src/push/model.js';
 import { memoryPushRepository, type PushRepository } from '../../src/push/PushRepository.js';
-import { PushService, type DeviceInput } from '../../src/push/PushService.js';
-import { PushWatcher } from '../../src/push/PushWatcher.js';
+import { PushService, type DeviceInput, type LiveActivityInput } from '../../src/push/PushService.js';
+import { EXPIRY_MS, PushWatcher } from '../../src/push/PushWatcher.js';
 import { MemoryCache } from '../../src/services/cache.js';
 import { RailService } from '../../src/services/RailService.js';
-import { HOUR, MINUTE, TestClock, spyLogger } from '../helpers.js';
+import { DAY, HOUR, MINUTE, TestClock, spyLogger } from '../helpers.js';
 
 /** Leaves Mumbai Central 17:00 (platform 5), Kota 03:15 to 03:25 (919 km), New Delhi 08:32 next day (1386 km, platform 3). */
 const timetable: Timetable = {
@@ -100,9 +100,17 @@ const pnrStatus = (chartPrepared: boolean): PnrStatus => ({
 
 class FakeSender implements PushSender {
   readonly enabled = true;
+  /** Alerts and Live Activity pushes. */
   readonly sent: Push[] = [];
-  respond: (push: Push) => PushResult = () => ({ ok: true });
+  /** The silent pushes that check a new device token. */
+  readonly checks: Push[] = [];
+  respond: (push: Push) => PushResult | Promise<PushResult> = () => ({ ok: true });
+  check: (push: Push) => PushResult = () => ({ ok: true });
   async send(push: Push): Promise<PushResult> {
+    if (push.pushType === 'background') {
+      this.checks.push(push);
+      return this.check(push);
+    }
     this.sent.push(push);
     return this.respond(push);
   }
@@ -120,7 +128,12 @@ interface Setup {
   sender?: PushSender;
   repository?: PushRepository;
   live?: LiveSnapshot | null;
+  maxRuns?: number;
 }
+
+/** Quiet device registrations (no alerts) that Live Activities in these tests belong to. */
+const QUIET_DEVICE: Record<ApnsEnvironment, string> = { production: 'e'.repeat(64), sandbox: 'f'.repeat(64) };
+const NONE: PushPrefs = { platform: false, delays: false, chart: false, arrival: false };
 
 function setup(options: Setup = {}) {
   const clock = new TestClock(at(options.now ?? '2026-12-09T16:00:00'));
@@ -142,19 +155,25 @@ function setup(options: Setup = {}) {
   } satisfies RailProvider;
   const rail = new RailService({ provider, cache: new MemoryCache({ clock }), clock });
   const repository = options.repository ?? memoryPushRepository();
-  const push = new PushService({ repository, clock });
   const sender = options.sender ?? new FakeSender();
+  const push = new PushService({ repository, clock, sender, topic: 'in.co.trainy.app' });
   const logger = spyLogger();
-  const watcher = new PushWatcher({ rail, push, sender, clock, logger, topic: 'in.co.trainy.app' });
+  const watcher = new PushWatcher({ rail, push, sender, clock, logger, topic: 'in.co.trainy.app', maxRuns: options.maxRuns });
   const register = (token: string, input: Partial<DeviceInput> = {}) =>
     push.registerDevice(token, { environment: 'production', prefs: ALL, trips: [{ ...trip, pnr: null }], ...input });
-  return { clock, state, provider, rail, repository, push, sender: sender as FakeSender, watcher, register, logger };
+  /** A Live Activity, tied to a quiet device registered in its environment. */
+  const activity = async (token: string, input: Omit<LiveActivityInput, 'deviceToken'> & { deviceToken?: string }) => {
+    const deviceToken = input.deviceToken ?? QUIET_DEVICE[input.environment];
+    if (!repository.devices.get(deviceToken)) await register(deviceToken, { environment: input.environment, prefs: NONE, trips: [] });
+    push.registerLiveActivity(token, { ...input, deviceToken });
+  };
+  return { clock, state, provider, rail, repository, push, sender: sender as FakeSender, watcher, register, activity, logger };
 }
 
 describe('PushWatcher alerts', () => {
   it('announces the platform at the boarding station once, and again when it changes', async () => {
     const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
-    s.register(TOKEN_A);
+    await s.register(TOKEN_A);
     await s.watcher.tick();
     expect(s.sender.sent).toHaveLength(1);
     expect(s.sender.sent[0]).toEqual({
@@ -185,21 +204,21 @@ describe('PushWatcher alerts', () => {
 
   it('does not announce a platform before there is a live reading', async () => {
     const s = setup({ now: '2026-12-09T13:00:00' });
-    s.register(TOKEN_A);
+    await s.register(TOKEN_A);
     await s.watcher.tick();
     expect(s.sender.sent).toEqual([]);
   });
 
   it('announces the platform at the destination once the journey is under way', async () => {
     const s = setup({ now: '2026-12-09T22:10:00', live: running(0) });
-    s.register(TOKEN_A, { prefs: { ...ALL, delays: false } });
+    await s.register(TOKEN_A, { prefs: { ...ALL, delays: false } });
     await s.watcher.tick();
     expect(s.sender.bodies()).toEqual(['Platform 3 at New Delhi']);
   });
 
   it('announces a delay of 15 min, then only moves of 15 min or more', async () => {
     const s = setup({ now: '2026-12-09T22:10:00', live: running(10) });
-    s.register(TOKEN_A, { prefs: { platform: false, delays: true, chart: false, arrival: false } });
+    await s.register(TOKEN_A, { prefs: { platform: false, delays: true, chart: false, arrival: false } });
     await s.watcher.tick();
     expect(s.sender.sent).toEqual([]);
 
@@ -222,7 +241,7 @@ describe('PushWatcher alerts', () => {
 
   it('announces a cancellation once and then stops watching the trip', async () => {
     const s = setup({ now: '2026-12-09T16:40:00', live: { ...notStarted(null), status: 'cancelled' } });
-    s.register(TOKEN_A);
+    await s.register(TOKEN_A);
     await s.watcher.tick();
     s.clock.advance(10 * MINUTE);
     await s.watcher.tick();
@@ -232,7 +251,7 @@ describe('PushWatcher alerts', () => {
 
   it('announces the arrival about 15 minutes ahead, once', async () => {
     const s = setup({ now: '2026-12-10T07:30:00', live: running(0) });
-    s.register(TOKEN_A, { prefs: { platform: false, delays: false, chart: false, arrival: true } });
+    await s.register(TOKEN_A, { prefs: { platform: false, delays: false, chart: false, arrival: true } });
     s.state.live = running(0, {
       lastStationCode: 'KOTA',
       nextStationCode: 'NDLS',
@@ -250,8 +269,8 @@ describe('PushWatcher alerts', () => {
 
   it('checks a PNR at most every 30 minutes in the 6 h before departure and announces the chart once', async () => {
     const s = setup({ now: '2026-12-09T10:30:00' });
-    s.register(TOKEN_A, { prefs: { platform: false, delays: false, chart: true, arrival: false }, trips: [{ ...trip, pnr: '8524631907' }] });
-    s.register(TOKEN_B, { prefs: { platform: false, delays: false, chart: true, arrival: false }, trips: [{ ...trip, pnr: '8524631907' }] });
+    await s.register(TOKEN_A, { prefs: { platform: false, delays: false, chart: true, arrival: false }, trips: [{ ...trip, pnr: '8524631907' }] });
+    await s.register(TOKEN_B, { prefs: { platform: false, delays: false, chart: true, arrival: false }, trips: [{ ...trip, pnr: '8524631907' }] });
 
     // More than 6 h before departure: no lookup.
     await s.watcher.tick();
@@ -281,16 +300,16 @@ describe('PushWatcher alerts', () => {
   it('never looks up a PNR for a trip without the chart preference', async () => {
     const s = setup({ now: '2026-12-09T12:00:00' });
     s.state.pnr = pnrStatus(true);
-    s.register(TOKEN_A, { prefs: { ...ALL, chart: false }, trips: [{ ...trip, pnr: '8524631907' }] });
+    await s.register(TOKEN_A, { prefs: { ...ALL, chart: false }, trips: [{ ...trip, pnr: '8524631907' }] });
     await s.watcher.tick();
     expect(s.provider.getPnrStatus).not.toHaveBeenCalled();
   });
 
   it('respects each preference', async () => {
     const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5', 25) });
-    s.register(TOKEN_A, { prefs: { platform: true, delays: false, chart: false, arrival: false } });
-    s.register(TOKEN_B, { prefs: { platform: false, delays: true, chart: false, arrival: false } });
-    s.register(TOKEN_C, { prefs: { platform: false, delays: false, chart: false, arrival: false } });
+    await s.register(TOKEN_A, { prefs: { platform: true, delays: false, chart: false, arrival: false } });
+    await s.register(TOKEN_B, { prefs: { platform: false, delays: true, chart: false, arrival: false } });
+    await s.register(TOKEN_C, { prefs: { platform: false, delays: false, chart: false, arrival: false } });
     await s.watcher.tick();
     const byToken = Object.fromEntries(s.sender.sent.map((push) => [push.token, (push.payload as any).aps.alert.body]));
     expect(byToken).toEqual({
@@ -302,12 +321,12 @@ describe('PushWatcher alerts', () => {
   it('keeps what was sent across a restart and a re-registration', async () => {
     const repository = memoryPushRepository();
     const first = setup({ now: '2026-12-09T16:35:00', live: notStarted('5'), repository });
-    first.register(TOKEN_A);
+    await first.register(TOKEN_A);
     await first.watcher.tick();
     expect(first.sender.sent).toHaveLength(1);
 
     // The app registers again (same trip) and the server restarts with an empty cache.
-    first.register(TOKEN_A);
+    await first.register(TOKEN_A);
     const second = setup({ now: '2026-12-09T16:36:00', live: notStarted('5'), repository });
     await second.watcher.tick();
     expect(second.sender.sent).toEqual([]);
@@ -316,7 +335,7 @@ describe('PushWatcher alerts', () => {
   it('removes a device whose token APNs reports as gone (410)', async () => {
     const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
     s.sender.respond = () => ({ ok: false, status: 410, reason: 'Unregistered', unregistered: true });
-    s.register(TOKEN_A);
+    await s.register(TOKEN_A);
     const stats = await s.watcher.tick();
     expect(s.repository.devices.get(TOKEN_A)).toBeNull();
     expect(stats).toMatchObject({ failed: 1, removed: 1 });
@@ -324,7 +343,7 @@ describe('PushWatcher alerts', () => {
 
   it('tries a push again after a network failure, but not after a permanent refusal', async () => {
     const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
-    s.register(TOKEN_A);
+    await s.register(TOKEN_A);
     s.sender.respond = () => ({ ok: false, status: 0, reason: 'Timeout', unregistered: false });
     await s.watcher.tick();
     s.sender.respond = () => ({ ok: false, status: 400, reason: 'BadTopic', unregistered: false });
@@ -339,10 +358,10 @@ describe('PushWatcher alerts', () => {
 describe('PushWatcher budget', () => {
   it('reads each run once per tick for every device and Live Activity on it, and the live status only when it is due', async () => {
     const s = setup({ now: '2026-12-09T22:10:00', live: running(0) });
-    s.register(TOKEN_A);
-    s.register(TOKEN_B);
-    s.register(TOKEN_C, { trips: [{ ...trip, fromCode: 'KOTA', pnr: null }] });
-    s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'sandbox' });
+    await s.register(TOKEN_A);
+    await s.register(TOKEN_B);
+    await s.register(TOKEN_C, { trips: [{ ...trip, fromCode: 'KOTA', pnr: null }] });
+    await s.activity(ACTIVITY, { ...trip, environment: 'sandbox' });
     for (let minute = 0; minute < 15; minute += 1) {
       await s.watcher.tick();
       s.clock.advance(MINUTE);
@@ -359,10 +378,10 @@ describe('PushWatcher budget', () => {
   it('asks nothing for trips far from their watch window', async () => {
     const s = setup({ now: '2026-12-09T09:00:00' });
     // Today's run, but 8 h before departure: only the cached timetable is looked at.
-    s.register(TOKEN_A);
+    await s.register(TOKEN_A);
     // Next week: nothing at all.
-    s.register(TOKEN_B, { trips: [{ trainNumber: '12002', date: '2026-12-16', fromCode: 'NDLS', toCode: 'RKMP', pnr: '8524631907' }] });
-    s.push.registerLiveActivity(ACTIVITY, { trainNumber: '12002', date: '2026-12-16', fromCode: 'NDLS', toCode: 'RKMP', environment: 'production' });
+    await s.register(TOKEN_B, { trips: [{ trainNumber: '12002', date: '2026-12-16', fromCode: 'NDLS', toCode: 'RKMP', pnr: '8524631907' }] });
+    await s.activity(ACTIVITY, { trainNumber: '12002', date: '2026-12-16', fromCode: 'NDLS', toCode: 'RKMP', environment: 'production' });
     for (let minute = 0; minute < 60; minute += 1) {
       await s.watcher.tick();
       s.clock.advance(MINUTE);
@@ -376,7 +395,7 @@ describe('PushWatcher budget', () => {
 
   it('stops watching once the journey is over', async () => {
     const s = setup({ now: '2026-12-10T10:00:00', live: running(0, { status: 'arrived' }) });
-    s.register(TOKEN_A);
+    await s.register(TOKEN_A);
     await s.watcher.tick();
     expect(s.repository.devices.get(TOKEN_A)?.trips[0]?.notified.done).toBe(true);
     const calls = s.provider.getTimetable.mock.calls.length;
@@ -387,10 +406,10 @@ describe('PushWatcher budget', () => {
 
   it('does nothing while pushes are disabled, and says so once', async () => {
     const s = setup({ now: '2026-12-09T22:10:00', live: running(30), sender: new DisabledPushSender() });
-    s.register(TOKEN_A);
+    await s.register(TOKEN_A);
     s.watcher.start();
     s.watcher.start();
-    expect(await s.watcher.tick()).toEqual({ runs: 0, alerts: 0, liveActivityUpdates: 0, failed: 0, removed: 0 });
+    expect(await s.watcher.tick()).toEqual({ runs: 0, alerts: 0, liveActivityUpdates: 0, liveActivityStarts: 0, failed: 0, removed: 0, skippedRuns: 0 });
     s.watcher.stop();
     expect(s.provider.getTimetable).not.toHaveBeenCalled();
     expect(s.logger.info).toHaveBeenCalledTimes(1);
@@ -400,8 +419,8 @@ describe('PushWatcher budget', () => {
 
   it('never logs tokens', async () => {
     const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
-    s.register(TOKEN_A);
-    s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'production' });
+    await s.register(TOKEN_A);
+    await s.activity(ACTIVITY, { ...trip, environment: 'production' });
     await s.watcher.tick();
     expect(s.logger.lines()).toContain('push tick');
     expect(s.logger.lines()).not.toContain(TOKEN_A);
@@ -412,7 +431,7 @@ describe('PushWatcher budget', () => {
 describe('PushWatcher Live Activities', () => {
   it('sends the content state in the exact shape the app decodes', async () => {
     const s = setup({ now: '2026-12-09T22:10:00', live: running(20) });
-    s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'sandbox' });
+    await s.activity(ACTIVITY, { ...trip, environment: 'sandbox' });
     await s.watcher.tick();
     expect(s.sender.sent).toHaveLength(1);
     const push = s.sender.sent[0]!;
@@ -456,7 +475,7 @@ describe('PushWatcher Live Activities', () => {
 
   it('updates only on a new reading that changes the content, at priority 5 for routine changes', async () => {
     const s = setup({ now: '2026-12-09T22:10:00', live: running(20) });
-    s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'production' });
+    await s.activity(ACTIVITY, { ...trip, environment: 'production' });
     await s.watcher.tick();
     // Same reading: nothing, however the projection moves.
     s.clock.advance(5 * MINUTE);
@@ -480,7 +499,7 @@ describe('PushWatcher Live Activities', () => {
 
   it('ends at the destination with a dismissal date and forgets the activity', async () => {
     const s = setup({ now: '2026-12-10T08:40:00', live: running(0, { status: 'arrived' }) });
-    s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'production' });
+    await s.activity(ACTIVITY, { ...trip, environment: 'production' });
     await s.watcher.tick();
     const now = unix('2026-12-10T08:40:00');
     expect(s.sender.sent).toHaveLength(1);
@@ -511,7 +530,7 @@ describe('PushWatcher Live Activities', () => {
 
   it('ends when the train is cancelled', async () => {
     const s = setup({ now: '2026-12-09T16:40:00', live: { ...notStarted(null), status: 'cancelled' } });
-    s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'production' });
+    await s.activity(ACTIVITY, { ...trip, environment: 'production' });
     await s.watcher.tick();
     expect((s.sender.sent[0]!.payload as any).aps).toMatchObject({ event: 'end', 'content-state': { status: 'cancelled' } });
   });
@@ -519,8 +538,359 @@ describe('PushWatcher Live Activities', () => {
   it('removes an activity whose token APNs reports as gone', async () => {
     const s = setup({ now: '2026-12-09T22:10:00', live: running(20) });
     s.sender.respond = () => ({ ok: false, status: 410, reason: 'ExpiredToken', unregistered: true });
-    s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'production' });
+    await s.activity(ACTIVITY, { ...trip, environment: 'production' });
     await s.watcher.tick();
     expect(s.repository.liveActivities.get(ACTIVITY)).toBeNull();
+  });
+});
+
+describe('PushWatcher review fixes', () => {
+  const cancelled = (): LiveSnapshot => ({ ...notStarted(null), status: 'cancelled' });
+  const notifiedOf = (s: ReturnType<typeof setup>, token = TOKEN_A) => s.repository.devices.get(token)?.trips[0]?.notified;
+
+  it('tries a cancellation notice again after a timeout, 429 or 5xx, and stops watching only once it is out', async () => {
+    const s = setup({ now: '2026-12-09T16:40:00', live: cancelled() });
+    await s.register(TOKEN_A);
+    s.sender.respond = () => ({ ok: false, status: 0, reason: 'Timeout', unregistered: false });
+    await s.watcher.tick();
+    expect(notifiedOf(s)).toMatchObject({ cancelled: false, done: false });
+
+    s.sender.respond = () => ({ ok: false, status: 429, reason: 'TooManyRequests', unregistered: false });
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    s.sender.respond = () => ({ ok: false, status: 503, reason: 'ServiceUnavailable', unregistered: false });
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(notifiedOf(s)).toMatchObject({ cancelled: false, done: false });
+
+    s.sender.respond = () => ({ ok: true });
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(notifiedOf(s)).toMatchObject({ cancelled: true, done: true });
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.bodies()).toEqual(Array.from({ length: 4 }, () => 'Cancelled for the journey on 9 Dec.'));
+  });
+
+  it('stops watching a cancelled trip after a permanent refusal, and at once without the delays preference', async () => {
+    const s = setup({ now: '2026-12-09T16:40:00', live: cancelled() });
+    await s.register(TOKEN_A);
+    await s.register(TOKEN_B, { prefs: { ...ALL, delays: false } });
+    s.sender.respond = () => ({ ok: false, status: 400, reason: 'PayloadTooLarge', unregistered: false });
+    await s.watcher.tick();
+    expect(notifiedOf(s, TOKEN_A)).toMatchObject({ cancelled: true, done: true });
+    expect(notifiedOf(s, TOKEN_B)).toMatchObject({ cancelled: false, done: true });
+    expect(s.sender.sent).toHaveLength(1);
+  });
+
+  it('sends platform alerts only for trips with platform unlocked, and only with the device preference on', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
+    const platformOnly: PushPrefs = { ...NONE, platform: true };
+    await s.register(TOKEN_A, { prefs: platformOnly, trips: [{ ...trip, pnr: null, platform: false }] });
+    await s.register(TOKEN_B, { prefs: platformOnly, trips: [{ ...trip, pnr: null, platform: true }] });
+    await s.register(TOKEN_C, { prefs: NONE, trips: [{ ...trip, pnr: null, platform: true }] });
+    await s.watcher.tick();
+    expect(s.sender.sent.map((push) => push.token)).toEqual([TOKEN_B]);
+    expect(s.sender.bodies()).toEqual(['Platform 5 at Mumbai Central']);
+  });
+
+  it('reads nothing for a trip whose only alert is a locked platform alert', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
+    await s.register(TOKEN_A, { prefs: { ...NONE, platform: true }, trips: [{ ...trip, pnr: null, platform: false }] });
+    await s.watcher.tick();
+    expect(s.provider.getTimetable).not.toHaveBeenCalled();
+    expect(s.provider.getLiveStatus).not.toHaveBeenCalled();
+  });
+
+  it('removes expired registrations on its own timer, also with APNs off', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const s = setup({ now: '2026-12-09T16:00:00', sender: new DisabledPushSender() });
+      await s.register(TOKEN_A);
+      s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'production', deviceToken: TOKEN_A });
+      s.clock.advance(20 * DAY);
+      await s.register(TOKEN_B);
+      s.watcher.start();
+      expect(s.repository.devices.size).toBe(2);
+      // The Live Activity is over 2 days old: gone at start.
+      expect(s.repository.liveActivities.size).toBe(0);
+
+      s.clock.advance(11 * DAY);
+      vi.advanceTimersByTime(EXPIRY_MS);
+      expect(s.repository.devices.get(TOKEN_A)).toBeNull();
+      expect(s.repository.devices.get(TOKEN_B)).not.toBeNull();
+      expect(s.logger.lines()).toContain('push registrations expired');
+      s.watcher.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not announce a chart for a booking replaced while its PNR was being looked up', async () => {
+    const s = setup({ now: '2026-12-09T12:00:00' });
+    s.state.pnr = pnrStatus(true);
+    const chartOnly: PushPrefs = { ...NONE, chart: true };
+    await s.register(TOKEN_A, { prefs: chartOnly, trips: [{ ...trip, pnr: '8524631907' }] });
+    let release: (status: PnrStatus) => void = () => {};
+    s.provider.getPnrStatus.mockImplementationOnce(() => new Promise<PnrStatus>((resolve) => (release = resolve)));
+
+    const ticking = s.watcher.tick();
+    await vi.waitFor(() => expect(s.provider.getPnrStatus).toHaveBeenCalledTimes(1));
+    await s.register(TOKEN_A, { prefs: chartOnly, trips: [{ ...trip, pnr: '1234567890' }] });
+    release(pnrStatus(true));
+    await ticking;
+
+    expect(s.sender.sent).toEqual([]);
+    expect(s.repository.devices.get(TOKEN_A)?.trips[0]).toMatchObject({ pnr: '1234567890', notified: { chart: false } });
+  });
+
+  it('keeps the chart notice of a booking that replaced another while the old notice was being sent', async () => {
+    const s = setup({ now: '2026-12-09T12:00:00' });
+    s.state.pnr = pnrStatus(true);
+    const chartOnly: PushPrefs = { ...NONE, chart: true };
+    await s.register(TOKEN_A, { prefs: chartOnly, trips: [{ ...trip, pnr: '8524631907' }] });
+    let release: (result: PushResult) => void = () => {};
+    s.sender.respond = () => new Promise<PushResult>((resolve) => (release = resolve));
+
+    const ticking = s.watcher.tick();
+    await vi.waitFor(() => expect(s.sender.sent).toHaveLength(1));
+    await s.register(TOKEN_A, { prefs: chartOnly, trips: [{ ...trip, pnr: '1234567890' }] });
+    release({ ok: true });
+    await ticking;
+    expect(s.repository.devices.get(TOKEN_A)?.trips[0]).toMatchObject({ pnr: '1234567890', notified: { chart: false } });
+
+    // The new booking gets its own notice (5 h before departure, the run is read every 15 min).
+    s.sender.respond = () => ({ ok: true });
+    s.clock.advance(15 * MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.sent).toHaveLength(2);
+    expect(s.repository.devices.get(TOKEN_A)?.trips[0]?.notified.chart).toBe(true);
+  });
+});
+
+describe('PushWatcher trust and bounds', () => {
+  it('checks a new device token with a silent push before watching it', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
+    await s.register(TOKEN_A);
+    expect(s.sender.checks).toEqual([
+      {
+        token: TOKEN_A,
+        environment: 'production',
+        pushType: 'background',
+        topic: 'in.co.trainy.app',
+        priority: 5,
+        payload: { aps: { 'content-available': 1 } },
+      },
+    ]);
+    expect(s.repository.devices.get(TOKEN_A)?.validated).toBe(true);
+    // Registering again (same environment) needs no second check; another environment does.
+    await s.register(TOKEN_A);
+    expect(s.sender.checks).toHaveLength(1);
+    await s.register(TOKEN_A, { environment: 'sandbox' });
+    expect(s.sender.checks).toHaveLength(2);
+  });
+
+  it.each([
+    ['BadDeviceToken', 400],
+    ['DeviceTokenNotForTopic', 400],
+    ['Unregistered', 410],
+  ])('refuses a token APNs answers %s for, and forgets any old registration of it', async (reason, status) => {
+    const s = setup();
+    await s.register(TOKEN_A, { environment: 'sandbox' });
+    s.sender.check = () => ({ ok: false, status, reason, unregistered: reason !== 'DeviceTokenNotForTopic' });
+    await expect(s.register(TOKEN_A)).rejects.toMatchObject({ code: 'bad_request' });
+    await expect(s.register(TOKEN_B)).rejects.toMatchObject({ code: 'bad_request' });
+    expect(s.repository.devices.size).toBe(0);
+  });
+
+  it('stores but does not watch a device APNs could not check, and checks it again later', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
+    s.sender.check = () => ({ ok: false, status: 503, reason: 'ServiceUnavailable', unregistered: false });
+    await s.register(TOKEN_A);
+    expect(s.repository.devices.get(TOKEN_A)?.validated).toBe(false);
+    await s.watcher.tick();
+    expect(s.provider.getTimetable).not.toHaveBeenCalled();
+    expect(s.sender.checks).toHaveLength(2);
+
+    // Within 15 min: not checked again.
+    s.sender.check = () => ({ ok: true });
+    s.clock.advance(10 * MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.checks).toHaveLength(2);
+    expect(s.sender.sent).toEqual([]);
+
+    s.clock.advance(6 * MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.checks).toHaveLength(3);
+    expect(s.repository.devices.get(TOKEN_A)?.validated).toBe(true);
+    expect(s.sender.bodies()).toEqual(['Platform 5 at Mumbai Central']);
+  });
+
+  it('removes a stored device APNs later calls bad', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
+    s.sender.check = () => ({ ok: false, status: 0, reason: 'Timeout', unregistered: false });
+    await s.register(TOKEN_A);
+    s.sender.check = () => ({ ok: false, status: 400, reason: 'BadDeviceToken', unregistered: true });
+    s.clock.advance(20 * MINUTE);
+    const stats = await s.watcher.tick();
+    expect(stats.removed).toBe(1);
+    expect(s.repository.devices.get(TOKEN_A)).toBeNull();
+  });
+
+  it('does not check or watch anything with APNs off', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5'), sender: new DisabledPushSender() });
+    await s.register(TOKEN_A);
+    expect(s.repository.devices.get(TOKEN_A)?.validated).toBe(false);
+  });
+
+  it('watches a Live Activity only while its device is validated in the same environment', async () => {
+    const s = setup({ now: '2026-12-09T22:10:00', live: running(20) });
+    s.sender.check = () => ({ ok: false, status: 503, reason: 'ServiceUnavailable', unregistered: false });
+    await s.register(TOKEN_A, { prefs: NONE, trips: [] });
+    s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'production', deviceToken: TOKEN_A });
+    await s.watcher.tick();
+    expect(s.sender.sent).toEqual([]);
+    expect(s.provider.getTimetable).not.toHaveBeenCalled();
+    expect(() => s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'sandbox', deviceToken: TOKEN_A })).toThrow(/not registered/);
+    expect(() => s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'production', deviceToken: TOKEN_B })).toThrow(/not registered/);
+  });
+
+  it('looks at no more than maxRuns runs per tick, nearest dates first', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5'), maxRuns: 1 });
+    await s.register(TOKEN_A, {
+      trips: [
+        { trainNumber: '12952', date: '2026-12-06', fromCode: 'MMCT', toCode: 'NDLS', pnr: null },
+        { ...trip, pnr: null },
+      ],
+    });
+    const stats = await s.watcher.tick();
+    expect(stats.skippedRuns).toBe(1);
+    expect(s.provider.getTimetable.mock.calls).toEqual([['12951']]);
+    expect(s.logger.lines()).toContain('push watch capped');
+  });
+
+  it('does not count runs outside their watch window against maxRuns', async () => {
+    // Today's run sorts first but its window opens hours from now; yesterday's is still open.
+    const s = setup({ now: '2026-12-10T04:00:00', live: notStarted('5'), maxRuns: 1 });
+    await s.register(TOKEN_A, {
+      trips: [
+        { ...trip, date: '2026-12-10', pnr: null },
+        { ...trip, pnr: null },
+      ],
+    });
+    const stats = await s.watcher.tick();
+    expect(stats.runs).toBe(1);
+    expect(stats.skippedRuns).toBe(0);
+    expect(s.provider.getLiveStatus).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PushWatcher push-to-start', () => {
+  const START = '9'.repeat(160);
+
+  async function startSetup(now: string, live: LiveSnapshot | null = null) {
+    const s = setup({ now, live });
+    await s.register(TOKEN_A, { prefs: NONE, trips: [] });
+    s.push.registerStartToken(START, { environment: 'production', deviceToken: TOKEN_A, trips: [trip] });
+    return s;
+  }
+
+  it('starts the Live Activity 3 hours before departure, once, with attributes the app decodes', async () => {
+    const s = await startSetup('2026-12-09T13:30:00');
+    await s.watcher.tick();
+    expect(s.sender.sent).toEqual([]);
+
+    s.clock.set(at('2026-12-09T14:01:00'));
+    const stats = await s.watcher.tick();
+    expect(stats.liveActivityStarts).toBe(1);
+    expect(s.sender.sent).toHaveLength(1);
+    const push = s.sender.sent[0]!;
+    const now = unix('2026-12-09T14:01:00');
+    expect(push).toMatchObject({
+      token: START,
+      environment: 'production',
+      pushType: 'liveactivity',
+      topic: 'in.co.trainy.app.push-type.liveactivity',
+      priority: 10,
+    });
+    const aps = (push.payload as any).aps;
+    expect(aps).toEqual({
+      timestamp: now,
+      event: 'start',
+      'content-state': {
+        status: 'upcoming',
+        delayMinutes: 0,
+        nextStopName: 'Mumbai Central',
+        nextStopArrival: unix('2026-12-09T17:00:00'),
+        destinationArrival: unix('2026-12-10T08:32:00'),
+        platform: null,
+        progress: 0,
+        updatedAt: expect.any(Number),
+      },
+      'attributes-type': 'TrainActivityAttributes',
+      attributes: {
+        trainNumber: '12951',
+        trainName: 'Mumbai Rajdhani',
+        date: DATE,
+        fromCode: 'MMCT',
+        toCode: 'NDLS',
+        fromName: 'Mumbai Central',
+        toName: 'New Delhi',
+      },
+      alert: { title: '12951 Mumbai Rajdhani', body: 'Leaves Mumbai Central at 17:00. Follow it live on your Lock Screen.' },
+      'input-push-token': 1,
+      'stale-date': now + 30 * 60,
+    });
+    // The keys of the Swift struct TrainActivityAttributes, in its order.
+    expect(Object.keys(aps.attributes)).toEqual(['trainNumber', 'trainName', 'date', 'fromCode', 'toCode', 'fromName', 'toName']);
+    ContentStateSchema.parse(aps['content-state']);
+    expect(s.repository.startTokens.get(START)?.trips[0]?.started).toBe(true);
+
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.sent).toHaveLength(1);
+    // Registering the same trips again does not start it a second time.
+    s.push.registerStartToken(START, { environment: 'production', deviceToken: TOKEN_A, trips: [trip] });
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.sent).toHaveLength(1);
+  });
+
+  it('does not start one the app already started itself', async () => {
+    const s = await startSetup('2026-12-09T14:30:00');
+    s.push.registerLiveActivity(ACTIVITY, { ...trip, environment: 'production', deviceToken: TOKEN_A });
+    await s.watcher.tick();
+    expect(s.sender.sent.filter((push) => (push.payload as any).aps.event === 'start')).toEqual([]);
+    expect(s.repository.startTokens.get(START)?.trips[0]?.started).toBe(true);
+  });
+
+  it('tries again after a failure that may pass, and forgets a token APNs calls gone', async () => {
+    const s = await startSetup('2026-12-09T14:30:00');
+    s.sender.respond = () => ({ ok: false, status: 500, reason: 'InternalServerError', unregistered: false });
+    await s.watcher.tick();
+    expect(s.repository.startTokens.get(START)?.trips[0]?.started).toBe(false);
+    s.sender.respond = () => ({ ok: false, status: 410, reason: 'Unregistered', unregistered: true });
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.sent).toHaveLength(2);
+    expect(s.repository.startTokens.get(START)).toBeNull();
+  });
+
+  it('starts nothing for a train already cancelled', async () => {
+    const s = await startSetup('2026-12-09T16:40:00', { ...notStarted(null), status: 'cancelled' });
+    await s.watcher.tick();
+    expect(s.sender.sent).toEqual([]);
+    expect(s.repository.startTokens.get(START)?.trips[0]?.started).toBe(true);
+  });
+
+  it('starts nothing for a device that is not validated, and needs a registered device', async () => {
+    const s = setup({ now: '2026-12-09T14:30:00' });
+    s.sender.check = () => ({ ok: false, status: 503, reason: 'ServiceUnavailable', unregistered: false });
+    await s.register(TOKEN_A, { prefs: NONE, trips: [] });
+    s.push.registerStartToken(START, { environment: 'production', deviceToken: TOKEN_A, trips: [trip] });
+    await s.watcher.tick();
+    expect(s.sender.sent).toEqual([]);
+    expect(s.provider.getTimetable).not.toHaveBeenCalled();
+    expect(() => s.push.registerStartToken(START, { environment: 'production', deviceToken: TOKEN_B, trips: [trip] })).toThrow(/not registered/);
   });
 });

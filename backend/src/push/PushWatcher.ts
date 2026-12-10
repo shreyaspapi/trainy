@@ -16,14 +16,20 @@
  * - Track geometry and formation are never fetched for it.
  * - A PNR is looked up at most every 30 min per PNR, only for chart alerts,
  *   only in the 6 h before departure.
+ * - Only devices APNs has accepted (`validated`) are watched, and Live
+ *   Activities and start tokens only while their device is. At most
+ *   `maxRuns` runs (default 300) are looked at per tick, nearest dates first.
  *
  * What was sent is stored with each registration, so a restart never repeats
  * an alert, and a Live Activity is updated only when its content changes.
+ *
+ * Expired registrations are removed on a separate timer, which runs whether
+ * or not APNs is set up.
  */
 import type { PnrStatus, Train } from '../domain/contract.js';
 import type { Timetable } from '../domain/model.js';
 import { runsOn } from '../domain/refresh.js';
-import { HOUR_MS, MINUTE_MS, addDays, istDateOf, type Clock } from '../domain/time.js';
+import { DAY_MS, HOUR_MS, MINUTE_MS, addDays, istDateOf, istMidnightMs, type Clock } from '../domain/time.js';
 import { silentLogger, type Logger } from '../logger.js';
 import type { RailService } from '../services/RailService.js';
 import type { PushResult, PushSender } from './ApnsSender.js';
@@ -40,13 +46,35 @@ import {
   inWatchWindow,
   platformText,
   scheduledJourney,
+  startText,
   viewJourney,
   type JourneyView,
 } from './journey.js';
-import { runKey, tripKey, type ContentState, type Notified, type StoredDevice, type StoredLiveActivity } from './model.js';
+import {
+  ACTIVITY_ATTRIBUTES_TYPE,
+  runKey,
+  tripKey,
+  type ActivityAttributes,
+  type ApnsEnvironment,
+  type ContentState,
+  type Notified,
+  type PushTrip,
+  type StartTrip,
+  type StoredDevice,
+  type StoredLiveActivity,
+  type StoredStartToken,
+} from './model.js';
 import type { PushService } from './PushService.js';
 
 export const TICK_MS = MINUTE_MS;
+/** How often expired registrations are removed. */
+export const EXPIRY_MS = 10 * MINUTE_MS;
+/** A Live Activity is started by push this long before the expected departure at `fromCode`. */
+export const START_LEAD_MS = 3 * HOUR_MS;
+/** An unvalidated device is checked with APNs again at most this often. */
+export const REVALIDATE_MS = 15 * MINUTE_MS;
+const REVALIDATE_PER_TICK = 20;
+export const DEFAULT_MAX_RUNS = 300;
 /** A change of delay by this much is announced (also the first delay this large). */
 export const DELAY_STEP_MINUTES = 15;
 export const ARRIVAL_NOTICE_MS = 15 * MINUTE_MS;
@@ -67,14 +95,19 @@ export interface PushWatcherOptions {
   /** Bundle ID; alerts go to it, Live Activity updates to `<topic>.push-type.liveactivity`. */
   topic: string;
   tickMs?: number;
+  /** Most train runs looked at per tick (`PUSH_MAX_RUNS`). */
+  maxRuns?: number;
 }
 
 export interface TickStats {
   runs: number;
   alerts: number;
   liveActivityUpdates: number;
+  liveActivityStarts: number;
   failed: number;
   removed: number;
+  /** Runs left out because of `maxRuns`. */
+  skippedRuns: number;
 }
 
 interface RunWork {
@@ -83,6 +116,8 @@ interface RunWork {
   /** Device token and trip key of every device trip on this run. */
   deviceTrips: Array<{ token: string; key: string }>;
   activities: string[];
+  /** Start token and trip key of every Live Activity to start on this run. */
+  starts: Array<{ token: string; key: string }>;
 }
 
 /** Failures worth trying again on the next tick. */
@@ -98,7 +133,9 @@ export class PushWatcher {
   private readonly logger: Logger;
   private readonly topic: string;
   private readonly tickMs: number;
+  private readonly maxRuns: number;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private expiryTimer: ReturnType<typeof setInterval> | null = null;
   private running = false;
   private announcedDisabled = false;
   /** Last delay seen per run, to know how long a late run stays in its window. */
@@ -107,6 +144,8 @@ export class PushWatcher {
   private readonly runCheckedAt = new Map<string, number>();
   /** Last PNR lookup per PNR, shared by every device with it. */
   private readonly pnrChecks = new Map<string, { at: number; status: Promise<PnrStatus | null> }>();
+  /** When each unvalidated device was last checked with APNs again. */
+  private readonly validationTries = new Map<string, number>();
 
   constructor(options: PushWatcherOptions) {
     this.rail = options.rail;
@@ -116,10 +155,20 @@ export class PushWatcher {
     this.logger = options.logger ?? silentLogger;
     this.topic = options.topic;
     this.tickMs = options.tickMs ?? TICK_MS;
+    this.maxRuns = Math.max(1, options.maxRuns ?? DEFAULT_MAX_RUNS);
   }
 
-  /** Starts ticking. Without APNs settings nothing is watched (registrations are still stored). */
+  /**
+   * Starts removing expired registrations (always) and ticking (only with
+   * APNs settings; without them nothing is watched, but registrations are
+   * still stored and still expire).
+   */
   start(): void {
+    if (!this.expiryTimer) {
+      this.expire();
+      this.expiryTimer = setInterval(() => this.expire(), EXPIRY_MS);
+      this.expiryTimer.unref();
+    }
     if (this.timer) return;
     if (!this.sender.enabled) {
       if (this.announcedDisabled) return;
@@ -135,23 +184,45 @@ export class PushWatcher {
 
   stop(): void {
     if (this.timer) clearInterval(this.timer);
+    if (this.expiryTimer) clearInterval(this.expiryTimer);
     this.timer = null;
+    this.expiryTimer = null;
     this.sender.close();
+  }
+
+  /** Removes registrations past their published lifetime. Answers how many went. */
+  expire(): number {
+    try {
+      const removed = this.push.removeExpired();
+      if (removed > 0) this.logger.info({ removed }, 'push registrations expired');
+      return removed;
+    } catch (error) {
+      this.logger.error({ err: (error as Error).message }, 'push expiry failed');
+      return 0;
+    }
   }
 
   /** One pass over every registration. Overlapping calls return at once. */
   async tick(): Promise<TickStats> {
-    const stats: TickStats = { runs: 0, alerts: 0, liveActivityUpdates: 0, failed: 0, removed: 0 };
+    const stats: TickStats = { runs: 0, alerts: 0, liveActivityUpdates: 0, liveActivityStarts: 0, failed: 0, removed: 0, skippedRuns: 0 };
     if (!this.sender.enabled || this.running) return stats;
     this.running = true;
     try {
       const now = this.clock.now();
-      stats.removed += this.push.removeExpired();
       this.forgetOld(now);
-      for (const run of this.collectRuns(now).values()) {
+      stats.removed += await this.revalidatePending(now);
+      const runs = this.collectRuns(now);
+      for (const [index, run] of runs.entries()) {
+        // The cap counts live readings taken, so runs outside their watch
+        // window cost nothing and never hold back the ones that are open.
+        if (stats.runs >= this.maxRuns) {
+          stats.skippedRuns = runs.length - index;
+          this.logger.warn({ runs: runs.length, maxRuns: this.maxRuns }, 'push watch capped: raise PUSH_MAX_RUNS');
+          break;
+        }
         await this.watchRun(run, now, stats);
       }
-      if (stats.alerts + stats.liveActivityUpdates + stats.failed + stats.removed > 0) {
+      if (stats.alerts + stats.liveActivityUpdates + stats.liveActivityStarts + stats.failed + stats.removed > 0) {
         this.logger.info({ ...stats }, 'push tick');
       }
       return stats;
@@ -160,8 +231,27 @@ export class PushWatcher {
     }
   }
 
-  /** Runs near today that some registration cares about. */
-  private collectRuns(now: number): Map<string, RunWork> {
+  /** Checks devices whose APNs check failed for a reason that may pass, a few per tick. Answers how many were removed. */
+  private async revalidatePending(now: number): Promise<number> {
+    let removed = 0;
+    let tried = 0;
+    for (const device of this.push.repository.devices.list()) {
+      if (device.validated) continue;
+      if (tried >= REVALIDATE_PER_TICK) break;
+      const last = this.validationTries.get(device.token);
+      if (last !== undefined && now - last < REVALIDATE_MS) continue;
+      this.validationTries.set(device.token, now);
+      tried += 1;
+      if ((await this.push.revalidate(device.token)) === 'removed') removed += 1;
+    }
+    return removed;
+  }
+
+  /**
+   * Runs near today that some trusted registration cares about, nearest
+   * dates first (so the cap leaves out the ones furthest from today).
+   */
+  private collectRuns(now: number): RunWork[] {
     const today = istDateOf(now);
     // The watch window opens at most a day before the start date and closes
     // within four days after it (runs take under three days, plus lateness).
@@ -173,24 +263,38 @@ export class PushWatcher {
       const key = runKey({ trainNumber, date });
       let work = runs.get(key);
       if (!work) {
-        work = { trainNumber, date, deviceTrips: [], activities: [] };
+        work = { trainNumber, date, deviceTrips: [], activities: [], starts: [] };
         runs.set(key, work);
       }
       return work;
     };
+    /** Validated devices and their environment: only their work is done. */
+    const trusted = new Map<string, ApnsEnvironment>();
     for (const device of this.push.repository.devices.list()) {
+      if (!device.validated) continue;
+      trusted.set(device.token, device.environment);
       const { platform, delays, chart, arrival } = device.prefs;
-      if (!platform && !delays && !chart && !arrival) continue;
       for (const trip of device.trips) {
         if (trip.notified.done || !near(trip.date)) continue;
-        if (!platform && !delays && !arrival && trip.pnr === null) continue;
+        if (!(platform && trip.platform) && !delays && !arrival && !(chart && trip.pnr !== null)) continue;
         workFor(trip.trainNumber, trip.date).deviceTrips.push({ token: device.token, key: tripKey(trip) });
       }
     }
+    const isTrusted = (deviceToken: string | null, environment: ApnsEnvironment) =>
+      deviceToken !== null && trusted.get(deviceToken) === environment;
     for (const activity of this.push.repository.liveActivities.list()) {
-      if (near(activity.date)) workFor(activity.trainNumber, activity.date).activities.push(activity.token);
+      if (!near(activity.date) || !isTrusted(activity.deviceToken, activity.environment)) continue;
+      workFor(activity.trainNumber, activity.date).activities.push(activity.token);
     }
-    return runs;
+    for (const start of this.push.repository.startTokens.list()) {
+      if (!isTrusted(start.deviceToken, start.environment)) continue;
+      for (const trip of start.trips) {
+        if (trip.started || !near(trip.date)) continue;
+        workFor(trip.trainNumber, trip.date).starts.push({ token: start.token, key: tripKey(trip) });
+      }
+    }
+    const distance = (date: string) => Math.abs(istMidnightMs(date) - istMidnightMs(today)) / DAY_MS;
+    return [...runs.values()].sort((a, b) => distance(a.date) - distance(b.date));
   }
 
   private async watchRun(run: RunWork, now: number, stats: TickStats): Promise<void> {
@@ -226,12 +330,26 @@ export class PushWatcher {
         stats.removed += 1;
       }
     }
-    if (deviceTrips.length === 0 && liveActivities.length === 0) return;
 
-    // Far from departure, a run is read less often.
-    const departures = [...deviceTrips.map(({ trip }) => trip), ...liveActivities]
-      .map((trip) => scheduledJourney(timetable, trip)?.departure ?? now)
-      .filter((departure) => departure - now <= FAR_DEPARTURE_MS);
+    const startTokens = this.push.repository.startTokens;
+    const starts = run.starts
+      .map(({ token, key: tripId }) => {
+        const record = startTokens.get(token);
+        const trip = record?.trips.find((candidate) => tripKey(candidate) === tripId);
+        return record && trip && !trip.started ? { record, trip } : null;
+      })
+      .filter((entry) => entry !== null)
+      .filter(({ trip }) => inWatchWindow(timetable, trip, now, known));
+
+    if (deviceTrips.length === 0 && liveActivities.length === 0 && starts.length === 0) return;
+
+    // Far from departure, a run is read less often. A Live Activity due to
+    // start counts as near (no live reading is taken that early anyway).
+    const departureOf = (trip: PushTrip) => scheduledJourney(timetable, trip)?.departure ?? now;
+    const departures = [
+      ...[...deviceTrips.map(({ trip }) => trip), ...liveActivities].filter((trip) => departureOf(trip) - now <= FAR_DEPARTURE_MS),
+      ...starts.filter(({ trip }) => departureOf(trip) - now <= START_LEAD_MS),
+    ];
     const lastChecked = this.runCheckedAt.get(key);
     if (departures.length === 0 && lastChecked !== undefined && now - lastChecked < FAR_CHECK_MS) return;
 
@@ -259,6 +377,13 @@ export class PushWatcher {
       if (!view) continue;
       pushes.push(() => this.updateLiveActivity(activity, view, readingAt, now, stats));
     }
+    for (const { record, trip } of starts) {
+      const view = viewJourney(train, trip, now);
+      if (!view) continue;
+      // The app may already have started this one itself (and registered its update token).
+      const running = liveActivities.some((activity) => activity.deviceToken === record.deviceToken && tripKey(activity) === tripKey(trip));
+      pushes.push(() => this.startLiveActivity(record, trip, train, view, readingAt, now, running, stats));
+    }
     await inBatches(pushes, SEND_CONCURRENCY);
   }
 
@@ -275,18 +400,24 @@ export class PushWatcher {
     const trip = device.trips.find((candidate) => tripKey(candidate) === key);
     if (!trip) return;
     const { prefs } = device;
+    const pnr = trip.pnr;
     const before = trip.notified;
     const after: Notified = { ...before };
     const alerts: Array<{ body: string; apply: (notified: Notified) => void }> = [];
     const alert = (body: string, apply: (notified: Notified) => void) => alerts.push({ body, apply });
 
     if (view.status === 'cancelled') {
-      if (prefs.delays && !before.cancelled) alert(cancelledText(trip.date), (n) => (n.cancelled = true));
-      after.done = true;
+      // Done only once the notice is out (or refused for good): a failure that may pass is tried again next tick.
+      if (prefs.delays && !before.cancelled) {
+        alert(cancelledText(trip.date), (n) => {
+          n.cancelled = true;
+          n.done = true;
+        });
+      } else after.done = true;
     } else if (view.status === 'arrived') {
       after.done = true;
     } else {
-      if (prefs.platform && view.hasLive) {
+      if (prefs.platform && trip.platform && view.hasLive) {
         const { from, to } = view;
         if (view.status === 'upcoming' && from.platform && from.platform !== before.platformFrom) {
           const platform = from.platform;
@@ -304,9 +435,12 @@ export class PushWatcher {
       if (prefs.arrival && view.status === 'running' && !before.arrival && view.arrivalMs - now <= ARRIVAL_NOTICE_MS) {
         alert(arrivalText(view, now), (n) => (n.arrival = true));
       }
-      if (prefs.chart && trip.pnr !== null && !before.chart && view.status === 'upcoming') {
-        const status = await this.chartStatus(trip.pnr, view, now);
-        if (status?.chartPrepared) alert(chartText(status.passengers), (n) => (n.chart = true));
+      if (prefs.chart && pnr !== null && !before.chart && view.status === 'upcoming') {
+        const status = await this.chartStatus(pnr, view, now);
+        // The booking may have been replaced on this trip while the lookup ran.
+        if (status?.chartPrepared && this.currentPnr(device.token, key) === pnr) {
+          alert(chartText(status.passengers), (n) => (n.chart = true));
+        }
       }
     }
 
@@ -337,16 +471,25 @@ export class PushWatcher {
       if (this.push.repository.devices.delete(device.token)) stats.removed += 1;
       return;
     }
-    if (JSON.stringify(after) !== JSON.stringify(before)) this.saveNotified(device.token, key, after);
+    if (JSON.stringify(after) !== JSON.stringify(before)) this.saveNotified(device.token, key, after, pnr);
   }
 
-  /** Writes a trip's notified state onto the current record (which an HTTP update may have replaced meanwhile). */
-  private saveNotified(token: string, key: string, notified: Notified): void {
+  private currentPnr(token: string, key: string): string | null | undefined {
+    return this.push.repository.devices.get(token)?.trips.find((candidate) => tripKey(candidate) === key)?.pnr;
+  }
+
+  /**
+   * Writes a trip's notified state onto the current record (which an HTTP
+   * update may have replaced meanwhile). `pnr` is the booking the alerts were
+   * worked out for: when the trip now has another one, its own chart flag
+   * (reset for the new booking) is kept.
+   */
+  private saveNotified(token: string, key: string, notified: Notified, pnr: string | null): void {
     const devices = this.push.repository.devices;
     const current = devices.get(token);
     const trip = current?.trips.find((candidate) => tripKey(candidate) === key);
     if (!current || !trip) return;
-    trip.notified = notified;
+    trip.notified = trip.pnr === pnr ? notified : { ...notified, chart: trip.notified.chart };
     devices.put(current);
   }
 
@@ -402,7 +545,78 @@ export class PushWatcher {
     if (current && tripKey(current) === tripKey(activity)) activities.put({ ...current, lastSent: { readingAt, state } });
   }
 
+  /**
+   * Starts the trip's Live Activity by push (push-to-start), from 3 h before
+   * the expected departure. Sent once: marked started after APNs takes it or
+   * refuses it for good, or when the app already started one itself.
+   */
+  private async startLiveActivity(
+    record: StoredStartToken,
+    trip: StartTrip,
+    train: Train,
+    view: JourneyView,
+    readingAt: number,
+    now: number,
+    alreadyRunning: boolean,
+    stats: TickStats,
+  ): Promise<void> {
+    const key = tripKey(trip);
+    if (alreadyRunning || view.status === 'arrived' || view.status === 'cancelled') {
+      this.markStarted(record.token, key);
+      return;
+    }
+    if (view.departureMs - now > START_LEAD_MS) return;
+
+    const attributes: ActivityAttributes = {
+      trainNumber: trip.trainNumber,
+      trainName: train.name,
+      date: trip.date,
+      fromCode: view.from.code,
+      toCode: view.to.code,
+      fromName: view.from.name,
+      toName: view.to.name,
+    };
+    const result = await this.sender.send({
+      token: record.token,
+      environment: record.environment,
+      pushType: 'liveactivity',
+      topic: `${this.topic}.push-type.liveactivity`,
+      priority: 10,
+      payload: {
+        aps: {
+          timestamp: seconds(now),
+          event: 'start',
+          'content-state': contentStateOf(view, readingAt),
+          'attributes-type': ACTIVITY_ATTRIBUTES_TYPE,
+          attributes,
+          alert: { title: alertTitle(train), body: startText(view) },
+          // iOS 18 and later: give the new activity an update token (the app sends it to PUT /v1/live-activities/:token).
+          'input-push-token': 1,
+          'stale-date': seconds(now + LIVE_ACTIVITY_STALE_MS),
+        },
+      },
+    });
+    if (result.ok) stats.liveActivityStarts += 1;
+    else stats.failed += 1;
+    if (!result.ok && isTransient(result)) return;
+    if (!result.ok && result.unregistered) {
+      if (this.push.repository.startTokens.delete(record.token)) stats.removed += 1;
+      return;
+    }
+    this.markStarted(record.token, key);
+  }
+
+  private markStarted(token: string, key: string): void {
+    const startTokens = this.push.repository.startTokens;
+    const current = startTokens.get(token);
+    const trip = current?.trips.find((candidate) => tripKey(candidate) === key);
+    if (!current || !trip || trip.started) return;
+    trip.started = true;
+    startTokens.put(current);
+  }
+
   private forgetOld(now: number): void {
+    for (const [token, at] of this.validationTries) if (now - at > REVALIDATE_MS) this.validationTries.delete(token);
     for (const [pnr, check] of this.pnrChecks) if (now - check.at > PNR_CHECK_MS) this.pnrChecks.delete(pnr);
     for (const [key, entry] of this.runDelays) if (now - entry.at > 2 * WATCH_MAX_DELAY_MS) this.runDelays.delete(key);
     for (const [key, at] of this.runCheckedAt) if (now - at > 2 * WATCH_MAX_DELAY_MS) this.runCheckedAt.delete(key);

@@ -174,11 +174,16 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     clock,
   });
 
-  const push = new PushService({ repository: overrides.pushRepository ?? filePushRepository(config.dataDir), clock });
   const sender =
     overrides.pushSender ??
     (config.push.apnsKey ? new ApnsSender({ key: config.push.apnsKey, clock, logger }) : new DisabledPushSender());
-  const watcher = new PushWatcher({ rail, push, sender, clock, logger, topic: config.push.topic });
+  const push = new PushService({
+    repository: overrides.pushRepository ?? filePushRepository(config.dataDir),
+    clock,
+    sender,
+    topic: config.push.topic,
+  });
+  const watcher = new PushWatcher({ rail, push, sender, clock, logger, topic: config.push.topic, maxRuns: config.push.maxRuns });
 
   return {
     rail,
@@ -192,6 +197,7 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     clock,
     logger,
     rateLimitPerMinute: config.rateLimitPerMinute,
+    pushRegistrationsPerMinute: config.push.registrationsPerMinute,
     trustProxy: config.trustProxy,
   };
 }

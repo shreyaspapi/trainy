@@ -1,13 +1,26 @@
 /**
- * Push registrations: devices (alert preferences and trips) and Live
- * Activities (one journey each). The APNs token is the identifier, so no
- * account is needed. Inputs are validated by the HTTP layer.
+ * Push registrations: devices (alert preferences and trips), Live Activities
+ * (one journey each) and push-to-start tokens (journeys whose Live Activity
+ * the server starts). The APNs token is the identifier, so no account is
+ * needed. Inputs are validated by the HTTP layer.
  *
- * A device registration is removed 30 days after its last update; a Live
- * Activity 2 days after its last update, or as soon as its journey ends.
+ * Trust: a device token is checked with Apple before it can cause any rail
+ * lookup. A new token (or one moving to the other APNs environment) gets a
+ * silent background push; a token APNs calls bad, unregistered or not for our
+ * topic is refused, and one it accepts is marked `validated`. Without APNs
+ * settings, or when APNs could not be reached, the registration is stored
+ * unvalidated and is not watched (the watcher tries the check again later).
+ * Live Activity and push-to-start tokens cannot be checked that way (any push
+ * to them shows something), so each must name a device registered in the same
+ * environment, and is watched only while that device is validated.
+ *
+ * A device registration and a push-to-start token are removed 30 days after
+ * their last update; a Live Activity 2 days after its last update, or as soon
+ * as its journey ends.
  */
-import { RateLimitedError } from '../domain/errors.js';
+import { BadRequestError, NotFoundError, RateLimitedError } from '../domain/errors.js';
 import { DAY_MS, toIstIso, type Clock } from '../domain/time.js';
+import { isForeignToken, type PushSender } from './ApnsSender.js';
 import {
   freshNotified,
   tripKey,
@@ -16,55 +29,91 @@ import {
   type PushTrip,
   type StoredDevice,
   type StoredLiveActivity,
+  type StoredStartToken,
 } from './model.js';
 import type { PushRepository } from './PushRepository.js';
 
 export const DEVICE_IDLE_MS = 30 * DAY_MS;
 export const LIVE_ACTIVITY_MAX_MS = 2 * DAY_MS;
 
+export interface DeviceTripInput extends PushTrip {
+  pnr: string | null;
+  /** Platform alerts unlocked for this trip (Pro). Left out, it follows `prefs.platform`. */
+  platform?: boolean | undefined;
+}
+
 export interface DeviceInput {
   environment: ApnsEnvironment;
   prefs: PushPrefs;
-  trips: Array<PushTrip & { pnr: string | null }>;
+  trips: DeviceTripInput[];
 }
 
 export interface LiveActivityInput extends PushTrip {
   environment: ApnsEnvironment;
+  /** The phone's device token, registered with `PUT /v1/devices/:token` in the same environment. */
+  deviceToken: string;
 }
+
+export interface StartTokenInput {
+  environment: ApnsEnvironment;
+  deviceToken: string;
+  trips: PushTrip[];
+}
+
+export type ValidationOutcome = 'validated' | 'removed' | 'pending';
 
 export interface PushServiceOptions {
   repository: PushRepository;
   clock: Clock;
+  /** Checks new device tokens with APNs. Without one (or a disabled one) nothing is validated. */
+  sender?: PushSender;
+  /** The app's bundle ID, the topic of the check push. */
+  topic?: string;
   /** Upper bound on stored records of each kind, as protection against someone filling the disk. */
   maxRecords?: number;
 }
 
+/** Live Activities followed per device at once (iOS shows only a few anyway). */
+export const MAX_ACTIVITIES_PER_DEVICE = 20;
+
 const FULL = 'Too many devices are registered right now. Please try again later.';
+const TOO_MANY_ACTIVITIES = 'Too many Live Activities are registered for this device.';
+const FOREIGN_TOKEN = 'This push token is not valid for Trainy.';
+const UNKNOWN_DEVICE = 'This device is not registered for Trainy alerts yet. Register it first.';
 
 export class PushService {
   readonly repository: PushRepository;
   private readonly clock: Clock;
+  private readonly sender: PushSender | undefined;
+  private readonly topic: string;
   private readonly maxRecords: number;
 
   constructor(options: PushServiceOptions) {
     this.repository = options.repository;
     this.clock = options.clock;
+    this.sender = options.sender;
+    this.topic = options.topic ?? 'in.co.trainy.app';
     this.maxRecords = options.maxRecords ?? 100_000;
   }
 
   /**
    * Replaces the registration of `token`. What was already sent for a trip
    * that is kept is remembered, so re-registering never repeats an alert.
+   * A token not yet checked with APNs is checked first; one APNs refuses is
+   * rejected with `bad_request` (and any old registration of it removed).
    */
-  registerDevice(token: string, input: DeviceInput): void {
+  async registerDevice(token: string, input: DeviceInput): Promise<void> {
     const { devices } = this.repository;
-    const now = this.clock.now();
     const existing = devices.get(token);
-    if (!existing && devices.size >= this.maxRecords) {
-      this.removeExpired();
-      if (devices.size >= this.maxRecords) throw new RateLimitedError(FULL);
-    }
-    const before = new Map((existing?.trips ?? []).map((trip) => [tripKey(trip), trip]));
+    if (!existing) this.requireRoom(devices);
+    const alreadyValid = existing !== null && existing.validated && existing.environment === input.environment;
+    const validated = alreadyValid || (await this.check(token, input.environment)) === 'validated';
+
+    // Read again: the record may have changed while APNs answered, and other
+    // new tokens may have filled the store meanwhile.
+    const current = devices.get(token);
+    if (!current) this.requireRoom(devices);
+    const before = new Map((current?.trips ?? []).map((trip) => [tripKey(trip), trip]));
     const seen = new Set<string>();
     const trips: StoredDevice['trips'] = [];
     for (const trip of input.trips) {
@@ -74,31 +123,75 @@ export class PushService {
       const previous = before.get(key);
       // A newly added PNR has not had its chart announced yet.
       const notified = previous ? { ...previous.notified, chart: previous.notified.chart && previous.pnr === trip.pnr } : freshNotified();
-      trips.push({ trainNumber: trip.trainNumber, date: trip.date, fromCode: trip.fromCode, toCode: trip.toCode, pnr: trip.pnr, notified });
+      trips.push({
+        trainNumber: trip.trainNumber,
+        date: trip.date,
+        fromCode: trip.fromCode,
+        toCode: trip.toCode,
+        pnr: trip.pnr,
+        platform: trip.platform ?? input.prefs.platform,
+        notified,
+      });
     }
-    const stamp = toIstIso(now);
+    const stamp = toIstIso(this.clock.now());
     devices.put({
       token,
       environment: input.environment,
       prefs: { ...input.prefs },
       trips,
-      createdAt: existing?.createdAt ?? stamp,
+      validated,
+      createdAt: current?.createdAt ?? stamp,
       updatedAt: stamp,
     });
   }
 
-  /** Removes the registration; unknown tokens are not an error. */
+  /** Removes the registration and the push-to-start tokens tied to it; unknown tokens are not an error. */
   unregisterDevice(token: string): void {
     this.repository.devices.delete(token);
+    for (const start of this.repository.startTokens.list()) {
+      if (start.deviceToken === token) this.repository.startTokens.delete(start.token);
+    }
+  }
+
+  /**
+   * Checks a stored, unvalidated device with APNs again (the watcher does this
+   * after a check that failed for a reason that may pass). `updatedAt` is not
+   * touched: only the app's own registrations keep a device alive.
+   */
+  async revalidate(token: string): Promise<ValidationOutcome> {
+    const device = this.repository.devices.get(token);
+    if (!device) return 'removed';
+    if (device.validated) return 'validated';
+    let outcome: ValidationOutcome;
+    try {
+      outcome = await this.check(token, device.environment);
+    } catch {
+      return 'removed';
+    }
+    if (outcome === 'validated') {
+      const current = this.repository.devices.get(token);
+      if (current && current.environment === device.environment) this.repository.devices.put({ ...current, validated: true });
+    }
+    return outcome;
+  }
+
+  /** True when work for a Live Activity or start token tied to `deviceToken` may be done. */
+  isTrusted(deviceToken: string | null, environment: ApnsEnvironment): boolean {
+    if (deviceToken === null) return false;
+    const device = this.repository.devices.get(deviceToken);
+    return device !== null && device.validated && device.environment === environment;
   }
 
   registerLiveActivity(token: string, input: LiveActivityInput): void {
+    this.requireDevice(input.deviceToken, input.environment);
     const { liveActivities } = this.repository;
     const existing = liveActivities.get(token);
     if (!existing && liveActivities.size >= this.maxRecords) {
       this.removeExpired();
       if (liveActivities.size >= this.maxRecords) throw new RateLimitedError(FULL);
     }
+    const others = liveActivities.list().filter((activity) => activity.deviceToken === input.deviceToken && activity.token !== token);
+    if (others.length >= MAX_ACTIVITIES_PER_DEVICE) throw new RateLimitedError(TOO_MANY_ACTIVITIES);
     const stamp = toIstIso(this.clock.now());
     const trip: PushTrip = { trainNumber: input.trainNumber, date: input.date, fromCode: input.fromCode, toCode: input.toCode };
     const sameTrip = existing !== null && tripKey(existing) === tripKey(trip);
@@ -106,6 +199,7 @@ export class PushService {
       ...trip,
       token,
       environment: input.environment,
+      deviceToken: input.deviceToken,
       createdAt: sameTrip ? existing.createdAt : stamp,
       updatedAt: stamp,
       lastSent: sameTrip ? existing.lastSent : null,
@@ -117,18 +211,95 @@ export class PushService {
     this.repository.liveActivities.delete(token);
   }
 
-  /** Drops devices not updated for 30 days and Live Activities older than 2 days. Answers how many went. */
+  /**
+   * Replaces the trips a push-to-start token starts Live Activities for.
+   * A trip that stays keeps its `started` mark, so no activity is started twice.
+   */
+  registerStartToken(token: string, input: StartTokenInput): void {
+    this.requireDevice(input.deviceToken, input.environment);
+    const { startTokens } = this.repository;
+    const existing = startTokens.get(token);
+    if (!existing && startTokens.size >= this.maxRecords) {
+      this.removeExpired();
+      if (startTokens.size >= this.maxRecords) throw new RateLimitedError(FULL);
+    }
+    const started = new Map((existing?.trips ?? []).map((trip) => [tripKey(trip), trip.started]));
+    const seen = new Set<string>();
+    const trips: StoredStartToken['trips'] = [];
+    for (const trip of input.trips) {
+      const key = tripKey(trip);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      trips.push({ trainNumber: trip.trainNumber, date: trip.date, fromCode: trip.fromCode, toCode: trip.toCode, started: started.get(key) ?? false });
+    }
+    // A phone has one push-to-start token at a time: a new one replaces the old.
+    for (const other of startTokens.list()) {
+      if (other.deviceToken === input.deviceToken && other.token !== token) startTokens.delete(other.token);
+    }
+    const stamp = toIstIso(this.clock.now());
+    startTokens.put({
+      token,
+      environment: input.environment,
+      deviceToken: input.deviceToken,
+      trips,
+      createdAt: existing?.createdAt ?? stamp,
+      updatedAt: stamp,
+    });
+  }
+
+  unregisterStartToken(token: string): void {
+    this.repository.startTokens.delete(token);
+  }
+
+  /** Drops devices and start tokens not updated for 30 days and Live Activities older than 2 days. Answers how many went. */
   removeExpired(): number {
     const now = this.clock.now();
+    const { devices, liveActivities, startTokens } = this.repository;
     let removed = 0;
-    for (const device of this.repository.devices.list()) {
-      if (now - Date.parse(device.updatedAt) > DEVICE_IDLE_MS && this.repository.devices.delete(device.token)) removed += 1;
+    for (const device of devices.list()) {
+      if (now - Date.parse(device.updatedAt) > DEVICE_IDLE_MS && devices.delete(device.token)) removed += 1;
     }
-    for (const activity of this.repository.liveActivities.list()) {
-      if (now - Date.parse(activity.updatedAt) > LIVE_ACTIVITY_MAX_MS && this.repository.liveActivities.delete(activity.token)) {
-        removed += 1;
-      }
+    for (const activity of liveActivities.list()) {
+      if (now - Date.parse(activity.updatedAt) > LIVE_ACTIVITY_MAX_MS && liveActivities.delete(activity.token)) removed += 1;
+    }
+    for (const start of startTokens.list()) {
+      if (now - Date.parse(start.updatedAt) > DEVICE_IDLE_MS && startTokens.delete(start.token)) removed += 1;
     }
     return removed;
+  }
+
+  /** Throws `rate_limited` when `store` is full even after expired records are dropped. */
+  private requireRoom(store: { readonly size: number }): void {
+    if (store.size < this.maxRecords) return;
+    this.removeExpired();
+    if (store.size >= this.maxRecords) throw new RateLimitedError(FULL);
+  }
+
+  private requireDevice(deviceToken: string, environment: ApnsEnvironment): void {
+    const device = this.repository.devices.get(deviceToken);
+    if (!device || device.environment !== environment) throw new NotFoundError(UNKNOWN_DEVICE);
+  }
+
+  /**
+   * A silent background push to `token`. `removed` (after throwing) when APNs
+   * says the token is not ours: the registration is refused and any old one
+   * dropped. `pending` when APNs is off or could not tell.
+   */
+  private async check(token: string, environment: ApnsEnvironment): Promise<ValidationOutcome> {
+    if (!this.sender?.enabled) return 'pending';
+    const result = await this.sender.send({
+      token,
+      environment,
+      pushType: 'background',
+      topic: this.topic,
+      priority: 5,
+      payload: { aps: { 'content-available': 1 } },
+    });
+    if (result.ok) return 'validated';
+    if (isForeignToken(result)) {
+      this.unregisterDevice(token);
+      throw new BadRequestError(FOREIGN_TOKEN);
+    }
+    return 'pending';
   }
 }

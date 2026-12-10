@@ -18,6 +18,22 @@ export interface TimetableStop {
   /** Minutes after 00:00 IST of the journey start date. `null` at the terminus. */
   departureOffsetMinutes: number | null;
   platform: string | null;
+  /**
+   * Stations the train runs through without stopping between this stop and
+   * the next, in running order, each strictly between the two by distance.
+   * Absent or empty when the provider lists halts only (irctc.dev).
+   */
+  passing?: PassingPoint[];
+}
+
+/** A station on the line where the train does not stop. */
+export interface PassingPoint {
+  code: string;
+  name: string;
+  lat: number | null;
+  lon: number | null;
+  /** Along the route from the origin; always known, or the point is left out. */
+  distanceKm: number;
 }
 
 /** A train's schedule, valid for any journey date. */
@@ -28,7 +44,7 @@ export interface Timetable {
   to: StationRef;
   distanceKm: number | null;
   durationMinutes: number | null;
-  /** Halting stops only, in running order, at least two. */
+  /** Halting stops only, in running order, at least two. Stations without a stop hang off them as `passing`. */
   stops: TimetableStop[];
   /** Coach order from the engine; `[]` when the provider does not include it with the schedule. */
   formation: string[];
@@ -71,8 +87,21 @@ export interface LiveSnapshot {
   /** ISO 8601 +05:30. */
   updatedAt: string | null;
   stops: LiveStopUpdate[];
+  /**
+   * The last place the reading reported the train at or past, which may be a
+   * station where it does not stop. Places the train among the stations it
+   * runs through. Absent or `null` when the provider names no place.
+   */
+  location?: ReportedLocation | null;
   /** Set by projection: true when progress or position is estimated rather than reported. */
   estimated?: boolean;
+}
+
+/** A reported place: by code (RailRadar), by name (irctc.dev), with its distance when given. */
+export interface ReportedLocation {
+  code: string | null;
+  name: string | null;
+  distanceKm: number | null;
 }
 
 export type BoardEntryState = 'upcoming' | 'at_station' | 'departed' | 'cancelled';

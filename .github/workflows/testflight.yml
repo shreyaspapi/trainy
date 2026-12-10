@@ -27,6 +27,11 @@ on:
         description: Upload to App Store Connect (untick to only build, sign and check)
         type: boolean
         default: true
+      runner:
+        description: Runner label. Try macos-26-intel when Apple Silicon runners are queued for a long time.
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
   push:
     tags: ["v*"]
 
@@ -52,7 +57,7 @@ jobs:
     name: Build and upload
     # Pinned image and Xcode. To move to a newer Xcode, check the installed list at
     # https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer

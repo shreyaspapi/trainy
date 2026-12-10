@@ -34,6 +34,8 @@ xtool dev run --usb
 
 `Sources/TrainyWidgets` is a WidgetKit app extension (`in.co.trainy.app.widgets`): the Lock Screen Live Activity with its Dynamic Island, and the home-screen widget. Code both it and the app use is in `Sources/TrainyShared`. The extension is declared under `extensions:` in `xtool.yml`, with its own `Extensions/TrainyWidgets-Info.plist` (the `com.apple.widgetkit-extension` point) and `Extensions/TrainyWidgets.entitlements` (App Group `group.in.co.trainy.app`). `xtool dev build` puts it at `Trainy.app/PlugIns/TrainyWidgets.appex`; `xtool dev generate-xcode-project` makes it an app-extension target embedded in the app. Keep the extension's version strings equal to the app's.
 
+The server starts Live Activities by push (push-to-start) about 3 hours before departure, naming the type `TrainActivityAttributes` and sending its fields by their `Codable` keys. Renaming that struct or any of its properties breaks remote starts: change `backend/src/push/model.ts` (`ActivityAttributes`, `ACTIVITY_ATTRIBUTES_TYPE`) with it.
+
 The app writes the saved trains to the App Group container for the widget. Development installs signed by xtool get prefixed IDs (`XTL-…`), so the group's name is worked out from the bundle ID at run time (`AppGroup.identifier`).
 
 The app uses the production API. To try it against a backend on this computer, change `AppConfig.server` in `Sources/Trainy/AppStore.swift` to `http://<this computer's address>:8787` for that build (the phone and computer must be on the same network), and put it back before committing.
@@ -101,3 +103,15 @@ extensions:
 ```
 
 Give the extension's App ID the capabilities its entitlements file asks for (step 1 above). The workflow embeds it in the app, gives it the app's version and build number, signs it with its own entitlements and checks it in the exported `.ipa`.
+
+## App Store Connect
+
+`tools/appstore` sets up the App Store record through the App Store Connect API: bundle IDs, listing, price and availability, the In-App Purchases, screenshots and the review submission. Each command only changes what differs, and `--dry-run` shows the plan first.
+
+```sh
+cd tools/appstore && npm install
+export ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_PATH=/path/to/AuthKey_XXXX.p8
+node index.js check
+```
+
+See `tools/appstore/README.md` for every command, and for the steps that still have to be done in the web UI.

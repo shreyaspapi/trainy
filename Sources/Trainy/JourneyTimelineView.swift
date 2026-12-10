@@ -4,6 +4,8 @@ import TrainyCore
 struct JourneyTimelineView: View {
     let trip: Trip
     @State private var section = 0
+    /// Indexes of the stops whose stations without a stop are shown in full.
+    @State private var openGroups: Set<Int> = []
 
     var body: some View {
         SheetScaffold(title: "Journey", subtitle: "\(trip.number) · \(trip.name)") {
@@ -26,8 +28,21 @@ struct JourneyTimelineView: View {
         VStack(spacing: 0) {
             ForEach(Array(trip.stops.enumerated()), id: \.element.id) { index, stop in
                 StopRow(stop: stop, isFirst: index == 0, isLast: index == trip.stops.count - 1)
-                if trip.isLive, stop.state == .departed, index + 1 < trip.stops.count, trip.stops[index + 1].state == .next {
-                    LivePositionRow(text: trip.speed == "–" ? trip.liveText : "\(trip.liveText) · \(trip.speed)")
+                let onThisLeg = trip.isLive && stop.state == .departed && index + 1 < trip.stops.count && trip.stops[index + 1].state == .next
+                let rows = Passing.rows(for: stop.passing, expanded: openGroups.contains(index), showsLive: onThisLeg)
+                ForEach(rows, id: \.self) { row in
+                    switch row {
+                    case .toggle(let count, let expanded):
+                        PassingToggleRow(count: count, expanded: expanded, done: stop.state == .departed) {
+                            withAnimation(.snappy) {
+                                if expanded { openGroups.remove(index) } else { openGroups.insert(index) }
+                            }
+                        }
+                    case .station(let at, let highlighted):
+                        PassingStationRow(station: stop.passing[at], highlighted: highlighted)
+                    case .livePosition:
+                        LivePositionRow(text: trip.speed == "–" ? trip.liveText : "\(trip.liveText) · \(trip.speed)")
+                    }
                 }
             }
         }
@@ -135,6 +150,84 @@ struct StopRow: View {
                 .frame(width: 12, height: 12)
                 .overlay(Circle().strokeBorder(Color.white.opacity(0.55), lineWidth: 2))
         }
+    }
+}
+
+/// "12 stations without a stop", between two stops. Tapping it lists them.
+struct PassingToggleRow: View {
+    let count: Int
+    let expanded: Bool
+    /// True when the train has left the stop above, so this part of the line is covered.
+    let done: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Color.clear.frame(width: 62, height: 30)
+                Rectangle()
+                    .fill(done ? Color.trainBlue : Color.white.opacity(0.3))
+                    .frame(width: 2)
+                    .frame(width: 20, height: 30)
+                HStack(spacing: 4) {
+                    Text(Passing.summary(count: count))
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.bold))
+                        .rotationEffect(.degrees(expanded ? 180 : 0))
+                }
+                .font(.footnote)
+                .foregroundStyle(Color.secondary)
+                Spacer()
+            }
+            .frame(height: 30)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Passing.summary(count: count))
+        .accessibilityHint(expanded ? "Hides these stations" : "Shows these stations")
+    }
+}
+
+/// A station the train runs through without stopping: smaller and quieter than a stop.
+/// The next one is highlighted while the train is on its way to it.
+struct PassingStationRow: View {
+    let station: PassingStation
+    let highlighted: Bool
+
+    private var done: Bool { station.state == .passed }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(station.time)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(highlighted ? Color.primary : Color.secondary)
+                .frame(width: 62, alignment: .trailing)
+            ZStack {
+                Rectangle().fill(done ? Color.trainBlue : Color.white.opacity(0.3)).frame(width: 2)
+                if highlighted {
+                    Circle().fill(Color.trainYellow).frame(width: 9, height: 9)
+                } else {
+                    Circle().fill(done ? Color.trainBlue : Color.white.opacity(0.45)).frame(width: 6, height: 6)
+                }
+            }
+            .frame(width: 20, height: highlighted ? 40 : 30)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(station.name)
+                    .font(highlighted ? .subheadline.weight(.semibold) : .subheadline)
+                    .foregroundStyle(highlighted ? Color.trainYellow : Color.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if highlighted {
+                    Text("Next station · no stop").font(.caption).foregroundStyle(Color.secondary)
+                }
+            }
+            Spacer(minLength: 4)
+            Text(done ? "Passed" : "Passes")
+                .font(.caption2)
+                .foregroundStyle(Color.secondary)
+        }
+        .frame(height: highlighted ? 40 : 30)
+        .accessibilityElement(children: .combine)
     }
 }
 

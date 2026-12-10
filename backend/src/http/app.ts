@@ -35,13 +35,15 @@ export interface AppDeps {
   logger?: FastifyBaseLogger;
   /** Requests per client IP per minute; 0 or omitted turns the limit off. */
   rateLimitPerMinute?: number;
+  /** Push registrations (PUT of devices, Live Activities, start tokens) per client IP per minute; 0 or omitted turns it off. */
+  pushRegistrationsPerMinute?: number;
   /** Take the client address from `X-Forwarded-For` (only behind a trusted reverse proxy). */
   trustProxy?: boolean;
 }
 
 /** A request URL fit for the log: PNRs masked, push tokens left out. */
 export const loggableUrl = (url: string): string =>
-  maskPnrsInText(url).replace(/\/v1\/(devices|live-activities)\/[^/?#]*/g, '/v1/$1/:token');
+  maskPnrsInText(url).replace(/\/v1\/(devices|live-activities\/start-tokens|live-activities)\/[^/?#]*/g, '/v1/$1/:token');
 
 const errorBody = (code: ErrorCode, message: string): ErrorEnvelope => ({ error: { code, message } });
 

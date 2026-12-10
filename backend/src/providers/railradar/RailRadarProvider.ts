@@ -65,8 +65,12 @@ export class RailRadarProvider implements RailProvider {
     );
   }
 
+  /**
+   * The full route, stations without a stop included: the halts make the
+   * timetable and the rest become `passing`. Same single request as asking for halts only.
+   */
   async getTimetable(trainNumber: string): Promise<Timetable> {
-    return mapTimetable(await this.client.get(`/trains/${segment(trainNumber)}`, { haltsOnly: true }, ScheduleData));
+    return mapTimetable(await this.client.get(`/trains/${segment(trainNumber)}`, {}, ScheduleData));
   }
 
   async getRouteGeometry(trainNumber: string): Promise<LonLat[]> {

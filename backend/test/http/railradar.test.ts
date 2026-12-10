@@ -87,6 +87,31 @@ describe('RailRadar provider end to end', () => {
         delayMinutes: 8,
         platform: '1',
         status: 'departed',
+        // Stations without a stop, timed by distance between the two stops, plus the 4-minute
+        // delay at Indore. Indore was due
+        // at 12:09, so by 14:01 the train is taken to be past both.
+        passing: [
+          {
+            code: 'RAU',
+            name: 'Rau',
+            lat: 22.63562,
+            lon: 75.81325,
+            distanceKm: 9.6,
+            scheduledPass: '2026-11-02T11:57:00+05:30',
+            expectedPass: '2026-11-02T12:01:00+05:30',
+            status: 'passed',
+          },
+          {
+            code: 'RJNR',
+            name: 'Rajendra Nagar',
+            lat: 22.68436,
+            lon: 75.83621,
+            distanceKm: 14.8,
+            scheduledPass: '2026-11-02T12:01:00+05:30',
+            expectedPass: '2026-11-02T12:05:00+05:30',
+            status: 'passed',
+          },
+        ],
       },
       {
         code: 'INDB',
@@ -103,6 +128,7 @@ describe('RailRadar provider end to end', () => {
         delayMinutes: 4,
         platform: '4',
         status: 'next',
+        passing: [],
       },
     ]);
     expect(train.live).toEqual({
@@ -121,9 +147,9 @@ describe('RailRadar provider end to end', () => {
     });
 
     expect(calls.map((call) => `${call.url.pathname}${call.url.search}`).sort()).toEqual([
+      '/v1/trains/12919',
       '/v1/trains/12919/live?date=2026-11-02&haltsOnly=true&includeCoordinates=true',
       '/v1/trains/12919/route?format=geojson',
-      '/v1/trains/12919?haltsOnly=true',
     ]);
     expect((await get('/health')).body.budget).toEqual({ used: 3, limit: 100 });
   });

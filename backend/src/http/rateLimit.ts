@@ -1,13 +1,14 @@
 /**
- * Per-client request limit: a fixed one-minute window per IP address, kept in
- * memory. It stops one misbehaving or scripted client from hogging the server
- * (and, through cache misses, the upstream quota).
+ * Per-client request limits: a fixed one-minute window per IP address, kept
+ * in memory. The global one stops one misbehaving or scripted client from
+ * hogging the server (and, through cache misses, the upstream quota); a
+ * stricter one guards the push registration routes.
  *
  * Indian mobile carriers put many phones behind one public address
- * (carrier-grade NAT), so the default limit is generous. Behind a reverse
+ * (carrier-grade NAT), so the default limits are generous. Behind a reverse
  * proxy, enable `trustProxy` or every client shares the proxy's address.
  */
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ErrorEnvelope } from '../domain/contract.js';
 import { MINUTE_MS, type Clock } from '../domain/time.js';
 
@@ -24,9 +25,16 @@ interface Window {
   count: number;
 }
 
-export function registerRateLimit(app: FastifyInstance, options: RateLimitOptions): void {
+type LimitHook = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
+
+/**
+ * An `onRequest` hook that answers `429 rate_limited` once an IP has made
+ * `perMinute` requests through it in the current minute; `null` when the
+ * limit is off.
+ */
+export function rateLimitHook(options: RateLimitOptions): LimitHook | null {
   const limit = Math.floor(options.perMinute);
-  if (limit <= 0) return;
+  if (limit <= 0) return null;
   const maxClients = options.maxClients ?? 50_000;
   const windows = new Map<string, Window>();
 
@@ -42,8 +50,7 @@ export function registerRateLimit(app: FastifyInstance, options: RateLimitOption
     }
   };
 
-  app.addHook('onRequest', async (request, reply) => {
-    if (request.url === '/health') return;
+  return async (request, reply) => {
     const now = options.clock.now();
     let window = windows.get(request.ip);
     if (!window || now - window.start >= MINUTE_MS) {
@@ -62,5 +69,16 @@ export function registerRateLimit(app: FastifyInstance, options: RateLimitOption
       };
       return reply.status(429).send(body);
     }
+    return undefined;
+  };
+}
+
+/** The global limit, on every route except `/health`. */
+export function registerRateLimit(app: FastifyInstance, options: RateLimitOptions): void {
+  const hook = rateLimitHook(options);
+  if (!hook) return;
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.url === '/health') return;
+    return hook(request, reply);
   });
 }

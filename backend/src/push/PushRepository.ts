@@ -12,7 +12,14 @@ import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { z } from 'zod';
 import { readJsonFile, writeJsonFile } from '../jsonFile.js';
-import { StoredDeviceSchema, StoredLiveActivitySchema, type StoredDevice, type StoredLiveActivity } from './model.js';
+import {
+  StoredDeviceSchema,
+  StoredLiveActivitySchema,
+  StoredStartTokenSchema,
+  type StoredDevice,
+  type StoredLiveActivity,
+  type StoredStartToken,
+} from './model.js';
 
 export interface TokenStore<T extends { token: string }> {
   get(token: string): T | null;
@@ -89,15 +96,19 @@ export class FileTokenStore<T extends { token: string }> extends MemoryTokenStor
 export interface PushRepository {
   devices: TokenStore<StoredDevice>;
   liveActivities: TokenStore<StoredLiveActivity>;
+  /** Push-to-start tokens, with the trips whose Live Activity the server starts. */
+  startTokens: TokenStore<StoredStartToken>;
 }
 
 export const memoryPushRepository = (): PushRepository => ({
   devices: new MemoryTokenStore<StoredDevice>(),
   liveActivities: new MemoryTokenStore<StoredLiveActivity>(),
+  startTokens: new MemoryTokenStore<StoredStartToken>(),
 });
 
-/** `DATA_DIR/devices/` and `DATA_DIR/live-activities/`. */
+/** `DATA_DIR/devices/`, `DATA_DIR/live-activities/` and `DATA_DIR/live-activity-starts/`. */
 export const filePushRepository = (dataDir: string): PushRepository => ({
   devices: new FileTokenStore(join(dataDir, 'devices'), StoredDeviceSchema),
   liveActivities: new FileTokenStore(join(dataDir, 'live-activities'), StoredLiveActivitySchema),
+  startTokens: new FileTokenStore(join(dataDir, 'live-activity-starts'), StoredStartTokenSchema),
 });

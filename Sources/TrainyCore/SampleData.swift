@@ -61,7 +61,11 @@ public enum SampleData {
                 Stop(code: "MMCT", name: "Mumbai Central", time: "17:00", delay: "On time", delayKind: .good, platform: "5", km: 0, state: .departed, eta: "Departed", coordinate: at(72.82, 18.97)),
                 Stop(code: "BVI", name: "Borivali", time: "17:22", delay: "+2 min", delayKind: .warn, platform: "6", km: 30, state: .departed, eta: "Departed", coordinate: at(72.86, 19.23)),
                 Stop(code: "ST", name: "Surat", time: "19:43", delay: "+3 min", delayKind: .warn, platform: "1", km: 263, state: .departed, eta: "Departed", coordinate: at(72.84, 21.21)),
-                Stop(code: "BRC", name: "Vadodara Jn", time: "21:06", delay: "+4 min", delayKind: .warn, platform: "1", km: 392, state: .departed, eta: "Departed", coordinate: at(73.18, 22.31)),
+                Stop(code: "BRC", name: "Vadodara Jn", time: "21:06", delay: "+4 min", delayKind: .warn, platform: "1", km: 392, state: .departed, eta: "Departed", coordinate: at(73.18, 22.31), passing: [
+                    PassingStation(code: "GDA", name: "Godhra Jn", time: "22:04", km: 466, state: .passed),
+                    PassingStation(code: "DHD", name: "Dahod", time: "23:01", km: 540, state: .next),
+                    PassingStation(code: "MGN", name: "Meghnagar", time: "23:21", km: 567, state: .upcoming),
+                ]),
                 Stop(code: "RTM", name: "Ratlam Jn", time: "00:25", delay: "ETA 00:27", delayKind: .good, platform: "4", km: 653, state: .next, eta: "in 2h 15m", coordinate: at(75.04, 23.33)),
                 Stop(code: "KOTA", name: "Kota Jn", time: "03:15", delay: "On time", delayKind: .good, platform: "1", km: 919, state: .upcoming, eta: "in 5h 05m", coordinate: at(75.85, 25.18)),
                 Stop(code: "NDLS", name: "New Delhi", time: "08:32", delay: "On time", delayKind: .good, platform: "3", km: 1386, state: .upcoming, eta: "in 10h 22m", coordinate: at(77.22, 28.64)),

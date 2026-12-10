@@ -59,6 +59,12 @@ export const freshNotified = (): Notified => ({
 
 export const StoredDeviceTripSchema = PushTripSchema.extend({
   pnr: z.string().regex(/^\d{10}$/).nullable(),
+  /**
+   * Platform alerts (Pro) are unlocked for this trip. They go out only when
+   * this and `prefs.platform` are both true. Records stored before the field
+   * existed followed `prefs.platform` alone.
+   */
+  platform: z.boolean().default(true),
   notified: NotifiedSchema,
 });
 export type StoredDeviceTrip = z.infer<typeof StoredDeviceTripSchema>;
@@ -70,6 +76,11 @@ export const StoredDeviceSchema = z.strictObject({
   environment: ApnsEnvironmentSchema,
   prefs: PushPrefsSchema,
   trips: z.array(StoredDeviceTripSchema),
+  /**
+   * APNs accepted a silent push to this token in this environment. Only
+   * validated devices (and the Live Activities tied to them) are watched.
+   */
+  validated: z.boolean().default(false),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -91,12 +102,50 @@ export type ContentState = z.infer<typeof ContentStateSchema>;
 export const StoredLiveActivitySchema = PushTripSchema.extend({
   token: hexToken,
   environment: ApnsEnvironmentSchema,
+  /** The device registration it belongs to; it is watched only while that device is validated. */
+  deviceToken: hexToken.nullable().default(null),
   createdAt: z.string(),
   updatedAt: z.string(),
   /** The last content sent, with the epoch ms of the reading behind it. */
   lastSent: z.strictObject({ readingAt: z.number(), state: ContentStateSchema }).nullable(),
 });
 export type StoredLiveActivity = z.infer<typeof StoredLiveActivitySchema>;
+
+/** A trip whose Live Activity the server starts by push, about 3 hours before departure. */
+export const StartTripSchema = PushTripSchema.extend({
+  /** The start push went out (or can never go out): never sent again. */
+  started: z.boolean(),
+});
+export type StartTrip = z.infer<typeof StartTripSchema>;
+
+/** A push-to-start token (`Activity.pushToStartTokenUpdates`) with the trips to start. */
+export const StoredStartTokenSchema = z.strictObject({
+  token: hexToken,
+  environment: ApnsEnvironmentSchema,
+  /** The device registration it belongs to; nothing is started unless that device is validated. */
+  deviceToken: hexToken,
+  trips: z.array(StartTripSchema),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type StoredStartToken = z.infer<typeof StoredStartTokenSchema>;
+
+/**
+ * The Live Activity's static attributes, exactly as the app's
+ * `TrainActivityAttributes` decodes them (its synthesized `Codable` keys).
+ */
+export interface ActivityAttributes {
+  trainNumber: string;
+  trainName: string;
+  date: string;
+  fromCode: string;
+  toCode: string;
+  fromName: string;
+  toName: string;
+}
+
+/** The Swift type name a push-to-start payload names in `attributes-type`. */
+export const ACTIVITY_ATTRIBUTES_TYPE = 'TrainActivityAttributes';
 
 /** Identity of a trip within a registration. */
 export const tripKey = (trip: PushTrip): string => `${trip.trainNumber}|${trip.date}|${trip.fromCode}|${trip.toCode}`;

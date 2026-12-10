@@ -19,6 +19,7 @@ import type {
   LiveStopState,
   LiveStopUpdate,
   LonLat,
+  PassingPoint,
   PunctualityStats,
   StationBoardData,
   Timetable,
@@ -105,11 +106,48 @@ function resolveOffset(
   return offset;
 }
 
-/** `GET /v1/trains/{number}?haltsOnly=true` → date-independent timetable. */
+/**
+ * Stations without a stop, grouped by the halt they follow (aligned with
+ * `halts`). A station is kept only when it lies strictly between its two halts
+ * by distance, so it can be timed and placed; others are left out.
+ */
+function passingPoints(route: RrScheduleData['route'], halts: RrScheduleData['route']): PassingPoint[][] {
+  const groups: PassingPoint[][] = halts.map(() => []);
+  let haltIndex = -1;
+  for (const entry of route) {
+    if (entry.isHalt !== false) {
+      haltIndex += 1;
+      continue;
+    }
+    const from = halts[haltIndex];
+    const to = halts[haltIndex + 1];
+    const km = coordinate(entry.distance);
+    const fromKm = coordinate(from?.distance);
+    const toKm = coordinate(to?.distance);
+    if (!from || !to || km === null || fromKm === null || toKm === null || km <= fromKm || km >= toKm) continue;
+    groups[haltIndex]!.push({
+      code: upper(entry.station.code),
+      name: toStationRef(entry.station).name,
+      lat: coordinate(entry.station.lat),
+      lon: coordinate(entry.station.lng),
+      distanceKm: km,
+    });
+  }
+  return groups;
+}
+
+/**
+ * `GET /v1/trains/{number}` (the full route) → date-independent timetable.
+ * Halts make the stops; the stations in between where the train does not stop
+ * (`isHalt: false`) hang off the halt before them as `passing`.
+ */
 export function mapTimetable(data: RrScheduleData): Timetable {
-  const halts = data.route.filter((stop) => stop.isHalt !== false).sort((a, b) => a.sequence - b.sequence);
+  const route = [...data.route].sort((a, b) => a.sequence - b.sequence);
+  // UNVERIFIED against live API: an entry without `isHalt` is taken as a halt, as before.
+  const halts = route.filter((stop) => stop.isHalt !== false);
   const lastIndex = halts.length - 1;
   if (lastIndex < 1) throw new UpstreamUnavailableError(UNREADABLE);
+  const passing = passingPoints(route, halts);
 
   let cursor = 0;
   const stops = halts.map((stop, index): TimetableStop => {
@@ -129,6 +167,7 @@ export function mapTimetable(data: RrScheduleData): Timetable {
       arrivalOffsetMinutes: arrival,
       departureOffsetMinutes: departure,
       platform: platformText(stop.platform),
+      ...(passing[index]!.length > 0 ? { passing: passing[index] } : {}),
     };
   });
 
@@ -257,6 +296,15 @@ export function mapLiveStatus(data: RrLiveData): LiveSnapshot | null {
     description,
     updatedAt: normaliseToIstIso(data.lastUpdatedAt),
     stops,
+    // May be a station without a stop ("Near Godhra"). Placed by its distance, else by code.
+    location:
+      status === 'running' && location
+        ? {
+            code: upper(location.stationCode),
+            name: text(location.stationName),
+            distanceKm: coordinate(location.distanceFromOriginKm),
+          }
+        : null,
   };
 }
 

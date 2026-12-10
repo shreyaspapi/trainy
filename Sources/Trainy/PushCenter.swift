@@ -9,6 +9,12 @@ import UserNotifications
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // The device token is needed for Live Activities even without alert
+        // permission. Listening starts here, not in a view, because iOS can
+        // launch Trainy in the background to hand over a Live Activity the
+        // server started.
+        application.registerForRemoteNotifications()
+        Task { @MainActor in LiveActivityCenter.shared.listen() }
         return true
     }
 
@@ -49,7 +55,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 ///
 /// `PUT /v1/devices/:token` is sent a moment after the trains or the alert
 /// switches change (and once per launch), and `DELETE` when there is nothing
-/// left to tell this phone about.
+/// left to tell this phone about. The registration also stays while Live
+/// Activities need it: the server only follows a Live Activity whose phone is
+/// registered (with every alert off when notifications aren't allowed).
 @MainActor
 @Observable
 final class PushCenter {
@@ -97,6 +105,19 @@ final class PushCenter {
         set { defaults.set(newValue, forKey: Self.registeredKey) }
     }
 
+    /// The device token the server knows this phone by. Live Activity and
+    /// push-to-start registrations name it. Kept across launches, so it is
+    /// there even when iOS launches Trainy in the background.
+    var serverDeviceToken: String? { registeredToken }
+
+    /// Something other than the store changed what should be registered (Live
+    /// Activities). `force` sends the registration again even when unchanged
+    /// (the server said it no longer knows this phone).
+    func needsSync(force: Bool = false) {
+        if force { lastSent = nil }
+        scheduleSync()
+    }
+
     private var api: TrainyAPI { TrainyAPI(baseURL: AppConfig.server) }
 
     func attach(_ store: AppStore) async {
@@ -109,7 +130,8 @@ final class PushCenter {
     func refreshAuthorization() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         authorization = settings.authorizationStatus
-        if notificationsAllowed { UIApplication.shared.registerForRemoteNotifications() }
+        // Asked for even without permission: Live Activities need it too.
+        UIApplication.shared.registerForRemoteNotifications()
         scheduleSync()
     }
 
@@ -140,6 +162,8 @@ final class PushCenter {
         syncTask?.cancel()
         if let store { suppressed = registration(store) }
         lastSent = nil
+        // The server drops the push-to-start token with the device.
+        LiveActivityCenter.shared.deviceForgotten()
         guard let token = registeredToken ?? deviceToken else { return }
         do {
             try await api.unregisterDevice(token: token)
@@ -165,14 +189,26 @@ final class PushCenter {
     }
 
     private func registration(_ store: AppStore) -> DeviceRegistration {
+        var prefs = Self.prefs(of: store)
+        // Alerts can't show without permission: the server is then told none are wanted.
+        if !notificationsAllowed { prefs = DevicePrefs(platform: false, delays: false, chart: false, arrival: false) }
         let trips = store.trips.filter { !$0.journeyDate.isEmpty }.map { trip in
             let pnr = trip.pnr.filter(\.isNumber)
-            return DeviceTrip(trainNumber: trip.number, date: trip.journeyDate, fromCode: trip.fromCode, toCode: trip.toCode, pnr: pnr.isEmpty ? nil : pnr)
+            // Platform alerts are part of Pro, unlocked per train: a Journey Pass covers only its own.
+            return DeviceTrip(
+                trainNumber: trip.number, date: trip.journeyDate, fromCode: trip.fromCode, toCode: trip.toCode,
+                pnr: pnr.isEmpty ? nil : pnr, platform: prefs.platform && store.hasPro(tripID: trip.id)
+            )
         }
-        var prefs = Self.prefs(of: store)
-        // Platform alerts are part of Pro.
-        prefs.platform = prefs.platform && store.trips.contains { store.hasPro(tripID: $0.id) }
+        prefs.platform = trips.contains { $0.platform == true }
         return DeviceRegistration(environment: Self.environment, prefs: prefs, trips: trips)
+    }
+
+    /// Whether the server should keep a registration for this phone: alerts to
+    /// send, or Live Activities it follows or starts.
+    private func isWanted(_ body: DeviceRegistration) -> Bool {
+        guard !body.trips.isEmpty else { return false }
+        return body.prefs.any || LiveActivityCenter.shared.needsServer
     }
 
     private func scheduleSync() {
@@ -204,7 +240,8 @@ final class PushCenter {
             guard body != suppressed else { return }
             self.suppressed = nil
         }
-        if let token = deviceToken, notificationsAllowed, body.isWorthSending {
+        let wanted = isWanted(body)
+        if let token = deviceToken, wanted {
             guard body != lastSent || registeredToken != token else { return }
             if let old = registeredToken, old != token {
                 // APNs gave this phone a new token; the old one is dead.
@@ -214,11 +251,13 @@ final class PushCenter {
                 try await api.registerDevice(token: token, body)
                 lastSent = body
                 registeredToken = token
+                // Live Activity tokens waiting for a registered device can go now.
+                LiveActivityCenter.shared.deviceRegistered()
             } catch {
                 // Tried again on the next change (at most a minute away while trains load).
             }
-        } else if let old = registeredToken, deviceToken != nil || !notificationsAllowed {
-            // No trains, every alert off, or notifications turned off in Settings.
+        } else if !wanted, let old = registeredToken, deviceToken != nil || !notificationsAllowed {
+            // No trains, or no alerts wanted and no Live Activity to follow.
             do {
                 try await api.unregisterDevice(token: old)
                 registeredToken = nil

@@ -407,11 +407,14 @@ final class AppStore {
 
     /// The run starting on `date`. A train that doesn't leave that day stays a
     /// failure, so a saved date is never moved to another run, unless
-    /// `anyRun` (a booking's date can be the day of boarding, not of the start).
-    private func fetchTrain(_ api: TrainyAPI, number: String, date: String, anyRun: Bool = false) async -> TrainDTO? {
+    /// `anyRun`. With `from`, `date` is the day the train leaves that station
+    /// (a booking's boarding date) and the server finds the run's start date
+    /// from the timetable; only when it can't (`anyRun`) is the run on the way
+    /// now, or the next one, used instead.
+    private func fetchTrain(_ api: TrainyAPI, number: String, date: String, from: String? = nil, anyRun: Bool = false) async -> TrainDTO? {
         let train: TrainDTO?
         do {
-            train = try await api.train(number: number, date: date)
+            train = try await api.train(number: number, date: date, from: from)
         } catch let error as APIError
                     where error.kind == .notFound || error.kind == .badRequest || (anyRun && error.kind == .notRunning) {
             train = try? await api.train(number: number)
@@ -582,7 +585,10 @@ final class AppStore {
         }
         let api = api()
         let booking = try await api.pnr(digits)
-        guard let train = await fetchTrain(api, number: booking.trainNumber, date: booking.date, anyRun: true) else {
+        // The booking's date is the day of boarding, which is after the run's
+        // start date for a station reached on day 2 or later.
+        let boarding = (booking.boarding ?? booking.from).code
+        guard let train = await fetchTrain(api, number: booking.trainNumber, date: booking.date, from: boarding, anyRun: true) else {
             throw APIError(kind: .upstreamUnavailable, message: "The booking was found, but the train's schedule could not be loaded. Try again.")
         }
         return PendingTrip(
