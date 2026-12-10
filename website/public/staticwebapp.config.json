@@ -8,6 +8,7 @@
   "routes": [
     { "route": "/privacy", "rewrite": "/privacy.html" },
     { "route": "/support", "rewrite": "/support.html" },
+    { "route": "/terms", "rewrite": "/terms.html" },
     {
       "route": "/_next/static/*",
       "headers": {

@@ -177,6 +177,8 @@ final class AppStore {
     }
     /// Set while signed in with Apple; everything above then syncs to the account.
     private(set) var session: AccountSession? { didSet { Keychain.setValue(session, Keys.session) } }
+    /// Trainy Pro purchases; see Purchases.swift for `isProMember` and `hasPro(tripID:)`.
+    let purchases = Purchases()
     /// Said once on Profile after the account was signed out from elsewhere.
     var accountNotice: String?
     /// When this phone and the account last agreed.

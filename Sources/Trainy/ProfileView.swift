@@ -39,7 +39,7 @@ struct ProfileView: View {
                         .background(Color.trainYellow, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Trainy Pro").font(.headline)
-                        Text("Platform alerts, delay forecasts and more").font(.footnote).foregroundStyle(Color.secondary)
+                        Text(store.isProMember ? "You're a member. Thank you." : "Platform alerts, delay forecasts and more").font(.footnote).foregroundStyle(Color.secondary)
                     }
                     Spacer()
                     Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(Color.secondary)

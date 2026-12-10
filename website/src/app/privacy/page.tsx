@@ -66,6 +66,14 @@ export default function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Purchases</h2>
+        <p>
+          Trainy Pro is bought through the App Store, and payments are handled by Apple. Trainy never sees your card or
+          payment details. Whether you have Pro is checked on your iPhone, from the purchase records Apple provides.
+        </p>
+      </section>
+
+      <section>
         <h2>Deleting your data</h2>
         <ul>
           <li>

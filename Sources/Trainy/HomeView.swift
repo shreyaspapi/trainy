@@ -37,7 +37,7 @@ struct HomeView: View {
                 PanelScaffold(collapsed: 0.56) {
                     TrainDetailHeader(trip: trip, onClose: close)
                 } panel: {
-                    TrainDetailPanel(trip: trip, onOpen: { detailSheet = $0 })
+                    TrainDetailPanel(trip: trip, onOpen: { detailSheet = $0 }, onPro: { showPro = true })
                 }
                 .id(trip.id)
                 // The side column cross-fades in place; the iPhone sheet rises.
@@ -57,7 +57,7 @@ struct HomeView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
+        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView(tripID: selectedID) }
         .sensoryFeedback(.selection, trigger: selectedID)
         .onChange(of: tripSet) { _, _ in
             // The open train was removed, or it arrived and moved to the Passport.
