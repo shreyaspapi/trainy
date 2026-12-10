@@ -259,5 +259,34 @@ struct SheetScaffold<Content: View>: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        .formSheetOnPad()
+    }
+}
+
+// MARK: - Presenting on iPad
+
+extension View {
+    /// On iPad a sheet opens as a centred form sheet, the width of a phone
+    /// screen or a little more, instead of a page stretched across the
+    /// screen. Apply it to the sheet's content. On iPhone it does nothing.
+    @ViewBuilder func formSheetOnPad() -> some View {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            presentationSizing(.form)
+        } else {
+            self
+        }
+    }
+
+    /// A full-screen cover on iPhone. On iPad a full-screen page would be
+    /// mostly empty, so it opens as a form sheet over the map instead.
+    @ViewBuilder func fullScreenCoverOnPhone<Content: View>(
+        isPresented: Binding<Bool>,
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            sheet(isPresented: isPresented) { content().formSheetOnPad() }
+        } else {
+            fullScreenCover(isPresented: isPresented, content: content)
+        }
     }
 }

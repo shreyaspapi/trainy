@@ -19,38 +19,47 @@ struct RootView: View {
     @State private var selectedTripID: String?
     @State private var focusedFriendID: String?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let ticker = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        ZStack {
-            GeometryReader { geo in
-                let insets = MapInsets.of(geo.size)
-                let scene = scene
-                TrainMap(
-                    routes: scene.routes,
-                    pins: scene.pins,
-                    region: scene.region,
-                    focusID: scene.focusID,
-                    bottomInset: insets.bottom,
-                    leadingInset: insets.leading,
-                    showsControls: scene.showsControls
-                )
-            }
-            .ignoresSafeArea(edges: .bottom)
+        // Only the width is read here: it decides between the bottom sheet
+        // (iPhone) and the side column (iPad, an open foldable, an iPhone on
+        // its side), and every panel and bar follows the same choice.
+        GeometryReader { root in
+            let layout = PanelLayout.choose(width: root.size.width, sizeClass: sizeClass)
+            ZStack {
+                GeometryReader { geo in
+                    let insets = MapInsets.of(geo.size, layout: layout)
+                    let scene = scene
+                    TrainMap(
+                        routes: scene.routes,
+                        pins: scene.pins,
+                        region: scene.region,
+                        focusID: scene.focusID,
+                        bottomInset: insets.bottom,
+                        leadingInset: insets.leading,
+                        showsControls: scene.showsControls
+                    )
+                }
+                .ignoresSafeArea(edges: .bottom)
 
-            page(.trains) { HomeView(selectedID: $selectedTripID) }
-            page(.friends) { FriendsView(focusedID: $focusedFriendID) }
-            page(.passport) { PassportView() }
-            page(.search) { SearchSheet(isActive: tab == .search) { select(mapTab) } }
-        }
-        .overlay(alignment: .bottom) {
-            // An open train shows its own action buttons here instead.
-            if !trainOpen {
-                TrainyTabBar(selection: tab, onSelect: select)
-                    .ignoresSafeArea(.keyboard)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                page(.trains) { HomeView(selectedID: $selectedTripID) }
+                page(.friends) { FriendsView(focusedID: $focusedFriendID) }
+                page(.passport) { PassportView() }
+                page(.search) { SearchSheet(isActive: tab == .search) { select(mapTab) } }
             }
+            .overlay(alignment: .bottom) {
+                // An open train shows its own action buttons here instead.
+                if !trainOpen {
+                    TrainyTabBar(selection: tab, onSelect: select)
+                        .ignoresSafeArea(.keyboard)
+                        .panelFooter(layout)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .environment(\.panelLayout, layout)
         }
         .animation(.snappy(duration: 0.35), value: trainOpen)
         .sensoryFeedback(.selection, trigger: tab)

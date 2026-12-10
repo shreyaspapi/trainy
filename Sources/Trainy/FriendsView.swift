@@ -51,6 +51,7 @@ struct FriendsView: View {
         .sheet(isPresented: $showProfile) { ProfileView() }
         .sheet(isPresented: $showShare) {
             ShareChooserView { showShare = false; showAdd = true }
+                .formSheetOnPad()
         }
     }
 
