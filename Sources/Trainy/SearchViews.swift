@@ -689,6 +689,12 @@ struct AddTrainContent: View {
             added = false
             message = nil
         }
+        .onChange(of: IST.isoDay(date)) { _, _ in
+            // A result for another day must not be added under the new one.
+            pending = nil
+            added = false
+            message = nil
+        }
         .onChange(of: byPNR) { _, _ in
             text = ""
             suggestions = []
@@ -718,14 +724,22 @@ struct AddTrainContent: View {
         working = true
         message = nil
         defer { working = false }
+        // What was asked; an answer that arrives after it changed is dropped.
+        let query = self.query
         do {
             let result = byPNR ? try await store.find(pnr: digits) : try await store.find(train: digits, date: date)
+            guard query == self.query else { return }
             pending = result
             added = !forFriend && store.isFollowing(result)
         } catch {
+            guard query == self.query else { return }
             pending = nil
             message = AppStore.describe(error)
         }
+    }
+
+    private var query: String {
+        byPNR ? "pnr:\(digits)" : "train:\(digits):\(IST.isoDay(date))"
     }
 
     @ViewBuilder private func found(_ pending: PendingTrip) -> some View {

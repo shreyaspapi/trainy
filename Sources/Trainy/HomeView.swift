@@ -27,7 +27,7 @@ struct HomeView: View {
             PanelScaffold(panelHidden: selected != nil) {
                 VStack(alignment: .leading, spacing: 6) {
                     header
-                    if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
+                    if !trips.isEmpty { StaleBanner() } else if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
                     list
                 }
             }
@@ -207,6 +207,39 @@ struct TripRow: View {
 }
 
 /// One line that says the phone is offline and what is on screen is the last update.
+/// Shown when the trains on screen are old: offline, or the server is up but
+/// some trains could not be refreshed. Says how old the oldest reading is.
+struct StaleBanner: View {
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        if let since = store.staleSince ?? (store.isOffline ? Date.distantPast : nil) {
+            Button { Task { await store.refresh() } } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: store.isOffline ? "wifi.exclamationmark" : "exclamationmark.arrow.trianglehead.2.clockwise.rotate.90")
+                        .foregroundStyle(Color.orange)
+                    Text(message(since)).font(.footnote.weight(.semibold))
+                    Spacer()
+                    Text("Retry").font(.footnote).foregroundStyle(Color.accentBlue)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Tries to refresh the trains again")
+        }
+    }
+
+    private func message(_ since: Date) -> String {
+        let prefix = store.isOffline ? "Offline" : "Couldn't refresh"
+        guard since != .distantPast else { return "\(prefix) · showing the last update" }
+        let age = AlertsView.age(of: since)
+        return age == "now" ? "\(prefix) · updated just now" : "\(prefix) · last update \(age)"
+    }
+}
+
 struct OfflineBanner: View {
     let retry: () -> Void
 

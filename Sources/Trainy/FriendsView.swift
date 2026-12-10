@@ -31,7 +31,7 @@ struct FriendsView: View {
 
                 chips
 
-                if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
+                if !friends.isEmpty { StaleBanner() } else if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
 
                 if friends.isEmpty {
                     EmptyState(
@@ -194,6 +194,31 @@ struct AddFriendView: View {
 
     var body: some View {
         SheetScaffold(title: "Add Friend") {
+            if store.isSignedIn { addCards } else { signInCard }
+        }
+        .sheet(isPresented: $showFriendTrain) { AddTrainView(forFriend: true) }
+        .task {
+            // Asking for the keyboard while the sheet is still sliding up is
+            // ignored, so wait until it has settled.
+            try? await Task.sleep(for: .milliseconds(450))
+            if store.isSignedIn { focused = true }
+        }
+    }
+
+    /// Friends are tied to an account, so adding one needs Sign in with Apple.
+    private var signInCard: some View {
+        Card {
+            Label("Sign in to add friends", systemImage: "person.crop.circle.badge.checkmark")
+                .font(.headline)
+            Text("Friends you follow are kept with your Apple account, so they come back on a new phone. Trainy only gets your name.")
+                .font(.subheadline)
+                .foregroundStyle(Color.secondary)
+            AppleSignInButton { focused = true }
+                .padding(.top, 4)
+        }
+    }
+
+    @ViewBuilder private var addCards: some View {
             Card {
                 Text("Enter a share code").font(.headline)
                 Text("Your friend taps Share on their Friends tab and sends you a 6-character code. You'll see all their trains, including ones they add later.")
@@ -255,14 +280,6 @@ struct AddFriendView: View {
                         .foregroundStyle(Color.secondary)
                 }
             }
-        }
-        .sheet(isPresented: $showFriendTrain) { AddTrainView(forFriend: true) }
-        .task {
-            // Asking for the keyboard while the sheet is still sliding up is
-            // ignored, so wait until it has settled.
-            try? await Task.sleep(for: .milliseconds(450))
-            focused = true
-        }
     }
 
     private func add() async {
