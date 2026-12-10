@@ -33,7 +33,11 @@ export const SearchQuery = z.object({
 
 export const TrainParams = z.object({ number: trainNumber });
 
-export const TrainQuery = z.object({ date: journeyDate.optional() });
+export const TrainQuery = z.object({
+  date: journeyDate.optional(),
+  /** With `date`: the station the date is the departure date at (a booking's boarding station). */
+  from: stationCode('The from station').optional(),
+});
 
 export const PnrParams = z.object({
   pnr: requiredString('A PNR is required.').regex(/^\d{10}$/, 'The PNR must be exactly 10 digits.'),
@@ -99,12 +103,13 @@ export const AppleSignInBody = z.object({
 
 // Push registrations
 
-/** An APNs device or Live Activity push token, as hex. */
-export const PushTokenParams = z.object({
-  token: requiredString('A push token is required.')
-    .regex(/^[0-9A-Fa-f]{64,200}$/, 'The push token must be 64 to 200 hexadecimal characters.')
-    .transform((token) => token.toLowerCase()),
-});
+const hexPushToken = (label: string) =>
+  requiredString(`${label} is required.`)
+    .regex(/^[0-9A-Fa-f]{64,200}$/, `${label} must be 64 to 200 hexadecimal characters.`)
+    .transform((token) => token.toLowerCase());
+
+/** An APNs device, Live Activity or push-to-start token, as hex. */
+export const PushTokenParams = z.object({ token: hexPushToken('The push token') });
 
 const apnsEnvironment = z.enum(['sandbox', 'production'], { error: 'The environment must be sandbox or production.' });
 
@@ -116,6 +121,8 @@ const PushTripBody = SharedTripBody.extend({
     .regex(/^\d{10}$/, 'The PNR must be 10 digits or null.')
     .nullable()
     .default(null),
+  /** Platform alerts unlocked for this trip; left out, it follows `prefs.platform`. */
+  platform: z.boolean({ error: 'The trip platform setting must be true or false.' }).optional(),
 });
 
 export const DeviceBody = z.object({
@@ -134,7 +141,18 @@ export const DeviceBody = z.object({
     .max(SHARE_MAX_TRIPS, `At most ${SHARE_MAX_TRIPS} trips can be registered.`),
 });
 
-export const LiveActivityBody = SharedTripBody.extend({ environment: apnsEnvironment });
+/** The phone's own device token, registered with `PUT /v1/devices/:token`. */
+const deviceToken = hexPushToken('The deviceToken');
+
+export const LiveActivityBody = SharedTripBody.extend({ environment: apnsEnvironment, deviceToken });
+
+export const StartTokenBody = z.object({
+  environment: apnsEnvironment,
+  deviceToken,
+  trips: z
+    .array(SharedTripBody, { error: 'The trips must be a list.' })
+    .max(SHARE_MAX_TRIPS, `At most ${SHARE_MAX_TRIPS} trips can be registered.`),
+});
 
 /** `Authorization: Bearer <token>` → the token, or `undefined` when missing or malformed. */
 export function bearerToken(header: unknown): string | undefined {

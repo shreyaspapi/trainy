@@ -278,3 +278,26 @@ describe('provider selection', () => {
     expect(() => createContainer(config({ ...IRCTC, PROVIDER_ORDER: 'railradar' }))).toThrow(/PROVIDER_ORDER/);
   });
 });
+
+describe('a train asked for by boarding date', () => {
+  it('finds the run from the station and the day the traveller boards there', async () => {
+    const { fetch } = irctcFixtureFetch();
+    const { get } = start(IRCTC, fetch);
+    // Kota is reached at 03:15 on the second day: boarding there on 11 Dec is the run that started on 10 Dec.
+    const response = await get('/v1/trains/12951?date=2026-12-11&from=kota');
+    expect(response.status).toBe(200);
+    expect(response.body.data.date).toBe('2026-12-10');
+    expect((await get('/v1/trains/12951?date=2026-12-10&from=MMCT')).body.data.date).toBe('2026-12-10');
+    // Without a date, `from` changes nothing.
+    expect((await get('/v1/trains/12951?from=KOTA')).status).toBe(200);
+  });
+
+  it('refuses a station that is not on the route', async () => {
+    const { fetch } = irctcFixtureFetch();
+    const { get } = start(IRCTC, fetch);
+    expect(await get('/v1/trains/12951?date=2026-12-11&from=HWH')).toEqual({
+      status: 400,
+      body: { error: { code: 'bad_request', message: 'That station is not on the route of this train.' } },
+    });
+  });
+});

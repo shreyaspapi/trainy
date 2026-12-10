@@ -81,6 +81,8 @@ const EnvSchema = z.object({
   /** The APNs `.p8` contents; `\n` escapes are accepted for one-line settings. */
   APNS_PRIVATE_KEY: z.preprocess(blankAsUnset, z.string().optional()),
   APNS_TOPIC: z.preprocess(blankAsUnset, z.string().trim().default('in.co.trainy.app')),
+  PUSH_MAX_RUNS: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(100_000).default(300)),
+  PUSH_REGISTRATIONS_PER_MINUTE: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(30)),
   LOG_LEVEL: z.preprocess(blankAsUnset, z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info')),
 });
 
@@ -146,6 +148,10 @@ export interface Config {
     apnsKey: { keyId: string; teamId: string; privateKey: string } | undefined;
     /** The app's bundle ID. */
     topic: string;
+    /** Most train runs the watcher looks at per minute. */
+    maxRuns: number;
+    /** Push registrations per client IP per minute; 0 turns the limit off. */
+    registrationsPerMinute: number;
   };
 }
 
@@ -219,6 +225,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
           ? { keyId: values.APNS_KEY_ID, teamId: values.APNS_TEAM_ID, privateKey: values.APNS_PRIVATE_KEY.replaceAll('\\n', '\n') }
           : undefined,
       topic: values.APNS_TOPIC,
+      maxRuns: values.PUSH_MAX_RUNS,
+      registrationsPerMinute: values.PUSH_REGISTRATIONS_PER_MINUTE,
     },
   };
 }

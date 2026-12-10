@@ -13,6 +13,7 @@ import {
   pnrTtl,
   runIsOver,
   runsOn,
+  startDateAt,
 } from '../../src/domain/refresh.js';
 import { DAY, HOUR, MINUTE, TestClock } from '../helpers.js';
 
@@ -138,6 +139,33 @@ describe('currentRunDate', () => {
     expect(runsOn(weekly, '2026-12-10')).toBe(false);
     expect(runsOn(timetable, '2026-12-10')).toBe(true);
     expect(currentRunDate(weekly, Date.parse('2026-12-10T12:00:00+05:30'), lead)).toBe('2026-12-12');
+  });
+});
+
+describe('startDateAt', () => {
+  // Saturdays only: leaves A Sat 22:00, B Sat 23:00, C Sun 03:00, arrives D Sun 04:00.
+  const weekly = { ...timetable, runningDays: ['SAT'] };
+
+  it('takes a boarding date back to the start date by the day of the station', () => {
+    // A booking boarding at C on Sunday 13 Dec is on the run that started Saturday 12 Dec.
+    expect(startDateAt(weekly, 'C', '2026-12-13')).toBe('2026-12-12');
+    expect(startDateAt(weekly, 'b', '2026-12-12')).toBe('2026-12-12');
+    expect(startDateAt(weekly, 'A', '2026-12-12')).toBe('2026-12-12');
+  });
+
+  it('tries the arrival day for a stop either side of midnight', () => {
+    const straddling: Timetable = {
+      ...weekly,
+      stops: weekly.stops.map((stop) => (stop.code === 'C' ? { ...stop, arrivalOffsetMinutes: 1435, departureOffsetMinutes: 1445 } : stop)),
+    };
+    // Departs C on day 2, arrives on day 1: a date given as the arrival day still finds Saturday's run.
+    expect(startDateAt(straddling, 'C', '2026-12-13')).toBe('2026-12-12');
+    expect(startDateAt(straddling, 'C', '2026-12-12')).toBe('2026-12-12');
+  });
+
+  it('answers the departure day when the train does not run then, and null off the route', () => {
+    expect(startDateAt(weekly, 'C', '2026-12-15')).toBe('2026-12-14');
+    expect(startDateAt(weekly, 'Z', '2026-12-13')).toBeNull();
   });
 });
 

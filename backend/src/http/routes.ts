@@ -1,9 +1,12 @@
 /** The HTTP contract: one handler per endpoint, each a thin validate → service → envelope. */
 import type { FastifyInstance } from 'fastify';
 import { SyncDataSchema, type Health, type Meta } from '../domain/contract.js';
+import { BadRequestError } from '../domain/errors.js';
+import { startDateAt } from '../domain/refresh.js';
 import { istDateOf, toIstIso } from '../domain/time.js';
 import type { ServiceResult } from '../services/RailService.js';
 import type { AppDeps } from './app.js';
+import { rateLimitHook } from './rateLimit.js';
 import {
   AppleSignInBody,
   BetweenQuery,
@@ -16,6 +19,7 @@ import {
   ShareBody,
   ShareKeyHeaders,
   ShareParams,
+  StartTokenBody,
   StationParams,
   TrainParams,
   TrainQuery,
@@ -68,8 +72,12 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
 
   app.get('/v1/trains/:number', async (request) => {
     const { number } = parseRequest(TrainParams, request.params);
-    const { date } = parseRequest(TrainQuery, request.query);
-    return envelope(await rail.getTrain(number, date));
+    const { date, from } = parseRequest(TrainQuery, request.query);
+    if (date === undefined || from === undefined) return envelope(await rail.getTrain(number, date));
+    // `date` is the day the train leaves `from` (a booking's boarding date): find the run's start date.
+    const start = startDateAt(await rail.getTimetable(number), from, date);
+    if (start === null) throw new BadRequestError('That station is not on the route of this train.');
+    return envelope(await rail.getTrain(number, start));
   });
 
   app.get('/v1/trains/:number/punctuality', async (request) => {
@@ -141,12 +149,16 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     return fresh(accounts.synced(account));
   });
 
-  // Push registrations. The APNs token is the identifier; no sign-in.
+  // Push registrations. The APNs token is the identifier; no sign-in. Each
+  // registering request also counts against a stricter per-IP limit.
   const { push } = deps;
   if (push) {
-    app.put('/v1/devices/:token', async (request, reply) => {
+    const limit = rateLimitHook({ perMinute: deps.pushRegistrationsPerMinute ?? 0, clock });
+    const limited = limit ? { onRequest: limit } : {};
+
+    app.put('/v1/devices/:token', limited, async (request, reply) => {
       const { token } = parseRequest(PushTokenParams, request.params);
-      push.registerDevice(token, parseRequest(DeviceBody, request.body));
+      await push.registerDevice(token, parseRequest(DeviceBody, request.body));
       return reply.status(204).send();
     });
 
@@ -156,7 +168,19 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
       return reply.status(204).send();
     });
 
-    app.put('/v1/live-activities/:token', async (request, reply) => {
+    app.put('/v1/live-activities/start-tokens/:token', limited, async (request, reply) => {
+      const { token } = parseRequest(PushTokenParams, request.params);
+      push.registerStartToken(token, parseRequest(StartTokenBody, request.body));
+      return reply.status(204).send();
+    });
+
+    app.delete('/v1/live-activities/start-tokens/:token', async (request, reply) => {
+      const { token } = parseRequest(PushTokenParams, request.params);
+      push.unregisterStartToken(token);
+      return reply.status(204).send();
+    });
+
+    app.put('/v1/live-activities/:token', limited, async (request, reply) => {
       const { token } = parseRequest(PushTokenParams, request.params);
       push.registerLiveActivity(token, parseRequest(LiveActivityBody, request.body));
       return reply.status(204).send();
