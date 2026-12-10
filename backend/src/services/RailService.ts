@@ -21,7 +21,7 @@ import type {
   TrainBetween,
   TrainSummary,
 } from '../domain/contract.js';
-import { AppError } from '../domain/errors.js';
+import { AppError, NotFoundError } from '../domain/errors.js';
 import type { StationBoardData } from '../domain/model.js';
 import {
   DEFAULT_LIVE_REFRESH,
@@ -31,6 +31,7 @@ import {
   pnrJourneyEnd,
   pnrStatusSignature,
   pnrTtl,
+  runsOn,
   type LiveRefreshPolicy,
 } from '../domain/refresh.js';
 import { DAY_MS, HOUR_MS, MINUTE_MS, parseIsoToMs, type Clock } from '../domain/time.js';
@@ -156,6 +157,11 @@ export class RailService {
   async getTrain(trainNumber: string, date?: string): Promise<ServiceResult<Train>> {
     const timetableFetch = await this.fetcher.fetch(`timetable:${trainNumber}`, this.ttl.schedule, this.load('getTimetable', trainNumber));
     const timetable = timetableFetch.value.value;
+    // A weekly train asked for on a day it doesn't leave has no run that day.
+    if (date !== undefined && !runsOn(timetable, date)) {
+      const days = (timetable.runningDays ?? []).map((day) => day.charAt(0) + day.slice(1).toLowerCase());
+      throw new NotFoundError(`This train does not run on that day. It leaves on ${days.join(', ')}.`);
+    }
     const now = this.clock.now();
     const liveKeyOf = (day: string): string => `live:${trainNumber}:${day}`;
     const cachedReading = (day: string) => this.fetcher.peek<Sourced<CapabilityResult<'getLiveStatus'>>>(liveKeyOf(day));

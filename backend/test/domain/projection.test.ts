@@ -114,6 +114,27 @@ describe('projectLive', () => {
     expect(live).toMatchObject({ lat: 20.5, speedKmh: null, estimated: true });
   });
 
+  it('does not move the train past a stop ahead that is marked skipped', () => {
+    // Charlie is cancelled further down the line; the train is still between Alpha and Bravo.
+    const diverted = reading({ stops: [update('A', 'departed', 10), update('B', 'upcoming'), update('C', 'skipped'), update('D', 'upcoming')] });
+    const live = project(new TestClock(`${DATE}T10:55:00+05:30`), diverted);
+    expect(states(live)).toEqual(['departed', 'upcoming', 'skipped', 'upcoming']);
+    expect(live.lat).toBeCloseTo(20.375, 5);
+
+    // Past Bravo, the next stop is Delta: the leg runs from Bravo, over the skipped Charlie.
+    const later = project(new TestClock(`${DATE}T12:00:00+05:30`), diverted);
+    expect(states(later)).toEqual(['departed', 'departed', 'skipped', 'upcoming']);
+    expect(later.lat!).toBeGreaterThan(20.5);
+    expect(later.lat!).toBeLessThan(22);
+  });
+
+  it('ends a run at its last served stop when the timetable end is skipped', () => {
+    const shortened = reading({ stops: [update('A', 'departed', 10), update('B', 'upcoming'), update('C', 'upcoming'), update('D', 'skipped')] });
+    const live = project(new TestClock(`${DATE}T13:20:00+05:30`), shortened);
+    expect(live.status).toBe('arrived');
+    expect(states(live)).toEqual(['departed', 'departed', 'departed', 'skipped']);
+  });
+
   it('follows the provider hints when there are no per-stop states', () => {
     const hinted = reading({ stops: [], lat: null, lon: null, nextStationCode: 'C', lastStationCode: 'B' });
     const live = project(new TestClock(`${DATE}T12:00:00+05:30`), hinted);
