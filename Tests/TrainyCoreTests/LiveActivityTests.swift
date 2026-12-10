@@ -192,6 +192,18 @@ import Testing
         #expect(!DeviceRegistration(environment: .production, prefs: DevicePrefs(platform: false, delays: false, chart: false, arrival: false), trips: trips).isWorthSending)
     }
 
+    @Test func platformAccessIsSentPerTrip() throws {
+        let trips = [
+            DeviceTrip(trainNumber: "12951", date: "2026-12-09", fromCode: "MMCT", toCode: "NDLS", pnr: nil, platform: true),
+            DeviceTrip(trainNumber: "12002", date: "2026-12-09", fromCode: "NDLS", toCode: "RKMP", pnr: nil, platform: false),
+        ]
+        let body = DeviceRegistration(environment: .production, prefs: DevicePrefs(platform: true, delays: true, chart: false, arrival: false), trips: trips)
+        let object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(body)) as? [String: Any])
+        let list = try #require(object["trips"] as? [[String: Any]])
+        #expect(Set(list[0].keys) == ["trainNumber", "date", "fromCode", "toCode", "pnr", "platform"])
+        #expect(list.map { $0["platform"] as? Bool } == [true, false])
+    }
+
     @Test func endpoints() async throws {
         let stub = StubTransport(Data(), status: 204)
         let api = TrainyAPI(baseURL: base, transport: stub)
@@ -199,15 +211,51 @@ import Testing
         #expect(token == "0aff10")
         try await api.registerDevice(token: token, DeviceRegistration(environment: .production, prefs: DevicePrefs(platform: true, delays: true, chart: true, arrival: true), trips: []))
         try await api.unregisterDevice(token: token)
-        try await api.registerLiveActivity(token: "abcd", LiveActivityRegistration(environment: .production, trainNumber: "12951", date: "2026-12-09", fromCode: "MMCT", toCode: "NDLS"))
+        try await api.registerLiveActivity(token: "abcd", LiveActivityRegistration(environment: .production, deviceToken: token, trainNumber: "12951", date: "2026-12-09", fromCode: "MMCT", toCode: "NDLS"))
         try await api.unregisterLiveActivity(token: "abcd")
+        let trips = (0..<25).map { ActivityTrip(trainNumber: "129\($0)", date: "2026-12-09", fromCode: "MMCT", toCode: "NDLS") }
+        try await api.registerStartToken(token: "beef", StartTokenRegistration(environment: .sandbox, deviceToken: token, trips: trips))
+        try await api.unregisterStartToken(token: "beef")
         #expect(stub.requests.map { "\($0.httpMethod ?? "") \($0.url?.path ?? "")" } == [
             "PUT /v1/devices/0aff10", "DELETE /v1/devices/0aff10",
             "PUT /v1/live-activities/abcd", "DELETE /v1/live-activities/abcd",
+            "PUT /v1/live-activities/start-tokens/beef", "DELETE /v1/live-activities/start-tokens/beef",
         ])
         let live = try #require(stub.requests[2].httpBody)
         let object = try #require(try JSONSerialization.jsonObject(with: live) as? [String: String])
-        #expect(object == ["environment": "production", "trainNumber": "12951", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS"])
+        #expect(object == ["environment": "production", "deviceToken": "0aff10", "trainNumber": "12951", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS"])
+        let startBody = try #require(stub.requests[4].httpBody)
+        let start = try #require(try JSONSerialization.jsonObject(with: startBody) as? [String: Any])
+        #expect(Set(start.keys) == ["environment", "deviceToken", "trips"])
+        let startTrips = try #require(start["trips"] as? [[String: String]])
+        #expect(startTrips.count == 20)
+        #expect(startTrips[0] == ["trainNumber": "1290", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS"])
+        #expect(trips[0].tripID == "1290-2026-12-09")
+    }
+
+    /// The `attributes` and `content-state` a push-to-start push carries, as the
+    /// server writes them (backend/test/push/watcher.test.ts), decoded the way
+    /// ActivityKit does: a plain `JSONDecoder`.
+    @Test func pushToStartPayloadDecodes() throws {
+        let attributes = """
+        { "trainNumber": "12951", "trainName": "Mumbai Rajdhani", "date": "2026-12-09", "fromCode": "MMCT",
+          "toCode": "NDLS", "fromName": "Mumbai Central", "toName": "New Delhi" }
+        """
+        let info = try JSONDecoder().decode(TrainActivityAttributes.self, from: Data(attributes.utf8))
+        #expect(info == TrainActivityAttributes(trainNumber: "12951", trainName: "Mumbai Rajdhani", date: "2026-12-09",
+                                                fromCode: "MMCT", toCode: "NDLS", fromName: "Mumbai Central", toName: "New Delhi"))
+        #expect(info.tripID == "12951-2026-12-09")
+        let keys = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(info)) as? [String: String]).keys
+        #expect(Set(keys) == ["trainNumber", "trainName", "date", "fromCode", "toCode", "fromName", "toName"])
+
+        let state = """
+        { "status": "upcoming", "delayMinutes": 0, "nextStopName": "Mumbai Central", "nextStopArrival": 1796817600,
+          "destinationArrival": 1796872920, "platform": null, "progress": 0, "updatedAt": 1796821200 }
+        """
+        let decoded = try JSONDecoder().decode(TrainLiveState.self, from: Data(state.utf8))
+        #expect(decoded.status == .upcoming)
+        #expect(decoded.platform == nil)
+        #expect(decoded.nextStopArrival == 1796817600)
     }
 
     @Test func tripReferences() throws {

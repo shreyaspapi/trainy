@@ -81,6 +81,11 @@ public struct TrainLiveState: Codable, Hashable, Sendable {
 
 /// The part of a Live Activity that never changes: which train, which day,
 /// from where to where. `TrainyShared` makes this an `ActivityAttributes`.
+///
+/// Part of the contract with the server: push-to-start payloads name this
+/// type (`"attributes-type": "TrainActivityAttributes"`) and send these
+/// properties under their synthesized `Codable` keys. Don't rename either
+/// without changing `backend/src/push/model.ts`.
 public struct TrainActivityAttributes: Codable, Hashable, Sendable {
     public typealias ContentState = TrainLiveState
 

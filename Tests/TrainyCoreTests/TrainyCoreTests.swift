@@ -383,6 +383,16 @@ import Testing
         #expect(transport.requests.first?.url?.absoluteString == "http://example.test:8787/v1/trains/12951")
     }
 
+    @Test func asksForABookingByItsBoardingStation() async throws {
+        let transport = StubTransport(Fixtures.envelope(Fixtures.runningTrain))
+        let api = TrainyAPI(baseURL: base, transport: transport)
+        _ = try await api.train(number: "12951", date: "2026-12-10", from: "kota")
+        #expect(transport.requests.last?.url?.absoluteString == "http://example.test:8787/v1/trains/12951?date=2026-12-10&from=KOTA")
+        // A station without a date means nothing to the server, so it is not sent.
+        _ = try await api.train(number: "12951", from: "KOTA")
+        #expect(transport.requests.last?.url?.absoluteString == "http://example.test:8787/v1/trains/12951")
+    }
+
     @Test func boardAndBetweenQueries() async throws {
         let transport = StubTransport(Fixtures.envelope(Fixtures.board))
         let api = TrainyAPI(baseURL: base, transport: transport)
