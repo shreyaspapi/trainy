@@ -188,20 +188,41 @@ struct AddFriendView: View {
     @State private var message: String?
     @State private var working = false
     @State private var showFriendTrain = false
+    @State private var showPro = false
     @FocusState private var focused: Bool
 
     private var cleaned: String { code.trimmingCharacters(in: .whitespaces).uppercased() }
 
     var body: some View {
         SheetScaffold(title: "Add Friend") {
-            if store.isSignedIn { addCards } else { signInCard }
+            if !store.isProMember { proCard } else if store.isSignedIn { addCards } else { signInCard }
         }
         .sheet(isPresented: $showFriendTrain) { AddTrainView(forFriend: true) }
+        .fullScreenCover(isPresented: $showPro) { TrainyProView() }
         .task {
             // Asking for the keyboard while the sheet is still sliding up is
             // ignored, so wait until it has settled.
             try? await Task.sleep(for: .milliseconds(450))
-            if store.isSignedIn { focused = true }
+            if store.isSignedIn, store.isProMember { focused = true }
+        }
+    }
+
+    /// Following friends comes with a Season Ticket or Lifetime.
+    private var proCard: some View {
+        Card {
+            Label("Following friends is part of Pro", systemImage: "lock.fill")
+                .font(.headline)
+            Text("See family and friends move on the map, by their share code or a train you add for them. It comes with a Season Ticket or Lifetime.")
+                .font(.subheadline)
+                .foregroundStyle(Color.secondary)
+            Button { showPro = true } label: {
+                Label("See Trainy Pro", systemImage: "sparkles")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glassProminent)
+            .padding(.top, 4)
         }
     }
 

@@ -1,20 +1,38 @@
+import StoreKit
 import SwiftUI
 import TrainyCore
 
-/// Trainy Pro. Opened from a train's sheet or from Profile, never on its own.
-/// Drawn as a rail pass: a yellow ticket to every line, the features as stops
-/// along a route, and the plans as fares.
+/// Trainy Pro. Opened from a train's sheet, the Passport or Profile, never on
+/// its own. Drawn as a rail pass: a yellow ticket to every line, the features
+/// as stops along a route, and the plans as fares.
 struct TrainyProView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppStore.self) private var store
-    @State private var fare: Fare = .season
-    @State private var notice: String?
+    /// The train a Journey Pass would be for; nil when opened away from a train.
+    let tripID: String?
+    @State private var fare: Fare
+    @State private var notice: Notice?
+    @State private var working = false
+    @State private var manageSubscription = false
     @State private var appeared = false
     @State private var shine = false
+
+    init(tripID: String? = nil) {
+        self.tripID = tripID
+        _fare = State(initialValue: tripID == nil ? .season : .journey)
+    }
 
     enum Fare: String, CaseIterable, Identifiable {
         case journey, season, lifetime
         var id: String { rawValue }
+
+        var productID: String {
+            switch self {
+            case .journey: return ProProduct.journey
+            case .season: return ProProduct.season
+            case .lifetime: return ProProduct.lifetime
+            }
+        }
 
         var title: String {
             switch self {
@@ -24,7 +42,8 @@ struct TrainyProView: View {
             }
         }
 
-        var price: String {
+        /// The usual price, shown when the App Store can't be reached.
+        var knownPrice: String {
             switch self {
             case .journey: return "₹49"
             case .season: return "₹999"
@@ -42,19 +61,29 @@ struct TrainyProView: View {
 
         var detail: String {
             switch self {
-            case .journey: return "Pro for a single journey, from booking to arrival."
-            case .season: return "About ₹83 a month. Every train, all year."
-            case .lifetime: return "Pay once and keep Pro for good."
+            case .journey: return "Forecast, where to stand, platform alerts and Lock Screen for this train, from booking to arrival."
+            case .season: return "Everything in Pro, on every train, for a year. Renews yearly."
+            case .lifetime: return "Everything in Pro. Pay once and keep it for good."
             }
         }
 
         var badge: String? { self == .season ? "BEST VALUE" : nil }
     }
 
+    private struct Notice: Identifiable {
+        let id = UUID()
+        let title: String
+        let message: String
+        /// Close Pro after OK, once there is nothing left to buy here.
+        var closes = false
+    }
+
     private struct Perk: Identifiable {
         let symbol: String
         let title: String
         let detail: String
+        /// Not part of a Journey Pass.
+        var membersOnly = false
         var id: String { title }
     }
 
@@ -63,9 +92,11 @@ struct TrainyProView: View {
         Perk(symbol: "chart.bar.xaxis", title: "Delay forecasts", detail: "How late your train is likely to be, from how it ran on its recent journeys."),
         Perk(symbol: "figure.walk", title: "Where to stand", detail: "Your coach's spot on the platform, so you wait at the right door."),
         Perk(symbol: "lock.iphone", title: "Live on your Lock Screen", detail: "A countdown to your next stop without opening the app."),
-        Perk(symbol: "person.2.fill", title: "Friends, live", detail: "Follow family on their train and leave for the station on time."),
-        Perk(symbol: "book.closed.fill", title: "The full Passport", detail: "Every journey kept for good, with yearly stats and share cards."),
+        Perk(symbol: "person.2.fill", title: "Friends, live", detail: "Follow family on their train and leave for the station on time.", membersOnly: true),
+        Perk(symbol: "book.closed.fill", title: "The full Passport", detail: "Stats by year, the Delay Report and Train Stats.", membersOnly: true),
     ]
+
+    private var purchases: Purchases { store.purchases }
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -90,9 +121,15 @@ struct TrainyProView: View {
 
                     route
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Choose your fare").font(.title2.bold())
-                        ForEach(Fare.allCases) { item in fareRow(item) }
+                    if store.isProMember {
+                        memberCard
+                    } else {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Choose your fare").font(.title2.bold())
+                            ForEach(Fare.allCases) { item in fareRow(item) }
+                            if purchases.productsUnavailable, !purchases.isLoadingProducts { unavailableNote }
+                            terms
+                        }
                     }
                 }
                 .frame(maxWidth: 520)
@@ -111,16 +148,23 @@ struct TrainyProView: View {
         .preferredColorScheme(.dark)
         .sensoryFeedback(.selection, trigger: fare)
         .onAppear {
+            if !canPick(fare) { fare = .season }
             withAnimation(.spring(duration: 0.9, bounce: 0.25)) { appeared = true }
             withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: false).delay(0.8)) { shine = true }
         }
+        .task {
+            if purchases.products.isEmpty { await purchases.loadProducts() }
+            await purchases.refresh()
+        }
+        .manageSubscriptionsSheet(isPresented: $manageSubscription)
         .alert(
-            notice ?? "",
-            isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("This is a test build of Trainy. It doesn't sell anything yet and nothing is charged.")
+            notice?.title ?? "",
+            isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }),
+            presenting: notice
+        ) { item in
+            Button("OK", role: .cancel) { if item.closes { dismiss() } }
+        } message: { item in
+            Text(item.message)
         }
     }
 
@@ -241,6 +285,12 @@ struct TrainyProView: View {
                             .font(.subheadline)
                             .foregroundStyle(Color.white.opacity(0.68))
                             .fixedSize(horizontal: false, vertical: true)
+                        if perk.membersOnly {
+                            Text("With Season Ticket or Lifetime")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Color.trainYellow.opacity(0.85))
+                                .padding(.top, 1)
+                        }
                     }
                     .padding(.top, 6)
                     .padding(.bottom, index == perks.count - 1 ? 0 : 20)
@@ -271,8 +321,31 @@ struct TrainyProView: View {
 
     // MARK: Fares
 
+    private func price(_ item: Fare) -> String {
+        purchases.price(of: item.productID) ?? item.knownPrice
+    }
+
+    /// A Journey Pass needs a train, and isn't sold twice for the same one.
+    private func canPick(_ item: Fare) -> Bool {
+        guard item == .journey else { return true }
+        guard let tripID else { return false }
+        return !store.hasPro(tripID: tripID)
+    }
+
+    private var canBuy: Bool {
+        !working && canPick(fare) && purchases.products[fare.productID] != nil
+    }
+
+    private func note(_ item: Fare) -> String? {
+        guard item == .journey else { return nil }
+        if tripID == nil { return "Bought from a train's screen, for that train." }
+        if !canPick(item) { return "Already active for this train." }
+        return nil
+    }
+
     private func fareRow(_ item: Fare) -> some View {
         let picked = item == fare
+        let available = canPick(item)
         return Button {
             withAnimation(.snappy(duration: 0.25)) { fare = item }
         } label: {
@@ -299,13 +372,20 @@ struct TrainyProView: View {
                         .font(.footnote)
                         .foregroundStyle(Color.white.opacity(0.65))
                         .fixedSize(horizontal: false, vertical: true)
+                    if let note = note(item) {
+                        Label(note, systemImage: available ? "info.circle" : "tram.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.trainYellow.opacity(0.85))
+                            .padding(.top, 2)
+                    }
                 }
                 Spacer(minLength: 6)
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(item.price).font(.title3.bold().monospacedDigit())
+                    Text(price(item)).font(.title3.bold().monospacedDigit())
                     Text(item.per).font(.caption).foregroundStyle(Color.white.opacity(0.6))
                 }
             }
+            .opacity(available ? 1 : 0.55)
             .padding(16)
             .background(
                 picked ? Color.trainYellow.opacity(0.12) : Color.white.opacity(0.06),
@@ -318,36 +398,106 @@ struct TrainyProView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!available)
         .accessibilityAddTraits(picked ? .isSelected : [])
-        .accessibilityLabel("\(item.title), \(item.price) \(item.per). \(item.detail)")
+        .accessibilityLabel("\(item.title), \(price(item)) \(item.per). \(item.detail) \(note(item) ?? "")")
     }
+
+    /// What Apple asks a subscription paywall to say, with real links.
+    private var terms: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Season Ticket is a yearly subscription at \(price(.season)) a year. It renews automatically unless cancelled at least 24 hours before the end of the current year, and your Apple Account is charged for the renewal within the 24 hours before then. You can manage or cancel it in Settings, under your Apple Account and Subscriptions. Journey Pass and Lifetime are one-time purchases.")
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.caption)
+        .foregroundStyle(Color.white.opacity(0.55))
+        .padding(.top, 4)
+    }
+
+    private var unavailableNote: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Buying is paused", systemImage: "wifi.exclamationmark").font(.subheadline.weight(.semibold))
+            Text("The App Store didn't return these fares just now, so the usual prices are shown and buying is off. Please try again in a little while.")
+                .font(.footnote)
+                .foregroundStyle(Color.white.opacity(0.65))
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Try again") { Task { await purchases.loadProducts() } }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.trainYellow)
+                .buttonStyle(.plain)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    // MARK: Members
+
+    private var memberCard: some View {
+        let access = purchases.access
+        return VStack(alignment: .leading, spacing: 8) {
+            Label("You're a Trainy Pro member", systemImage: "checkmark.seal.fill")
+                .font(.headline)
+                .foregroundStyle(Color.trainYellow)
+            if access.lifetime {
+                Text("Lifetime. Every Pro feature, on every train, for good.")
+            } else if let until = access.seasonUntil {
+                Text("Season Ticket. Every Pro feature, on every train. The current year ends on \(IST.monthDayYear(until)).")
+            }
+            if !access.lifetime {
+                Button("Manage Subscription") { manageSubscription = true }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.trainYellow)
+                    .buttonStyle(.plain)
+                    .padding(.top, 4)
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(Color.white.opacity(0.75))
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.trainYellow.opacity(0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.trainYellow.opacity(0.5), lineWidth: 1))
+    }
+
+    // MARK: Checkout
 
     private var checkout: some View {
         VStack(spacing: 10) {
-            Button {
-                notice = "Purchases aren't switched on yet"
-            } label: {
-                Text("Get \(fare.title) · \(fare.price)")
+            if !store.isProMember {
+                Button {
+                    Task { await buy() }
+                } label: {
+                    HStack(spacing: 8) {
+                        if working { ProgressView().tint(Color.onYellow) }
+                        Text(fare == .season ? "Get \(fare.title) · \(price(fare)) a year" : "Get \(fare.title) · \(price(fare))")
+                    }
                     .font(.headline)
                     .foregroundStyle(Color.onYellow)
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
                     .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.tint(Color.trainYellow).interactive(), in: .capsule)
+                .contentTransition(.numericText())
+                .disabled(!canBuy)
+                .opacity(canBuy || working ? 1 : 0.5)
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.tint(Color.trainYellow).interactive(), in: .capsule)
-            .contentTransition(.numericText())
 
-            HStack(spacing: 18) {
-                Button("Restore") { notice = "Nothing to restore" }
+            HStack(spacing: 14) {
+                Button("Restore") { Task { await restore() } }
+                    .disabled(working)
                 Text("·")
-                Button("Terms") { notice = "Terms aren't written yet" }
+                Link("Terms of Use", destination: URL(string: "https://trainy.co.in/terms")!)
                 Text("·")
-                Button("Privacy") { notice = "Your trips stay on this phone" }
+                Link("Privacy Policy", destination: URL(string: "https://trainy.co.in/privacy")!)
             }
             .font(.footnote)
             .foregroundStyle(Color.white.opacity(0.6))
             .buttonStyle(.plain)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: 520)
         .padding(.horizontal, 20)
@@ -359,11 +509,35 @@ struct TrainyProView: View {
                 .ignoresSafeArea()
         }
     }
-}
 
-extension AppStore {
-    /// Purchases aren't switched on in this build, so nobody has Pro yet.
-    var hasPro: Bool { false }
+    private func buy() async {
+        working = true
+        defer { working = false }
+        let bought = fare
+        switch await purchases.buy(bought.productID, tripID: tripID) {
+        case .bought:
+            let message: String
+            switch bought {
+            case .journey: message = "Pro is on for this train until it arrives."
+            case .season: message = "Every Pro feature is on, on every train, for a year."
+            case .lifetime: message = "Every Pro feature is yours for good."
+            }
+            notice = Notice(title: "You're all set", message: message, closes: true)
+        case .pending:
+            notice = Notice(title: "Waiting for approval", message: "This purchase needs approval, for example from the family organiser. Pro switches on as soon as it is approved.")
+        case .cancelled:
+            break
+        case .failed(let message):
+            notice = Notice(title: "Purchase didn't go through", message: message)
+        }
+    }
+
+    private func restore() async {
+        working = true
+        defer { working = false }
+        guard let result = await purchases.restore() else { return }
+        notice = Notice(title: result.title, message: result.message, closes: store.isProMember)
+    }
 }
 
 /// A railway ticket: rounded, with a notch on each side where it tears.
