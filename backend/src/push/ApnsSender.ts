@@ -18,7 +18,8 @@ import type { ApnsEnvironment } from './model.js';
 export interface Push {
   token: string;
   environment: ApnsEnvironment;
-  pushType: 'alert' | 'liveactivity';
+  /** `background` is used only to check a new device token (a silent push, priority 5). */
+  pushType: 'alert' | 'liveactivity' | 'background';
   topic: string;
   priority: 5 | 10;
   payload: object;
@@ -71,6 +72,13 @@ const REQUEST_TIMEOUT_MS = 10_000;
 
 /** Reasons that mean the token will never work again. */
 const DEAD_TOKEN_REASONS = new Set(['BadDeviceToken', 'Unregistered', 'ExpiredToken']);
+
+/** Reasons that mean a token is not one of this app's, in this environment: a registration with it is refused. */
+const FOREIGN_TOKEN_REASONS = new Set([...DEAD_TOKEN_REASONS, 'DeviceTokenNotForTopic']);
+
+/** Whether APNs said the token is unusable for us (as opposed to a failure that may pass, or our own setup). */
+export const isForeignToken = (result: PushResult): boolean =>
+  !result.ok && (result.unregistered || (result.reason !== null && FOREIGN_TOKEN_REASONS.has(result.reason)));
 
 export interface ApnsSenderOptions {
   key: ApnsKey;

@@ -64,6 +64,26 @@ export function runsOn(timetable: Timetable, date: string): boolean {
 }
 
 /**
+ * The start date (at the origin) of the run that leaves `stationCode` on
+ * `date`, worked out from the station's day in the timetable: a booking's date
+ * is the day of boarding, which is a day or more after the start for a station
+ * reached on day 2 or later. `null` when the station is not on the route.
+ *
+ * The departure's day is tried first, then the arrival's (a stop either side
+ * of midnight), and the first that the train runs on wins; when neither does,
+ * the departure's day is answered (and asking for it says `not_running`).
+ */
+export function startDateAt(timetable: Timetable, stationCode: string, date: string): string | null {
+  const code = stationCode.toUpperCase();
+  const stop = timetable.stops.find((candidate) => candidate.code.toUpperCase() === code);
+  if (!stop) return null;
+  const dayOf = (offset: number | null): number | null => (offset === null ? null : Math.floor(offset / (24 * 60)));
+  const days = [dayOf(stop.departureOffsetMinutes), dayOf(stop.arrivalOffsetMinutes)].filter((day): day is number => day !== null);
+  const candidates = [...new Set(days.length > 0 ? days : [0])].map((day) => addDays(date, -day));
+  return candidates.find((candidate) => runsOn(timetable, candidate)) ?? candidates[0]!;
+}
+
+/**
  * Whether the run starting on `date` is over, judged by its last reading if
  * there is one: arrived or cancelled is over; a late train is followed for
  * its delay plus two hours past the scheduled arrival (at most

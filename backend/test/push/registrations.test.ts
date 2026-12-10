@@ -1,9 +1,11 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { pino } from 'pino';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ErrorEnvelopeSchema } from '../../src/domain/contract.js';
+import type { Push, PushResult, PushSender } from '../../src/push/ApnsSender.js';
 import { filePushRepository, memoryPushRepository, type PushRepository } from '../../src/push/PushRepository.js';
 import { PushService } from '../../src/push/PushService.js';
 import { DAY, MINUTE, TestClock } from '../helpers.js';
@@ -11,31 +13,48 @@ import { createTestApp, type TestApp } from '../http/testApp.js';
 
 const TOKEN = 'ABCDEF0123456789'.repeat(4);
 const token = TOKEN.toLowerCase();
+const ACTIVITY = 'f'.repeat(160);
+const START = '9'.repeat(160);
 const trip = { trainNumber: '12951', date: '2026-12-10', fromCode: 'mmct', toCode: 'NDLS', pnr: '8524631907' };
 const body = {
   environment: 'production',
   prefs: { platform: true, delays: true, chart: false, arrival: true },
   trips: [trip],
 };
+const journey = { trainNumber: '12951', date: '2026-12-10', fromCode: 'MMCT', toCode: 'NDLS' };
+
+/** APNs as seen by the server: every push is recorded; `answer` decides the reply. */
+class FakeApns implements PushSender {
+  readonly enabled = true;
+  readonly sent: Push[] = [];
+  answer: (push: Push) => PushResult = () => ({ ok: true });
+  async send(push: Push): Promise<PushResult> {
+    this.sent.push(push);
+    return this.answer(push);
+  }
+  close(): void {}
+}
 
 describe('push registration endpoints', () => {
   let repository: PushRepository;
   let test: TestApp;
   let lines: string[];
 
-  beforeEach(() => {
+  const build = (env: Record<string, string> = {}, sender?: PushSender) => {
     repository = memoryPushRepository();
     lines = [];
     const logger = pino({ level: 'info' }, { write: (line: string) => void lines.push(line) });
-    test = createTestApp({}, { pushRepository: repository, logger }, '2026-12-10T12:00:00+05:30');
-  });
+    test = createTestApp(env, { pushRepository: repository, logger, ...(sender ? { pushSender: sender } : {}) }, '2026-12-10T12:00:00+05:30');
+  };
+
+  beforeEach(() => build());
 
   const send = async (method: 'PUT' | 'DELETE', url: string, payload?: unknown) => {
     const response = await test.app.inject({ method, url, ...(payload === undefined ? {} : { payload: payload as object }) });
     return { status: response.statusCode, body: response.body === '' ? null : response.json() };
   };
 
-  it('stores a device registration and answers 204', async () => {
+  it('stores a device registration and answers 204 (unvalidated without APNs)', async () => {
     const response = await send('PUT', `/v1/devices/${TOKEN}`, body);
     expect(response).toEqual({ status: 204, body: null });
     expect(repository.devices.get(token)).toEqual({
@@ -49,11 +68,25 @@ describe('push registration endpoints', () => {
           fromCode: 'MMCT',
           toCode: 'NDLS',
           pnr: '8524631907',
+          platform: true,
           notified: { platformFrom: null, platformTo: null, delay: 0, cancelled: false, chart: false, arrival: false, done: false },
         },
       ],
+      validated: false,
       createdAt: '2026-12-10T12:00:00+05:30',
       updatedAt: '2026-12-10T12:00:00+05:30',
+    });
+  });
+
+  it('keeps platform alerts per trip: as sent, or following prefs.platform when left out', async () => {
+    const other = { ...trip, trainNumber: '12002' };
+    const third = { ...trip, trainNumber: '12003' };
+    await send('PUT', `/v1/devices/${TOKEN}`, { ...body, trips: [{ ...trip, platform: false }, { ...other, platform: true }, third] });
+    expect(repository.devices.get(token)?.trips.map((stored) => stored.platform)).toEqual([false, true, true]);
+    await send('PUT', `/v1/devices/${TOKEN}`, { ...body, prefs: { ...body.prefs, platform: false }, trips: [third] });
+    expect(repository.devices.get(token)?.trips.map((stored) => stored.platform)).toEqual([false]);
+    expect((await send('PUT', `/v1/devices/${TOKEN}`, { ...body, trips: [{ ...trip, platform: 'yes' }] })).body).toEqual({
+      error: { code: 'bad_request', message: 'The trip platform setting must be true or false.' },
     });
   });
 
@@ -104,34 +137,101 @@ describe('push registration endpoints', () => {
     expect(repository.devices.size).toBe(0);
   });
 
-  it('stores and deletes a Live Activity', async () => {
-    const activity = 'f'.repeat(160);
-    const payload = { environment: 'sandbox', trainNumber: '12951', date: '2026-12-10', fromCode: 'MMCT', toCode: 'NDLS' };
-    expect(await send('PUT', `/v1/live-activities/${activity}`, payload)).toEqual({ status: 204, body: null });
-    expect(repository.liveActivities.get(activity)).toEqual({
-      token: activity,
+  it('checks a new device token with APNs and refuses one APNs does not know', async () => {
+    const apns = new FakeApns();
+    build({}, apns);
+    expect((await send('PUT', `/v1/devices/${TOKEN}`, body)).status).toBe(204);
+    expect(apns.sent).toEqual([
+      { token, environment: 'production', pushType: 'background', topic: 'in.co.trainy.app', priority: 5, payload: { aps: { 'content-available': 1 } } },
+    ]);
+    expect(repository.devices.get(token)?.validated).toBe(true);
+
+    apns.answer = () => ({ ok: false, status: 400, reason: 'BadDeviceToken', unregistered: true });
+    const fake = 'a'.repeat(64);
+    expect(await send('PUT', `/v1/devices/${fake}`, body)).toEqual({
+      status: 400,
+      body: { error: { code: 'bad_request', message: 'This push token is not valid for Trainy.' } },
+    });
+    expect(repository.devices.get(fake)).toBeNull();
+
+    // APNs could not be reached: stored, but not trusted until a later check.
+    apns.answer = () => ({ ok: false, status: 0, reason: 'Timeout', unregistered: false });
+    expect((await send('PUT', `/v1/devices/${fake}`, body)).status).toBe(204);
+    expect(repository.devices.get(fake)?.validated).toBe(false);
+  });
+
+  it('stores and deletes a Live Activity tied to a registered device', async () => {
+    const payload = { environment: 'sandbox', deviceToken: TOKEN, ...journey };
+    expect((await send('PUT', `/v1/live-activities/${ACTIVITY}`, payload)).body).toEqual({
+      error: { code: 'not_found', message: 'This device is not registered for Trainy alerts yet. Register it first.' },
+    });
+    await send('PUT', `/v1/devices/${TOKEN}`, { ...body, environment: 'sandbox' });
+    expect(await send('PUT', `/v1/live-activities/${ACTIVITY}`, payload)).toEqual({ status: 204, body: null });
+    expect(repository.liveActivities.get(ACTIVITY)).toEqual({
+      token: ACTIVITY,
       environment: 'sandbox',
-      trainNumber: '12951',
-      date: '2026-12-10',
-      fromCode: 'MMCT',
-      toCode: 'NDLS',
+      deviceToken: token,
+      ...journey,
       createdAt: '2026-12-10T12:00:00+05:30',
       updatedAt: '2026-12-10T12:00:00+05:30',
       lastSent: null,
     });
-    expect((await send('PUT', `/v1/live-activities/${activity}`, { ...payload, trainNumber: 'x' })).status).toBe(400);
-    expect((await send('PUT', `/v1/live-activities/${activity}`, { ...payload, environment: undefined })).status).toBe(400);
-    expect(await send('DELETE', `/v1/live-activities/${activity}`)).toEqual({ status: 204, body: null });
-    expect(repository.liveActivities.get(activity)).toBeNull();
-    expect((await send('DELETE', `/v1/live-activities/${activity}`)).status).toBe(204);
+    expect((await send('PUT', `/v1/live-activities/${ACTIVITY}`, { ...payload, trainNumber: 'x' })).status).toBe(400);
+    expect((await send('PUT', `/v1/live-activities/${ACTIVITY}`, { ...payload, environment: undefined })).status).toBe(400);
+    expect((await send('PUT', `/v1/live-activities/${ACTIVITY}`, { ...payload, deviceToken: undefined })).body.error.message).toBe(
+      'The deviceToken is required.',
+    );
+    // The device is registered for the sandbox only.
+    expect((await send('PUT', `/v1/live-activities/${ACTIVITY}`, { ...payload, environment: 'production' })).status).toBe(404);
+    expect(await send('DELETE', `/v1/live-activities/${ACTIVITY}`)).toEqual({ status: 204, body: null });
+    expect(repository.liveActivities.get(ACTIVITY)).toBeNull();
+    expect((await send('DELETE', `/v1/live-activities/${ACTIVITY}`)).status).toBe(204);
+  });
+
+  it('stores push-to-start tokens with their trips, and drops them with the device', async () => {
+    const payload = { environment: 'production', deviceToken: TOKEN, trips: [journey, journey] };
+    expect((await send('PUT', `/v1/live-activities/start-tokens/${START}`, payload)).status).toBe(404);
+    await send('PUT', `/v1/devices/${TOKEN}`, body);
+    expect(await send('PUT', `/v1/live-activities/start-tokens/${START}`, payload)).toEqual({ status: 204, body: null });
+    expect(repository.startTokens.get(START)).toEqual({
+      token: START,
+      environment: 'production',
+      deviceToken: token,
+      trips: [{ ...journey, started: false }],
+      createdAt: '2026-12-10T12:00:00+05:30',
+      updatedAt: '2026-12-10T12:00:00+05:30',
+    });
+    const tooMany = { ...payload, trips: Array.from({ length: 21 }, () => journey) };
+    expect((await send('PUT', `/v1/live-activities/start-tokens/${START}`, tooMany)).body.error.message).toBe('At most 20 trips can be registered.');
+
+    expect(await send('DELETE', `/v1/live-activities/start-tokens/${START}`)).toEqual({ status: 204, body: null });
+    expect(repository.startTokens.size).toBe(0);
+    await send('PUT', `/v1/live-activities/start-tokens/${START}`, payload);
+    await send('DELETE', `/v1/devices/${TOKEN}`);
+    expect(repository.startTokens.size).toBe(0);
+  });
+
+  it('limits push registrations per client address', async () => {
+    build({ PUSH_REGISTRATIONS_PER_MINUTE: '2' });
+    expect((await send('PUT', `/v1/devices/${TOKEN}`, body)).status).toBe(204);
+    expect((await send('PUT', `/v1/devices/${TOKEN}`, body)).status).toBe(204);
+    const limited = await send('PUT', `/v1/live-activities/${ACTIVITY}`, { environment: 'production', deviceToken: TOKEN, ...journey });
+    expect(limited).toEqual({ status: 429, body: { error: { code: 'rate_limited', message: 'Too many requests from this device. Please wait a moment.' } } });
+    // Deleting is never limited, and other routes have their own, wider limit.
+    expect((await send('DELETE', `/v1/devices/${TOKEN}`)).status).toBe(204);
+    expect((await test.get('/v1/trains/search?q=raj')).status).toBe(200);
+    test.clock.advance(MINUTE);
+    expect((await send('PUT', `/v1/devices/${TOKEN}`, body)).status).toBe(204);
   });
 
   it('keeps tokens and PNRs out of the request log', async () => {
     await send('PUT', `/v1/devices/${TOKEN}`, body);
-    await send('PUT', `/v1/live-activities/${TOKEN}`, { environment: 'sandbox', trainNumber: '12951', date: '2026-12-10', fromCode: 'MMCT', toCode: 'NDLS' });
+    await send('PUT', `/v1/live-activities/${TOKEN}`, { environment: 'production', deviceToken: TOKEN, ...journey });
+    await send('PUT', `/v1/live-activities/start-tokens/${TOKEN}`, { environment: 'production', deviceToken: TOKEN, trips: [journey] });
     const log = lines.join('');
     expect(log).toContain('/v1/devices/:token');
     expect(log).toContain('/v1/live-activities/:token');
+    expect(log).toContain('/v1/live-activities/start-tokens/:token');
     expect(log.toLowerCase()).not.toContain(token);
     expect(log).not.toContain('8524631907');
   });
@@ -141,43 +241,75 @@ describe('PushService', () => {
   const NOW = '2026-12-10T12:00:00+05:30';
   const input = { environment: 'production' as const, prefs: { platform: true, delays: true, chart: true, arrival: true }, trips: [{ ...trip, fromCode: 'MMCT' }] };
 
-  it('keeps what was sent for trips that stay when the registration is replaced', () => {
+  it('keeps what was sent for trips that stay when the registration is replaced', async () => {
     const clock = new TestClock(NOW);
     const service = new PushService({ repository: memoryPushRepository(), clock });
-    service.registerDevice(token, input);
+    await service.registerDevice(token, input);
     const stored = service.repository.devices.get(token)!;
     stored.trips[0]!.notified = { ...stored.trips[0]!.notified, platformFrom: '5', delay: 20, chart: true };
     service.repository.devices.put(stored);
 
     const other = { trainNumber: '12002', date: '2026-12-11', fromCode: 'NDLS', toCode: 'RKMP', pnr: null };
-    service.registerDevice(token, { ...input, trips: [other, { ...trip, fromCode: 'MMCT' }] });
+    await service.registerDevice(token, { ...input, trips: [other, { ...trip, fromCode: 'MMCT' }] });
     const [added, kept] = service.repository.devices.get(token)!.trips;
     expect(added?.notified).toMatchObject({ platformFrom: null, delay: 0, chart: false });
     expect(kept?.notified).toMatchObject({ platformFrom: '5', delay: 20, chart: true });
 
     // A different PNR on the same trip has its own chart to announce.
-    service.registerDevice(token, { ...input, trips: [{ ...trip, fromCode: 'MMCT', pnr: '1234567890' }] });
+    await service.registerDevice(token, { ...input, trips: [{ ...trip, fromCode: 'MMCT', pnr: '1234567890' }] });
     expect(service.repository.devices.get(token)!.trips[0]!.notified).toMatchObject({ platformFrom: '5', chart: false });
   });
 
-  it('removes devices not updated for 30 days and Live Activities after 2 days', () => {
+  it('keeps a start token trip started when it is registered again', async () => {
+    const service = new PushService({ repository: memoryPushRepository(), clock: new TestClock(NOW) });
+    await service.registerDevice(token, input);
+    service.registerStartToken(START, { environment: 'production', deviceToken: token, trips: [journey] });
+    const stored = service.repository.startTokens.get(START)!;
+    stored.trips[0]!.started = true;
+    service.repository.startTokens.put(stored);
+    const later = { ...journey, date: '2026-12-12' };
+    service.registerStartToken(START, { environment: 'production', deviceToken: token, trips: [later, journey] });
+    expect(service.repository.startTokens.get(START)!.trips.map((item) => item.started)).toEqual([false, true]);
+  });
+
+  it('removes devices and start tokens not updated for 30 days and Live Activities after 2 days', async () => {
     const clock = new TestClock(NOW);
     const service = new PushService({ repository: memoryPushRepository(), clock });
-    service.registerDevice(token, input);
-    service.registerLiveActivity('e'.repeat(64), { ...trip, fromCode: 'MMCT', environment: 'production' });
+    await service.registerDevice(token, input);
+    service.registerLiveActivity('e'.repeat(64), { ...journey, environment: 'production', deviceToken: token });
+    service.registerStartToken(START, { environment: 'production', deviceToken: token, trips: [journey] });
     clock.advance(2 * DAY + MINUTE);
     expect(service.removeExpired()).toBe(1);
     expect(service.repository.liveActivities.size).toBe(0);
     clock.advance(28 * DAY);
-    expect(service.removeExpired()).toBe(1);
+    expect(service.removeExpired()).toBe(2);
     expect(service.repository.devices.size).toBe(0);
+    expect(service.repository.startTokens.size).toBe(0);
   });
 
-  it('refuses new registrations when full', () => {
+  it('follows at most 20 Live Activities and one start token per device', async () => {
+    const service = new PushService({ repository: memoryPushRepository(), clock: new TestClock(NOW) });
+    await service.registerDevice(token, input);
+    const activity = (index: number) => index.toString(16).padStart(64, 'a');
+    for (let index = 0; index < 20; index += 1) {
+      service.registerLiveActivity(activity(index), { ...journey, environment: 'production', deviceToken: token });
+    }
+    expect(() => service.registerLiveActivity(activity(20), { ...journey, environment: 'production', deviceToken: token })).toThrow(
+      /Too many Live Activities/,
+    );
+    // Registering one of the 20 again is fine.
+    service.registerLiveActivity(activity(3), { ...journey, environment: 'production', deviceToken: token });
+
+    service.registerStartToken(START, { environment: 'production', deviceToken: token, trips: [journey] });
+    service.registerStartToken('8'.repeat(64), { environment: 'production', deviceToken: token, trips: [journey] });
+    expect(service.repository.startTokens.list().map((start) => start.token)).toEqual(['8'.repeat(64)]);
+  });
+
+  it('refuses new registrations when full', async () => {
     const service = new PushService({ repository: memoryPushRepository(), clock: new TestClock(NOW), maxRecords: 1 });
-    service.registerDevice(token, input);
-    service.registerDevice(token, input);
-    expect(() => service.registerDevice('1'.repeat(64), input)).toThrow(/Too many devices/);
+    await service.registerDevice(token, input);
+    await service.registerDevice(token, input);
+    await expect(service.registerDevice('1'.repeat(64), input)).rejects.toThrow(/Too many devices/);
   });
 });
 
@@ -188,22 +320,45 @@ describe('filePushRepository', () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  it('keeps one file per record, named without the token, and loads them again', () => {
+  it('keeps one file per record, named without the token, and loads them again', async () => {
     const service = new PushService({ repository: filePushRepository(dir), clock: new TestClock('2026-12-10T12:00:00+05:30') });
-    service.registerDevice(token, { environment: 'production', prefs: { platform: true, delays: true, chart: true, arrival: true }, trips: [{ ...trip, fromCode: 'MMCT' }] });
-    service.registerLiveActivity('e'.repeat(64), { ...trip, fromCode: 'MMCT', environment: 'sandbox' });
+    await service.registerDevice(token, { environment: 'production', prefs: { platform: true, delays: true, chart: true, arrival: true }, trips: [{ ...trip, fromCode: 'MMCT' }] });
+    service.registerLiveActivity('e'.repeat(64), { ...journey, environment: 'production', deviceToken: token });
+    service.registerStartToken(START, { environment: 'production', deviceToken: token, trips: [journey] });
 
     const names = readdirSync(join(dir, 'devices'));
     expect(names).toHaveLength(1);
     expect(names[0]).toMatch(/^[0-9a-f]{64}\.json$/);
     expect(names[0]).not.toContain(token);
     expect(JSON.parse(readFileSync(join(dir, 'devices', names[0]!), 'utf8')).token).toBe(token);
+    expect(readdirSync(join(dir, 'live-activity-starts'))).toHaveLength(1);
 
     const reloaded = filePushRepository(dir);
     expect(reloaded.devices.get(token)).toEqual(service.repository.devices.get(token));
     expect(reloaded.liveActivities.get('e'.repeat(64))).toEqual(service.repository.liveActivities.get('e'.repeat(64)));
+    expect(reloaded.startTokens.get(START)).toEqual(service.repository.startTokens.get(START));
 
     reloaded.devices.delete(token);
     expect(readdirSync(join(dir, 'devices'))).toEqual([]);
+  });
+
+  it('reads records written before validation, per-trip platform and device links existed', () => {
+    const fileName = (value: string) => `${createHash('sha256').update(value).digest('hex')}.json`;
+    mkdirSync(join(dir, 'devices'), { recursive: true });
+    mkdirSync(join(dir, 'live-activities'), { recursive: true });
+    const notified = { platformFrom: null, platformTo: null, delay: 0, cancelled: false, chart: false, arrival: false, done: false };
+    const stamp = '2026-12-10T12:00:00+05:30';
+    writeFileSync(
+      join(dir, 'devices', fileName(token)),
+      JSON.stringify({ token, environment: 'production', prefs: body.prefs, trips: [{ ...journey, pnr: null, notified }], createdAt: stamp, updatedAt: stamp }),
+    );
+    const activity = 'e'.repeat(64);
+    writeFileSync(
+      join(dir, 'live-activities', fileName(activity)),
+      JSON.stringify({ token: activity, environment: 'production', ...journey, createdAt: stamp, updatedAt: stamp, lastSent: null }),
+    );
+    const loaded = filePushRepository(dir);
+    expect(loaded.devices.get(token)).toMatchObject({ validated: false, trips: [{ platform: true }] });
+    expect(loaded.liveActivities.get(activity)).toMatchObject({ deviceToken: null });
   });
 });

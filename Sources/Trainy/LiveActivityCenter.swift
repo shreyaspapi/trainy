@@ -7,11 +7,19 @@ import TrainyShared
 
 /// Starts, updates and ends the Lock Screen Live Activity for a followed train.
 ///
-/// Each activity is started with a push token, which goes to the Trainy server
-/// (`PUT /v1/live-activities/:token`) so it can keep the activity current while
-/// the app is closed. While the app runs, it also updates the activity itself
-/// from the data it has just loaded. The token is deleted from the server when
-/// the activity ends, whoever ends it.
+/// Each activity has a push token, which goes to the Trainy server
+/// (`PUT /v1/live-activities/:token`, with this phone's device token) so it
+/// can keep the activity current while the app is closed. While the app runs,
+/// it also updates the activity itself from the data it has just loaded. The
+/// token is deleted from the server when the activity ends, whoever ends it.
+///
+/// Trains set to go live are started by the server (push-to-start): the app
+/// sends its push-to-start token with those trips
+/// (`PUT /v1/live-activities/start-tokens/:token`), the server starts each
+/// about 3 hours before departure, and iOS hands the new activity to the app
+/// through `Activity.activityUpdates`, where its update token is registered
+/// as usual. When Trainy is open at that time it starts the activity itself,
+/// and the server then skips it.
 @MainActor
 @Observable
 final class LiveActivityCenter {
@@ -19,8 +27,17 @@ final class LiveActivityCenter {
 
     /// Trips that have a Live Activity on the Lock Screen now.
     private(set) var activeTripIDs: Set<String> = []
+    /// Trips whose Live Activity the server is following (it has the activity's token).
+    private(set) var serverTripIDs: Set<String> = []
+    /// Trips the server will start by itself, as it last confirmed.
+    private(set) var remoteStartTripIDs: Set<String> = []
     /// Start one by itself for every Pro train leaving within a few hours.
-    var autoStart: Bool { didSet { defaults.set(autoStart, forKey: Keys.autoStart) } }
+    var autoStart: Bool {
+        didSet {
+            defaults.set(autoStart, forKey: Keys.autoStart)
+            syncStartToken()
+        }
+    }
     /// Trips turned on by hand while still far off; they start when due.
     private(set) var scheduled: [String] { didSet { defaults.set(scheduled, forKey: Keys.scheduled) } }
     /// Trips never to start by themselves again: started once already (so one
@@ -28,15 +45,23 @@ final class LiveActivityCenter {
     private var handled: [String] { didSet { defaults.set(Array(handled.suffix(60)), forKey: Keys.handled) } }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
+    @ObservationIgnored private weak var store: AppStore?
+    @ObservationIgnored private var listening = false
     @ObservationIgnored private var watched: Set<String> = []
     @ObservationIgnored private var ending: Set<String> = []
     /// Per activity: the reading last shown, so unchanged ones aren't sent again.
     @ObservationIgnored private var shown: [String: TrainLiveState] = [:]
     /// Per activity: a push token the server has not accepted yet.
     @ObservationIgnored private var unsent: [String: String] = [:]
+    /// The push-to-start token iOS gave this launch, and what the server last accepted for it.
+    @ObservationIgnored private var startToken: String?
+    @ObservationIgnored private var startSent: StartTokenRegistration?
+    @ObservationIgnored private var startSync: Task<Void, Never>?
 
     private enum Keys {
         static let tokens = "liveActivityTokens"
+        static let linked = "liveActivityDevices"
+        static let startToken = "liveActivityStartToken"
         static let autoStart = "liveActivityAutoStart"
         static let scheduled = "liveActivityScheduled"
         static let handled = "liveActivityHandled"
@@ -62,13 +87,30 @@ final class LiveActivityCenter {
         scheduled.contains(tripID) || (autoStart && !handled.contains(tripID))
     }
 
+    /// True when the server will start the trip's Live Activity by itself.
+    func startsRemotely(_ tripID: String) -> Bool { remoteStartTripIDs.contains(tripID) }
+
+    /// True when the trip's Live Activity keeps updating with Trainy closed.
+    func followedByServer(_ tripID: String) -> Bool { serverTripIDs.contains(tripID) }
+
     func plan(_ tripID: String) {
         if !scheduled.contains(tripID) { scheduled.append(tripID) }
+        syncStartToken()
     }
 
     func cancelPlan(_ tripID: String) {
         scheduled.removeAll { $0 == tripID }
         if !handled.contains(tripID) { handled.append(tripID) }
+        syncStartToken()
+    }
+
+    /// True while the server needs this phone's device registration: it
+    /// follows a Live Activity, or may start one.
+    var needsServer: Bool {
+        guard isEnabled else { return false }
+        if !activeTripIDs.isEmpty { return true }
+        guard let store else { return false }
+        return !startTrips(store).isEmpty
     }
 
     private var activities: [Activity<TrainActivityAttributes>] { Activity<TrainActivityAttributes>.activities }
@@ -79,17 +121,65 @@ final class LiveActivityCenter {
         set { defaults.set(newValue, forKey: Keys.tokens) }
     }
 
+    /// Activity id to the device token its registration named.
+    private var linked: [String: String] {
+        get { defaults.dictionary(forKey: Keys.linked) as? [String: String] ?? [:] }
+        set { defaults.set(newValue, forKey: Keys.linked) }
+    }
+
     private var api: TrainyAPI { TrainyAPI(baseURL: AppConfig.server) }
+
+    /// At launch, before any view: hears about activities the server started
+    /// (iOS may launch Trainy in the background for that) and about the
+    /// push-to-start token.
+    func listen() {
+        guard !listening else { return }
+        listening = true
+        for activity in activities { watch(activity) }
+        Task { [weak self] in
+            for await activity in Activity<TrainActivityAttributes>.activityUpdates {
+                self?.adopt(activity)
+            }
+        }
+        Task { [weak self] in
+            for await data in Activity<TrainActivityAttributes>.pushToStartTokenUpdates {
+                self?.startToken = PushToken.hex(data)
+                self?.syncStartToken()
+            }
+        }
+        refreshActive()
+    }
 
     /// At launch: follow activities started before, and forget the tokens of
     /// ones that ended while the app was closed.
     func resume() {
-        for activity in activities { watch(activity) }
+        listen()
         let live = Set(activities.map(\.id))
         for (id, token) in tokens where !live.contains(id) {
             Task { await unregister(activityID: id, token: token) }
         }
         refreshActive()
+    }
+
+    /// A new activity: one the server started, or one this app just started.
+    private func adopt(_ activity: Activity<TrainActivityAttributes>) {
+        let tripID = activity.attributes.tripID
+        if !watched.contains(activity.id) {
+            // Started by the server while the app had started one too: keep one per train.
+            let twin = activities.contains {
+                $0.id != activity.id && $0.attributes.tripID == tripID && ($0.activityState == .active || $0.activityState == .stale)
+            }
+            if twin {
+                Task { await end(activity, final: nil, policy: .immediate) }
+                return
+            }
+        }
+        watch(activity)
+        // Started once: never started again by itself.
+        scheduled.removeAll { $0 == tripID }
+        if !handled.contains(tripID) { handled.append(tripID) }
+        refreshActive()
+        syncStartToken()
     }
 
     // MARK: Starting and ending
@@ -111,6 +201,8 @@ final class LiveActivityCenter {
             // or swiped away stays off.
             scheduled.removeAll { $0 == trip.id }
             if !handled.contains(trip.id) { handled.append(trip.id) }
+            // The server no longer needs to start it.
+            syncStartToken()
             return true
         } catch {
             return false
@@ -140,12 +232,18 @@ final class LiveActivityCenter {
     }
 
     private func refreshActive() {
-        activeTripIDs = Set(
-            activities
-                .filter { $0.activityState == .active || $0.activityState == .stale }
-                .filter { !ending.contains($0.id) }
-                .map(\.attributes.tripID)
-        )
+        let running = activities
+            .filter { $0.activityState == .active || $0.activityState == .stale }
+            .filter { !ending.contains($0.id) }
+        let active = Set(running.map(\.attributes.tripID))
+        let known = tokens
+        let followed = Set(running.filter { known[$0.id] != nil }.map(\.attributes.tripID))
+        if followed != serverTripIDs { serverTripIDs = followed }
+        if active != activeTripIDs {
+            activeTripIDs = active
+            // The device registration may now be needed, or no longer.
+            PushCenter.shared.needsSync()
+        }
     }
 
     // MARK: Push tokens
@@ -173,11 +271,18 @@ final class LiveActivityCenter {
     }
 
     private func register(_ token: String, for activity: Activity<TrainActivityAttributes>) async {
+        guard let device = PushCenter.shared.serverDeviceToken else {
+            // The server follows a Live Activity only for a registered phone: sent once it is.
+            unsent[activity.id] = token
+            PushCenter.shared.needsSync()
+            return
+        }
         let old = tokens[activity.id]
-        guard old != token else { return }
+        guard old != token || linked[activity.id] != device else { return }
         let info = activity.attributes
         let body = LiveActivityRegistration(
             environment: PushCenter.environment,
+            deviceToken: device,
             trainNumber: info.trainNumber,
             date: info.date,
             fromCode: info.fromCode,
@@ -186,8 +291,14 @@ final class LiveActivityCenter {
         do {
             try await api.registerLiveActivity(token: token, body)
             tokens[activity.id] = token
+            linked[activity.id] = device
             unsent[activity.id] = nil
-            if let old { try? await api.unregisterLiveActivity(token: old) }
+            if let old, old != token { try? await api.unregisterLiveActivity(token: old) }
+            refreshActive()
+        } catch let error as APIError where error.kind == .notFound {
+            // The server no longer knows this phone: register it again, then this.
+            unsent[activity.id] = token
+            PushCenter.shared.needsSync(force: true)
         } catch {
             unsent[activity.id] = token
         }
@@ -201,6 +312,86 @@ final class LiveActivityCenter {
             return // Tried again at the next launch.
         }
         tokens[activityID] = nil
+        linked[activityID] = nil
+    }
+
+    /// The phone's device registration was accepted: sends what waited for it.
+    func deviceRegistered() {
+        let device = PushCenter.shared.serverDeviceToken
+        for activity in activities where !ending.contains(activity.id) {
+            if let token = unsent[activity.id] ?? (linked[activity.id] != device ? tokens[activity.id] : nil) {
+                Task { await register(token, for: activity) }
+            }
+        }
+        syncStartToken()
+    }
+
+    /// The device registration was deleted on purpose (account deleted, data
+    /// erased); the server dropped the start token with it.
+    func deviceForgotten() {
+        startSync?.cancel()
+        startSent = nil
+        remoteStartTripIDs = []
+        defaults.removeObject(forKey: Keys.startToken)
+    }
+
+    // MARK: Push-to-start
+
+    /// Pro trains set to go live that aren't live yet: the ones the server may start.
+    private func startTrips(_ store: AppStore) -> [ActivityTrip] {
+        store.trips
+            .filter { !$0.hasArrived && $0.statusValue != "Cancelled" && !$0.journeyDate.isEmpty }
+            .filter { !isActive($0.id) && isPlanned($0.id) && store.hasPro(tripID: $0.id) }
+            .map { ActivityTrip(trainNumber: $0.number, date: $0.journeyDate, fromCode: $0.fromCode, toCode: $0.toCode) }
+    }
+
+    private func syncStartToken() {
+        startSync?.cancel()
+        startSync = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            await self?.sendStartToken()
+        }
+    }
+
+    /// Tells the server which trains to start: `PUT` with the list, or
+    /// `DELETE` when there are none.
+    private func sendStartToken() async {
+        guard let store, store.hasLoaded, let token = startToken else { return }
+        let trips = isEnabled ? startTrips(store) : []
+        let registered = defaults.string(forKey: Keys.startToken)
+        if trips.isEmpty {
+            remoteStartTripIDs = []
+            guard let registered else { return }
+            do {
+                try await api.unregisterStartToken(token: registered)
+            } catch let error as APIError where error.kind == .notFound {
+            } catch {
+                return // Tried again on the next change.
+            }
+            defaults.removeObject(forKey: Keys.startToken)
+            startSent = nil
+            return
+        }
+        guard let device = PushCenter.shared.serverDeviceToken else {
+            remoteStartTripIDs = []
+            PushCenter.shared.needsSync()
+            return
+        }
+        let body = StartTokenRegistration(environment: PushCenter.environment, deviceToken: device, trips: trips)
+        guard body != startSent || registered != token else { return }
+        if let registered, registered != token { try? await api.unregisterStartToken(token: registered) }
+        do {
+            try await api.registerStartToken(token: token, body)
+            startSent = body
+            defaults.set(token, forKey: Keys.startToken)
+            remoteStartTripIDs = Set(body.trips.map(\.tripID))
+        } catch let error as APIError where error.kind == .notFound {
+            remoteStartTripIDs = []
+            PushCenter.shared.needsSync(force: true)
+        } catch {
+            // The server keeps the list it had; tried again on the next change.
+        }
     }
 
     // MARK: Following the app's data
@@ -208,6 +399,7 @@ final class LiveActivityCenter {
     /// Called after the trains change: updates running activities, ends the
     /// ones whose train arrived or was removed, and starts due ones.
     func storeChanged(_ store: AppStore) {
+        self.store = store
         let now = Date()
         for activity in activities where activity.activityState == .active || activity.activityState == .stale {
             guard !ending.contains(activity.id) else { continue }
@@ -249,6 +441,8 @@ final class LiveActivityCenter {
         if store.hasLoaded, scheduled.contains(where: { !followed.contains($0) }) {
             scheduled.removeAll { !followed.contains($0) }
         }
+        // Trains added, removed, bought or arrived change what the server may start.
+        syncStartToken()
     }
 }
 
@@ -268,9 +462,19 @@ struct LiveActivityControl: View {
         return item.departure - Date().timeIntervalSince1970 > LiveActivityCenter.lead
     }
 
+    /// Says only what will happen: the server's part only once it has confirmed it.
     private var note: String {
-        if center.isActive(trip.id) { return "Updates as the train moves, even with Trainy closed." }
-        if farOff, center.isPlanned(trip.id) { return "Goes live by itself 3 hours before departure." }
+        if center.isActive(trip.id) {
+            return center.followedByServer(trip.id)
+                ? "Updates as the train moves, even with Trainy closed."
+                : "Updates as the train moves while Trainy is open."
+        }
+        if farOff, center.isPlanned(trip.id) {
+            if !center.isEnabled { return "Live Activities are off for Trainy in Settings." }
+            return center.startsRemotely(trip.id)
+                ? "Goes live by itself about 3 hours before departure."
+                : "Goes live if you open Trainy in the 3 hours before departure."
+        }
         return "Follow this train from your Lock Screen and Dynamic Island."
     }
 
@@ -330,7 +534,7 @@ struct LiveActivityControl: View {
         if center.isActive(trip.id) {
             Task { await center.stop(tripID: trip.id) }
         } else if farOff {
-            // Too early to go live; it starts by itself when due.
+            // Too early to go live; the server (or the app, if open) starts it when due.
             if center.isPlanned(trip.id) { center.cancelPlan(trip.id) } else { center.plan(trip.id) }
         } else if let train = store.train(for: trip.id), center.start(trip: trip, train: train) {
             return

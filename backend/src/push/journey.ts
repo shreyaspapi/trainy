@@ -188,6 +188,13 @@ export function delayText(view: JourneyView): string {
 
 export const cancelledText = (date: string): string => `Cancelled for the journey on ${shortDate(date)}.`;
 
+/** The alert that comes with a Live Activity the server starts. */
+export function startText(view: JourneyView): string {
+  return view.status === 'upcoming'
+    ? `Leaves ${view.from.name} at ${clockTime(view.departureMs)}. Follow it live on your Lock Screen.`
+    : `On its way to ${view.to.name}. Follow it live on your Lock Screen.`;
+}
+
 export function arrivalText(view: JourneyView, nowMs: number): string {
   const minutes = Math.max(1, Math.round((view.arrivalMs - nowMs) / MINUTE_MS));
   const platform = view.to.platform ? ` Platform ${view.to.platform}.` : '';
