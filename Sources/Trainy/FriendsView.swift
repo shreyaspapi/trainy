@@ -31,7 +31,7 @@ struct FriendsView: View {
 
                 chips
 
-                if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
+                if !friends.isEmpty || store.refreshFailed { StaleBanner() } else if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
 
                 if friends.isEmpty {
                     EmptyState(
@@ -51,6 +51,7 @@ struct FriendsView: View {
         .sheet(isPresented: $showProfile) { ProfileView() }
         .sheet(isPresented: $showShare) {
             ShareChooserView { showShare = false; showAdd = true }
+                .formSheetOnPad()
         }
     }
 
@@ -188,12 +189,58 @@ struct AddFriendView: View {
     @State private var message: String?
     @State private var working = false
     @State private var showFriendTrain = false
+    @State private var showPro = false
     @FocusState private var focused: Bool
 
     private var cleaned: String { code.trimmingCharacters(in: .whitespaces).uppercased() }
 
     var body: some View {
         SheetScaffold(title: "Add Friend") {
+            if !store.isProMember { proCard } else if store.isSignedIn { addCards } else { signInCard }
+        }
+        .sheet(isPresented: $showFriendTrain) { AddTrainView(forFriend: true) }
+        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
+        .task {
+            // Asking for the keyboard while the sheet is still sliding up is
+            // ignored, so wait until it has settled.
+            try? await Task.sleep(for: .milliseconds(450))
+            if store.isSignedIn, store.isProMember { focused = true }
+        }
+    }
+
+    /// Following friends comes with a Season Ticket or Lifetime.
+    private var proCard: some View {
+        Card {
+            Label("Following friends is part of Pro", systemImage: "lock.fill")
+                .font(.headline)
+            Text("See family and friends move on the map, by their share code or a train you add for them. It comes with a Season Ticket or Lifetime.")
+                .font(.subheadline)
+                .foregroundStyle(Color.secondary)
+            Button { showPro = true } label: {
+                Label("See Trainy Pro", systemImage: "sparkles")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glassProminent)
+            .padding(.top, 4)
+        }
+    }
+
+    /// Friends are tied to an account, so adding one needs Sign in with Apple.
+    private var signInCard: some View {
+        Card {
+            Label("Sign in to add friends", systemImage: "person.crop.circle.badge.checkmark")
+                .font(.headline)
+            Text("Friends you follow are kept with your Apple account, so they come back on a new phone. Trainy only gets your name.")
+                .font(.subheadline)
+                .foregroundStyle(Color.secondary)
+            AppleSignInButton { focused = true }
+                .padding(.top, 4)
+        }
+    }
+
+    @ViewBuilder private var addCards: some View {
             Card {
                 Text("Enter a share code").font(.headline)
                 Text("Your friend taps Share on their Friends tab and sends you a 6-character code. You'll see all their trains, including ones they add later.")
@@ -255,14 +302,6 @@ struct AddFriendView: View {
                         .foregroundStyle(Color.secondary)
                 }
             }
-        }
-        .sheet(isPresented: $showFriendTrain) { AddTrainView(forFriend: true) }
-        .task {
-            // Asking for the keyboard while the sheet is still sliding up is
-            // ignored, so wait until it has settled.
-            try? await Task.sleep(for: .milliseconds(450))
-            focused = true
-        }
     }
 
     private func add() async {

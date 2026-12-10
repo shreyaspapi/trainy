@@ -39,7 +39,7 @@ struct ProfileView: View {
                         .background(Color.trainYellow, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Trainy Pro").font(.headline)
-                        Text("Platform alerts, delay forecasts and more").font(.footnote).foregroundStyle(Color.secondary)
+                        Text(store.isProMember ? "You're a member. Thank you." : "Platform alerts, delay forecasts and more").font(.footnote).foregroundStyle(Color.secondary)
                     }
                     Spacer()
                     Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(Color.secondary)
@@ -51,11 +51,10 @@ struct ProfileView: View {
             }
             .buttonStyle(.plain)
 
-            SectionLabel(text: "Account")
             AccountCard()
 
-            SectionLabel(text: "Train data")
             Card(spacing: 12) {
+                Text("Train data").font(.headline)
                 statusRow
                 if store.isOffline {
                     Button {
@@ -95,7 +94,7 @@ struct ProfileView: View {
                 .foregroundStyle(Color.secondary)
         }
         .scrollDismissesKeyboard(.interactively)
-        .fullScreenCover(isPresented: $showPro) { TrainyProView() }
+        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
         .confirmationDialog("Erase everything saved on this phone?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Erase", role: .destructive) { store.resetData() }
             Button("Cancel", role: .cancel) {}

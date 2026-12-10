@@ -67,12 +67,13 @@ struct AccountCard: View {
                     .foregroundStyle(Color.orange)
             }
             if store.isSignedIn {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "checkmark.icloud.fill")
-                        .font(.title2)
+                HStack(spacing: 12) {
+                    Image(systemName: "checkmark.icloud")
+                        .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(Color.green)
-                        .frame(width: 30)
-                    VStack(alignment: .leading, spacing: 1) {
+                        .frame(width: 44, height: 44)
+                        .background(Color.green.opacity(0.16), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
                         Text("Signed in with Apple").font(.headline)
                         Text(syncText).font(.footnote).foregroundStyle(Color.secondary)
                     }
@@ -90,6 +91,7 @@ struct AccountCard: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .foregroundStyle(Color.accentBlue)
                 .disabled(working)
                 Divider()
                 Button(role: .destructive) { confirmDelete = true } label: {
@@ -104,6 +106,7 @@ struct AccountCard: View {
                     Text(failure).font(.footnote).foregroundStyle(Color.red)
                 }
             } else {
+                Text("Account").font(.headline)
                 Text("Back up your trains, friends and Passport, and get them back on a new iPhone.")
                     .font(.subheadline)
                     .foregroundStyle(Color.secondary)
@@ -137,67 +140,31 @@ struct AccountCard: View {
     }
 }
 
-/// Shown once, on the first launch: a name for friends to see, and an
-/// optional Sign in with Apple.
+/// Shown once, on the first launch (Figma 24 and 24b): India on the night
+/// sky, a name for friends to see, and an optional Sign in with Apple.
 struct WelcomeView: View {
     @Environment(AppStore.self) private var store
     @FocusState private var editing: Bool
 
     var body: some View {
         @Bindable var store = store
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                Image(systemName: "tram.fill")
-                    .font(.system(size: 30, weight: .bold))
-                    .foregroundStyle(Color.onYellow)
-                    .frame(width: 64, height: 64)
-                    .background(Color.trainYellow, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .padding(.top, 40)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Welcome to Trainy")
-                        .font(.largeTitle.bold())
-                    Text("Follow your trains live, share them with friends and keep every journey in your Passport.")
-                        .font(.body)
-                        .foregroundStyle(Color.secondary)
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 16) {
+                    // The picture takes what the words leave, between 150 and 250 points.
+                    WelcomeMap()
+                        .frame(height: min(250, max(150, geo.size.height - 470)))
+                        .frame(maxWidth: .infinity)
+                    content
                 }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Your first name").font(.headline)
-                    TextField("Name", text: $store.userName)
-                        .font(.title3)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .textContentType(.givenName)
-                        .submitLabel(.done)
-                        .focused($editing)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
-                        .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    Text("Friends see this when you share your trains.")
-                        .font(.footnote)
-                        .foregroundStyle(Color.secondary)
-                }
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Back up with Apple").font(.headline)
-                    if store.isSignedIn {
-                        Label("Signed in. Your trains are backed up.", systemImage: "checkmark.icloud.fill")
-                            .foregroundStyle(Color.green)
-                    } else {
-                        AppleSignInButton { store.hasOnboarded = true }
-                    }
-                    Text("Optional. Keeps your trains, friends and Passport if you change phones. Trainy gets no email, only an ID from Apple.")
-                        .font(.footnote)
-                        .foregroundStyle(Color.secondary)
-                }
+                .frame(maxWidth: 500)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 16)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .bottom)
             }
-            .frame(maxWidth: 500, alignment: .leading)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
-            .frame(maxWidth: .infinity)
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             Button { store.hasOnboarded = true } label: {
                 Text(store.isSignedIn ? "Done" : "Continue")
@@ -206,11 +173,80 @@ struct WelcomeView: View {
                     .padding(.vertical, 8)
             }
             .buttonStyle(.glassProminent)
+            .tint(Color.accentBlue)
             .frame(maxWidth: 500)
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 20)
             .padding(.bottom, 8)
         }
-        .background(Color.black.ignoresSafeArea())
+        .background(NightSky().ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .animation(.snappy, value: store.isSignedIn)
+    }
+
+    private var content: some View {
+        @Bindable var store = store
+        return VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("WELCOME ABOARD")
+                    .font(.footnote.weight(.semibold))
+                    .tracking(1.6)
+                    .foregroundStyle(Color.trainYellow)
+                Text("Welcome to Trainy")
+                    .font(.largeTitle.bold())
+                Text("Follow your trains live, share them with friends and keep every journey in your Passport.")
+                    .font(.body)
+                    .foregroundStyle(Color.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Card(spacing: 8) {
+                Text("Your first name")
+                    .font(.footnote)
+                    .foregroundStyle(Color.secondary)
+                TextField("Name", text: $store.userName)
+                    .font(.body)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .textContentType(.givenName)
+                    .submitLabel(.done)
+                    .focused($editing)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Text("Friends see this when you share your trains.")
+                    .font(.footnote)
+                    .foregroundStyle(Color.secondary)
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Back up with Apple").font(.headline)
+                if store.isSignedIn {
+                    HStack(spacing: 12) {
+                        Image(systemName: "checkmark.icloud")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(Color.green)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Signed in with Apple").font(.headline)
+                            Text("Your trains, friends and Passport are backed up.")
+                                .font(.footnote)
+                                .foregroundStyle(Color.secondary)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(14)
+                    .background(Color.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.green.opacity(0.35), lineWidth: 1))
+                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                } else {
+                    AppleSignInButton()
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "lock.fill").font(.caption2)
+                        Text("Optional. Keeps your trains, friends and Passport when you change phones. Trainy gets no email, only an ID from Apple.")
+                            .font(.footnote)
+                    }
+                    .foregroundStyle(Color.secondary)
+                }
+            }
+        }
     }
 }

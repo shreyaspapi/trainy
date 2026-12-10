@@ -49,11 +49,13 @@ export function projectLive(input: ProjectionInput): LiveSnapshot {
   for (const update of live.stops) if (update.code !== null && !updates.has(update.code)) updates.set(update.code, update);
 
   // The last stop the reading puts the train at or past: from per-stop states,
-  // else from the provider's next/last station hints.
+  // else from the provider's next/last station hints. A skipped stop says
+  // nothing about where the train is (a diverted or cancelled call can lie far
+  // ahead), so only departed and at-station count.
   let reported = -1;
   stops.forEach((stop, index) => {
     const state = updates.get(stop.code)?.state;
-    if (state === 'departed' || state === 'at_station' || state === 'skipped') reported = index;
+    if (state === 'departed' || state === 'at_station') reported = index;
   });
   const hinted = new Map<number, LiveStopState>();
   if (reported < 0 && live.status === 'running') {
@@ -98,6 +100,8 @@ export function projectLive(input: ProjectionInput): LiveSnapshot {
   const states = stops.map((stop, index): LiveStopState => {
     const reportedState = stateOf(index);
     if (index < reported) return reportedState === 'skipped' ? 'skipped' : 'departed';
+    // A stop ahead that the train will not call at stays skipped and is never "next".
+    if (index > reported && reportedState === 'skipped') return 'skipped';
     if (ahead) return 'upcoming';
     const { arrival, departure } = times[index]!;
     const departedAt = index === last ? arrival : departure;
@@ -114,7 +118,9 @@ export function projectLive(input: ProjectionInput): LiveSnapshot {
   // Not started, and not due to have left yet: the reading stands as it is.
   if (status === 'not_started' && !moved) return { ...live, estimated: false };
   if (status === 'not_started') status = 'running';
-  if (status === 'running' && states[last] === 'departed') status = 'arrived';
+  // The run ends at the last stop it calls at, which is not the timetable's last when that one is skipped.
+  const end = states.findLastIndex((state) => state !== 'skipped');
+  if (status === 'running' && end >= 0 && states[end] === 'departed') status = 'arrived';
 
   const projectedStops = stops.map(
     (stop, index): LiveStopUpdate => ({
@@ -153,22 +159,25 @@ export function projectLive(input: ProjectionInput): LiveSnapshot {
       speedKmh = 0;
       interpolated = true;
     } else if (target && next > 0) {
-      const from = stops[next - 1]!;
+      // The leg starts at the last stop the train called at, passing over skipped ones.
+      let previous = next - 1;
+      while (previous > 0 && states[previous] === 'skipped') previous -= 1;
+      const from = stops[previous]!;
       const dueAt = times[next]!.arrival;
       // Start from the reported position when the reading already had the train on this leg,
       // else from the stop behind it.
-      const sameLeg = reportedPosition && next === reported + 1 && !changed && input.readingAtMs < (dueAt ?? 0);
+      const sameLeg = reportedPosition && previous === reported && !changed && input.readingAtMs < (dueAt ?? 0);
       const origin: LonLat | null = sameLeg
         ? [live.lon!, live.lat!]
         : from.lat !== null && from.lon !== null
           ? [from.lon, from.lat]
           : null;
-      const leftAt = sameLeg ? input.readingAtMs : times[next - 1]!.departure;
+      const leftAt = sameLeg ? input.readingAtMs : times[previous]!.departure;
       if (origin && target.lat !== null && target.lon !== null && leftAt !== null && dueAt !== null) {
         const fraction = dueAt > leftAt ? Math.min(1, Math.max(0, (nowMs - leftAt) / (dueAt - leftAt))) : 1;
         [lon, lat] = pointBetween(input.geometry, origin, [target.lon, target.lat], fraction).map(round5) as LonLat;
         interpolated = true;
-        const legStart = times[next - 1]!.departure;
+        const legStart = times[previous]!.departure;
         // Overdue at the next stop: held just short of it, at no particular speed.
         if (nowMs < dueAt && from.distanceKm !== null && target.distanceKm !== null && legStart !== null && dueAt > legStart) {
           speedKmh = Math.round(((target.distanceKm - from.distanceKm) / (dueAt - legStart)) * 3_600_000);

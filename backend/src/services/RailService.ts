@@ -21,8 +21,8 @@ import type {
   TrainBetween,
   TrainSummary,
 } from '../domain/contract.js';
-import { AppError } from '../domain/errors.js';
-import type { StationBoardData } from '../domain/model.js';
+import { AppError, NotRunningError } from '../domain/errors.js';
+import type { LonLat, StationBoardData, Timetable } from '../domain/model.js';
 import {
   DEFAULT_LIVE_REFRESH,
   currentRunDate,
@@ -31,6 +31,7 @@ import {
   pnrJourneyEnd,
   pnrStatusSignature,
   pnrTtl,
+  runsOn,
   type LiveRefreshPolicy,
 } from '../domain/refresh.js';
 import { DAY_MS, HOUR_MS, MINUTE_MS, parseIsoToMs, type Clock } from '../domain/time.js';
@@ -152,10 +153,19 @@ export class RailService {
    * timetable, so dated and undated requests share one reading. Live status is
    * read only from shortly before departure until the run is over, at most once
    * per refresh interval for everyone, and projected to now in between.
+   *
+   * `extras: false` (the push watcher) asks only for the timetable and the live
+   * reading; track geometry and formation are used when cached but never fetched.
    */
-  async getTrain(trainNumber: string, date?: string): Promise<ServiceResult<Train>> {
-    const timetableFetch = await this.fetcher.fetch(`timetable:${trainNumber}`, this.ttl.schedule, this.load('getTimetable', trainNumber));
+  async getTrain(trainNumber: string, date?: string, options: { extras?: boolean } = {}): Promise<ServiceResult<Train>> {
+    const extras = options.extras ?? true;
+    const timetableFetch = await this.fetchTimetable(trainNumber);
     const timetable = timetableFetch.value.value;
+    // A weekly train asked for on a day it doesn't leave has no run that day.
+    if (date !== undefined && !runsOn(timetable, date)) {
+      const days = (timetable.runningDays ?? []).map((day) => day.charAt(0) + day.slice(1).toLowerCase());
+      throw new NotRunningError(`This train does not run on that day. It leaves on ${days.join(', ')}.`);
+    }
     const now = this.clock.now();
     const liveKeyOf = (day: string): string => `live:${trainNumber}:${day}`;
     const cachedReading = (day: string) => this.fetcher.peek<Sourced<CapabilityResult<'getLiveStatus'>>>(liveKeyOf(day));
@@ -164,7 +174,9 @@ export class RailService {
     const liveKey = liveKeyOf(journeyDate);
 
     const [geometry, live, formation] = await Promise.all([
-      this.optional(`route:${trainNumber}`, this.ttl.route, this.load('getRouteGeometry', trainNumber)),
+      extras
+        ? this.optional(`route:${trainNumber}`, this.ttl.route, this.load('getRouteGeometry', trainNumber))
+        : this.fetcher.peek<Sourced<LonLat[]>>(`route:${trainNumber}`),
       liveReadingDue(timetable, journeyDate, now, this.liveRefresh)
         ? this.optional(
             liveKey,
@@ -176,7 +188,9 @@ export class RailService {
           cachedReading(journeyDate),
       timetable.formation.length > 0
         ? null
-        : this.optional(`formation:${trainNumber}`, this.ttl.formation, this.load('getFormation', trainNumber)),
+        : extras
+          ? this.optional(`formation:${trainNumber}`, this.ttl.formation, this.load('getFormation', trainNumber))
+          : this.fetcher.peek<Sourced<string[]>>(`formation:${trainNumber}`),
     ]);
 
     // A snapshot of a different run than the one asked for says nothing about this one.
@@ -204,6 +218,15 @@ export class RailService {
       stale: parts.some((part) => part.stale),
       source: dating.value.source,
     };
+  }
+
+  /** The date-independent timetable, cached 24 h under the same key `getTrain` uses. */
+  async getTimetable(trainNumber: string): Promise<Timetable> {
+    return (await this.fetchTimetable(trainNumber)).value.value;
+  }
+
+  private fetchTimetable(trainNumber: string): Promise<Fetched<Sourced<Timetable>>> {
+    return this.fetcher.fetch(`timetable:${trainNumber}`, this.ttl.schedule, this.load('getTimetable', trainNumber));
   }
 
   /**

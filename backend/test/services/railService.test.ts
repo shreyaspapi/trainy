@@ -255,6 +255,21 @@ describe('RailService.getTrain', () => {
     expect(provider.getLiveStatus).toHaveBeenCalledTimes(1);
   });
 
+  it('refuses a date the train does not leave on instead of inventing a journey', async () => {
+    const weekly = { ...timetable, runningDays: ['MON', 'FRI'] };
+    const { service, provider } = setup({ getTimetable: vi.fn(async () => weekly) });
+    // 2026-12-09 is a Wednesday.
+    // Its own code, so the app does not mistake it for an unknown train and move to another run.
+    await expect(service.getTrain('12951', '2026-12-09')).rejects.toMatchObject({
+      code: 'not_running',
+      httpStatus: 404,
+      message: expect.stringContaining('It leaves on Mon, Fri.'),
+    });
+    expect(provider.getLiveStatus).not.toHaveBeenCalled();
+    // 2026-12-11 is a Friday.
+    expect((await service.getTrain('12951', '2026-12-11')).data.date).toBe('2026-12-11');
+  });
+
   it('keeps the run on the way even when the provider has no live data for it', async () => {
     const { service } = setup({ getLiveStatus: vi.fn(async () => null) }, '2026-12-10T02:00:00+05:30');
     const result = await service.getTrain('12951');

@@ -1,10 +1,18 @@
 /** Error codes of the HTTP contract. */
-export type ErrorCode = 'bad_request' | 'unauthorized' | 'not_found' | 'rate_limited' | 'upstream_unavailable' | 'internal';
+export type ErrorCode =
+  | 'bad_request'
+  | 'unauthorized'
+  | 'not_found'
+  | 'not_running'
+  | 'rate_limited'
+  | 'upstream_unavailable'
+  | 'internal';
 
 const HTTP_STATUS: Record<ErrorCode, number> = {
   bad_request: 400,
   unauthorized: 401,
   not_found: 404,
+  not_running: 404,
   rate_limited: 429,
   upstream_unavailable: 503,
   internal: 500,
@@ -44,6 +52,16 @@ export class UnauthorizedError extends AppError {
 export class NotFoundError extends AppError {
   constructor(message: string, options?: { cause?: unknown }) {
     super('not_found', message, options);
+  }
+}
+
+/**
+ * The train exists but does not leave on the date asked for. Its own code so
+ * the app keeps a saved date instead of moving to another run.
+ */
+export class NotRunningError extends AppError {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super('not_running', message, options);
   }
 }
 

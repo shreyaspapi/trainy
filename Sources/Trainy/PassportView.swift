@@ -30,7 +30,7 @@ struct PassportView: View {
         PanelScaffold(startExpanded: true) {
             VStack(alignment: .leading, spacing: 14) {
                 header
-                Button { showDetail = true } label: {
+                Button { if store.isProMember { showDetail = true } else { showPro = true } } label: {
                     PassportBooklet(
                         stats: stats,
                         insights: Passport.insights(allTrips),
@@ -40,7 +40,7 @@ struct PassportView: View {
                     )
                 }
                 .buttonStyle(CardPressStyle())
-                .accessibilityHint("Opens every passport stat")
+                .accessibilityHint(store.isProMember ? "Opens every passport stat" : "Every passport stat comes with Trainy Pro")
                 delayCard
                 mostTravelledCard
                 pastTripsSection
@@ -53,7 +53,7 @@ struct PassportView: View {
         .fullScreenCover(isPresented: $showDetail) { PassportDetailView() }
         .fullScreenCover(item: $report) { ReportCover(page: $0) }
         .sheet(isPresented: $showProfile) { ProfileView() }
-        .fullScreenCover(isPresented: $showPro) { TrainyProView() }
+        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
     }
 
     private func renderCard() {
@@ -102,18 +102,18 @@ struct PassportView: View {
         }
     }
 
-    /// Shown until the user has Pro: older trains are a Pro feature.
+    /// Shown until the user is a Pro member: the full stats are a Pro feature.
     private var upgradeCard: some View {
         Button { showPro = true } label: {
             HStack(spacing: 12) {
-                Image(systemName: "map.fill")
+                Image(systemName: "chart.bar.fill")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Color.onYellow)
                     .frame(width: 36, height: 36)
                     .background(Color.trainYellow, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Complete your map and stats").font(.subheadline.weight(.semibold))
-                    Text("Upgrade to Pro to add trains older than 12 months")
+                    Text("The full Passport").font(.subheadline.weight(.semibold))
+                    Text("Stats by year, the Delay Report and Train Stats come with Pro")
                         .font(.footnote)
                         .foregroundStyle(Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -137,7 +137,7 @@ struct PassportView: View {
                 Text(Passport.delayIsInHours(s) ? "hours lost to delays" : "lost to delays").font(.title3.weight(.semibold))
                 Text(s.delayNote).font(.subheadline).opacity(0.72)
             }
-            linkRow("Delay Report", ink: Color.white) { report = .delays }
+            linkRow("Delay Report", ink: Color.white) { openReport(.delays) }
         }
         .foregroundStyle(Color.white)
         .padding(16)
@@ -167,7 +167,7 @@ struct PassportView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
             .accessibilityHidden(true)
-            linkRow("Train Stats", ink: navy) { report = .trains }
+            linkRow("Train Stats", ink: navy) { openReport(.trains) }
         }
         .foregroundStyle(navy)
         .padding(16)
@@ -182,7 +182,7 @@ struct PassportView: View {
         let list = shownTrips
         return VStack(alignment: .leading, spacing: 12) {
             Text("Past Trips").font(.title2.bold()).padding(.top, 4)
-            if !store.hasPro { upgradeCard }
+            if !store.isProMember { upgradeCard }
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
                     ForEach(PastTripSort.allCases, id: \.self) { option in
@@ -235,12 +235,18 @@ struct PassportView: View {
         }
     }
 
+    /// The reports are part of Pro; without it, the link opens Trainy Pro.
+    private func openReport(_ page: ReportPage) {
+        if store.isProMember { report = page } else { showPro = true }
+    }
+
     private func linkRow(_ title: String, ink: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
                 Text(title).font(.headline)
                 Spacer()
-                Image(systemName: "chevron.right").font(.subheadline.weight(.semibold))
+                if !store.isProMember { Text("Pro").font(.caption.weight(.bold)).opacity(0.7) }
+                Image(systemName: store.isProMember ? "chevron.right" : "lock.fill").font(.subheadline.weight(.semibold))
             }
             .foregroundStyle(ink)
             .padding(.horizontal, 14)

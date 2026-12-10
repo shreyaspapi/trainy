@@ -35,6 +35,7 @@ describe('loadConfig', () => {
       dataDir: './data',
       logLevel: 'info',
       apple: { audiences: ['in.co.trainy.app', 'XTL-FYS9RNAGTV.in.co.trainy.app'], signInKey: undefined },
+      push: { apnsKey: undefined, topic: 'in.co.trainy.app' },
     });
   });
 
@@ -75,6 +76,9 @@ describe('loadConfig', () => {
         APPLE_TEAM_ID: 'FYS9RNAGTV',
         APPLE_SIGNIN_KEY_ID: 'ABC123DEFG',
         APPLE_SIGNIN_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nMIGT\\n-----END PRIVATE KEY-----',
+        APNS_KEY_ID: 'PUSH123456',
+        APNS_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nAPNS\\n-----END PRIVATE KEY-----',
+        APNS_TOPIC: 'in.co.trainy.app.beta',
       }),
     ).toEqual({
       port: 9000,
@@ -113,6 +117,10 @@ describe('loadConfig', () => {
       apple: {
         audiences: ['in.co.trainy.app', 'in.co.trainy.app.beta'],
         signInKey: { teamId: 'FYS9RNAGTV', keyId: 'ABC123DEFG', privateKey: '-----BEGIN PRIVATE KEY-----\nMIGT\n-----END PRIVATE KEY-----' },
+      },
+      push: {
+        apnsKey: { keyId: 'PUSH123456', teamId: 'FYS9RNAGTV', privateKey: '-----BEGIN PRIVATE KEY-----\nAPNS\n-----END PRIVATE KEY-----' },
+        topic: 'in.co.trainy.app.beta',
       },
     });
   });

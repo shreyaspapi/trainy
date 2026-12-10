@@ -12,11 +12,42 @@
 	<string>Dark</string>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<!-- Keeps finished Journey Passes (consumables) in the App Store
+	     transaction history, so they come back on reinstall or a new phone. -->
+	<key>SKIncludeConsumableInAppPurchaseHistory</key>
+	<true/>
+	<!-- A followed train on the Lock Screen and in the Dynamic Island, kept
+	     current by pushes from the Trainy server. -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
+	<true/>
+	<!-- trainy://train/<number>/<yyyy-MM-dd>, opened from the Live Activity and widget. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>in.co.trainy.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>trainy</string>
+			</array>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<!-- iPad: every orientation, which Split View and Stage Manager need.
+	     There is no UIRequiresFullScreen, so multitasking stays on. -->
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>

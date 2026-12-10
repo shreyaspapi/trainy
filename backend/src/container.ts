@@ -32,6 +32,10 @@ import { RailRadarProvider } from './providers/railradar/RailRadarProvider.js';
 import { CircuitBreaker } from './providers/router/CircuitBreaker.js';
 import { ProviderRouter, type RoutedProvider } from './providers/router/ProviderRouter.js';
 import { SampleProvider } from './providers/sample/SampleProvider.js';
+import { ApnsSender, DisabledPushSender, type PushSender } from './push/ApnsSender.js';
+import { filePushRepository, type PushRepository } from './push/PushRepository.js';
+import { PushService } from './push/PushService.js';
+import { PushWatcher } from './push/PushWatcher.js';
 import { MemoryCache } from './services/cache.js';
 import { RailService } from './services/RailService.js';
 import { JsonFileShareRepository, type ShareRepository } from './shares/ShareRepository.js';
@@ -50,6 +54,8 @@ export interface ContainerOverrides {
   accountRepository?: AccountRepository;
   appleVerifier?: AppleIdentityVerifier;
   appleRevoker?: AppleTokenRevoker;
+  pushRepository?: PushRepository;
+  pushSender?: PushSender;
   /** Pause before the single upstream retry (RailRadar). */
   retryDelayMs?: number;
 }
@@ -168,10 +174,18 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     clock,
   });
 
+  const push = new PushService({ repository: overrides.pushRepository ?? filePushRepository(config.dataDir), clock });
+  const sender =
+    overrides.pushSender ??
+    (config.push.apnsKey ? new ApnsSender({ key: config.push.apnsKey, clock, logger }) : new DisabledPushSender());
+  const watcher = new PushWatcher({ rail, push, sender, clock, logger, topic: config.push.topic });
+
   return {
     rail,
     shares,
     accounts,
+    push,
+    watcher,
     providerName: router.name,
     budget: () => primaryBudget.snapshot(),
     providers: () => router.status(),

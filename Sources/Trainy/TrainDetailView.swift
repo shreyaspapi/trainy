@@ -77,19 +77,23 @@ struct TrainDetailPanel: View {
     let trip: Trip
     /// Opens one of the detail screens; `HomeView` presents it.
     let onOpen: (DetailSheet) -> Void
+    /// Opens Trainy Pro for this train, from a locked section.
+    var onPro: () -> Void = {}
     @State private var punctuality: Punctuality?
 
     var body: some View {
+        let pro = store.hasPro(tripID: trip.id)
         VStack(alignment: .leading, spacing: 18) {
             statusCard
+            LiveActivityControl(trip: trip)
             ends
             HStack(spacing: 10) {
                 ticketTile
                 seatTile
             }
-            standCard
+            if pro { standCard } else { standTeaser }
             goodToKnow
-            forecastCard
+            if pro { forecastCard } else { forecastTeaser }
             whereIsMyTrain
             timetable
         }

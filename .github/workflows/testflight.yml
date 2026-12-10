@@ -1,0 +1,397 @@
+# iOS app -> App Store Connect (TestFlight)
+#
+# Runs by hand (Actions > TestFlight > Run workflow) or when a tag like v1.0.0 is pushed.
+# Builds the xtool app on a Mac, signs it for the App Store and uploads it.
+#
+# How it builds:
+#   1. xtool turns xtool.yml + Package.swift into an Xcode project (xtool dev generate-xcode-project).
+#      The app and every extension listed under `extensions:` in xtool.yml become targets,
+#      so a new extension needs no change here.
+#   2. The icon is compiled into an asset catalog (Assets.car); App Store upload rejects a bare PNG.
+#   3. xcodebuild archives the app without signing. Each bundle is then signed locally (no
+#      certificate) with its entitlements, so export keeps them; aps-environment becomes production.
+#   4. xcodebuild exports with Apple's cloud signing, logged in with the App Store Connect API key.
+#      Apple creates and keeps the distribution certificate and profiles; none are stored here.
+#   5. The .ipa is checked (versions, icon, entitlements, signature) and uploaded with altool.
+#
+# Secrets (see "Releasing to TestFlight" in README.md):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (base64 of the AuthKey_XXXX.p8 file).
+#   The key must have the Admin role: Apple allows cloud signing only for Admin keys.
+
+name: TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to App Store Connect (untick to only build, sign and check)
+        type: boolean
+        default: true
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TEAM_ID: FYS9RNAGTV
+  # Build number = run number + this offset. Raise it if App Store Connect ever
+  # already has a higher build number for the current version.
+  BUILD_NUMBER_OFFSET: 0
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  testflight:
+    name: Build and upload
+    # Pinned image and Xcode. To move to a newer Xcode, check the installed list at
+    # https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      XTOOL_VERSION: 1.24.0
+      XTOOL_SHA256: a56e98d69dea02a97a17e609f0ae8771c57ffaab23f1d62513fd9ada222026b3
+      UPLOAD: ${{ github.event_name != 'workflow_dispatch' || inputs.upload }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Xcode, secrets and version
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [[ ! -d "$DEVELOPER_DIR" ]]; then
+            echo "::error::$DEVELOPER_DIR is not on this runner image. Installed:"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK $sdk"
+          [[ "$sdk" == 26.* ]] || { echo "::error::Expected the iOS 26 SDK, got $sdk"; exit 1; }
+
+          missing=()
+          [[ -n "$ASC_KEY_ID" ]] || missing+=(ASC_KEY_ID)
+          [[ -n "$ASC_ISSUER_ID" ]] || missing+=(ASC_ISSUER_ID)
+          [[ -n "$ASC_KEY_P8" ]] || missing+=(ASC_KEY_P8)
+          if (( ${#missing[@]} )); then
+            echo "::error::Missing repository secrets: ${missing[*]}. See 'Releasing to TestFlight' in README.md."
+            exit 1
+          fi
+
+          version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+          build=$(( GITHUB_RUN_NUMBER + BUILD_NUMBER_OFFSET ))
+          if [[ "$GITHUB_REF_TYPE" == tag && "${GITHUB_REF_NAME#v}" != "$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match CFBundleShortVersionString $version in Info.plist"
+            exit 1
+          fi
+          {
+            echo "MARKETING_VERSION=$version"
+            echo "BUILD_NUMBER=$build"
+            echo "OUT=$RUNNER_TEMP/out"
+            echo "WORK=$RUNNER_TEMP/work"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/out/logs" "$RUNNER_TEMP/out/entitlements" "$RUNNER_TEMP/work"
+          echo "### Trainy $version ($build)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install xtool ${{ env.XTOOL_VERSION }}
+        run: |
+          curl -fsSL --retry 3 -o "$WORK/xtool.app.zip" \
+            "https://github.com/xtool-org/xtool/releases/download/$XTOOL_VERSION/xtool.app.zip"
+          echo "$XTOOL_SHA256  $WORK/xtool.app.zip" | shasum -a 256 -c -
+          ditto -x -k "$WORK/xtool.app.zip" "$WORK/xtool"
+          echo "$WORK/xtool/xtool.app/Contents/Resources/bin" >> "$GITHUB_PATH"
+          "$WORK/xtool/xtool.app/Contents/Resources/bin/xtool" --version
+
+      - name: Read xtool.yml
+        run: |
+          ruby -ryaml -rjson -e 'puts JSON.pretty_generate(YAML.load_file("xtool.yml"))' > "$WORK/xtool-config.json"
+          cat "$WORK/xtool-config.json"
+          echo "Bundles (kind, bundle ID, entitlements, product):"
+          python3 .github/scripts/ios_release.py bundles --config "$WORK/xtool-config.json" | tee "$WORK/bundles.tsv"
+          swift package dump-package > "$WORK/package.json"
+          min_ios=$(python3 .github/scripts/ios_release.py min-ios "$WORK/package.json")
+          product=$(python3 .github/scripts/ios_release.py get --config "$WORK/xtool-config.json" product)
+          icon=$(python3 .github/scripts/ios_release.py get --config "$WORK/xtool-config.json" iconPath)
+          {
+            echo "MIN_IOS=$min_ios"
+            echo "APP_PRODUCT=$product"
+            echo "ICON_PNG=$icon"
+          } >> "$GITHUB_ENV"
+
+      # xtool copies iconPath into the app as a loose PNG. App Store Connect wants an
+      # asset catalog (CFBundleIconName + Assets.car), so compile one from the same PNG.
+      - name: Compile the app icon
+        run: |
+          width=$(sips -g pixelWidth "$ICON_PNG" | awk '/pixelWidth/ {print $2}')
+          height=$(sips -g pixelHeight "$ICON_PNG" | awk '/pixelHeight/ {print $2}')
+          alpha=$(sips -g hasAlpha "$ICON_PNG" | awk '/hasAlpha/ {print $2}')
+          if [[ "$width" != 1024 || "$height" != 1024 || "$alpha" != no ]]; then
+            echo "::error::$ICON_PNG must be a 1024x1024 PNG without alpha (got ${width}x${height}, hasAlpha=$alpha)"
+            exit 1
+          fi
+
+          set_dir="$WORK/icon/Assets.xcassets/AppIcon.appiconset"
+          mkdir -p "$set_dir" "$WORK/icon/compiled"
+          cp "$ICON_PNG" "$set_dir/AppIcon.png"
+          echo '{"info":{"author":"xcode","version":1}}' > "$WORK/icon/Assets.xcassets/Contents.json"
+          cat > "$set_dir/Contents.json" <<'JSON'
+          {
+            "images": [
+              { "filename": "AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024" }
+            ],
+            "info": { "author": "xcode", "version": 1 }
+          }
+          JSON
+          xcrun actool "$WORK/icon/Assets.xcassets" \
+            --compile "$WORK/icon/compiled" \
+            --platform iphoneos \
+            --minimum-deployment-target "$MIN_IOS" \
+            --target-device iphone --target-device ipad \
+            --app-icon AppIcon \
+            --output-partial-info-plist "$WORK/icon/partial-Info.plist" \
+            --errors --warnings --output-format human-readable-text
+          ls -l "$WORK/icon/compiled"
+          [[ -f "$WORK/icon/compiled/Assets.car" ]] || { echo "::error::actool did not write Assets.car"; exit 1; }
+
+      - name: Generate the Xcode project
+        run: |
+          # CI-only copy of xtool.yml: the compiled icon files replace iconPath.
+          python3 .github/scripts/ios_release.py ci-config --config "$WORK/xtool-config.json" --out xtool.yml \
+            "$WORK"/icon/compiled/*
+          xtool dev generate-xcode-project
+
+          # Extensions are embedded in the app, not installed on their own; without
+          # this the archive would be a generic one that cannot be exported.
+          pbxproj=$(echo xtool/.xtool-tmp/*.xcodeproj/project.pbxproj)
+          sed -i '' 's/APPLICATION_EXTENSION_API_ONLY = YES;/APPLICATION_EXTENSION_API_ONLY = YES; SKIP_INSTALL = YES;/' "$pbxproj"
+
+          python3 .github/scripts/ios_release.py set-versions --generated xtool/.xtool-tmp \
+            --version "$MARKETING_VERSION" --build "$BUILD_NUMBER" \
+            --icon-plist "$WORK/icon/partial-Info.plist"
+
+          scheme="$APP_PRODUCT-App"
+          xcodebuild -list -workspace "xtool/$APP_PRODUCT.xcworkspace" | tee "$OUT/logs/xcodebuild-list.log"
+          sed 's/^[[:space:]]*//' "$OUT/logs/xcodebuild-list.log" | grep -qxF "$scheme" \
+            || { echo "::error::Scheme $scheme not found in the generated workspace"; exit 1; }
+          echo "SCHEME=$scheme" >> "$GITHUB_ENV"
+          cp -R xtool/.xtool-tmp "$OUT/generated-project"
+
+      - name: Archive (unsigned)
+        run: |
+          archive="$WORK/Trainy.xcarchive"
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+          if ! xcodebuild archive \
+              -workspace "xtool/$APP_PRODUCT.xcworkspace" \
+              -scheme "$SCHEME" \
+              -configuration Release \
+              -destination 'generic/platform=iOS' \
+              -archivePath "$archive" \
+              -derivedDataPath "$WORK/DerivedData" \
+              DEVELOPMENT_TEAM="$TEAM_ID" \
+              CODE_SIGNING_ALLOWED=NO \
+              > "$OUT/logs/archive.log" 2>&1; then
+            grep -E "error:|\*\* ARCHIVE FAILED" "$OUT/logs/archive.log" | head -50 || true
+            echo "--- last 100 lines of archive.log ---"
+            tail -n 100 "$OUT/logs/archive.log"
+            echo "::error::xcodebuild archive failed (full log in the logs artifact)"
+            exit 1
+          fi
+          tail -n 5 "$OUT/logs/archive.log"
+          app_path=$(/usr/libexec/PlistBuddy -c "Print :ApplicationProperties:ApplicationPath" "$archive/Info.plist" 2>/dev/null) \
+            || { echo "::error::The archive is not an iOS app archive (no ApplicationProperties)"; exit 1; }
+          echo "ARCHIVED_APP=$archive/Products/$app_path" >> "$GITHUB_ENV"
+
+      # Export keeps the entitlements of the archived signature, and the archive is
+      # unsigned, so sign each bundle (no certificate needed) with its entitlements.
+      # Inner bundles first: extensions, then the app.
+      - name: Attach entitlements to the archived bundles
+        run: |
+          entitlements_for() {
+            awk -F'\t' -v id="$1" '$2 == id {print $3}' "$WORK/bundles.tsv"
+          }
+          sign() {
+            local bundle=$1 id source out
+            id=$(plutil -extract CFBundleIdentifier raw "$bundle/Info.plist")
+            source=$(entitlements_for "$id")
+            if [[ -z "$source" ]]; then
+              echo "::error::$bundle ($id) is not listed in xtool.yml"
+              exit 1
+            fi
+            if [[ "$source" == - ]]; then
+              codesign --force --sign - --timestamp=none "$bundle"
+            else
+              out="$OUT/entitlements/$id.plist"
+              python3 .github/scripts/ios_release.py entitlements "$source" "$out" --team "$TEAM_ID" --bundle-id "$id"
+              codesign --force --sign - --timestamp=none --generate-entitlement-der --entitlements "$out" "$bundle"
+            fi
+          }
+
+          while IFS= read -r -d '' code; do
+            codesign --force --sign - --timestamp=none "$code"
+          done < <(find "$ARCHIVED_APP" -depth -mindepth 1 \( -name '*.framework' -o -name '*.dylib' \) -print0)
+          while IFS= read -r -d '' appex; do
+            sign "$appex"
+          done < <(find "$ARCHIVED_APP" -depth -mindepth 1 -name '*.appex' -print0)
+          sign "$ARCHIVED_APP"
+          codesign --verify --deep --strict "$ARCHIVED_APP"
+
+      - name: Write the App Store Connect key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          key_dir="$RUNNER_TEMP/asc-key"
+          key_file="$key_dir/AuthKey_$ASC_KEY_ID.p8"
+          mkdir -p "$key_dir"
+          if [[ "$ASC_KEY_P8" == *"-----BEGIN"* ]]; then
+            printf '%s\n' "$ASC_KEY_P8" > "$key_file" # pasted as-is rather than base64
+          else
+            printf '%s' "$ASC_KEY_P8" | tr -d ' \r\n' | base64 --decode > "$key_file"
+          fi
+          if ! grep -q -- "-----BEGIN PRIVATE KEY-----" "$key_file"; then
+            echo "::error::ASC_KEY_P8 is not a base64-encoded .p8 key"
+            exit 1
+          fi
+          chmod 600 "$key_file"
+          {
+            echo "ASC_KEY_DIR=$key_dir"
+            echo "ASC_KEY_PATH=$key_file"
+          } >> "$GITHUB_ENV"
+
+      - name: Export with cloud signing
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          options="$OUT/ExportOptions.plist"
+          cat > "$options" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          plutil -lint "$options"
+
+          export_dir="$WORK/export"
+          if ! xcodebuild -exportArchive \
+              -archivePath "$ARCHIVE" \
+              -exportPath "$export_dir" \
+              -exportOptionsPlist "$options" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+              > "$OUT/logs/export.log" 2>&1; then
+            cat "$OUT/logs/export.log"
+            grep -o '/[^ ]*\.xcdistributionlogs' "$OUT/logs/export.log" | sort -u | while IFS= read -r logs; do
+              cp -R "$logs" "$OUT/logs/" 2>/dev/null || true
+            done || true
+            if grep -q "Cloud signing permission error" "$OUT/logs/export.log"; then
+              echo "::error::The API key may not cloud sign. Give it the Admin role (App Store Connect > Users and Access > Integrations)."
+            elif grep -q "No profiles for" "$OUT/logs/export.log"; then
+              echo "::error::No profile could be made. Check that each bundle ID is registered with its capabilities (README, 'Releasing to TestFlight')."
+            fi
+            echo "::error::xcodebuild -exportArchive failed"
+            exit 1
+          fi
+          cat "$OUT/logs/export.log"
+          cp "$export_dir"/*.plist "$OUT/" 2>/dev/null || true
+          ipa=$(find "$export_dir" -maxdepth 1 -name '*.ipa' | head -n 1)
+          [[ -n "$ipa" ]] || { echo "::error::Export finished without an .ipa"; exit 1; }
+          cp "$ipa" "$OUT/Trainy-$MARKETING_VERSION-$BUILD_NUMBER.ipa"
+          echo "IPA=$OUT/Trainy-$MARKETING_VERSION-$BUILD_NUMBER.ipa" >> "$GITHUB_ENV"
+
+      - name: Check the .ipa
+        run: |
+          payload="$WORK/ipa"
+          rm -rf "$payload"
+          ditto -x -k "$IPA" "$payload"
+          app=$(find "$payload/Payload" -maxdepth 1 -name '*.app' | head -n 1)
+          codesign --verify --deep --strict "$app"
+
+          status=0
+          while IFS= read -r -d '' bundle; do
+            id=$(plutil -extract CFBundleIdentifier raw "$bundle/Info.plist")
+            signed="$WORK/signed-$id.plist"
+            codesign -d --entitlements - --xml "$bundle" > "$signed" 2>/dev/null
+            expected="$OUT/entitlements/$id.plist"
+            [[ -f "$expected" ]] || expected=-
+            python3 .github/scripts/ios_release.py verify-bundle "$bundle" \
+              --signed "$signed" --expected "$expected" \
+              --version "$MARKETING_VERSION" --build "$BUILD_NUMBER" --team "$TEAM_ID" || status=1
+
+            details=$(codesign -dvv "$bundle" 2>&1)
+            if ! grep -q "^TeamIdentifier=$TEAM_ID$" <<<"$details" || ! grep -q "^Authority=.*Distribution" <<<"$details"; then
+              echo "::error::$id is not signed with the team's distribution certificate"
+              grep -E "^(Authority|TeamIdentifier)=" <<<"$details" || true
+              status=1
+            fi
+          done < <(find "$app" -name '*.appex' -print0; printf '%s\0' "$app")
+          exit "$status"
+
+      - name: Upload to App Store Connect
+        if: env.UPLOAD == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          # altool looks for AuthKey_<key id>.p8 in API_PRIVATE_KEYS_DIR.
+          if ! API_PRIVATE_KEYS_DIR="$ASC_KEY_DIR" xcrun altool --upload-app \
+              -f "$IPA" -t ios \
+              --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" \
+              > "$OUT/logs/upload.log" 2>&1; then
+            cat "$OUT/logs/upload.log"
+            echo "::error::Upload to App Store Connect failed"
+            exit 1
+          fi
+          cat "$OUT/logs/upload.log"
+          echo "Uploaded $MARKETING_VERSION ($BUILD_NUMBER). It shows in TestFlight once App Store Connect finishes processing." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the App Store Connect key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc-key"
+
+      # Console output masks secrets, files don't: xcodebuild writes its full command
+      # line (key ID, issuer ID) into its logs.
+      - name: Redact logs and collect dSYMs
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          [[ -d "${OUT:-}" ]] || exit 0
+          for value in "$ASC_KEY_ID" "$ASC_ISSUER_ID"; do
+            [[ -n "$value" ]] || continue
+            grep -rlIF -e "$value" "$OUT" | while IFS= read -r file; do
+              VALUE="$value" perl -pi -e 's/\Q$ENV{VALUE}\E/***/g' "$file"
+            done || true
+          done
+          if [[ -d "${ARCHIVE:-}/dSYMs" ]]; then
+            ditto -c -k --keepParent "$ARCHIVE/dSYMs" "$OUT/dSYMs.zip"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: testflight-${{ github.run_number }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          retention-days: 14

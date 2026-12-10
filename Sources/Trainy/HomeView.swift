@@ -16,6 +16,7 @@ struct HomeView: View {
     @State private var detailSheet: DetailSheet?
     @State private var removing: Trip?
     @State private var showPro = false
+    @Environment(\.panelLayout) private var layout
 
     private var trips: [Trip] { store.trips }
     private var selected: Trip? { trips.first { $0.id == selectedID } }
@@ -27,7 +28,7 @@ struct HomeView: View {
             PanelScaffold(panelHidden: selected != nil) {
                 VStack(alignment: .leading, spacing: 6) {
                     header
-                    if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
+                    if !trips.isEmpty || store.refreshFailed { StaleBanner() } else if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
                     list
                 }
             }
@@ -36,10 +37,11 @@ struct HomeView: View {
                 PanelScaffold(collapsed: 0.56) {
                     TrainDetailHeader(trip: trip, onClose: close)
                 } panel: {
-                    TrainDetailPanel(trip: trip, onOpen: { detailSheet = $0 })
+                    TrainDetailPanel(trip: trip, onOpen: { detailSheet = $0 }, onPro: { showPro = true })
                 }
                 .id(trip.id)
-                .transition(.move(edge: .bottom))
+                // The side column cross-fades in place; the iPhone sheet rises.
+                .transition(layout.isSide ? .opacity : .move(edge: .bottom))
                 .zIndex(1)
             }
         }
@@ -51,10 +53,11 @@ struct HomeView: View {
                     onRemove: { removing = trip },
                     onPro: { showPro = true }
                 )
+                .panelFooter(layout)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .fullScreenCover(isPresented: $showPro) { TrainyProView() }
+        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView(tripID: selectedID) }
         .sensoryFeedback(.selection, trigger: selectedID)
         .onChange(of: tripSet) { _, _ in
             // The open train was removed, or it arrived and moved to the Passport.
@@ -206,7 +209,41 @@ struct TripRow: View {
     }
 }
 
-/// One line that says the phone is offline and what is on screen is the last update.
+/// Shown when the trains on screen are old or missing: offline, or the server
+/// is up but some trains could not be loaded. Says how old the oldest reading is.
+struct StaleBanner: View {
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        if store.isOffline || store.refreshFailed || store.staleSince != nil {
+            Button { Task { await store.refresh() } } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: store.isOffline ? "wifi.exclamationmark" : "exclamationmark.arrow.trianglehead.2.clockwise.rotate.90")
+                        .foregroundStyle(Color.orange)
+                    Text(message).font(.footnote.weight(.semibold))
+                    Spacer()
+                    Text("Retry").font(.footnote).foregroundStyle(Color.accentBlue)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Tries to refresh the trains again")
+        }
+    }
+
+    private var message: String {
+        let prefix = store.isOffline ? "Offline" : "Couldn't refresh"
+        guard let since = store.staleSince else {
+            return store.isOffline ? "\(prefix) · showing the last update" : "Couldn't load your trains"
+        }
+        let age = AlertsView.age(of: since)
+        return age == "now" ? "\(prefix) · updated just now" : "\(prefix) · last update \(age)"
+    }
+}
+
 struct OfflineBanner: View {
     let retry: () -> Void
 

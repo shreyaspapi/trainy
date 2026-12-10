@@ -76,6 +76,11 @@ const EnvSchema = z.object({
   APPLE_SIGNIN_KEY_ID: z.preprocess(blankAsUnset, z.string().trim().optional()),
   /** The Sign in with Apple `.p8` contents; `\n` escapes are accepted for one-line settings. */
   APPLE_SIGNIN_PRIVATE_KEY: z.preprocess(blankAsUnset, z.string().optional()),
+  APNS_KEY_ID: z.preprocess(blankAsUnset, z.string().trim().optional()),
+  APNS_TEAM_ID: z.preprocess(blankAsUnset, z.string().trim().default('FYS9RNAGTV')),
+  /** The APNs `.p8` contents; `\n` escapes are accepted for one-line settings. */
+  APNS_PRIVATE_KEY: z.preprocess(blankAsUnset, z.string().optional()),
+  APNS_TOPIC: z.preprocess(blankAsUnset, z.string().trim().default('in.co.trainy.app')),
   LOG_LEVEL: z.preprocess(blankAsUnset, z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info')),
 });
 
@@ -135,6 +140,12 @@ export interface Config {
     audiences: string[];
     /** All three set: Apple grants are revoked when an account is deleted. */
     signInKey: { teamId: string; keyId: string; privateKey: string } | undefined;
+  };
+  push: {
+    /** `undefined` (no `APNS_KEY_ID` or `APNS_PRIVATE_KEY`) turns sending off; registrations are still stored. */
+    apnsKey: { keyId: string; teamId: string; privateKey: string } | undefined;
+    /** The app's bundle ID. */
+    topic: string;
   };
 }
 
@@ -201,6 +212,13 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
               privateKey: values.APPLE_SIGNIN_PRIVATE_KEY.replaceAll('\\n', '\n'),
             }
           : undefined,
+    },
+    push: {
+      apnsKey:
+        values.APNS_KEY_ID && values.APNS_PRIVATE_KEY
+          ? { keyId: values.APNS_KEY_ID, teamId: values.APNS_TEAM_ID, privateKey: values.APNS_PRIVATE_KEY.replaceAll('\\n', '\n') }
+          : undefined,
+      topic: values.APNS_TOPIC,
     },
   };
 }

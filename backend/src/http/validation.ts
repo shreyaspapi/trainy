@@ -97,6 +97,45 @@ export const AppleSignInBody = z.object({
   authorizationCode: z.string({ error: 'The authorization code must be text.' }).max(1024, 'The authorization code is too long.').optional(),
 });
 
+// Push registrations
+
+/** An APNs device or Live Activity push token, as hex. */
+export const PushTokenParams = z.object({
+  token: requiredString('A push token is required.')
+    .regex(/^[0-9A-Fa-f]{64,200}$/, 'The push token must be 64 to 200 hexadecimal characters.')
+    .transform((token) => token.toLowerCase()),
+});
+
+const apnsEnvironment = z.enum(['sandbox', 'production'], { error: 'The environment must be sandbox or production.' });
+
+const preference = (name: string) => z.boolean({ error: `The ${name} preference must be true or false.` });
+
+const PushTripBody = SharedTripBody.extend({
+  pnr: z
+    .string({ error: 'The PNR must be 10 digits or null.' })
+    .regex(/^\d{10}$/, 'The PNR must be 10 digits or null.')
+    .nullable()
+    .default(null),
+});
+
+export const DeviceBody = z.object({
+  environment: apnsEnvironment,
+  prefs: z.object(
+    {
+      platform: preference('platform'),
+      delays: preference('delays'),
+      chart: preference('chart'),
+      arrival: preference('arrival'),
+    },
+    { error: 'The prefs must be an object.' },
+  ),
+  trips: z
+    .array(PushTripBody, { error: 'The trips must be a list.' })
+    .max(SHARE_MAX_TRIPS, `At most ${SHARE_MAX_TRIPS} trips can be registered.`),
+});
+
+export const LiveActivityBody = SharedTripBody.extend({ environment: apnsEnvironment });
+
 /** `Authorization: Bearer <token>` → the token, or `undefined` when missing or malformed. */
 export function bearerToken(header: unknown): string | undefined {
   if (typeof header !== 'string') return undefined;

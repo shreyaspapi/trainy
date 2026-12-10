@@ -208,6 +208,32 @@ describe('assembleTrain with live data', () => {
     });
   });
 
+  it('ends at the last served stop when the timetable end is skipped', () => {
+    const shortened = live({
+      status: 'running',
+      updatedAt: '2026-12-09T22:00:00+05:30',
+      stops: [
+        { code: 'MMCT', state: 'departed', expectedArrival: null, expectedDeparture: null, delayMinutes: 0, platform: null },
+        { code: 'KOTA', state: 'upcoming', expectedArrival: null, expectedDeparture: null, delayMinutes: null, platform: null },
+        { code: 'NDLS', state: 'skipped', expectedArrival: null, expectedDeparture: null, delayMinutes: null, platform: null },
+      ],
+    });
+    // Projected past Kota's departure, the run is over at Kota.
+    const projected = assemble('2026-12-10T04:00:00+05:30', shortened);
+    expect(projected.live).toMatchObject({
+      status: 'arrived',
+      lat: 25.18,
+      lon: 75.85,
+      lastStationCode: 'KOTA',
+      nextStationCode: 'KOTA',
+      description: 'Arrived at Kota Jn',
+    });
+
+    // The same when the provider itself says it has arrived.
+    const reported = assemble('2026-12-10T04:00:00+05:30', { ...shortened, status: 'arrived' });
+    expect(reported.live).toMatchObject({ lastStationCode: 'KOTA', nextStationCode: 'KOTA', description: 'Arrived at Kota Jn' });
+  });
+
   it.each([
     ['not_started', 'Yet to depart Mumbai Central'],
     ['cancelled', 'Cancelled'],

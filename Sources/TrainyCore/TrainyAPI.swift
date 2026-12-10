@@ -7,6 +7,8 @@ import FoundationNetworking
 public struct APIError: Error, Equatable {
     public enum Kind: Equatable, Sendable {
         case badRequest, unauthorized, notFound, rateLimited, upstreamUnavailable, server, offline, decoding
+        /// The train is known but does not leave on the date asked for.
+        case notRunning
     }
 
     public let kind: Kind
@@ -144,6 +146,12 @@ public struct TrainyAPI: Sendable {
         guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
     }
 
+    /// A request with a JSON body answered with no content.
+    func sendEmpty<Body: Encodable>(_ method: String, _ path: String, _ body: Body) async throws {
+        let (data, status) = try await raw(method, path, body: try JSONEncoder().encode(body))
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+    }
+
     private func get<T: Decodable>(_ path: String, query: [String: String?] = [:]) async throws -> T {
         let (data, status) = try await raw("GET", path, query: query)
         guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
@@ -239,6 +247,7 @@ public struct TrainyAPI: Sendable {
         case ("bad_request", _), (nil, 400): kind = .badRequest
         case ("unauthorized", _), (nil, 401): kind = .unauthorized
         case ("not_found", _), (nil, 404): kind = .notFound
+        case ("not_running", _): kind = .notRunning
         case ("rate_limited", _), (nil, 429): kind = .rateLimited
         case ("upstream_unavailable", _), (nil, 502), (nil, 503), (nil, 504): kind = .upstreamUnavailable
         default: kind = .server
