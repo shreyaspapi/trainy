@@ -138,6 +138,13 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     return reply.status(204).send();
   });
 
+  app.delete('/v1/shares/:code/followers/:friend', async (request, reply) => {
+    const { code, friend } = parseRequest(FollowParams, request.params);
+    const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
+    await shares.removeFollower(code, key, friend);
+    return reply.status(204).send();
+  });
+
   app.get('/v1/shares/:code/followers', async (request) => {
     const { code } = parseRequest(ShareParams, request.params);
     const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);

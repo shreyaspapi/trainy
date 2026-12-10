@@ -26,7 +26,11 @@ final class WeatherCenter {
     @ObservationIgnored private var cache: [String: (fetched: Date, hours: [ForecastHour])] = [:]
 
     func load(for trip: Trip) async {
-        guard !trip.isSample, !trip.hasArrived else { return }
+        guard !trip.isSample, !trip.hasArrived else {
+            // Nothing to forecast once the train is in; drop what was shown.
+            ends[trip.id] = nil
+            return
+        }
         let now = Date()
         // Once on board, the departure end is behind you.
         let departure = trip.isLive ? nil : await end(code: trip.fromCode, city: trip.fromCity, at: trip.depTime, coordinate: trip.fromCoordinate, now: now)

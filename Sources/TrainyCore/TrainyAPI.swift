@@ -134,6 +134,12 @@ public struct TrainyAPI: Sendable {
         guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
     }
 
+    /// Takes `follower` off this share's list, so no phone of this account adds them back.
+    public func removeFollower(code: String, key: String, follower: String) async throws {
+        let (data, status) = try await raw("DELETE", "v1/shares/\(code.uppercased())/followers/\(follower.uppercased())", headers: [Self.shareKeyHeader: key])
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+    }
+
     /// The codes of everyone who added this phone's code, oldest first.
     public func followers(code: String, key: String) async throws -> [String] {
         let (data, status) = try await raw("GET", "v1/shares/\(code.uppercased())/followers", headers: [Self.shareKeyHeader: key])

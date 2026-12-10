@@ -107,6 +107,19 @@ describe('ShareService', () => {
       await expect(service.unfollow(priya.code, priya.key, 'ZZZZZZ')).resolves.toBeUndefined();
     });
 
+    it('lets the owner take a follower off the list, and nobody else', async () => {
+      const { service } = setup();
+      const aarav = await service.create(input);
+      const priya = await service.create({ name: 'Priya', trips: [] });
+      await service.follow(priya.code, priya.key, aarav.code);
+      await expect(service.removeFollower(aarav.code, priya.key, priya.code)).rejects.toBeInstanceOf(NotFoundError);
+      expect(await service.followers(aarav.code, aarav.key)).toEqual([priya.code]);
+
+      await service.removeFollower(aarav.code, aarav.key, priya.code);
+      expect(await service.followers(aarav.code, aarav.key)).toEqual([]);
+      await expect(service.removeFollower(aarav.code, aarav.key, priya.code)).resolves.toBeUndefined();
+    });
+
     it('needs the follower to own their code and the friend code to exist', async () => {
       const { service } = setup();
       const aarav = await service.create(input);

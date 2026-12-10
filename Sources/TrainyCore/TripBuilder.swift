@@ -505,7 +505,18 @@ public enum TripBuilder {
     // MARK: Passport
 
     /// The record kept once a journey is over.
-    public static func pastTrip(train: TrainDTO, pnr: PNRDTO?, now: Date) -> PastTrip {
+    /// How late this reading says the train reaches `toCode`, in minutes;
+    /// nil when the reading has no live part (then the delays are only the
+    /// timetable's zeros).
+    public static func arrivalDelay(train: TrainDTO, toCode: String) -> Int? {
+        guard train.live != nil else { return nil }
+        let stop = train.stops.last { $0.code == toCode }
+        return max(0, Int((stop?.delayMinutes ?? train.live?.delayMinutes ?? 0).rounded()))
+    }
+
+    /// The finished journey for the Passport. `seenDelay` is the last delay a
+    /// live reading showed, used when this reading has none.
+    public static func pastTrip(train: TrainDTO, pnr: PNRDTO?, now: Date, seenDelay: Int? = nil) -> PastTrip {
         let trip = trip(train: train, pnr: pnr, now: now)
         let first = train.stops.first { $0.code == trip.fromCode }
         let last = train.stops.last { $0.code == trip.toCode }
@@ -516,7 +527,7 @@ public enum TripBuilder {
         }
         // Without a live reading the provider sends the bare timetable, every
         // delay 0: that says nothing about how late the train really was.
-        let delayKnown = train.live != nil
+        let delay = arrivalDelay(train: train, toCode: trip.toCode) ?? seenDelay
         return PastTrip(
             number: train.number,
             name: train.name,
@@ -527,12 +538,12 @@ public enum TripBuilder {
             date: train.date,
             distanceKm: Int(km.rounded()),
             durationMinutes: Int(minutes.rounded()),
-            delayMinutes: delayKnown ? max(0, Int((last?.delayMinutes ?? train.live?.delayMinutes ?? 0).rounded())) : 0,
+            delayMinutes: delay ?? 0,
             classCode: pnr?.classCode ?? "",
             route: trip.route.isEmpty ? nil : trip.route,
             berthType: pnr?.passengers.first?.berthType,
             cancelled: train.live?.status == "cancelled" ? true : nil,
-            delayUnknown: delayKnown ? nil : true
+            delayUnknown: delay == nil ? true : nil
         )
     }
 }

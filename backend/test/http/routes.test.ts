@@ -392,6 +392,14 @@ describe('shares', () => {
 
     expect((await follow('DELETE', priya.code, aarav.code, priya.key)).statusCode).toBe(204);
     expect((await followers(aarav.code, aarav.key)).json().data).toEqual({ followers: [] });
+
+    // The owner can take a follower off too.
+    await follow('PUT', priya.code, aarav.code, priya.key);
+    const drop = (key?: string) =>
+      app.inject({ method: 'DELETE', url: `/v1/shares/${aarav.code}/followers/${priya.code}`, headers: key ? { 'x-share-key': key } : {} });
+    error(await drop(priya.key), 404, 'not_found');
+    expect((await drop(aarav.key)).statusCode).toBe(204);
+    expect((await followers(aarav.code, aarav.key)).json().data).toEqual({ followers: [] });
   });
 
   it('normalises the input', async () => {

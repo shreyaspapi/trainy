@@ -26,6 +26,25 @@ import Testing
         #expect(trip.delayMinutes == 0)
     }
 
+    @Test func theLastDelaySeenLiveIsUsedWhenTheFinalReadingHasNone() throws {
+        let trip = TripBuilder.pastTrip(train: try timetableOnly(), pnr: nil, now: Fixtures.date("2026-12-11T10:00:00+05:30"), seenDelay: 75)
+        #expect(trip.delayUnknown == nil)
+        #expect(trip.delayMinutes == 75)
+    }
+
+    @Test func arrivalDelayNeedsALiveReading() throws {
+        #expect(TripBuilder.arrivalDelay(train: try timetableOnly(), toCode: "NDLS") == nil)
+        let running = try Fixtures.decode(TrainDTO.self, Fixtures.runningTrain)
+        #expect(TripBuilder.arrivalDelay(train: running, toCode: "NDLS") == 0)
+        #expect(TripBuilder.arrivalDelay(train: running, toCode: "RTM") == 2)
+    }
+
+    @Test func aTimetableOnlyReadingAfterArrivalTimeCountsAsArrived() throws {
+        // The provider drops the live part once the run is over; the train must still reach the Passport.
+        let trip = TripBuilder.trip(train: try timetableOnly(), pnr: nil, now: Fixtures.date("2026-12-10T12:00:00+05:30"))
+        #expect(trip.hasArrived)
+    }
+
     @Test func aRunSeenLiveKeepsItsDelay() throws {
         let train = try Fixtures.decode(TrainDTO.self, Fixtures.runningTrain)
         let trip = TripBuilder.pastTrip(train: train, pnr: nil, now: Fixtures.date("2026-12-11T10:00:00+05:30"))

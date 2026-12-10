@@ -103,8 +103,9 @@ struct TrainDetailPanel: View {
             guard !Task.isCancelled else { return }
             punctuality = result.value
         }
-        // Again when the train sets off: the departure end then drops out.
-        .task(id: "\(trip.id)-\(trip.isLive)") {
+        // Again when the train sets off (the departure end drops out), when a
+        // delay moves the expected times, and on arrival (the card goes).
+        .task(id: "\(trip.id)-\(trip.isLive)-\(trip.hasArrived)-\(trip.depTime?.timeIntervalSince1970 ?? 0)-\(trip.arrTime?.timeIntervalSince1970 ?? 0)") {
             await WeatherCenter.shared.load(for: trip)
         }
     }

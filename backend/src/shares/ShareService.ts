@@ -154,6 +154,19 @@ export class ShareService {
     await this.repository.save({ ...friend, followers: friend.followers.filter((follower) => follower !== code) });
   }
 
+  /**
+   * The owner of `code` takes `follower` off its list, so none of the
+   * owner's phones adds them back. Unknown followers are not an error; a
+   * wrong key is.
+   */
+  async removeFollower(code: string, key: string, follower: string): Promise<void> {
+    const now = this.clock.now();
+    const share = await this.find(code, now);
+    if (!keyMatches(share, key)) throw new NotFoundError(NOT_FOUND);
+    if (!share.followers?.includes(follower)) return;
+    await this.repository.save({ ...share, followers: share.followers.filter((code) => code !== follower) });
+  }
+
   /** Who added `code`, for its owner only, oldest first; codes that have lapsed are left out. */
   async followers(code: string, key: string): Promise<string[]> {
     const now = this.clock.now();

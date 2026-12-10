@@ -171,6 +171,8 @@ final class AppStore {
     @ObservationIgnored private var toldFriends: Set<String>
     /// Friends removed here; they are not added back when they appear among the followers.
     @ObservationIgnored private var removedFriends: Set<String>
+    /// Per saved train: the last arrival delay a live reading showed, in minutes.
+    @ObservationIgnored private var seenDelays: [String: Int]
     /// Set once the user has shared their trains; kept in step with My Trains.
     /// Lives in the Keychain, so the code survives reinstalling the app.
     private(set) var myShare: MyShare? {
@@ -211,7 +213,7 @@ final class AppStore {
         static let notifyPlatform = "notifyPlatform", notifyDelays = "notifyDelays"
         static let notifyChart = "notifyChart", notifyArrival = "notifyArrival"
         static let saved = "savedTrips", shares = "friendShareCodes", myShare = "myShare", friendTrains = "friendTrains"
-        static let toldFriends = "toldFriendCodes", removedFriends = "removedFriendCodes"
+        static let toldFriends = "toldFriendCodes", removedFriends = "removedFriendCodes", seenDelays = "seenDelays"
         static let history = "pastTrips", alerts = "alerts"
         static let dataVersion = "dataVersion"
         // Renamed when the welcome screen was redesigned, so it shows once more.
@@ -246,6 +248,7 @@ final class AppStore {
         shareCodes = defaults.stringArray(forKey: Keys.shares) ?? []
         toldFriends = Set(defaults.stringArray(forKey: Keys.toldFriends) ?? [])
         removedFriends = Set(defaults.stringArray(forKey: Keys.removedFriends) ?? [])
+        seenDelays = defaults.dictionary(forKey: Keys.seenDelays) as? [String: Int] ?? [:]
         // Builds from December 2026 kept the share in UserDefaults; move it over.
         let oldShare = Self.read(MyShare.self, Keys.myShare, defaults)
         myShare = Keychain.value(MyShare.self, Keys.myShare) ?? oldShare
@@ -397,15 +400,6 @@ final class AppStore {
             if let number = item.pnr, let fresh = try? await api.pnr(number) { pnr = fresh }
             guard let train = await fetchTrain(api, number: item.trainNumber, date: item.date) else { continue }
             guard let index = saved.firstIndex(where: { $0.id == item.id }) else { continue }
-            // Once a run is over the provider may answer with the bare
-            // timetable (no live part, every delay 0). Keep the last live
-            // reading so the real arrival delay reaches the Passport.
-            if train.live == nil, let old = fetched[item.id]?.train, old.date == train.date,
-               old.live?.status == "running" || old.live?.status == "arrived" {
-                fetched[item.id] = (old, pnr)
-                fetchedAt[item.id] = Date()
-                continue
-            }
             if train.date != item.date {
                 // The server knows this run under another start date; follow it.
                 fetched[item.id] = nil
@@ -543,8 +537,16 @@ final class AppStore {
         for item in saved {
             guard let data = fetched[item.id] else { continue }
             let trip = TripBuilder.trip(train: data.train, pnr: data.pnr, now: now)
+            // Once a run is over the provider may answer with the bare
+            // timetable (no live part, every delay 0), so remember the last
+            // delay a live reading showed for the Passport.
+            if let delay = TripBuilder.arrivalDelay(train: data.train, toCode: trip.toCode), seenDelays[item.id] != delay {
+                seenDelays[item.id] = delay
+                defaults.set(seenDelays, forKey: Keys.seenDelays)
+            }
             if Self.belongsInPassport(trip, train: data.train, now: now) {
-                archive(TripBuilder.pastTrip(train: data.train, pnr: data.pnr, now: now), savedID: item.id)
+                archive(TripBuilder.pastTrip(train: data.train, pnr: data.pnr, now: now, seenDelay: seenDelays[item.id]), savedID: item.id)
+                forgetSeenDelay(item.id)
                 continue
             }
             if let old = previous[trip.id] { noteChanges(from: old, to: trip, at: now) }
@@ -701,7 +703,13 @@ final class AppStore {
         Task { await syncShare() }
     }
 
+    private func forgetSeenDelay(_ id: String) {
+        guard seenDelays.removeValue(forKey: id) != nil else { return }
+        defaults.set(seenDelays, forKey: Keys.seenDelays)
+    }
+
     func remove(tripID: String) {
+        forgetSeenDelay(tripID)
         saved.removeAll { $0.id == tripID }
         fetched[tripID] = nil
         write(saved, Keys.saved)
@@ -785,12 +793,18 @@ final class AppStore {
     /// Stops following a friend's code, or forgets a train added for a friend.
     func removeFriend(id: String) {
         if shareCodes.contains(id) {
-            // Don't add them back from the followers, and take this phone off theirs.
+            // Don't add them back from the followers, take this phone off
+            // their list, and take them off this share's list on the server,
+            // so another phone on the same account doesn't add them back either.
             removedFriends.insert(id)
             toldFriends.remove(id)
             saveFriendLinks()
             if let share = myShare {
-                Task { try? await api().unfollow(code: share.code, key: share.key, friend: id) }
+                Task {
+                    let api = api()
+                    try? await api.unfollow(code: share.code, key: share.key, friend: id)
+                    try? await api.removeFollower(code: share.code, key: share.key, follower: id)
+                }
             }
         }
         shareCodes.removeAll { $0 == id }
@@ -1095,6 +1109,7 @@ final class AppStore {
         shareCodes = []
         toldFriends = []
         removedFriends = []
+        seenDelays = [:]
         myShare = nil
         friendTrains = []
         history = []
@@ -1102,7 +1117,7 @@ final class AppStore {
         fetched = [:]
         friendData = [:]
         friendTrainData = [:]
-        for key in [Keys.saved, Keys.shares, Keys.friendTrains, Keys.history, Keys.alerts, Keys.toldFriends, Keys.removedFriends] {
+        for key in [Keys.saved, Keys.shares, Keys.friendTrains, Keys.history, Keys.alerts, Keys.toldFriends, Keys.removedFriends, Keys.seenDelays] {
             defaults.removeObject(forKey: key)
         }
         try? FileManager.default.removeItem(at: Readings.file)
