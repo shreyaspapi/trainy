@@ -30,17 +30,18 @@ struct DelayReportView: View {
             title: "Delay Report",
             ink: .white,
             barBackground: Self.bar,
-            topColor: Self.bar,
             buttonFill: Color.white.opacity(0.18),
             chipFill: Color.white.opacity(0.16),
+            heroColors: [Self.bar, Color(hex: 0x7A0E12), Color(hex: 0xB01519)],
+            scheme: .dark,
+            empty: report.journeys == 0,
             years: Passport.years(store.pastTrips),
             year: $year,
             shareText: summary(report)
         ) {
             hero(report)
-                .background(LinearGradient(colors: [Self.bar, Color(hex: 0x7A0E12), Color(hex: 0xB01519)], startPoint: .top, endPoint: .bottom))
         } sections: {
-            if report.journeys > 0 { sections(report) }
+            sections(report)
         }
     }
 
@@ -60,13 +61,13 @@ struct DelayReportView: View {
             .overlay(alignment: .bottom) { Rectangle().fill(Self.amber).frame(height: 2) }
 
             if r.journeys == 0 {
+                lostBoard(r)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("No journeys yet").font(.title.bold())
                     Text("Trains you follow move here once they arrive, with how late they ran.")
                         .font(.subheadline)
                         .foregroundStyle(Self.blush)
                 }
-                .padding(.bottom, 12)
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(r.latePercent)%").font(.system(size: 54, weight: .bold)).kerning(-1.5)
@@ -81,16 +82,17 @@ struct DelayReportView: View {
                 if let worst = r.worst {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Worst delay").font(.title2.bold())
-                        HStack {
-                            LEDText(text: Format.span(minutes: worst.delayMinutes).uppercased(), size: 20, color: Color(hex: 0xFF4D3D))
-                            Spacer()
-                            LEDText(text: worst.number, size: 20, color: Self.amber)
-                            Spacer()
-                            LEDText(text: "\(worst.fromCode)-\(worst.toCode)", size: 20, color: Self.amber)
+                        ViewThatFits(in: .horizontal) {
+                            worstRow(worst, pitch: 2.6)
+                            worstRow(worst, pitch: 2.2)
+                            worstRow(worst, pitch: 1.8)
                         }
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity)
                         .background(Color(hex: 0x0B0B0D), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(Format.span(minutes: worst.delayMinutes)) late on \(worst.number), \(worst.fromCode) to \(worst.toCode)")
                     }
                 }
 
@@ -104,17 +106,17 @@ struct DelayReportView: View {
     }
 
     private func lostBoard(_ r: DelayReport) -> some View {
-        let hours = r.lateMinutes / 60, minutes = r.lateMinutes % 60
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                LEDText(text: String(format: "%02d", hours), size: 60, color: Self.amber)
-                LEDText(text: "HRS", size: 22, color: Self.amber)
-                LEDText(text: String(format: "%02d", minutes), size: 60, color: Self.amber)
-                LEDText(text: "MIN", size: 22, color: Self.amber)
+        let hours = String(format: "%02d", r.lateMinutes / 60), minutes = String(format: "%02d", r.lateMinutes % 60)
+        let caption = r.journeys == 0 ? "NOTHING LOST TO DELAYS YET"
+            : r.late == 0 ? "LOST TO DELAYS · EVERY TRAIN ON TIME"
+            : "LOST TO DELAYS · LATE TRAINS AVERAGED \(Format.span(minutes: r.averageLateMinutes).uppercased())"
+        return VStack(alignment: .leading, spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                lostRow(hours, minutes, big: 8, small: 3)
+                lostRow(hours, minutes, big: 6.5, small: 2.6)
+                lostRow(hours, minutes, big: 5, small: 2.2)
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            Text("LOST TO DELAYS · LATE TRAINS AVERAGED \(Format.span(minutes: r.averageLateMinutes).uppercased())")
+            Text(caption)
                 .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                 .kerning(0.6)
                 .foregroundStyle(Self.amber.opacity(0.7))
@@ -127,6 +129,25 @@ struct DelayReportView: View {
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.black.opacity(0.6), lineWidth: 2))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(Format.span(minutes: r.lateMinutes)) lost to delays")
+    }
+
+    private func lostRow(_ hours: String, _ minutes: String, big: CGFloat, small: CGFloat) -> some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            LEDText(text: hours, pitch: big, color: Self.amber)
+            LEDText(text: "HRS", pitch: small, color: Self.amber)
+            LEDText(text: minutes, pitch: big, color: Self.amber).padding(.leading, 6)
+            LEDText(text: "MIN", pitch: small, color: Self.amber)
+        }
+    }
+
+    private func worstRow(_ worst: PastTrip, pitch: CGFloat) -> some View {
+        HStack(spacing: 12) {
+            LEDText(text: Format.span(minutes: worst.delayMinutes), pitch: pitch, color: Color(hex: 0xFF4D3D))
+            Spacer(minLength: 0)
+            LEDText(text: worst.number, pitch: pitch, color: Self.amber)
+            Spacer(minLength: 0)
+            LEDText(text: "\(worst.fromCode)-\(worst.toCode)", pitch: pitch, color: Self.amber)
+        }
     }
 
     private func mostDelayed(_ r: DelayReport) -> some View {
@@ -228,34 +249,83 @@ struct DelayReportView: View {
     }
 }
 
-/// Amber dot-matrix lettering, like the boards on Indian Railways platforms.
+/// Dot-matrix lettering, like the boards on Indian Railways platforms.
+/// Each character is a 5×7 grid of lamps; `pitch` is the distance between
+/// lamps, so the view is always `7 × pitch` tall and sizes itself exactly.
 struct LEDText: View {
     let text: String
-    let size: CGFloat
+    let pitch: CGFloat
     let color: Color
 
     var body: some View {
-        Text(text)
-            .font(.system(size: size, weight: .heavy, design: .monospaced))
-            .kerning(size * 0.06)
-            .foregroundStyle(color)
-            .mask {
-                Canvas { context, canvas in
-                    let step = max(2.2, size / 16)
-                    let dot = step * 0.78
-                    var y: CGFloat = 0
-                    while y < canvas.height {
-                        var x: CGFloat = 0
-                        while x < canvas.width {
-                            context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: dot, height: dot)), with: .color(.black))
-                            x += step
-                        }
-                        y += step
+        let glyphs = text.uppercased().map(LEDFont.glyph)
+        let columns = max(glyphs.count * 6 - 1, 1)
+        Canvas { context, _ in
+            let lamp = pitch * 0.76
+            for (index, rows) in glyphs.enumerated() {
+                for row in 0..<7 {
+                    for column in 0..<5 {
+                        let lit = rows[row] & (1 << (4 - column)) != 0
+                        let rect = CGRect(x: CGFloat(index * 6 + column) * pitch, y: CGFloat(row) * pitch, width: lamp, height: lamp)
+                        context.fill(Path(ellipseIn: rect), with: .color(lit ? color : color.opacity(0.08)))
                     }
                 }
             }
-            .shadow(color: color.opacity(0.55), radius: size / 6)
+        }
+        .frame(width: CGFloat(columns) * pitch, height: 7 * pitch)
+        .shadow(color: color.opacity(0.5), radius: pitch * 0.9)
+        .accessibilityLabel(text)
     }
+}
+
+/// A classic 5×7 lamp font. Each row is five bits, leftmost lamp first.
+enum LEDFont {
+    static func glyph(_ character: Character) -> [UInt8] {
+        table[character] ?? table[" "]!
+    }
+
+    private static let table: [Character: [UInt8]] = [
+        " ": [0, 0, 0, 0, 0, 0, 0],
+        "-": [0, 0, 0, 0b11111, 0, 0, 0],
+        ":": [0, 0b01100, 0b01100, 0, 0b01100, 0b01100, 0],
+        ".": [0, 0, 0, 0, 0, 0b01100, 0b01100],
+        "0": [0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110],
+        "1": [0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
+        "2": [0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111],
+        "3": [0b11111, 0b00010, 0b00100, 0b00010, 0b00001, 0b10001, 0b01110],
+        "4": [0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010],
+        "5": [0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110],
+        "6": [0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110],
+        "7": [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000],
+        "8": [0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110],
+        "9": [0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100],
+        "A": [0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001],
+        "B": [0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110],
+        "C": [0b01110, 0b10001, 0b10000, 0b10000, 0b10000, 0b10001, 0b01110],
+        "D": [0b11100, 0b10010, 0b10001, 0b10001, 0b10001, 0b10010, 0b11100],
+        "E": [0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111],
+        "F": [0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b10000],
+        "G": [0b01110, 0b10001, 0b10000, 0b10111, 0b10001, 0b10001, 0b01111],
+        "H": [0b10001, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001],
+        "I": [0b01110, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
+        "J": [0b00111, 0b00010, 0b00010, 0b00010, 0b00010, 0b10010, 0b01100],
+        "K": [0b10001, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001],
+        "L": [0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b11111],
+        "M": [0b10001, 0b11011, 0b10101, 0b10101, 0b10001, 0b10001, 0b10001],
+        "N": [0b10001, 0b10001, 0b11001, 0b10101, 0b10011, 0b10001, 0b10001],
+        "O": [0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110],
+        "P": [0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000],
+        "Q": [0b01110, 0b10001, 0b10001, 0b10001, 0b10101, 0b10010, 0b01101],
+        "R": [0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001],
+        "S": [0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110],
+        "T": [0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100],
+        "U": [0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110],
+        "V": [0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100],
+        "W": [0b10001, 0b10001, 0b10001, 0b10101, 0b10101, 0b10101, 0b01010],
+        "X": [0b10001, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001, 0b10001],
+        "Y": [0b10001, 0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100],
+        "Z": [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111],
+    ]
 }
 
 // MARK: - Train Stats
@@ -282,17 +352,18 @@ struct TrainStatsView: View {
             title: "Train Stats",
             ink: Self.navy,
             barBackground: Self.lavender,
-            topColor: Self.lavender,
             buttonFill: Color.white.opacity(0.55),
             chipFill: Color.white.opacity(0.6),
+            heroColors: [Self.lavender, Color(hex: 0xCFD9FF), Color(hex: 0xB4E0FF), Color(hex: 0x3F7FD8)],
+            scheme: .light,
+            empty: stats.journeys == 0,
             years: Passport.years(store.pastTrips),
             year: $year,
             shareText: summary(stats)
         ) {
             hero(stats)
-                .background(LinearGradient(colors: [Self.lavender, Color(hex: 0xCFD9FF), Color(hex: 0xB4E0FF), Color(hex: 0x3F7FD8)], startPoint: .top, endPoint: .bottom))
         } sections: {
-            if stats.journeys > 0 { sections(stats) }
+            sections(stats)
         }
     }
 
@@ -308,15 +379,15 @@ struct TrainStatsView: View {
                         .opacity(0.75)
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 40)
+                track(height: 44) { RakeView(kind: .express, cars: 3, height: 44).padding(.leading, 20).opacity(0.35) }
+                    .clipped()
+                    .accessibilityHidden(true)
             } else {
-                HStack(alignment: .top) {
+                HStack(alignment: .top, spacing: 10) {
                     headline("Total Trains", "\(s.trains.count)", s.journeys == 1 ? "1 journey" : "\(s.journeys) journeys", chip: s.topKindShare)
-                    Spacer(minLength: 8)
                     if let t = s.longest {
                         headline("Longest Ride", Format.span(minutes: t.durationMinutes), "\(t.fromCode) → \(t.toCode)", chip: t.number)
                     }
-                    Spacer(minLength: 8)
                     if let t = s.shortest {
                         headline("Shortest Ride", Format.span(minutes: t.durationMinutes), "\(t.fromCode) → \(t.toCode)", chip: t.number)
                     }
@@ -344,16 +415,19 @@ struct TrainStatsView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.subheadline.weight(.semibold))
             Text(value).font(.system(size: 24, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
-            Text(sub).font(.caption).opacity(0.7).lineLimit(1)
+            Text(sub).font(.caption).opacity(0.7).lineLimit(1).minimumScaleFactor(0.8)
             if let chip {
                 Text(chip)
                     .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .padding(.top, 6)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The most ridden train big on the first line, the next three on their own rails.
@@ -361,31 +435,36 @@ struct TrainStatsView: View {
         let others = Array(s.trains.dropFirst().prefix(3))
         return VStack(alignment: .leading, spacing: 0) {
             if let top = s.mostRidden {
-                track { RakeView(kind: top.kind, cars: 3).frame(height: 55).padding(.leading, 16) }
+                track(height: 55) { RakeView(kind: top.kind, cars: 3, height: 55).padding(.leading, 16) }
             }
             ForEach(others) { train in
-                track {
+                track(height: 44) {
                     HStack(alignment: .bottom, spacing: 12) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text("\(train.number) \(train.name)").font(.subheadline.weight(.semibold)).lineLimit(1)
                             Text(train.journeys == 1 ? "1 journey" : "\(train.journeys) journeys").font(.caption).opacity(0.75)
                         }
                         .frame(width: 140, alignment: .leading)
-                        .padding(.bottom, 10)
-                        RakeView(kind: train.kind, cars: 3).frame(height: 38)
+                        .padding(.bottom, 6)
+                        RakeView(kind: train.kind, cars: 3, height: 38)
                     }
                     .padding(.leading, 20)
                 }
             }
         }
+        .padding(.bottom, 26)
         .frame(maxWidth: .infinity, alignment: .leading)
         .clipped()
         .accessibilityElement(children: .combine)
     }
 
-    private func track<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    /// One rail line. The train sits in an overlay so a rake longer than the
+    /// screen runs off the edge instead of widening the page.
+    private func track<Content: View>(height: CGFloat, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            content().fixedSize(horizontal: true, vertical: false)
+            Color.clear
+                .frame(height: height)
+                .overlay(alignment: .bottomLeading) { content().fixedSize() }
             Rectangle().fill(Color.white.opacity(0.4)).frame(height: 2)
             Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1).padding(.top, 2)
         }
@@ -486,9 +565,10 @@ struct TrainStatsView: View {
             Text(title).font(.subheadline).foregroundStyle(Color.secondary)
             Text(Format.span(minutes: trip.durationMinutes)).font(.title2.weight(.medium))
             Text(IST.date(isoDay: trip.date).map(IST.monthDayYear) ?? trip.date).font(.caption).foregroundStyle(Color.secondary)
-            RakeView(kind: TrainKind.of(name: trip.name, number: trip.number), cars: 1)
+            Color.clear
                 .frame(height: 28)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .leading) { RakeView(kind: TrainKind.of(name: trip.name, number: trip.number), cars: 1, height: 28) }
+                .clipped()
                 .padding(.vertical, 10)
             Text("\(trip.number) · \(trip.fromCode)–\(trip.toCode)")
                 .font(.system(size: 12, weight: .medium, design: .monospaced))
@@ -539,9 +619,14 @@ struct ReportScaffold<Hero: View, Sections: View>: View {
     let title: String
     let ink: Color
     let barBackground: Color
-    let topColor: Color
     let buttonFill: Color
     let chipFill: Color
+    /// Top to bottom; the first should match `barBackground`.
+    let heroColors: [Color]
+    /// Status bar and system sheet style for this page.
+    let scheme: ColorScheme
+    /// With nothing to show, the hero fills the screen and there are no sections.
+    let empty: Bool
     let years: [Int]
     @Binding var year: Int?
     let shareText: String
@@ -581,27 +666,40 @@ struct ReportScaffold<Hero: View, Sections: View>: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    hero()
-                    VStack(spacing: 0) { sections() }
-                        .padding(.bottom, 48)
-                        .frame(maxWidth: .infinity)
-                        .background(Color.white)
-                        .environment(\.colorScheme, .light)
+                    Group {
+                        if empty {
+                            hero().containerRelativeFrame(.vertical, alignment: .top)
+                        } else {
+                            hero()
+                        }
+                    }
+                    .frame(maxWidth: 640, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                    .background(LinearGradient(colors: heroColors, startPoint: .top, endPoint: .bottom))
+
+                    if !empty {
+                        VStack(spacing: 0) { sections() }
+                            .frame(maxWidth: 640)
+                            .padding(.bottom, 48)
+                            .frame(maxWidth: .infinity)
+                            .background(Color.white)
+                            .environment(\.colorScheme, .light)
+                    }
                 }
-                .frame(maxWidth: 640)
-                .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
             .background {
+                // Overscroll shows the hero colour at the top and the page colour at the bottom.
                 VStack(spacing: 0) {
-                    topColor
-                    Color.white
+                    heroColors.first ?? barBackground
+                    empty ? (heroColors.last ?? barBackground) : Color.white
                 }
                 .ignoresSafeArea(edges: .bottom)
             }
         }
         .background(barBackground.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(scheme)
     }
 
     private func round(_ symbol: String) -> some View {
@@ -789,8 +887,9 @@ extension TrainKind {
 struct RakeView: View {
     let kind: TrainKind
     let cars: Int
+    /// The drawing is 44 points tall at scale 1; the width follows from it.
+    let height: CGFloat
 
-    /// Width for a height of 44, so the view can size itself.
     private var unitWidth: CGFloat {
         let l = kind.livery
         let head: CGFloat = l.nose ? 114 : (l.loco != nil ? 88 : 0)
@@ -798,12 +897,12 @@ struct RakeView: View {
     }
 
     var body: some View {
-        Canvas { context, size in
-            let s = size.height / 44
+        Canvas { context, _ in
+            let s = height / 44
             context.scaleBy(x: s, y: s)
             draw(&context)
         }
-        .aspectRatio(unitWidth / 44, contentMode: .fit)
+        .frame(width: unitWidth * height / 44, height: height)
         .accessibilityHidden(true)
     }
 

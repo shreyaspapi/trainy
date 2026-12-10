@@ -105,6 +105,7 @@ final class AppStore {
         static let notifyChart = "notifyChart", notifyArrival = "notifyArrival"
         static let saved = "savedTrips", shares = "friendShareCodes", myShares = "myShareCodes"
         static let history = "pastTrips", alerts = "alerts"
+        static let dataVersion = "dataVersion"
     }
 
     init() {
@@ -113,6 +114,15 @@ final class AppStore {
             Keys.name: "",
             Keys.notifyPlatform: true, Keys.notifyDelays: true, Keys.notifyChart: true, Keys.notifyArrival: true,
         ])
+        // Builds before 1.0 seeded demo trains, friends and journeys from a
+        // development server. Clear them once so the app starts empty.
+        if defaults.integer(forKey: Keys.dataVersion) < 2 {
+            for key in [Keys.saved, Keys.shares, Keys.myShares, Keys.history, Keys.alerts, Keys.name,
+                        "seededSampleTrips", "serverAddress", "useSampleData"] {
+                defaults.removeObject(forKey: key)
+            }
+            defaults.set(2, forKey: Keys.dataVersion)
+        }
         userName = defaults.string(forKey: Keys.name) ?? ""
         notifyPlatform = defaults.bool(forKey: Keys.notifyPlatform)
         notifyDelays = defaults.bool(forKey: Keys.notifyDelays)

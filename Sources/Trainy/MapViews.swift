@@ -89,15 +89,15 @@ struct PinView: View {
 }
 
 /// The look of the map, chosen from the layers button and remembered.
+/// Satellite always carries place and road labels.
 enum MapLook: String, CaseIterable, Identifiable {
-    case satellite, hybrid, standard
+    case satellite, standard
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .satellite: return "Satellite"
-        case .hybrid: return "Satellite with labels"
         case .standard: return "Standard"
         }
     }
@@ -105,15 +105,13 @@ enum MapLook: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .satellite: return "globe.asia.australia.fill"
-        case .hybrid: return "map.fill"
         case .standard: return "map"
         }
     }
 
     var style: MapStyle {
         switch self {
-        case .satellite: return .imagery(elevation: .realistic)
-        case .hybrid: return .hybrid(elevation: .realistic)
+        case .satellite: return .hybrid(elevation: .realistic)
         case .standard: return .standard(elevation: .realistic)
         }
     }
