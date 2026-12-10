@@ -53,7 +53,7 @@ struct PassportView: View {
         .fullScreenCover(isPresented: $showDetail) { PassportDetailView() }
         .fullScreenCover(item: $report) { ReportCover(page: $0) }
         .sheet(isPresented: $showProfile) { ProfileView() }
-        .fullScreenCover(isPresented: $showPro) { TrainyProView() }
+        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
     }
 
     private func renderCard() {

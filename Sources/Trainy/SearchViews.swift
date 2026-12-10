@@ -546,6 +546,7 @@ struct StationPicker: View {
             }
         }
         .presentationDetents([.large])
+        .formSheetOnPad()
     }
 }
 

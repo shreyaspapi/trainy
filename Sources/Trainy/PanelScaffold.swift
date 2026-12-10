@@ -1,17 +1,66 @@
 import SwiftUI
+import TrainyCore
+
+/// Where the tabs' panels sit, chosen once by `RootView` from the window's
+/// width and size class and handed down through the environment, so the
+/// panels, the map and the floating bars all agree.
+struct PanelLayout: Equatable, Sendable {
+    /// Width of the side column, or nil when the panel is a bottom sheet.
+    let sideWidth: CGFloat?
+
+    var isSide: Bool { sideWidth != nil }
+
+    static let bottomSheet = PanelLayout(sideWidth: nil)
+    /// Gap between the side column and the leading edge of the screen.
+    static let sideEdge: CGFloat = 12
+    /// Gap between the side column and the top and bottom of the screen.
+    static let sideFoot: CGFloat = 8
+    static let sideCornerRadius: CGFloat = 28
+
+    static func choose(width: CGFloat, sizeClass: UserInterfaceSizeClass?) -> PanelLayout {
+        let side = PanelGeometry.sideWidth(windowWidth: Double(width), regularWidth: sizeClass == .regular)
+        return PanelLayout(sideWidth: side.map { CGFloat($0) })
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var panelLayout: PanelLayout = .bottomSheet
+}
+
+extension View {
+    /// Places a bar that floats at the bottom of the screen (the tab bar, a
+    /// train's actions). With a bottom sheet it stays where the bar puts
+    /// itself, centred. With a side column it sits inside the foot of the
+    /// column, so the column reads as one card with its bar.
+    @ViewBuilder func panelFooter(_ layout: PanelLayout) -> some View {
+        if let width = layout.sideWidth {
+            self
+                .frame(width: width)
+                .padding(.leading, PanelLayout.sideEdge)
+                // The column ends `sideFoot` above the bottom edge; the bar
+                // sits a little inside it, clear of the home indicator.
+                .padding(.bottom, PanelLayout.sideFoot + 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .ignoresSafeArea(edges: .bottom)
+        } else {
+            self
+        }
+    }
+}
 
 /// A glass panel over the shared map (the map itself is drawn by `RootView`,
 /// so it stays put when the tab changes).
 ///
 /// On a normal iPhone the panel sits at the bottom and has two heights.
-/// It behaves like the sheet in Flighty:
+/// It behaves like a map app's sheet:
 /// - at half height the content does not scroll; dragging up anywhere on the
 ///   panel raises the sheet first,
 /// - once the sheet is fully up the content scrolls,
 /// - pulling down while the content is at its top lowers the sheet again.
 ///
-/// On a wide screen (the unfolded iPhone Fold, or an iPad) the panel becomes
-/// a side column and the map takes the rest of the screen.
+/// On a wide screen (iPad, the open iPhone foldable, an iPhone on its side)
+/// the panel becomes a floating column on the leading side, the map takes the
+/// rest of the screen and the tab bar sits at the foot of the column.
 struct PanelScaffold<Header: View, Panel: View>: View {
     let collapsed: CGFloat
     let startExpanded: Bool
@@ -21,8 +70,7 @@ struct PanelScaffold<Header: View, Panel: View>: View {
     let header: () -> Header
     let panel: () -> Panel
 
-    /// Width of the side column on a wide screen.
-    static var sideColumnWidth: CGFloat { 380 }
+    @Environment(\.panelLayout) private var layout
 
     init(
         collapsed: CGFloat = 0.52,
@@ -38,12 +86,10 @@ struct PanelScaffold<Header: View, Panel: View>: View {
         self.panel = panel
     }
 
-    static func isWide(_ size: CGSize) -> Bool { size.width >= 700 }
-
     var body: some View {
         GeometryReader { geo in
-            if Self.isWide(geo.size) {
-                wideLayout
+            if let width = layout.sideWidth {
+                sideColumn(width: width)
             } else {
                 // The drag state lives inside BottomSheet, so moving the sheet
                 // redraws only the sheet.
@@ -61,7 +107,7 @@ struct PanelScaffold<Header: View, Panel: View>: View {
         .ignoresSafeArea(edges: .bottom)
     }
 
-    private var wideLayout: some View {
+    private func sideColumn(width: CGFloat) -> some View {
         VStack(spacing: 0) {
             header()
                 .padding(.horizontal, 16)
@@ -70,16 +116,19 @@ struct PanelScaffold<Header: View, Panel: View>: View {
                 panel()
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
+                    // Room for the tab bar (or a train's actions) at the foot
+                    // of the column, so the last row can scroll clear of it.
                     .padding(.bottom, 110)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.immediately)
         }
-        .frame(width: Self.sideColumnWidth)
-        .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
-        .glassEffect(.regular.tint(Color.panelTint), in: .rect(cornerRadius: 34))
-        .padding(.leading, 12)
-        .padding(.vertical, 8)
+        .frame(width: width)
+        .frame(maxHeight: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: PanelLayout.sideCornerRadius, style: .continuous))
+        .glassEffect(.regular.tint(Color.panelTint), in: .rect(cornerRadius: PanelLayout.sideCornerRadius))
+        .padding(.leading, PanelLayout.sideEdge)
+        .padding(.vertical, PanelLayout.sideFoot)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .opacity(panelHidden ? 0 : 1)
         .allowsHitTesting(!panelHidden)
@@ -102,8 +151,8 @@ extension PanelScaffold where Header == EmptyView {
 /// in the part that stays visible. `size` is measured with the bottom safe
 /// area ignored, as the panel is.
 enum MapInsets {
-    static func of(_ size: CGSize) -> (bottom: CGFloat, leading: CGFloat) {
-        if size.width >= 700 { return (0, 392) }
+    static func of(_ size: CGSize, layout: PanelLayout) -> (bottom: CGFloat, leading: CGFloat) {
+        if let width = layout.sideWidth { return (0, width + PanelLayout.sideEdge) }
         return (size.height * 0.52, 0)
     }
 }

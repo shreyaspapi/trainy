@@ -16,6 +16,7 @@ struct HomeView: View {
     @State private var detailSheet: DetailSheet?
     @State private var removing: Trip?
     @State private var showPro = false
+    @Environment(\.panelLayout) private var layout
 
     private var trips: [Trip] { store.trips }
     private var selected: Trip? { trips.first { $0.id == selectedID } }
@@ -39,7 +40,8 @@ struct HomeView: View {
                     TrainDetailPanel(trip: trip, onOpen: { detailSheet = $0 })
                 }
                 .id(trip.id)
-                .transition(.move(edge: .bottom))
+                // The side column cross-fades in place; the iPhone sheet rises.
+                .transition(layout.isSide ? .opacity : .move(edge: .bottom))
                 .zIndex(1)
             }
         }
@@ -51,10 +53,11 @@ struct HomeView: View {
                     onRemove: { removing = trip },
                     onPro: { showPro = true }
                 )
+                .panelFooter(layout)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .fullScreenCover(isPresented: $showPro) { TrainyProView() }
+        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
         .sensoryFeedback(.selection, trigger: selectedID)
         .onChange(of: tripSet) { _, _ in
             // The open train was removed, or it arrived and moved to the Passport.

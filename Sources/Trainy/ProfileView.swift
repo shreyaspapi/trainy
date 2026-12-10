@@ -94,7 +94,7 @@ struct ProfileView: View {
                 .foregroundStyle(Color.secondary)
         }
         .scrollDismissesKeyboard(.interactively)
-        .fullScreenCover(isPresented: $showPro) { TrainyProView() }
+        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
         .confirmationDialog("Erase everything saved on this phone?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Erase", role: .destructive) { store.resetData() }
             Button("Cancel", role: .cancel) {}
