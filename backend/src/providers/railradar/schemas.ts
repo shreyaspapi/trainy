@@ -75,6 +75,7 @@ export const LiveData = z.object({
       stationName: z.string().nullish(),
       status: z.string().nullish(),
       isHalt: z.boolean().nullish(),
+      distanceFromOriginKm: z.number().nullish(),
       coordinates: z.object({ lat: z.number().nullish(), lng: z.number().nullish() }).nullish(),
       speedKmh: z.number().nullish(),
       delayMinutes: z.number().nullish(),

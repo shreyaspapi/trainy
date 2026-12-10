@@ -106,6 +106,9 @@ export class SampleProvider implements RailProvider {
         arrivalOffsetMinutes: index === 0 ? null : base + s.minutes,
         departureOffsetMinutes: index === train.stops.length - 1 ? null : base + s.minutes,
         platform: s.platform,
+        ...(s.passing
+          ? { passing: s.passing.map((p) => ({ code: p.code, name: p.name, lat: p.lat, lon: p.lon, distanceKm: p.km })) }
+          : {}),
       })),
       formation: [...train.formation],
     };

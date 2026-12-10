@@ -75,6 +75,38 @@
         "coachPosition": "ENG-SLRD-GEN-GEN-S6-S5-S4-S3-S2-S1-PC-M2-M1-B4-B3-B2-B1-A2-A1-H1-GEN-GEN-LPR"
       },
       {
+        "sequence": 3,
+        "station": {
+          "code": "RAU",
+          "name": "Rau",
+          "lat": 22.63562,
+          "lng": 75.81325
+        },
+        "isHalt": false,
+        "arrival": null,
+        "departure": null,
+        "distance": 9.6,
+        "isReversal": false,
+        "isReversed": false,
+        "legIndex": 0
+      },
+      {
+        "sequence": 5,
+        "station": {
+          "code": "RJNR",
+          "name": "Rajendra Nagar",
+          "lat": 22.68436,
+          "lng": 75.83621
+        },
+        "isHalt": false,
+        "arrival": null,
+        "departure": null,
+        "distance": 14.8,
+        "isReversal": false,
+        "isReversed": false,
+        "legIndex": 0
+      },
+      {
         "sequence": 7,
         "station": {
           "code": "INDB",

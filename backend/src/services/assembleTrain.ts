@@ -6,6 +6,7 @@
 import type { LonLat, Train, TrainLive, TrainStop } from '../domain/contract.js';
 import { thinRoute } from '../domain/geo.js';
 import { resolveLiveStops } from '../domain/liveStops.js';
+import { passingByStop } from '../domain/passing.js';
 import { projectLive } from '../domain/projection.js';
 import type { LiveSnapshot, LiveStopUpdate, Timetable } from '../domain/model.js';
 import { applyDelay, nextStopIndexFromLive, nextStopIndexFromTimes, stopStatuses } from '../domain/stops.js';
@@ -98,10 +99,27 @@ export function assembleTrain(input: AssembleTrainInput): Train {
 
   // Pass 2: stops ahead of a running train inherit its current delay unless they have their own.
   const runningDelay = live?.status === 'running' ? (live.delayMinutes ?? 0) : 0;
-  const stops = drafts.map((draft, index): TrainStop => {
+  const expectedTimes = drafts.map((draft, index) => {
     const ahead = nextIndex !== null && index >= nextIndex;
     const delay = draft.ownDelay ?? (ahead ? runningDelay : 0);
-    const expected = expectedOf(draft, delay);
+    return { delay, ...expectedOf(draft, delay) };
+  });
+
+  // Stations without a stop between each stop and the next, placed against the train.
+  const nextCode = nextIndex === null ? null : (timetable.stops[nextIndex]?.code ?? null);
+  const passing = passingByStop({
+    stops: timetable.stops,
+    scheduled: drafts.map((draft) => ({ arrivalMs: draft.scheduledArrivalMs, departureMs: draft.scheduledDepartureMs })),
+    delays: expectedTimes.map((times) => times.delay),
+    nextIndex,
+    atNextStop: nextCode !== null && updates.get(nextCode)?.state === 'at_station',
+    location: live?.location ?? null,
+    readingAtMs: input.live ? readingTimeOf(input.live, input.liveFetchedAtMs) : null,
+    nowMs,
+  });
+
+  const stops = drafts.map((draft, index): TrainStop => {
+    const { delay, ...expected } = expectedTimes[index]!;
     const { stop } = draft;
     return {
       code: stop.code,
@@ -117,6 +135,7 @@ export function assembleTrain(input: AssembleTrainInput): Train {
       delayMinutes: delay,
       platform: draft.update?.platform ?? stop.platform,
       status: statuses[index] ?? 'upcoming',
+      passing: passing[index] ?? [],
     };
   });
 

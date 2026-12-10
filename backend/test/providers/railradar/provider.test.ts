@@ -35,11 +35,11 @@ describe('RailRadarProvider', () => {
     expect(lastUrl()).toBe('/v1/lookup/search/stations?q=delhi&limit=10');
   });
 
-  it('fetches the timetable with halts only', async () => {
+  it('fetches the timetable with the full route, in one request', async () => {
     const { provider, lastUrl } = setup();
     const timetable = await provider.getTimetable('12919');
     expect(timetable.stops.map((stop) => stop.code)).toEqual(['DADN', 'INDB']);
-    expect(lastUrl()).toBe('/v1/trains/12919?haltsOnly=true');
+    expect(lastUrl()).toBe('/v1/trains/12919');
   });
 
   it('fetches route geometry as GeoJSON', async () => {
