@@ -26,6 +26,16 @@ export default function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Location</h2>
+        <p>
+          Location is optional. The app asks for it, While Using the App only, the first time you open a train that is
+          running. It is used on your iPhone to show where you are on the map and, when you are riding that train, to
+          place the train exactly where you are. Your location is never sent to Trainy or anyone else. If you say no,
+          everything else works as before.
+        </p>
+      </section>
+
+      <section>
         <h2>Looking up trains and PNRs</h2>
         <p>
           To show a train or a booking, the app sends the train number, date or PNR you entered to our server at

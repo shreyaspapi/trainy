@@ -40,7 +40,8 @@ struct RootView: View {
                         focusID: scene.focusID,
                         bottomInset: insets.bottom,
                         leadingInset: insets.leading,
-                        showsControls: scene.showsControls
+                        showsControls: scene.showsControls,
+                        showsUser: LocationCenter.shared.isFollowing
                     )
                 }
                 .ignoresSafeArea(edges: .bottom)
@@ -86,10 +87,25 @@ struct RootView: View {
         .onReceive(ticker) { _ in
             Task { await store.tick() }
         }
+        .onChange(of: locationDemand, initial: true) { _, demand in
+            LocationCenter.shared.setDemand(demand)
+        }
     }
 
     private var trainOpen: Bool {
         tab == .trains && store.trips.contains { $0.id == selectedTripID }
+    }
+
+    /// The phone's location is only wanted while a running train is on the
+    /// map and the app is open, and only asked for once one is opened.
+    private var locationDemand: LocationCenter.Demand {
+        guard scenePhase != .background, mapTab == .trains else { return .off }
+        let running = { (trip: Trip) in trip.isLive && !trip.isSample }
+        if let selected = store.trips.first(where: { $0.id == selectedTripID }) {
+            guard running(selected) else { return .off }
+            return tab == .trains ? .ask : .follow
+        }
+        return store.trips.contains(where: running) ? .follow : .off
     }
 
     private var scene: MapScene {
@@ -99,7 +115,10 @@ struct RootView: View {
         case .passport:
             return MapScenes.passport(pastTrips: store.pastTrips)
         case .trains, .search:
-            return MapScenes.trains(store.trips, selected: store.trips.first { $0.id == selectedTripID })
+            // A train you are riding is drawn where your phone is.
+            let location = LocationCenter.shared
+            let trips = store.trips.map { location.placed($0) }
+            return MapScenes.trains(trips, selected: trips.first { $0.id == selectedTripID })
         }
     }
 

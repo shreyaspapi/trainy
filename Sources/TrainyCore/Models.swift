@@ -109,7 +109,7 @@ public struct Trip: Identifiable {
     public let toGo: String
     public let route: [Coordinate]
     /// Index in `route` up to which the train has already travelled.
-    public let liveIndex: Int?
+    public var liveIndex: Int?
     /// Exact reported position when the backend gives one.
     public var livePosition: Coordinate? = nil
     public let stops: [Stop]
