@@ -133,6 +133,12 @@ public struct Trip: Identifiable {
     public var hasArrived: Bool = false
     /// True when this trip comes from the built-in sample set, not the server.
     public var isSample: Bool = false
+    /// When the train is expected to leave the traveller's station and reach
+    /// theirs, and where those two stations are. Used for the weather.
+    public var depTime: Date? = nil
+    public var arrTime: Date? = nil
+    public var fromCoordinate: Coordinate? = nil
+    public var toCoordinate: Coordinate? = nil
 
     public var nextStop: Stop? { stops.first { $0.state == .next } }
 
@@ -323,15 +329,20 @@ public struct PastTrip: Identifiable, Codable, Hashable, Sendable {
     public var berthType: String?
     /// True when the train was cancelled instead of running.
     public var cancelled: Bool?
+    /// True when no live reading of the run was ever seen (for example a booking
+    /// added after the journey), so `delayMinutes` is not a real figure. Delay
+    /// stats leave these trips out instead of counting them as on time.
+    public var delayUnknown: Bool?
 
     public init(
         number: String, name: String, fromCode: String, toCode: String, fromCity: String, toCity: String,
         date: String, distanceKm: Int, durationMinutes: Int, delayMinutes: Int, classCode: String,
-        route: [Coordinate]? = nil, berthType: String? = nil, cancelled: Bool? = nil
+        route: [Coordinate]? = nil, berthType: String? = nil, cancelled: Bool? = nil, delayUnknown: Bool? = nil
     ) {
         self.route = route
         self.berthType = berthType
         self.cancelled = cancelled
+        self.delayUnknown = delayUnknown
         self.number = number
         self.name = name
         self.fromCode = fromCode

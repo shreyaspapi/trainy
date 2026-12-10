@@ -236,7 +236,11 @@ public enum TripBuilder {
             passengers: passengers,
             journeyDate: train.date,
             hasArrived: hasArrived,
-            isSample: false
+            isSample: false,
+            depTime: depExpected,
+            arrTime: arrExpected,
+            fromCoordinate: origin.flatMap(coordinate(of:)),
+            toCoordinate: dest.flatMap(coordinate(of:))
         )
     }
 
@@ -510,6 +514,9 @@ public enum TripBuilder {
         if let start = first?.scheduledDeparture, let end = last?.scheduledArrival, end > start {
             minutes = end.timeIntervalSince(start) / 60
         }
+        // Without a live reading the provider sends the bare timetable, every
+        // delay 0: that says nothing about how late the train really was.
+        let delayKnown = train.live != nil
         return PastTrip(
             number: train.number,
             name: train.name,
@@ -520,11 +527,12 @@ public enum TripBuilder {
             date: train.date,
             distanceKm: Int(km.rounded()),
             durationMinutes: Int(minutes.rounded()),
-            delayMinutes: max(0, Int((last?.delayMinutes ?? train.live?.delayMinutes ?? 0).rounded())),
+            delayMinutes: delayKnown ? max(0, Int((last?.delayMinutes ?? train.live?.delayMinutes ?? 0).rounded())) : 0,
             classCode: pnr?.classCode ?? "",
             route: trip.route.isEmpty ? nil : trip.route,
             berthType: pnr?.passengers.first?.berthType,
-            cancelled: train.live?.status == "cancelled" ? true : nil
+            cancelled: train.live?.status == "cancelled" ? true : nil,
+            delayUnknown: delayKnown ? nil : true
         )
     }
 }

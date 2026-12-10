@@ -38,7 +38,7 @@ final class LocationCenter: NSObject, CLLocationManagerDelegate {
 
     /// A fix older than this no longer says where the phone is: a train covers
     /// kilometres in two minutes, and in a tunnel no new fix may come at all.
-    static let maxAge: TimeInterval = 120
+    nonisolated static let maxAge: TimeInterval = 120
     /// Smaller moves are not shown, so the map isn't redrawn every second.
     private static let minimumMove: Double = 20
 

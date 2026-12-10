@@ -207,6 +207,11 @@ public struct CreatedShareDTO: Codable, Hashable, Sendable {
     public let key: String
 }
 
+/// Who added a share's code; only its owner can ask.
+public struct ShareFollowersDTO: Codable, Hashable, Sendable {
+    public let followers: [String]
+}
+
 public struct ShareRequest: Codable, Hashable, Sendable {
     public let name: String
     public let trips: [SharedTripDTO]

@@ -167,6 +167,10 @@ final class AppStore {
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var saved: [SavedTrip]
     @ObservationIgnored private var shareCodes: [String]
+    /// Friend codes whose share already knows this phone added it, so their phone adds this one back.
+    @ObservationIgnored private var toldFriends: Set<String>
+    /// Friends removed here; they are not added back when they appear among the followers.
+    @ObservationIgnored private var removedFriends: Set<String>
     /// Set once the user has shared their trains; kept in step with My Trains.
     /// Lives in the Keychain, so the code survives reinstalling the app.
     private(set) var myShare: MyShare? {
@@ -207,6 +211,7 @@ final class AppStore {
         static let notifyPlatform = "notifyPlatform", notifyDelays = "notifyDelays"
         static let notifyChart = "notifyChart", notifyArrival = "notifyArrival"
         static let saved = "savedTrips", shares = "friendShareCodes", myShare = "myShare", friendTrains = "friendTrains"
+        static let toldFriends = "toldFriendCodes", removedFriends = "removedFriendCodes"
         static let history = "pastTrips", alerts = "alerts"
         static let dataVersion = "dataVersion"
         // Renamed when the welcome screen was redesigned, so it shows once more.
@@ -239,6 +244,8 @@ final class AppStore {
         notifyArrival = defaults.bool(forKey: Keys.notifyArrival)
         saved = Self.read([SavedTrip].self, Keys.saved, defaults) ?? []
         shareCodes = defaults.stringArray(forKey: Keys.shares) ?? []
+        toldFriends = Set(defaults.stringArray(forKey: Keys.toldFriends) ?? [])
+        removedFriends = Set(defaults.stringArray(forKey: Keys.removedFriends) ?? [])
         // Builds from December 2026 kept the share in UserDefaults; move it over.
         let oldShare = Self.read(MyShare.self, Keys.myShare, defaults)
         myShare = Keychain.value(MyShare.self, Keys.myShare) ?? oldShare
@@ -349,6 +356,7 @@ final class AppStore {
             if session != nil, Date().timeIntervalSince(lastPull) > 300 { await pullSync() }
             failedFetches = 0
             await loadTrips(api)
+            await linkFriends(api)
             await loadFriends(api)
             await loadFriendTrains(api)
             lastFetch = Date()
@@ -389,6 +397,15 @@ final class AppStore {
             if let number = item.pnr, let fresh = try? await api.pnr(number) { pnr = fresh }
             guard let train = await fetchTrain(api, number: item.trainNumber, date: item.date) else { continue }
             guard let index = saved.firstIndex(where: { $0.id == item.id }) else { continue }
+            // Once a run is over the provider may answer with the bare
+            // timetable (no live part, every delay 0). Keep the last live
+            // reading so the real arrival delay reaches the Passport.
+            if train.live == nil, let old = fetched[item.id]?.train, old.date == train.date,
+               old.live?.status == "running" || old.live?.status == "arrived" {
+                fetched[item.id] = (old, pnr)
+                fetchedAt[item.id] = Date()
+                continue
+            }
             if train.date != item.date {
                 // The server knows this run under another start date; follow it.
                 fetched[item.id] = nil
@@ -426,6 +443,44 @@ final class AppStore {
         }
         if train == nil { failedFetches += 1 }
         return train
+    }
+
+    /// Friendship goes both ways. Tells every friend's share that this phone
+    /// added it (friends added before this existed included), then adds
+    /// everyone who added this phone's code, except friends removed here.
+    private func linkFriends(_ api: TrainyAPI) async {
+        guard isSignedIn else { return }
+        for code in shareCodes where !toldFriends.contains(code) {
+            await tellFriend(code, api)
+        }
+        guard let share = myShare, let followers = try? await api.followers(code: share.code, key: share.key) else { return }
+        var added = false
+        for code in followers where !shareCodes.contains(code) && !removedFriends.contains(code) && code != share.code {
+            shareCodes.append(code)
+            // They added this phone's code, so their share already knows.
+            toldFriends.insert(code)
+            added = true
+        }
+        if added { saveShareCodes() }
+        saveFriendLinks()
+    }
+
+    /// Lets `code`'s owner know this phone added them, creating this phone's
+    /// own code first when there is none yet. Best effort: tried again on the
+    /// next refresh until it works.
+    private func tellFriend(_ code: String, _ api: TrainyAPI) async {
+        if myShare == nil { _ = try? await myShareCode() }
+        guard let share = myShare else { return }
+        do {
+            try await api.follow(code: share.code, key: share.key, friend: code)
+            toldFriends.insert(code)
+            saveFriendLinks()
+        } catch {}
+    }
+
+    private func saveFriendLinks() {
+        defaults.set(Array(toldFriends), forKey: Keys.toldFriends)
+        defaults.set(Array(removedFriends), forKey: Keys.removedFriends)
     }
 
     private func loadFriends(_ api: TrainyAPI) async {
@@ -488,9 +543,7 @@ final class AppStore {
         for item in saved {
             guard let data = fetched[item.id] else { continue }
             let trip = TripBuilder.trip(train: data.train, pnr: data.pnr, now: now)
-            let last = data.train.stops.last
-            let end = last?.expectedArrival ?? last?.scheduledArrival
-            if trip.hasArrived, let end, now.timeIntervalSince(end) > 3 * 3600 {
+            if Self.belongsInPassport(trip, train: data.train, now: now) {
                 archive(TripBuilder.pastTrip(train: data.train, pnr: data.pnr, now: now), savedID: item.id)
                 continue
             }
@@ -623,6 +676,19 @@ final class AppStore {
         trips.contains { $0.id == pending.trip.id }
     }
 
+    /// A train that arrived more than three hours ago leaves My Trains for the Passport.
+    static func belongsInPassport(_ trip: Trip, train: TrainDTO, now: Date) -> Bool {
+        let last = train.stops.last
+        guard trip.hasArrived, let end = last?.expectedArrival ?? last?.scheduledArrival else { return false }
+        return now.timeIntervalSince(end) > 3 * 3600
+    }
+
+    /// True when adding `pending` puts it in the Passport rather than My Trains (an old booking).
+    func goesToPassport(_ pending: PendingTrip) -> Bool {
+        guard let train = pending.train else { return false }
+        return Self.belongsInPassport(pending.trip, train: train, now: Date())
+    }
+
     func add(_ pending: PendingTrip) {
         guard let train = pending.train else { return }
         saved.removeAll { $0.id == pending.saved.id }
@@ -707,14 +773,26 @@ final class AppStore {
         friendData[code] = (share, await shownTrip(of: share, api))
         fetchedAt[code] = Date()
         if !shareCodes.contains(code) { shareCodes.append(code) }
+        removedFriends.remove(code)
         saveShareCodes()
         rebuild()
         saveReadings()
+        // Their phone adds this one back, so the two of you are friends.
+        await tellFriend(code, api)
         return share.name
     }
 
     /// Stops following a friend's code, or forgets a train added for a friend.
     func removeFriend(id: String) {
+        if shareCodes.contains(id) {
+            // Don't add them back from the followers, and take this phone off theirs.
+            removedFriends.insert(id)
+            toldFriends.remove(id)
+            saveFriendLinks()
+            if let share = myShare {
+                Task { try? await api().unfollow(code: share.code, key: share.key, friend: id) }
+            }
+        }
         shareCodes.removeAll { $0 == id }
         friendData[id] = nil
         saveShareCodes()
@@ -1015,6 +1093,8 @@ final class AppStore {
         Task { await PushCenter.shared.forgetDevice() }
         saved = []
         shareCodes = []
+        toldFriends = []
+        removedFriends = []
         myShare = nil
         friendTrains = []
         history = []
@@ -1022,7 +1102,7 @@ final class AppStore {
         fetched = [:]
         friendData = [:]
         friendTrainData = [:]
-        for key in [Keys.saved, Keys.shares, Keys.friendTrains, Keys.history, Keys.alerts] {
+        for key in [Keys.saved, Keys.shares, Keys.friendTrains, Keys.history, Keys.alerts, Keys.toldFriends, Keys.removedFriends] {
             defaults.removeObject(forKey: key)
         }
         try? FileManager.default.removeItem(at: Readings.file)
