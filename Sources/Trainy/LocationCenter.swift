@@ -33,12 +33,22 @@ final class LocationCenter: NSObject, CLLocationManagerDelegate {
 
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private var demand = Demand.off
+    /// Clears `location` once its fix is too old, even when no new reading comes.
+    @ObservationIgnored private var expiry: Task<Void, Never>?
+
+    /// A fix older than this no longer says where the phone is: a train covers
+    /// kilometres in two minutes, and in a tunnel no new fix may come at all.
+    static let maxAge: TimeInterval = 120
+    /// Smaller moves are not shown, so the map isn't redrawn every second.
+    private static let minimumMove: Double = 20
 
     override private init() {
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
-        manager.distanceFilter = 50
+        // Every reading, even standing still at a station, so a fix can be
+        // renewed before it expires. Only moves over `minimumMove` redraw.
+        manager.distanceFilter = kCLDistanceFilterNone
         manager.activityType = .otherNavigation
     }
 
@@ -75,6 +85,7 @@ final class LocationCenter: NSObject, CLLocationManagerDelegate {
         } else if !run, isFollowing {
             isFollowing = false
             manager.stopUpdatingLocation()
+            expiry?.cancel()
             location = nil
         }
     }
@@ -89,10 +100,25 @@ final class LocationCenter: NSObject, CLLocationManagerDelegate {
         // Skip vague or stale fixes; a train moves a long way in two minutes.
         guard let fix = locations.last,
               fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= 200,
-              fix.timestamp.timeIntervalSinceNow > -120 else { return }
+              fix.timestamp.timeIntervalSinceNow > -Self.maxAge else { return }
         let coordinate = Coordinate(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude)
+        let takenAt = fix.timestamp
         MainActor.assumeIsolated {
-            if isFollowing { location = coordinate }
+            guard isFollowing else { return }
+            if location.map({ OnBoard.distance($0, coordinate) >= Self.minimumMove }) ?? true {
+                location = coordinate
+            }
+            expire(after: Self.maxAge + takenAt.timeIntervalSinceNow)
+        }
+    }
+
+    /// Forgets the location `seconds` from now unless a newer fix comes first.
+    private func expire(after seconds: TimeInterval) {
+        expiry?.cancel()
+        expiry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, seconds)))
+            guard !Task.isCancelled else { return }
+            self?.location = nil
         }
     }
 
