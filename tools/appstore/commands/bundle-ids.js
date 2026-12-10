@@ -31,7 +31,7 @@ export async function bundleIds({ api, log, warn }) {
       }
     }
 
-    const caps = await api.getAll(`/v1/bundleIds/${bundle.id}/bundleIdCapabilities`);
+    const caps = await api.getAll(`/v1/bundleIds/${bundle.id}/bundleIdCapabilities`, { limit: null });
     const missing = missingCapabilities(caps.data, want.capabilities);
     const have = caps.data.map((c) => c.attributes?.capabilityType).join(", ") || "(none)";
     log(`  capabilities now: ${have}`);

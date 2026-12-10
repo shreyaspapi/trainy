@@ -186,7 +186,10 @@ export function createClient({
       }
     },
     async getAll(path, query = {}, { max = 10_000 } = {}) {
-      let res = await request("GET", path, { query: { limit: 200, ...query } });
+      // Pass limit: null for relationships that reject a limit parameter.
+      const q = { limit: 200, ...query };
+      if (q.limit == null) delete q.limit;
+      let res = await request("GET", path, { query: q });
       const data = [...(res?.data ?? [])];
       const included = [...(res?.included ?? [])];
       while (res?.links?.next && data.length < max) {
