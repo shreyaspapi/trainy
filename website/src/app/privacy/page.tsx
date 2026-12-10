@@ -74,6 +74,22 @@ export default function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Alerts and the Lock Screen</h2>
+        <p>
+          If you turn on alerts, your iPhone gives Trainy a push token from Apple. Our server stores that token with
+          your alert settings and the trains you follow (train number, date, boarding and destination station, and the
+          PNR if you entered one), so it can tell you about platforms, delays, chart preparation and arrival. This is
+          not linked to your name or account. It is replaced each time the app updates it, and deleted after 30 days
+          without an update or when you turn alerts off.
+        </p>
+        <p className="mt-3">
+          When you put a train on your Lock Screen, the server stores that Live Activity&apos;s push token and the one
+          train it shows, without a PNR, and deletes it when the journey ends or after 2 days. Push tokens are only sent
+          to Apple.
+        </p>
+      </section>
+
+      <section>
         <h2>Deleting your data</h2>
         <ul>
           <li>
