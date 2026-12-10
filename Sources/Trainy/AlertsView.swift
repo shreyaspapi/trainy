@@ -1,0 +1,118 @@
+import SwiftUI
+import TrainyCore
+
+/// Changes Trainy noticed on your trains (platform, delay, chart, arrival),
+/// plus a preview of the lock-screen card.
+///
+/// Alerts are collected while the app is open. Push notifications and a real
+/// lock-screen Live Activity need a push server, an Apple push key and a widget
+/// extension, which are not part of this build.
+struct AlertsView: View {
+    @Environment(AppStore.self) private var store
+
+    private var liveTrip: Trip? { store.trips.first { $0.isLive } }
+
+    var body: some View {
+        @Bindable var store = store
+        SheetScaffold(title: "Alerts") {
+            if let trip = liveTrip {
+                SectionLabel(text: "Lock screen preview")
+                liveActivity(trip)
+            }
+
+            HStack {
+                SectionLabel(text: "Recent")
+                if !store.alerts.isEmpty {
+                    Button("Clear") { withAnimation(.snappy) { store.clearAlerts() } }
+                        .font(.footnote.weight(.semibold))
+                }
+            }
+            if store.alerts.isEmpty {
+                Card {
+                    Text("Nothing yet").font(.headline)
+                    Text("When a platform changes, a train runs late, a chart is prepared or you arrive, it is listed here.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.secondary)
+                }
+            }
+            ForEach(store.alerts) { alert in
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "tram.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(Color.onYellow)
+                        .frame(width: 38, height: 38)
+                        .background(Color.trainYellow, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack {
+                            Text(alert.title).font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Text(Self.age(of: alert.date)).font(.footnote).foregroundStyle(Color.secondary)
+                        }
+                        Text(alert.body).font(.subheadline)
+                    }
+                }
+                .padding(12)
+                .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
+
+            SectionLabel(text: "Tell me about")
+            Card(spacing: 12) {
+                Toggle("Platform changes", isOn: $store.notifyPlatform)
+                Toggle("Delays and cancellations", isOn: $store.notifyDelays)
+                Toggle("Chart prepared and waitlist moves", isOn: $store.notifyChart)
+                Toggle("Arriving at my stop", isOn: $store.notifyArrival)
+            }
+            .tint(Color.green)
+
+            Text("Alerts are collected while Trainy is open. Notifications while the app is closed are not part of this version.")
+                .font(.footnote)
+                .foregroundStyle(Color.secondary)
+        }
+    }
+
+    static func age(of date: Date) -> String {
+        let seconds = Date().timeIntervalSince(date)
+        if seconds < 60 { return "now" }
+        if seconds < 3600 { return "\(Int(seconds / 60))m ago" }
+        if seconds < 86_400 { return "\(Int(seconds / 3600))h ago" }
+        if seconds < 172_800 { return "Yesterday" }
+        return "\(Int(seconds / 86_400))d ago"
+    }
+
+    private func liveActivity(_ trip: Trip) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "tram.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.onYellow)
+                    .frame(width: 22, height: 22)
+                    .background(Color.trainYellow, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                Text("\(trip.number) · \(trip.name)").font(.subheadline.weight(.semibold)).lineLimit(1)
+                Spacer()
+                Text(trip.statusValue).font(.subheadline.weight(.semibold)).foregroundStyle(trip.statusKind.color)
+            }
+            HStack {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Arriving at \(trip.toStation) in").font(.footnote).foregroundStyle(Color.secondary).lineLimit(1)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(trip.countdownBig).font(.system(size: 42, weight: .bold))
+                        Text("\(trip.countdownSmall.lowercased()) · \(trip.arr)").font(.title3).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                }
+                Spacer()
+                PlatformHero(number: trip.arrPlatform, size: 70)
+            }
+            ProgressBar(value: trip.progress)
+            HStack {
+                Text("\(trip.fromCode) \(trip.dep)")
+                Spacer()
+                Text("\(trip.toCode) \(trip.arr)")
+            }
+            .font(.caption)
+            .foregroundStyle(Color.secondary)
+        }
+        .padding(16)
+        .background(Color(hex: 0x1C1C1E), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+    }
+}

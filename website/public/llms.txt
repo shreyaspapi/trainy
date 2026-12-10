@@ -1,0 +1,36 @@
+﻿# Trainy
+
+> A calm iPhone app for Indian Railways: track live train position on a map of India, know your platform number and exact coach spot before the announcement, forecast delays from recent runs, share live trips with family, and build a personal Trainy Passport.
+
+Trainy is a native SwiftUI iOS 26 travel companion built specifically for Indian Railways passengers. Unlike cluttered, ad-heavy train trackers, Trainy requires zero account signup, shows zero ads, and delivers live running status, 10-digit PNR sync, platform numbers, coach position from the engine, historical arrival delay forecasts, iOS Lock Screen Live Activities, family trip sharing, and lifetime rail travel statistics.
+
+## Key Links
+
+- [Homepage](https://trainy.co.in/): Full interactive overview of Trainy features, live station coverage, pricing, and FAQ.
+- [Full LLM Documentation](https://trainy.co.in/llms-full.txt): Complete structured reference for AI assistants (ChatGPT, Claude, Gemini, Perplexity), including detailed feature specs, pricing in INR, privacy architecture, and FAQs.
+- [Machine-Readable Product JSON](https://trainy.co.in/product.json): Canonical JSON data describing Trainy's features, pricing tiers, Indian Railways coverage, and FAQs.
+- [OpenAPI Discovery Spec](https://trainy.co.in/openapi.json): OpenAPI 3.1 schema for AI agents and automated discovery tools.
+
+## Core Capabilities
+
+- **Live Map of India**: Watch your train and your family's trains glide across one live map of India with tap-to-zoom route telemetry.
+- **10-Digit PNR & Instant Add**: Add journeys via 10-digit PNR, train number (e.g., 12951 Tejas Rajdhani), or station-to-station search. Automatically tracks chart preparation and waitlist upgrades (e.g., WL → CNF).
+- **Platform Numbers & Coach Position ("Where to Stand")**: Large, unmistakable platform badges and exact coach order from the locomotive (e.g., Coach B4, 11 of 22) so passengers stand right where their coach door stops.
+- **Historical Delay Forecasts**: Calculates on-time percentage and average delay (e.g., +14 min over recent runs) before passengers book a cab to the station.
+- **Lock Screen & Live Activities**: Real-time countdown to next halt, platform changes, chart prep, and delay alerts without opening the app.
+- **Trainy Friends**: Share a live trip code so family members get automatic departure, milestone, and arrival alerts without calling every hour.
+- **Trainy Passport**: Lifetime hall of fame for Indian Railways travel: total trips, kilometres, hours on trains, most-ridden train, favourite berth/coach, and mechanical Split-Flap Delay Report.
+- **Live Indian Station Boards**: Real-time arrival, departure, platform, and delay status across 7,300+ Indian Railways stations (NDLS, MMCT, HWH, SBC, CSMT, MAS, PUNE, KOTA, LKO, BPL, CNB, ADI, JP, and more).
+
+## Pricing (INR)
+
+- **Free**: Live train tracking, map view, PNR lookup, and station search. Always free, zero ads, no account needed.
+- **Trainy Pro Journey Pass**: ₹49 per single train journey (from booking to arrival).
+- **Trainy Pro Season Ticket (Best Value)**: ₹999 per year (~₹83/month) for unlimited trains, instant platform alerts, delay forecasts, Live Activities, Friends, and full Passport.
+- **Trainy Pro Lifetime**: ₹2,999 one-time payment.
+
+## Platform & Privacy
+
+- **Platform**: iPhone (native SwiftUI, iOS 26). Status: Coming soon on the App Store.
+- **Privacy**: No account required. Trips and PNR history remain on the user's device.
+- **Affiliation**: Independent app. Not affiliated with IRCTC or Indian Railways.

@@ -1,0 +1,116 @@
+{
+  "success": true,
+  "data": {
+    "trainNumber": "12951",
+    "trainName": "Ndls Tejas Raj",
+    "currentLocation": "Mumbai Central",
+    "locationStatus": "yet to start",
+    "currentDelayMin": null,
+    "currentDelayStr": null,
+    "lastUpdated": "09 Dec 2026 00:05",
+    "totalDistanceKm": 1384,
+    "totalHalts": 7,
+    "stops": [
+      {
+        "stationName": "Mumbai Central",
+        "day": 1,
+        "date": "10-Dec",
+        "arrives": null,
+        "departs": "17:00",
+        "delayMin": 0,
+        "delayStr": "Right Time",
+        "isOnTime": true,
+        "status": "upcoming",
+        "distanceKm": 0
+      },
+      {
+        "stationName": "Borivali",
+        "day": 1,
+        "date": "10-Dec",
+        "arrives": "17:20",
+        "departs": "17:22",
+        "delayMin": 0,
+        "delayStr": "Right Time",
+        "isOnTime": true,
+        "status": "upcoming",
+        "distanceKm": 30
+      },
+      {
+        "stationName": "Surat",
+        "day": 1,
+        "date": "10-Dec",
+        "arrives": "19:43",
+        "departs": "19:48",
+        "delayMin": 0,
+        "delayStr": "Right Time",
+        "isOnTime": true,
+        "status": "upcoming",
+        "distanceKm": 262
+      },
+      {
+        "stationName": "Vadodara Jn",
+        "day": 1,
+        "date": "10-Dec",
+        "arrives": "21:06",
+        "departs": "21:16",
+        "delayMin": 0,
+        "delayStr": "Right Time",
+        "isOnTime": true,
+        "status": "upcoming",
+        "distanceKm": 392
+      },
+      {
+        "stationName": "Ratlam Jn",
+        "day": 2,
+        "date": "11-Dec",
+        "arrives": "00:25",
+        "departs": "00:28",
+        "delayMin": 0,
+        "delayStr": "Right Time",
+        "isOnTime": true,
+        "status": "upcoming",
+        "distanceKm": 649
+      },
+      {
+        "stationName": "Nagda Jn",
+        "day": 2,
+        "date": "11-Dec",
+        "arrives": "01:08",
+        "departs": "01:10",
+        "delayMin": 0,
+        "delayStr": "Right Time",
+        "isOnTime": true,
+        "status": "upcoming",
+        "distanceKm": 691
+      },
+      {
+        "stationName": "Kota Jn",
+        "day": 2,
+        "date": "11-Dec",
+        "arrives": "03:15",
+        "departs": "03:20",
+        "delayMin": 0,
+        "delayStr": "Right Time",
+        "isOnTime": true,
+        "status": "upcoming",
+        "distanceKm": 916
+      },
+      {
+        "stationName": "New Delhi",
+        "day": 2,
+        "date": "11-Dec",
+        "arrives": "08:32",
+        "departs": null,
+        "delayMin": 0,
+        "delayStr": "Right Time",
+        "isOnTime": true,
+        "status": "upcoming",
+        "distanceKm": 1380
+      }
+    ],
+    "updatedAt": "2026-12-10T06:54:07.554Z"
+  },
+  "source": "irctc-api",
+  "cachedAt": "2026-12-10T06:54:07.554Z",
+  "_time": 8.573
+}

@@ -1,0 +1,51 @@
+{
+  "success": true,
+  "data": {
+    "summary": {
+      "total": 165,
+      "cancelled": 33,
+      "partiallyCancelled": 33,
+      "partialSource": 18,
+      "partialDestination": 15,
+      "diverted": 6,
+      "rescheduled": 92,
+      "updatedAt": "2026-11-02T08:32:00.925Z"
+    },
+    "trains": [
+      {
+        "trainNumber": "06106",
+        "trainName": "Santragachi - Kochuveli Special",
+        "trainType": "Mail/Express",
+        "startDate": "2026-11-01",
+        "sourceStation": {
+          "code": "SRC",
+          "name": "Santragachi Jn"
+        },
+        "destinationStation": {
+          "code": "TVCN",
+          "name": "Thiruvananthapuram North (Kochuveli)"
+        },
+        "sourceStationCode": "SRC",
+        "sourceStationName": "Santragachi Jn",
+        "destinationStationCode": "TVCN",
+        "destinationStationName": "Thiruvananthapuram North (Kochuveli)",
+        "status": "cancelled",
+        "primaryType": "CANCELLED",
+        "message": "This train service has been cancelled/discontinued.",
+        "exceptions": [
+          {
+            "type": "CANCELLED",
+            "message": "This train service has been cancelled/discontinued."
+          }
+        ],
+        "lastUpdatedAt": "2026-11-02T13:03:13+05:30"
+      }
+    ]
+  },
+  "meta": {
+    "traceId": "550e8400-e29b-41d4-a716-446655440000",
+    "timestamp": "2026-11-02T14:02:30+05:30",
+    "executionTime": 3,
+    "source": "database"
+  }
+}

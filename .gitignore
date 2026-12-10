@@ -1,0 +1,25 @@
+.DS_Store
+/.build
+/Packages
+xcuserdata/
+DerivedData/
+.swiftpm/configuration/registries.json
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.netrc
+
+/xtool
+/.bsp
+/website/node_modules
+/website/.next
+/website/out
+
+
+# Local secrets, logs and build caches
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+/backend/node_modules
+/backend/dist
+/backend/data

@@ -1,0 +1,183 @@
+/**
+ * Composition root: turns a `Config` into the object graph `buildApp` needs.
+ * This is the only place that knows which providers exist and in what order.
+ *
+ * Providers: every real provider whose API key is set, in `PROVIDER_ORDER`,
+ * behind a `ProviderRouter`, each with its own request budget and circuit
+ * breaker. The sample provider is used only when no key is set at all, and
+ * never in production, so a failing real provider is never answered with
+ * sample data.
+ */
+import { join } from 'node:path';
+import type { FastifyBaseLogger } from 'fastify';
+import { FileAccountRepository, type AccountRepository } from './accounts/AccountRepository.js';
+import { AccountService } from './accounts/AccountService.js';
+import {
+  AppleRestRevoker,
+  JwksAppleIdentityVerifier,
+  type AppleIdentityVerifier,
+  type AppleTokenRevoker,
+} from './accounts/AppleIdentity.js';
+import { RequestBudget, type BudgetStore } from './budget/RequestBudget.js';
+import { JsonFileBudgetStore } from './budget/stores.js';
+import type { Config } from './config.js';
+import type { ProviderName } from './domain/contract.js';
+import { systemClock, type Clock } from './domain/time.js';
+import type { AppDeps } from './http/app.js';
+import { IrctcDevClient } from './providers/irctcdev/client.js';
+import { IrctcDevProvider } from './providers/irctcdev/IrctcDevProvider.js';
+import type { Capability } from './providers/RailProvider.js';
+import { RailRadarClient } from './providers/railradar/client.js';
+import { RailRadarProvider } from './providers/railradar/RailRadarProvider.js';
+import { CircuitBreaker } from './providers/router/CircuitBreaker.js';
+import { ProviderRouter, type RoutedProvider } from './providers/router/ProviderRouter.js';
+import { SampleProvider } from './providers/sample/SampleProvider.js';
+import { MemoryCache } from './services/cache.js';
+import { RailService } from './services/RailService.js';
+import { JsonFileShareRepository, type ShareRepository } from './shares/ShareRepository.js';
+import { ShareService } from './shares/ShareService.js';
+
+/** Everything that can be swapped for a fake in tests. */
+export interface ContainerOverrides {
+  clock?: Clock;
+  fetch?: typeof fetch;
+  logger?: FastifyBaseLogger;
+  /** RailRadar's budget store (the original, single one). */
+  budgetStore?: BudgetStore;
+  /** Budget stores of the other providers. */
+  budgetStores?: Partial<Record<ProviderName, BudgetStore>>;
+  shareRepository?: ShareRepository;
+  accountRepository?: AccountRepository;
+  appleVerifier?: AppleIdentityVerifier;
+  appleRevoker?: AppleTokenRevoker;
+  /** Pause before the single upstream retry (RailRadar). */
+  retryDelayMs?: number;
+}
+
+/** The providers to use, in order: keyed real providers from `PROVIDER_ORDER`, else the sample one. */
+export function resolveProviderOrder(config: Config): ProviderName[] {
+  const keyed: Record<ProviderName, boolean> = {
+    irctcdev: Boolean(config.irctcdev.apiKey),
+    railradar: Boolean(config.railradarApiKey),
+    sample: false,
+  };
+  if (!keyed.irctcdev && !keyed.railradar) {
+    if (config.production) {
+      throw new Error('No rail data provider key is set (IRCTCDEV_API_KEY or RAILRADAR_API_KEY); refusing to serve sample data in production.');
+    }
+    return ['sample'];
+  }
+  const order = config.providerOrder.filter((name) => keyed[name]);
+  if (order.length === 0) {
+    throw new Error('PROVIDER_ORDER names no provider whose API key is set.');
+  }
+  return order;
+}
+
+export function createContainer(config: Config, overrides: ContainerOverrides = {}): AppDeps {
+  const clock = overrides.clock ?? systemClock;
+  const logger = overrides.logger;
+
+  const budgetFor = (options: { limit: number; perMinute: number; paceBurst: number | undefined; store: BudgetStore }) =>
+    new RequestBudget({
+      limit: options.limit,
+      store: options.store,
+      clock,
+      perMinute: options.perMinute > 0 ? options.perMinute : undefined,
+      paceBurst: options.paceBurst ?? Math.max(20, Math.ceil(options.limit * 0.03)),
+    });
+
+  const railradarBudget = budgetFor({
+    limit: config.monthlyBudget,
+    perMinute: config.upstreamPerMinute,
+    paceBurst: config.paceBurst,
+    store: overrides.budgetStore ?? overrides.budgetStores?.railradar ?? new JsonFileBudgetStore(join(config.dataDir, 'budget.json')),
+  });
+
+  const circuit = () => new CircuitBreaker({ clock, failureThreshold: config.circuitFailures, cooldownMs: config.circuitCooldownMs });
+
+  // To add a provider, implement RailProvider, give it a budget here and a name in PROVIDER_ORDER.
+  const build: Record<ProviderName, () => RoutedProvider> = {
+    irctcdev: () => {
+      const budget = budgetFor({
+        limit: config.irctcdev.monthlyBudget,
+        perMinute: config.irctcdev.perMinute,
+        paceBurst: config.irctcdev.paceBurst,
+        store: overrides.budgetStores?.irctcdev ?? new JsonFileBudgetStore(join(config.dataDir, 'budget-irctcdev.json')),
+      });
+      const client = new IrctcDevClient({
+        baseUrl: config.irctcdev.baseUrl,
+        apiKey: config.irctcdev.apiKey as string,
+        fetch: overrides.fetch,
+        timeoutMs: config.irctcdev.timeoutMs,
+        beforeRequest: () => budget.consume(),
+        clock,
+        logger,
+      });
+      return { provider: new IrctcDevProvider(client, clock), budget, circuit: circuit() };
+    },
+    railradar: () => {
+      const client = new RailRadarClient({
+        baseUrl: config.railradarBaseUrl,
+        apiKey: config.railradarApiKey as string,
+        fetch: overrides.fetch,
+        timeoutMs: config.upstreamTimeoutMs,
+        retryDelayMs: overrides.retryDelayMs,
+        beforeRequest: () => railradarBudget.consume(),
+        onQuotaRemaining: (remaining) => railradarBudget.reconcile(remaining),
+        logger,
+      });
+      return { provider: new RailRadarProvider(client), budget: railradarBudget, circuit: circuit() };
+    },
+    sample: () => ({ provider: new SampleProvider(clock), circuit: circuit() }),
+  };
+
+  const entries = resolveProviderOrder(config).map((name) => build[name]());
+  const names = new Set(entries.map((entry) => entry.provider.name));
+  const order: Partial<Record<Capability, ProviderName[]>> = {};
+  for (const [capability, wanted] of Object.entries(config.providerOrderOverrides) as [Capability, ProviderName[]][]) {
+    const usable = wanted.filter((name) => names.has(name));
+    if (usable.length > 0) order[capability] = usable;
+  }
+
+  const router = new ProviderRouter({ providers: entries, order, enrich: config.enrich, logger });
+  // The sample provider has no quota; /health keeps reporting the RailRadar budget for it, as before.
+  const primaryBudget = entries[0]?.budget ?? railradarBudget;
+
+  const rail = new RailService({
+    provider: router,
+    cache: new MemoryCache({ clock, maxEntries: config.cacheMaxEntries }),
+    clock,
+    logger,
+    liveRefresh: config.liveRefresh,
+    pnrPrediction: config.pnrPrediction,
+  });
+
+  const shares = new ShareService({
+    repository: overrides.shareRepository ?? new JsonFileShareRepository(join(config.dataDir, 'shares.json')),
+    clock,
+  });
+
+  const accounts = new AccountService({
+    repository: overrides.accountRepository ?? new FileAccountRepository(join(config.dataDir, 'accounts')),
+    verifier: overrides.appleVerifier ?? new JwksAppleIdentityVerifier(config.apple.audiences),
+    revoker:
+      overrides.appleRevoker ??
+      (config.apple.signInKey ? new AppleRestRevoker(config.apple.signInKey, overrides.fetch, logger) : undefined),
+    shares,
+    clock,
+  });
+
+  return {
+    rail,
+    shares,
+    accounts,
+    providerName: router.name,
+    budget: () => primaryBudget.snapshot(),
+    providers: () => router.status(),
+    clock,
+    logger,
+    rateLimitPerMinute: config.rateLimitPerMinute,
+    trustProxy: config.trustProxy,
+  };
+}

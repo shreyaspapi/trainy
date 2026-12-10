@@ -1,0 +1,727 @@
+{
+  "success": true,
+  "data": {
+    "trainNumber": "12952",
+    "trainName": "New Delhi - Mumbai Central Tejas Rajdhani Express",
+    "sourceStation": {
+      "code": "NDLS",
+      "name": "New Delhi"
+    },
+    "destinationStation": {
+      "code": "MMCT",
+      "name": "Mumbai Central"
+    },
+    "totalCoaches": 23,
+    "coachPosition": "ENG-LPR-A5-A4-A3-A2-A1-AE1-H1-PC-B11-B10-B9-B8-B7-B6-B5-B4-B3-B2-B1-LPR-VP",
+    "summary": {
+      "LOCO": 1,
+      "EOG": 2,
+      "2A": 6,
+      "1A": 1,
+      "PC": 1,
+      "3A": 11,
+      "SLRD": 1
+    },
+    "rake": [
+      {
+        "position": 1,
+        "code": "ENG",
+        "classType": "LOCO",
+        "className": "Locomotive Engine",
+        "category": "loco",
+        "totalBerths": 0,
+        "hasSeats": false
+      },
+      {
+        "position": 2,
+        "code": "LPR",
+        "classType": "EOG",
+        "className": "Power Generator Car (EOG)",
+        "category": "slrd",
+        "totalBerths": 0,
+        "hasSeats": false
+      },
+      {
+        "position": 3,
+        "code": "A5",
+        "classType": "2A",
+        "className": "AC 2-Tier (2A)",
+        "category": "2a",
+        "totalBerths": 54,
+        "hasSeats": true
+      },
+      {
+        "position": 4,
+        "code": "A4",
+        "classType": "2A",
+        "className": "AC 2-Tier (2A)",
+        "category": "2a",
+        "totalBerths": 54,
+        "hasSeats": true
+      },
+      {
+        "position": 5,
+        "code": "A3",
+        "classType": "2A",
+        "className": "AC 2-Tier (2A)",
+        "category": "2a",
+        "totalBerths": 54,
+        "hasSeats": true
+      },
+      {
+        "position": 6,
+        "code": "A2",
+        "classType": "2A",
+        "className": "AC 2-Tier (2A)",
+        "category": "2a",
+        "totalBerths": 54,
+        "hasSeats": true
+      },
+      {
+        "position": 7,
+        "code": "A1",
+        "classType": "2A",
+        "className": "AC 2-Tier (2A)",
+        "category": "2a",
+        "totalBerths": 54,
+        "hasSeats": true
+      },
+      {
+        "position": 8,
+        "code": "AE1",
+        "classType": "2A",
+        "className": "AC 2-Tier Extra",
+        "category": "2a",
+        "totalBerths": 54,
+        "hasSeats": true,
+        "isExtra": true
+      },
+      {
+        "position": 9,
+        "code": "H1",
+        "classType": "1A",
+        "className": "AC First Class (1A)",
+        "category": "1a",
+        "totalBerths": 24,
+        "hasSeats": true
+      },
+      {
+        "position": 10,
+        "code": "PC",
+        "classType": "PC",
+        "className": "Pantry / Buffet Car",
+        "category": "pc",
+        "totalBerths": 0,
+        "hasSeats": false
+      },
+      {
+        "position": 11,
+        "code": "B11",
+        "classType": "3A",
+        "className": "AC 3-Tier (3A)",
+        "category": "3a",
+        "totalBerths": 72,
+        "hasSeats": true
+      },
+      {
+        "position": 12,
+        "code": "B10",
+        "classType": "3A",
+        "className": "AC 3-Tier (3A)",
+        "category": "3a",
+        "totalBerths": 72,
+        "hasSeats": true
+      },
+      {
+        "position": 13,
+        "code": "B9",
+        "classType": "3A",
+        "className": "AC 3-Tier (3A)",
+        "category": "3a",
+        "totalBerths": 72,
+        "hasSeats": true
+      },
+      {
+        "position": 14,
+        "code": "B8",
+        "classType": "3A",
+        "className": "AC 3-Tier (3A)",
+        "category": "3a",
+        "totalBerths": 72,
+        "hasSeats": true
+      },
+      {
+        "position": 15,
+        "code": "B7",
+        "classType": "3A",
+        "className": "AC 3-Tier (3A)",
+        "category": "3a",
+        "totalBerths": 72,
+        "hasSeats": true
+      },
+      {
+        "position": 16,
+        "code": "B6",
+        "classType": "3A",
+        "className": "AC 3-Tier (3A)",
+        "category": "3a",
+        "totalBerths": 72,
+        "hasSeats": true
+      },
+      {
+        "position": 17,
+        "code": "B5",
+        "classType": "3A",
+        "className": "AC 3-Tier (3A)",
+        "category": "3a",
+        "totalBerths": 72,
+        "hasSeats": true
+      },
+      {
+        "position": 18,
+        "code": "B4",
+        "classType": "3A",
+        "className": "AC 3-Tier (3A)",
+        "category": "3a",
+        "totalBerths": 72,
+        "hasSeats": true
+      },
+      {
+        "position": 19,
+        "code": "B3",
+        "classType": "3A",
+        "className": "AC 3-Tier (3A)",
+        "category": "3a",
+        "totalBerths": 72,
+        "hasSeats": true
+      },
+      {
+        "position": 20,
+        "code": "B2",
+        "classType": "3A",
+        "className": "AC 3-Tier (3A)",
+        "category": "3a",
+        "totalBerths": 72,
+        "hasSeats": true
+      },
+      {
+        "position": 21,
+        "code": "B1",
+        "classType": "3A",
+        "className": "AC 3-Tier (3A)",
+        "category": "3a",
+        "totalBerths": 72,
+        "hasSeats": true
+      },
+      {
+        "position": 22,
+        "code": "LPR",
+        "classType": "EOG",
+        "className": "Power Generator Car (EOG)",
+        "category": "slrd",
+        "totalBerths": 0,
+        "hasSeats": false
+      },
+      {
+        "position": 23,
+        "code": "VP",
+        "classType": "SLRD",
+        "className": "Guard & Luggage Van (SLR)",
+        "category": "slrd",
+        "totalBerths": 0,
+        "hasSeats": false
+      }
+    ],
+    "blueprints": {
+      "3A": {
+        "classCode": "3A",
+        "className": "AC 3 Tier",
+        "totalBerths": 72,
+        "hasSeats": true,
+        "cabins": [
+          {
+            "cabinNumber": 1,
+            "main": [
+              {
+                "number": 1,
+                "type": "LB",
+                "name": "Lower Berth"
+              },
+              {
+                "number": 2,
+                "type": "MB",
+                "name": "Middle Berth"
+              },
+              {
+                "number": 3,
+                "type": "UB",
+                "name": "Upper Berth"
+              }
+            ],
+            "side": [
+              {
+                "number": 7,
+                "type": "SL",
+                "name": "Side Lower"
+              },
+              {
+                "number": 8,
+                "type": "SU",
+                "name": "Side Upper"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stationVariations": {
+      "reversals": [],
+      "stops": {
+        "NDLS": {
+          "stationCode": "NDLS",
+          "stationName": "New Delhi",
+          "platform": "3",
+          "reversal": false,
+          "formation": "ENG-LPR-A5-A4-A3-A2-A1-AE1-H1-PC-B11-B10-B9-B8-B7-B6-B5-B4-B3-B2-B1-LPR-VP",
+          "coaches": [
+            {
+              "position": 1,
+              "code": "ENG",
+              "classType": "LOCO",
+              "className": "Locomotive Engine",
+              "category": "loco",
+              "totalBerths": 0,
+              "hasSeats": false
+            },
+            {
+              "position": 2,
+              "code": "LPR",
+              "classType": "EOG",
+              "className": "Power Generator Car (EOG)",
+              "category": "slrd",
+              "totalBerths": 0,
+              "hasSeats": false
+            },
+            {
+              "position": 3,
+              "code": "A5",
+              "classType": "2A",
+              "className": "AC 2-Tier (2A)",
+              "category": "2a",
+              "totalBerths": 54,
+              "hasSeats": true
+            },
+            {
+              "position": 4,
+              "code": "A4",
+              "classType": "2A",
+              "className": "AC 2-Tier (2A)",
+              "category": "2a",
+              "totalBerths": 54,
+              "hasSeats": true
+            },
+            {
+              "position": 5,
+              "code": "A3",
+              "classType": "2A",
+              "className": "AC 2-Tier (2A)",
+              "category": "2a",
+              "totalBerths": 54,
+              "hasSeats": true
+            },
+            {
+              "position": 6,
+              "code": "A2",
+              "classType": "2A",
+              "className": "AC 2-Tier (2A)",
+              "category": "2a",
+              "totalBerths": 54,
+              "hasSeats": true
+            },
+            {
+              "position": 7,
+              "code": "A1",
+              "classType": "2A",
+              "className": "AC 2-Tier (2A)",
+              "category": "2a",
+              "totalBerths": 54,
+              "hasSeats": true
+            },
+            {
+              "position": 8,
+              "code": "AE1",
+              "classType": "2A",
+              "className": "AC 2-Tier Extra",
+              "category": "2a",
+              "totalBerths": 54,
+              "hasSeats": true,
+              "isExtra": true
+            },
+            {
+              "position": 9,
+              "code": "H1",
+              "classType": "1A",
+              "className": "AC First Class (1A)",
+              "category": "1a",
+              "totalBerths": 24,
+              "hasSeats": true
+            },
+            {
+              "position": 10,
+              "code": "PC",
+              "classType": "PC",
+              "className": "Pantry / Buffet Car",
+              "category": "pc",
+              "totalBerths": 0,
+              "hasSeats": false
+            },
+            {
+              "position": 11,
+              "code": "B11",
+              "classType": "3A",
+              "className": "AC 3-Tier (3A)",
+              "category": "3a",
+              "totalBerths": 72,
+              "hasSeats": true
+            },
+            {
+              "position": 12,
+              "code": "B10",
+              "classType": "3A",
+              "className": "AC 3-Tier (3A)",
+              "category": "3a",
+              "totalBerths": 72,
+              "hasSeats": true
+            },
+            {
+              "position": 13,
+              "code": "B9",
+              "classType": "3A",
+              "className": "AC 3-Tier (3A)",
+              "category": "3a",
+              "totalBerths": 72,
+              "hasSeats": true
+            },
+            {
+              "position": 14,
+              "code": "B8",
+              "classType": "3A",
+              "className": "AC 3-Tier (3A)",
+              "category": "3a",
+              "totalBerths": 72,
+              "hasSeats": true
+            },
+            {
+              "position": 15,
+              "code": "B7",
+              "classType": "3A",
+              "className": "AC 3-Tier (3A)",
+              "category": "3a",
+              "totalBerths": 72,
+              "hasSeats": true
+            },
+            {
+              "position": 16,
+              "code": "B6",
+              "classType": "3A",
+              "className": "AC 3-Tier (3A)",
+              "category": "3a",
+              "totalBerths": 72,
+              "hasSeats": true
+            },
+            {
+              "position": 17,
+              "code": "B5",
+              "classType": "3A",
+              "className": "AC 3-Tier (3A)",
+              "category": "3a",
+              "totalBerths": 72,
+              "hasSeats": true
+            },
+            {
+              "position": 18,
+              "code": "B4",
+              "classType": "3A",
+              "className": "AC 3-Tier (3A)",
+              "category": "3a",
+              "totalBerths": 72,
+              "hasSeats": true
+            },
+            {
+              "position": 19,
+              "code": "B3",
+              "classType": "3A",
+              "className": "AC 3-Tier (3A)",
+              "category": "3a",
+              "totalBerths": 72,
+              "hasSeats": true
+            },
+            {
+              "position": 20,
+              "code": "B2",
+              "classType": "3A",
+              "className": "AC 3-Tier (3A)",
+              "category": "3a",
+              "totalBerths": 72,
+              "hasSeats": true
+            },
+            {
+              "position": 21,
+              "code": "B1",
+              "classType": "3A",
+              "className": "AC 3-Tier (3A)",
+              "category": "3a",
+              "totalBerths": 72,
+              "hasSeats": true
+            },
+            {
+              "position": 22,
+              "code": "LPR",
+              "classType": "EOG",
+              "className": "Power Generator Car (EOG)",
+              "category": "slrd",
+              "totalBerths": 0,
+              "hasSeats": false
+            },
+            {
+              "position": 23,
+              "code": "VP",
+              "classType": "SLRD",
+              "className": "Guard & Luggage Van (SLR)",
+              "category": "slrd",
+              "totalBerths": 0,
+              "hasSeats": false
+            }
+          ]
+        }
+      }
+    },
+    "legs": [
+      {
+        "legIndex": 0,
+        "fromStation": "NDLS",
+        "toStation": "MMCT",
+        "fromStationName": "New Delhi",
+        "toStationName": "Mumbai Central",
+        "isReversed": false,
+        "formation": "ENG-LPR-A5-A4-A3-A2-A1-AE1-H1-PC-B11-B10-B9-B8-B7-B6-B5-B4-B3-B2-B1-LPR-VP",
+        "coaches": [
+          {
+            "position": 1,
+            "code": "ENG",
+            "classType": "LOCO",
+            "className": "Locomotive Engine",
+            "category": "loco",
+            "totalBerths": 0,
+            "hasSeats": false
+          },
+          {
+            "position": 2,
+            "code": "LPR",
+            "classType": "EOG",
+            "className": "Power Generator Car (EOG)",
+            "category": "slrd",
+            "totalBerths": 0,
+            "hasSeats": false
+          },
+          {
+            "position": 3,
+            "code": "A5",
+            "classType": "2A",
+            "className": "AC 2-Tier (2A)",
+            "category": "2a",
+            "totalBerths": 54,
+            "hasSeats": true
+          },
+          {
+            "position": 4,
+            "code": "A4",
+            "classType": "2A",
+            "className": "AC 2-Tier (2A)",
+            "category": "2a",
+            "totalBerths": 54,
+            "hasSeats": true
+          },
+          {
+            "position": 5,
+            "code": "A3",
+            "classType": "2A",
+            "className": "AC 2-Tier (2A)",
+            "category": "2a",
+            "totalBerths": 54,
+            "hasSeats": true
+          },
+          {
+            "position": 6,
+            "code": "A2",
+            "classType": "2A",
+            "className": "AC 2-Tier (2A)",
+            "category": "2a",
+            "totalBerths": 54,
+            "hasSeats": true
+          },
+          {
+            "position": 7,
+            "code": "A1",
+            "classType": "2A",
+            "className": "AC 2-Tier (2A)",
+            "category": "2a",
+            "totalBerths": 54,
+            "hasSeats": true
+          },
+          {
+            "position": 8,
+            "code": "AE1",
+            "classType": "2A",
+            "className": "AC 2-Tier Extra",
+            "category": "2a",
+            "totalBerths": 54,
+            "hasSeats": true,
+            "isExtra": true
+          },
+          {
+            "position": 9,
+            "code": "H1",
+            "classType": "1A",
+            "className": "AC First Class (1A)",
+            "category": "1a",
+            "totalBerths": 24,
+            "hasSeats": true
+          },
+          {
+            "position": 10,
+            "code": "PC",
+            "classType": "PC",
+            "className": "Pantry / Buffet Car",
+            "category": "pc",
+            "totalBerths": 0,
+            "hasSeats": false
+          },
+          {
+            "position": 11,
+            "code": "B11",
+            "classType": "3A",
+            "className": "AC 3-Tier (3A)",
+            "category": "3a",
+            "totalBerths": 72,
+            "hasSeats": true
+          },
+          {
+            "position": 12,
+            "code": "B10",
+            "classType": "3A",
+            "className": "AC 3-Tier (3A)",
+            "category": "3a",
+            "totalBerths": 72,
+            "hasSeats": true
+          },
+          {
+            "position": 13,
+            "code": "B9",
+            "classType": "3A",
+            "className": "AC 3-Tier (3A)",
+            "category": "3a",
+            "totalBerths": 72,
+            "hasSeats": true
+          },
+          {
+            "position": 14,
+            "code": "B8",
+            "classType": "3A",
+            "className": "AC 3-Tier (3A)",
+            "category": "3a",
+            "totalBerths": 72,
+            "hasSeats": true
+          },
+          {
+            "position": 15,
+            "code": "B7",
+            "classType": "3A",
+            "className": "AC 3-Tier (3A)",
+            "category": "3a",
+            "totalBerths": 72,
+            "hasSeats": true
+          },
+          {
+            "position": 16,
+            "code": "B6",
+            "classType": "3A",
+            "className": "AC 3-Tier (3A)",
+            "category": "3a",
+            "totalBerths": 72,
+            "hasSeats": true
+          },
+          {
+            "position": 17,
+            "code": "B5",
+            "classType": "3A",
+            "className": "AC 3-Tier (3A)",
+            "category": "3a",
+            "totalBerths": 72,
+            "hasSeats": true
+          },
+          {
+            "position": 18,
+            "code": "B4",
+            "classType": "3A",
+            "className": "AC 3-Tier (3A)",
+            "category": "3a",
+            "totalBerths": 72,
+            "hasSeats": true
+          },
+          {
+            "position": 19,
+            "code": "B3",
+            "classType": "3A",
+            "className": "AC 3-Tier (3A)",
+            "category": "3a",
+            "totalBerths": 72,
+            "hasSeats": true
+          },
+          {
+            "position": 20,
+            "code": "B2",
+            "classType": "3A",
+            "className": "AC 3-Tier (3A)",
+            "category": "3a",
+            "totalBerths": 72,
+            "hasSeats": true
+          },
+          {
+            "position": 21,
+            "code": "B1",
+            "classType": "3A",
+            "className": "AC 3-Tier (3A)",
+            "category": "3a",
+            "totalBerths": 72,
+            "hasSeats": true
+          },
+          {
+            "position": 22,
+            "code": "LPR",
+            "classType": "EOG",
+            "className": "Power Generator Car (EOG)",
+            "category": "slrd",
+            "totalBerths": 0,
+            "hasSeats": false
+          },
+          {
+            "position": 23,
+            "code": "VP",
+            "classType": "SLRD",
+            "className": "Guard & Luggage Van (SLR)",
+            "category": "slrd",
+            "totalBerths": 0,
+            "hasSeats": false
+          }
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "traceId": "550e8400-e29b-41d4-a716-446655440000",
+    "timestamp": "2026-11-02T14:02:30+05:30",
+    "executionTime": 38,
+    "source": "database"
+  }
+}

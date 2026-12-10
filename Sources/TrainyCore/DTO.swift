@@ -1,0 +1,207 @@
+import Foundation
+
+// The JSON the Trainy backend returns (see backend/README.md for the contract).
+// Fields the backend may not know are optional so one missing value never
+// breaks a whole screen.
+
+public struct StationDTO: Codable, Hashable, Sendable {
+    public let code: String
+    public let name: String
+}
+
+public struct TrainRefDTO: Codable, Hashable, Sendable {
+    public let number: String
+    public let name: String
+}
+
+public struct StopDTO: Codable, Sendable {
+    public let code: String
+    public let name: String
+    public let lat: Double?
+    public let lon: Double?
+    public let distanceKm: Double?
+    public let day: Int?
+    public let scheduledArrival: Date?
+    public let scheduledDeparture: Date?
+    public let expectedArrival: Date?
+    public let expectedDeparture: Date?
+    public let delayMinutes: Double?
+    public let platform: String?
+    /// `departed`, `next` or `upcoming`
+    public let status: String
+}
+
+public struct LiveDTO: Codable, Sendable {
+    /// `running`, `not_started`, `arrived` or `cancelled`
+    public let status: String
+    public let lat: Double?
+    public let lon: Double?
+    public let speedKmh: Double?
+    public let delayMinutes: Double?
+    public let lastStationCode: String?
+    public let nextStationCode: String?
+    public let description: String?
+    public let updatedAt: Date?
+}
+
+public struct TrainDTO: Codable, Sendable {
+    public let number: String
+    public let name: String
+    /// Journey start date, `yyyy-MM-dd`
+    public let date: String
+    public let from: StationDTO
+    public let to: StationDTO
+    public let distanceKm: Double?
+    public let durationMinutes: Double?
+    public let stops: [StopDTO]
+    /// `[lon, lat]` pairs
+    public let route: [[Double]]
+    public let live: LiveDTO?
+    public let formation: [String]
+}
+
+public struct PassengerDTO: Codable, Sendable {
+    public let index: Int
+    public let bookingStatus: String
+    public let currentStatus: String
+    public let coach: String?
+    public let berth: Int?
+    public let berthType: String?
+    public let confirmed: Bool
+}
+
+public struct PNRDTO: Codable, Sendable {
+    public let pnr: String
+    public let trainNumber: String
+    public let trainName: String
+    public let date: String
+    public let from: StationDTO
+    public let to: StationDTO
+    public let boarding: StationDTO?
+    public let classCode: String?
+    public let className: String?
+    public let chartPrepared: Bool
+    public let fare: Double?
+    public let passengers: [PassengerDTO]
+    public let confirmationChance: Double?
+}
+
+public struct BoardRowDTO: Codable, Sendable {
+    public let trainNumber: String
+    public let trainName: String
+    public let scheduledTime: Date
+    public let expectedTime: Date?
+    public let delayMinutes: Double?
+    public let platform: String?
+    public let origin: StationDTO?
+    public let destination: StationDTO?
+    /// `on_time`, `late`, `boarding`, `arrived`, `departed` or `cancelled`
+    public let status: String
+}
+
+public struct BoardDTO: Codable, Sendable {
+    public let station: StationDTO
+    public let rows: [BoardRowDTO]
+}
+
+public struct ClassDTO: Codable, Sendable {
+    public let code: String
+    public let status: String?
+    public let fare: Double?
+}
+
+public struct BetweenDTO: Codable, Sendable {
+    public let number: String
+    public let name: String
+    /// `yyyy-MM-dd` the run left its origin; earlier than `departure` for a
+    /// train that reaches the station on day 2 or later. Older servers omit it.
+    public let startDate: String?
+    public let departure: Date
+    public let arrival: Date
+    public let durationMinutes: Double?
+    public let averageDelayMinutes: Double?
+    public let classes: [ClassDTO]
+}
+
+public struct PunctualityDTO: Codable, Sendable {
+    public struct Station: Codable, Sendable {
+        public let code: String
+        public let name: String
+        public let averageDelayMinutes: Double
+    }
+
+    public struct Run: Codable, Sendable {
+        public let date: String
+        public let delayMinutes: Double
+    }
+
+    public struct Disruption: Codable, Sendable {
+        public let title: String
+        public let detail: String
+    }
+
+    public let averageDelayMinutes: Double?
+    public let onTimePercent: Double?
+    public let stations: [Station]
+    public let recentRuns: [Run]
+    public let disruptions: [Disruption]
+}
+
+/// One train in a share: the run and the part of the route travelled.
+public struct SharedTripDTO: Codable, Hashable, Sendable {
+    public let trainNumber: String
+    public let date: String
+    public let fromCode: String
+    public let toCode: String
+
+    public init(trainNumber: String, date: String, fromCode: String, toCode: String) {
+        self.trainNumber = trainNumber
+        self.date = date
+        self.fromCode = fromCode
+        self.toCode = toCode
+    }
+}
+
+/// A traveller's share: their name and every train they're taking.
+public struct ShareDTO: Codable, Hashable, Sendable {
+    public let code: String
+    public let name: String
+    public let trips: [SharedTripDTO]
+}
+
+/// The answer to creating a share. `key` is needed to change or delete it later.
+public struct CreatedShareDTO: Codable, Hashable, Sendable {
+    public let code: String
+    public let name: String
+    public let trips: [SharedTripDTO]
+    public let key: String
+}
+
+public struct ShareRequest: Codable, Hashable, Sendable {
+    public let name: String
+    public let trips: [SharedTripDTO]
+
+    public init(name: String, trips: [SharedTripDTO]) {
+        self.name = name
+        self.trips = trips
+    }
+}
+
+public struct HealthDTO: Codable, Sendable {
+    public struct Budget: Codable, Sendable {
+        public let used: Int
+        public let limit: Int
+    }
+
+    public let status: String
+    public let provider: String
+    public let budget: Budget?
+}
+
+/// What the backend says about where an answer came from.
+public struct ResponseMeta: Codable, Sendable {
+    public let source: String?
+    public let fetchedAt: Date?
+    public let cached: Bool?
+    public let stale: Bool?
+}

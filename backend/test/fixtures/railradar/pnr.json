@@ -1,0 +1,58 @@
+{
+  "success": true,
+  "data": {
+    "pnrNumber": "1234567890",
+    "train": {
+      "number": "12951",
+      "name": "Mumbai Central - New Delhi Rajdhani Express",
+      "source": {
+        "code": "MMCT",
+        "name": "Mumbai Central"
+      },
+      "destination": {
+        "code": "NDLS",
+        "name": "New Delhi"
+      },
+      "boardingPoint": {
+        "code": "MMCT",
+        "name": "Mumbai Central"
+      },
+      "reservationUpto": {
+        "code": "NDLS",
+        "name": "New Delhi"
+      }
+    },
+    "journey": {
+      "date": "2026-12-10",
+      "class": "3A",
+      "quota": "GN",
+      "bookingFare": "1447"
+    },
+    "charting": {
+      "isPrepared": false,
+      "status": "Chart Not Prepared",
+      "chartUrl": "https://www.irctc.co.in/online-charts/"
+    },
+    "passengers": [
+      {
+        "passengerNumber": 1,
+        "bookingStatus": "WL/14/GN",
+        "currentStatus": "CNF",
+        "coach": "B4",
+        "berthNumber": 58,
+        "berthCode": "LB",
+        "coachPosition": "12",
+        "isConfirmed": true,
+        "isRAC": false,
+        "isWaitlisted": false,
+        "isCancelled": false
+      }
+    ]
+  },
+  "meta": {
+    "traceId": "550e8400-e29b-41d4-a716-446655440000",
+    "timestamp": "2026-12-09T14:02:30+05:30",
+    "executionTime": 51,
+    "source": "prs"
+  }
+}

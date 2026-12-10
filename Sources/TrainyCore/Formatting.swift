@@ -1,0 +1,121 @@
+import Foundation
+
+/// Indian Standard Time helpers. Every time the app shows is station time, so
+/// nothing here depends on the phone's own time zone or language.
+public enum IST {
+    public static let zone = TimeZone(identifier: "Asia/Kolkata") ?? TimeZone(secondsFromGMT: 19_800)!
+
+    public static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar
+    }
+
+    private static func formatter(_ format: String) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = zone
+        formatter.dateFormat = format
+        return formatter
+    }
+
+    private static let timeFormatter = formatter("HH:mm")
+    private static let weekdayFormatter = formatter("EEE")
+    private static let longDateFormatter = formatter("EEE, d MMM yyyy")
+    private static let shortDateFormatter = formatter("EEE d MMM")
+    private static let monthDayYearFormatter = formatter("MMM d, yyyy")
+    private static let isoDayFormatter = formatter("yyyy-MM-dd")
+
+    /// `17:00`
+    public static func time(_ date: Date) -> String { timeFormatter.string(from: date) }
+    /// `Wed`
+    public static func weekday(_ date: Date) -> String { weekdayFormatter.string(from: date) }
+    /// `Wed, 9 Dec 2026`
+    public static func longDate(_ date: Date) -> String { longDateFormatter.string(from: date) }
+    /// `Wed 9 Dec`
+    public static func shortDate(_ date: Date) -> String { shortDateFormatter.string(from: date) }
+    /// `Dec 9, 2026`
+    public static func monthDayYear(_ date: Date) -> String { monthDayYearFormatter.string(from: date) }
+    /// `2026-12-09`
+    public static func isoDay(_ date: Date) -> String { isoDayFormatter.string(from: date) }
+    /// Midnight IST of a `yyyy-MM-dd` day.
+    public static func date(isoDay: String) -> Date? { isoDayFormatter.date(from: isoDay) }
+
+    public static func year(_ date: Date) -> Int { calendar.component(.year, from: date) }
+}
+
+public enum Format {
+    /// `1d 18h`, `10h 22m`, `14m`. Never negative.
+    public static func span(minutes: Int) -> String {
+        let total = max(0, minutes)
+        let days = total / 1440
+        let hours = (total % 1440) / 60
+        let mins = total % 60
+        if days > 0 { return hours > 0 ? "\(days)d \(hours)h" : "\(days)d" }
+        if hours > 0 { return mins > 0 ? "\(hours)h \(mins)m" : "\(hours)h" }
+        return "\(mins)m"
+    }
+
+    /// The two-line countdown in a trip row: (`10h`, `22 MINUTES`).
+    public static func countdown(minutes: Int) -> (big: String, small: String) {
+        let total = max(0, minutes)
+        let days = total / 1440
+        let hours = (total % 1440) / 60
+        let mins = total % 60
+        if days > 0 { return ("\(days)d", hours == 1 ? "1 HOUR" : "\(hours) HOURS") }
+        if hours > 0 { return ("\(hours)h", mins == 1 ? "1 MINUTE" : "\(mins) MINUTES") }
+        return ("\(mins)m", "TO GO")
+    }
+
+    /// `1,386` with Indian-style grouping not used on purpose: railway
+    /// distances and fares are short, plain thousands grouping reads fine.
+    public static func grouped(_ value: Int) -> String {
+        let digits = String(abs(value))
+        var out = ""
+        for (index, character) in digits.reversed().enumerated() {
+            if index > 0 && index % 3 == 0 { out.append(",") }
+            out.append(character)
+        }
+        return (value < 0 ? "-" : "") + String(out.reversed())
+    }
+
+    public static func km(_ value: Int) -> String { "\(grouped(value)) km" }
+
+    public static func rupees(_ value: Int) -> String { "₹\(grouped(value))" }
+
+    /// `8524631907` → `852 463 1907`
+    public static func pnr(_ raw: String) -> String {
+        let digits = raw.filter(\.isNumber)
+        guard digits.count == 10 else { return raw }
+        let a = digits.prefix(3), b = digits.dropFirst(3).prefix(3), c = digits.suffix(4)
+        return "\(a) \(b) \(c)"
+    }
+
+    /// `Mumbai Central` → `Mumbai`, `Howrah Jn` → `Howrah`, `KSR Bengaluru` → `Bengaluru`.
+    public static func city(fromStation name: String) -> String {
+        var city = name.trimmingCharacters(in: .whitespaces)
+        for prefix in ["KSR ", "MGR ", "CSMT "] where city.hasPrefix(prefix) {
+            city = String(city.dropFirst(prefix.count))
+        }
+        for suffix in [" Junction", " Jn.", " Jn", " Central", " Cantt", " Cantonment", " Terminus", " Terminal", " City"]
+        where city.hasSuffix(suffix) && city.count > suffix.count {
+            city = String(city.dropLast(suffix.count))
+        }
+        return city
+    }
+
+    /// `Karnataka Express` → `Karnataka`; other names are kept.
+    public static func shortTrainName(_ name: String) -> String {
+        for suffix in [" Express", " Exp", " Exp.", " SF Express"] where name.hasSuffix(suffix) && name.count > suffix.count {
+            return String(name.dropLast(suffix.count))
+        }
+        return name
+    }
+
+    /// `Aarav Mehta` → `AM`
+    public static func initials(_ name: String) -> String {
+        let words = name.split(separator: " ").prefix(2)
+        let letters = words.compactMap { $0.first }.map { String($0).uppercased() }
+        return letters.isEmpty ? "?" : letters.joined()
+    }
+}

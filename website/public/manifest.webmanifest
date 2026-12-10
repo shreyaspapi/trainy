@@ -1,0 +1,21 @@
+{
+  "name": "Trainy: Live Train Tracking for Indian Railways",
+  "short_name": "Trainy",
+  "description": "Know your train before the platform board. Live position, platform numbers, coach spots, and delay forecasts for Indian Railways on iPhone.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#05060C",
+  "theme_color": "#05060C",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "success": true,
+  "data": {
+    "trainNumber": "12002",
+    "trainName": "New Delhi - Rani Kamlapati Shatabdi Express",
+    "source": {
+      "code": "NDLS",
+      "name": "New Delhi"
+    },
+    "destination": {
+      "code": "RKMP",
+      "name": "Rani Kamalapati"
+    },
+    "sourceStation": {
+      "code": "NDLS",
+      "name": "New Delhi"
+    },
+    "destinationStation": {
+      "code": "RKMP",
+      "name": "Rani Kamalapati"
+    },
+    "summary": {
+      "averageArrivalDelayMinutes": 24,
+      "averageDepartureDelayMinutes": 23,
+      "punctualityPercentage": 9.1,
+      "maxDelayStation": {
+        "stationCode": "BPL",
+        "stationName": "Bhopal Jn",
+        "delayMinutes": 47
+      }
+    },
+    "route": [
+      {
+        "sequence": 1,
+        "stationCode": "NDLS",
+        "stationName": "New Delhi",
+        "day": 1,
+        "delayArrival": 0,
+        "delayDeparture": 0,
+        "arrivalDelayMinutes": 0,
+        "departureDelayMinutes": 0,
+        "scheduledDeparture": "06:00"
+      },
+      {
+        "sequence": 2,
+        "stationCode": "MTJ",
+        "stationName": "Mathura Jn",
+        "day": 1,
+        "delayArrival": 17,
+        "delayDeparture": 20,
+        "arrivalDelayMinutes": 17,
+        "departureDelayMinutes": 20,
+        "scheduledArrival": "07:19",
+        "scheduledDeparture": "07:20"
+      }
+    ]
+  },
+  "meta": {
+    "traceId": "7e28df9a-09bb-4c28-98e8-d1a12e2c8821",
+    "timestamp": "2026-11-02T14:02:33+05:30",
+    "executionTime": 12,
+    "source": "external"
+  }
+}

@@ -1,0 +1,174 @@
+import Combine
+import SwiftUI
+import TrainyCore
+
+enum AppTab: Hashable {
+    case trains, friends, passport, search
+}
+
+/// One map for the whole app, with the tabs' sheets on top of it.
+///
+/// Changing tabs never swaps the page: the map stays where it is and glides to
+/// what the new tab shows, while the sheets cross-fade. This is why the tab bar
+/// is drawn here instead of using `TabView`, which gives each tab its own page.
+struct RootView: View {
+    @State private var store = AppStore()
+    @State private var tab: AppTab = .trains
+    /// The tab whose map is shown; Search keeps the map of the tab it was opened from.
+    @State private var mapTab: AppTab = .trains
+    @State private var selectedTripID: String?
+    @State private var focusedFriendID: String?
+    @Environment(\.scenePhase) private var scenePhase
+
+    private let ticker = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        ZStack {
+            GeometryReader { geo in
+                let insets = MapInsets.of(geo.size)
+                let scene = scene
+                TrainMap(
+                    routes: scene.routes,
+                    pins: scene.pins,
+                    region: scene.region,
+                    focusID: scene.focusID,
+                    bottomInset: insets.bottom,
+                    leadingInset: insets.leading,
+                    showsControls: scene.showsControls
+                )
+            }
+            .ignoresSafeArea(edges: .bottom)
+
+            page(.trains) { HomeView(selectedID: $selectedTripID) }
+            page(.friends) { FriendsView(focusedID: $focusedFriendID) }
+            page(.passport) { PassportView() }
+            page(.search) { SearchSheet(isActive: tab == .search) { select(mapTab) } }
+        }
+        .overlay(alignment: .bottom) {
+            // An open train shows its own action buttons here instead.
+            if !trainOpen {
+                TrainyTabBar(selection: tab, onSelect: select)
+                    .ignoresSafeArea(.keyboard)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.35), value: trainOpen)
+        .sensoryFeedback(.selection, trigger: tab)
+        .tint(Color.accentBlue)
+        .preferredColorScheme(.dark)
+        .fullScreenCover(isPresented: Binding(get: { !store.hasOnboarded }, set: { if !$0 { store.hasOnboarded = true } })) {
+            WelcomeView().environment(store)
+        }
+        .environment(store)
+        .task { await store.refresh() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, store.hasLoaded {
+                Task { await store.refresh() }
+            }
+        }
+        .onReceive(ticker) { _ in
+            Task { await store.tick() }
+        }
+    }
+
+    private var trainOpen: Bool {
+        tab == .trains && store.trips.contains { $0.id == selectedTripID }
+    }
+
+    private var scene: MapScene {
+        switch mapTab {
+        case .friends:
+            return MapScenes.friends(store.friends, focused: store.friends.first { $0.id == focusedFriendID })
+        case .passport:
+            return MapScenes.passport(pastTrips: store.pastTrips)
+        case .trains, .search:
+            return MapScenes.trains(store.trips, selected: store.trips.first { $0.id == selectedTripID })
+        }
+    }
+
+    private func select(_ value: AppTab) {
+        withAnimation(.snappy(duration: 0.35)) {
+            if value == tab {
+                // Tapping the open tab again steps back to its overview.
+                if value == .trains { selectedTripID = nil }
+                if value == .friends { focusedFriendID = nil }
+            }
+            tab = value
+            if value != .search { mapTab = value }
+        }
+    }
+
+    /// Every tab stays alive (so its scroll position and selection survive);
+    /// only the open one is visible and touchable.
+    private func page<Content: View>(_ value: AppTab, @ViewBuilder content: () -> Content) -> some View {
+        let active = tab == value
+        return content()
+            .opacity(active ? 1 : 0)
+            .offset(y: active ? 0 : 36)
+            .allowsHitTesting(active)
+            .accessibilityHidden(!active)
+            .zIndex(active ? 1 : 0)
+    }
+}
+
+/// Floating glass tab bar with a separate search button, as in Flighty.
+struct TrainyTabBar: View {
+    let selection: AppTab
+    let onSelect: (AppTab) -> Void
+    @Namespace private var highlight
+
+    private let items: [(tab: AppTab, title: String, symbol: String)] = [
+        (.trains, "My Trains", "tram.fill"),
+        (.friends, "Friends", "person.2.fill"),
+        (.passport, "Passport", "book.closed.fill"),
+    ]
+
+    var body: some View {
+        GlassEffectContainer(spacing: 14) {
+            HStack(spacing: 12) {
+                HStack(spacing: 0) {
+                    ForEach(items, id: \.tab) { item in
+                        let selected = selection == item.tab
+                        Button { onSelect(item.tab) } label: {
+                            VStack(spacing: 3) {
+                                Image(systemName: item.symbol).font(.system(size: 19, weight: .semibold))
+                                Text(item.title).font(.caption2.weight(.semibold)).lineLimit(1)
+                            }
+                            .foregroundStyle(selected ? Color.accentBlue : Color.primary)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 54)
+                            .background {
+                                if selected {
+                                    Capsule()
+                                        .fill(Color.white.opacity(0.13))
+                                        .matchedGeometryEffect(id: "selected", in: highlight)
+                                }
+                            }
+                            .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(item.title)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+                .padding(4)
+                .glassEffect(.regular.interactive(), in: .capsule)
+
+                Button { onSelect(.search) } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 21, weight: .semibold))
+                        .foregroundStyle(selection == .search ? Color.accentBlue : Color.primary)
+                        .frame(width: 62, height: 62)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel("Search and add a train")
+                .accessibilityAddTraits(selection == .search ? .isSelected : [])
+            }
+        }
+        .frame(maxWidth: 500)
+        .padding(.horizontal, 18)
+        .padding(.bottom, 2)
+    }
+}
