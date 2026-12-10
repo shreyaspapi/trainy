@@ -1,0 +1,25 @@
+{
+  "name": "trainy-appstore-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sets up Trainy in App Store Connect through the App Store Connect API.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "trainy-asc": "./index.js"
+  },
+  "scripts": {
+    "asc": "node index.js",
+    "test": "node --test \"test/*.test.js\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3"
+  }
+}

@@ -101,3 +101,15 @@ extensions:
 ```
 
 Give the extension's App ID the capabilities its entitlements file asks for (step 1 above). The workflow embeds it in the app, gives it the app's version and build number, signs it with its own entitlements and checks it in the exported `.ipa`.
+
+## App Store Connect
+
+`tools/appstore` sets up the App Store record through the App Store Connect API: bundle IDs, listing, price and availability, the In-App Purchases, screenshots and the review submission. Each command only changes what differs, and `--dry-run` shows the plan first.
+
+```sh
+cd tools/appstore && npm install
+export ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_PATH=/path/to/AuthKey_XXXX.p8
+node index.js check
+```
+
+See `tools/appstore/README.md` for every command, and for the steps that still have to be done in the web UI.
