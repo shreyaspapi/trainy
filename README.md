@@ -40,3 +40,15 @@ TRAINY_CORE_ONLY=1 swift test --scratch-path ~/trainy-core-build   # core, in WS
 ```
 
 With the backend running, add `TRAINY_BACKEND_URL=http://<address>:8787` to the second command. That also runs the tests that drive the app's client against the real server, which is what proves both sides agree on the JSON.
+
+## App Store Connect
+
+`tools/appstore` sets up the App Store record through the App Store Connect API: bundle IDs, listing, price and availability, the In-App Purchases, screenshots and the review submission. Each command only changes what differs, and `--dry-run` shows the plan first.
+
+```sh
+cd tools/appstore && npm install
+export ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_PATH=/path/to/AuthKey_XXXX.p8
+node index.js check
+```
+
+See `tools/appstore/README.md` for every command, and for the steps that still have to be done in the web UI.
