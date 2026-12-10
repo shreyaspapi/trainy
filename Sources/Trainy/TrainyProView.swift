@@ -391,8 +391,8 @@ struct HorizontalLine: Shape {
     }
 }
 
-/// The dark sky behind Pro: a signal-yellow glow above, a cool blue one below, and a few stars.
-private struct NightSky: View {
+/// The dark sky behind Pro and the welcome screen: a signal-yellow glow above, a cool blue one below, and a few stars.
+struct NightSky: View {
     var body: some View {
         ZStack {
             LinearGradient(colors: [Color(hex: 0x0B1530), Color(hex: 0x070B18), Color(hex: 0x05070D)], startPoint: .top, endPoint: .bottom)

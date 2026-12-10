@@ -51,11 +51,10 @@ struct ProfileView: View {
             }
             .buttonStyle(.plain)
 
-            SectionLabel(text: "Account")
             AccountCard()
 
-            SectionLabel(text: "Train data")
             Card(spacing: 12) {
+                Text("Train data").font(.headline)
                 statusRow
                 if store.isOffline {
                     Button {
