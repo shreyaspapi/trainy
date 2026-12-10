@@ -255,3 +255,55 @@ describe('assembleTrain with live data', () => {
     expect(train.stops.every((s) => s.delayMinutes === 0)).toBe(true);
   });
 });
+
+describe('assembleTrain: stations without a stop', () => {
+  // Two stations the train runs through between Mumbai (17:00, 0 km) and Kota (03:15, 919 km).
+  const withPassing: Timetable = {
+    ...timetable,
+    stops: [
+      {
+        ...timetable.stops[0]!,
+        passing: [
+          { code: 'BRC', name: 'Vadodara Jn', lat: 22.31, lon: 73.18, distanceKm: 392 },
+          { code: 'RTM', name: 'Ratlam Jn', lat: 23.33, lon: 75.04, distanceKm: 653 },
+        ],
+      },
+      ...timetable.stops.slice(1),
+    ],
+  };
+  const passing = (train: ReturnType<typeof assemble>) => train.stops[0]!.passing.map((p) => [p.code, p.scheduledPass, p.expectedPass, p.status]);
+
+  it('times them by distance and places the train by the clock when there is no live data', () => {
+    const train = assemble('2026-12-09T22:00:00+05:30', null, { timetable: withPassing });
+    expect(passing(train)).toEqual([
+      ['BRC', '2026-12-09T21:22:00+05:30', '2026-12-09T21:22:00+05:30', 'passed'],
+      ['RTM', '2026-12-10T00:17:00+05:30', '2026-12-10T00:17:00+05:30', 'next'],
+    ]);
+    expect(train.stops[0]!.passing[0]).toMatchObject({ name: 'Vadodara Jn', lat: 22.31, lon: 73.18, distanceKm: 392 });
+    // Halts are untouched: Kota is still the next stop, and the other stops have none.
+    expect(train.stops.map((s) => s.status)).toEqual(['departed', 'next', 'upcoming']);
+    expect(train.stops.slice(1).map((s) => s.passing)).toEqual([[], []]);
+  });
+
+  it('carries the running delay into the expected times and follows the reported place', () => {
+    const reading = live({ delayMinutes: 12, nextStationCode: 'KOTA', updatedAt: '2026-12-09T22:09:30+05:30', location: { code: null, name: 'Ratlam', distanceKm: null } });
+    const train = assemble('2026-12-09T22:10:00+05:30', reading, { timetable: withPassing });
+    // By the clock the train would be short of Ratlam; the reading says it is past it.
+    expect(passing(train)).toEqual([
+      ['BRC', '2026-12-09T21:22:00+05:30', '2026-12-09T21:34:00+05:30', 'passed'],
+      ['RTM', '2026-12-10T00:17:00+05:30', '2026-12-10T00:29:00+05:30', 'passed'],
+    ]);
+    expect(train.stops[1]!.status).toBe('next');
+  });
+
+  it('shows them all upcoming before the run and all passed after it', () => {
+    const before = assemble('2026-12-09T12:00:00+05:30', null, { timetable: withPassing });
+    expect(before.stops[0]!.passing.map((p) => p.status)).toEqual(['upcoming', 'upcoming']);
+    const after = assemble('2026-12-10T12:00:00+05:30', null, { timetable: withPassing });
+    expect(after.stops[0]!.passing.map((p) => p.status)).toEqual(['passed', 'passed']);
+  });
+
+  it('gives every stop an empty list when the timetable has none', () => {
+    expect(assemble('2026-12-09T22:00:00+05:30').stops.map((s) => s.passing)).toEqual([[], [], []]);
+  });
+});

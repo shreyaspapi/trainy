@@ -138,11 +138,13 @@ describe('mapLiveStatus', () => {
     expect(snapshot.stops[19]).toMatchObject({ name: 'Vambori', state: 'departed' });
     expect(snapshot.stops[20]).toMatchObject({ name: 'Belapur', state: 'upcoming', expectedArrival: '2026-12-10T13:09:00+05:30' });
     expect(snapshot.stops[35]).toMatchObject({ name: 'New Delhi', expectedArrival: '2026-12-11T10:00:00+05:30', expectedDeparture: null });
+    // The reported place, by name only, to place the train among the stations it runs through.
+    expect(snapshot.location).toEqual({ code: null, name: 'Vambori', distanceKm: null });
   });
 
   it('reads a run that has not started (real 12951 of 2026-12-10)', () => {
     const snapshot = mapLiveStatus(live('live-12951-not-started'), '2026-12-10')!;
-    expect(snapshot).toMatchObject({ startDate: '2026-12-10', status: 'not_started', description: null, delayMinutes: null });
+    expect(snapshot).toMatchObject({ startDate: '2026-12-10', status: 'not_started', description: null, delayMinutes: null, location: null });
     expect(snapshot.stops.every((stop) => stop.state === 'upcoming')).toBe(true);
     expect(snapshot.stops[7]).toMatchObject({ name: 'New Delhi', expectedArrival: '2026-12-11T08:32:00+05:30' });
   });
@@ -156,6 +158,7 @@ describe('mapLiveStatus', () => {
     const snapshot = mapLiveStatus(data, '2026-12-09')!;
     expect(snapshot.stops[18]).toMatchObject({ name: 'Ahilyanagar', state: 'at_station' });
     expect(snapshot.description).toBe('Arrived at Ahilyanagar');
+    expect(snapshot.location).toEqual({ code: null, name: 'Ahilyanagar', distanceKm: 954 });
   });
 
   it('reads an arrived run and a cancelled one', () => {

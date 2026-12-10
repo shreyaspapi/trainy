@@ -63,6 +63,11 @@ describe('mapTimetable (GET /v1/trains/{number})', () => {
         arrivalOffsetMinutes: null,
         departureOffsetMinutes: 11 * 60 + 50,
         platform: '3',
+        // The two `isHalt: false` entries between the halts.
+        passing: [
+          { code: 'RAU', name: 'Rau', lat: 22.63562, lon: 75.81325, distanceKm: 9.6 },
+          { code: 'RJNR', name: 'Rajendra Nagar', lat: 22.68436, lon: 75.83621, distanceKm: 14.8 },
+        ],
       },
       {
         code: 'INDB',
@@ -132,7 +137,36 @@ describe('mapTimetable (GET /v1/trains/{number})', () => {
     ]);
   });
 
-  it('drops pass-through stations, sorts by sequence and tolerates missing fields', () => {
+  it('hangs stations without a stop off the halt before them, keeping only those it can place', () => {
+    const timetable = mapTimetable(
+      ScheduleData.parse({
+        train,
+        route: [
+          stop(1, 'MMCT', { departure: '17:00', distance: 0 }),
+          stop(2, 'DDR', { isHalt: false, distance: 9 }),
+          stop(4, 'BVI', { arrival: '17:20', departure: '17:22', distance: 30 }),
+          // Out of order in the payload; sorted by sequence.
+          stop(6, 'VR', { isHalt: false, distance: 52, station: { code: 'vr', name: 'Virar', lat: 19.45, lng: 72.81 } }),
+          stop(5, 'BSR', { isHalt: false, distance: 43 }),
+          // No distance, or not between its two halts: cannot be placed or timed.
+          stop(7, 'NODIST', { isHalt: false }),
+          stop(8, 'FAR', { isHalt: false, distance: 400 }),
+          stop(9, 'ST', { arrival: '19:43', distance: 263 }),
+          stop(10, 'AFTER', { isHalt: false, distance: 270 }),
+        ],
+      }),
+    );
+    expect(timetable.stops.map((s) => s.code)).toEqual(['MMCT', 'BVI', 'ST']);
+    expect(timetable.stops[0]!.passing).toEqual([{ code: 'DDR', name: 'DDR station', lat: null, lon: null, distanceKm: 9 }]);
+    expect(timetable.stops[1]!.passing).toEqual([
+      { code: 'BSR', name: 'BSR station', lat: null, lon: null, distanceKm: 43 },
+      { code: 'VR', name: 'Virar', lat: 19.45, lon: 72.81, distanceKm: 52 },
+    ]);
+    // Past the last halt there is nothing to pass between.
+    expect(timetable.stops[2]!.passing).toBeUndefined();
+  });
+
+  it('keeps only halts as stops, sorts by sequence and tolerates missing fields', () => {
     const timetable = mapTimetable(
       ScheduleData.parse({
         train,
@@ -231,6 +265,8 @@ describe('mapLiveStatus (GET /v1/trains/{number}/live)', () => {
           platform: '1',
         },
       ],
+      // Where the reading put the train, by distance along the route.
+      location: { code: 'UJN', name: 'Ujjain Jn', distanceKm: 100.6 },
     });
   });
 
@@ -306,6 +342,7 @@ describe('mapLiveStatus (GET /v1/trains/{number}/live)', () => {
       description: null,
       updatedAt: null,
       stops: [],
+      location: null,
     });
   });
 

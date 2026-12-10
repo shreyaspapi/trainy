@@ -125,6 +125,14 @@ struct TrainDetailPanel: View {
                 .font(.subheadline)
                 .foregroundStyle(Color.secondary)
                 .lineLimit(2)
+                // Between two stops, the station the train runs through next ("we just passed X, next is Y").
+                if !trip.nextStationText.isEmpty {
+                    Text(trip.nextStationText)
+                        .font(.footnote)
+                        .foregroundStyle(Color.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)

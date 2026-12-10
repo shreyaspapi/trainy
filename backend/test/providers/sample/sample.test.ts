@@ -50,7 +50,14 @@ describe('SampleProvider', () => {
         delayMinutes: 0,
         platform: '5',
         status: 'departed',
+        passing: [],
       });
+      // Between Vadodara and Ratlam it runs through three stations; it is just past Godhra.
+      expect(data.stops[3]!.passing.map((p) => [p.code, p.status])).toEqual([
+        ['GDA', 'passed'],
+        ['DHD', 'next'],
+        ['MGN', 'upcoming'],
+      ]);
       // 932 minutes after 17:00 is 08:32 the next morning.
       expect(data.stops.at(-1)).toMatchObject({
         code: 'NDLS',

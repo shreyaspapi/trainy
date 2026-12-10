@@ -152,7 +152,17 @@ No envelope.
       { "code": "MMCT", "name": "Mumbai Central", "lat": 18.97, "lon": 72.82, "distanceKm": 0, "day": 1,
         "scheduledArrival": null, "scheduledDeparture": "2026-12-09T17:00:00+05:30",
         "expectedArrival": null, "expectedDeparture": "2026-12-09T17:00:00+05:30",
-        "delayMinutes": 0, "platform": "5", "status": "departed" }
+        "delayMinutes": 0, "platform": "5", "status": "departed", "passing": [] },
+      { "code": "BRC", "name": "Vadodara Jn", "lat": 22.31, "lon": 73.18, "distanceKm": 392, "day": 1,
+        "scheduledArrival": "2026-12-09T21:00:00+05:30", "scheduledDeparture": "2026-12-09T21:06:00+05:30",
+        "expectedArrival": "2026-12-09T21:04:00+05:30", "expectedDeparture": "2026-12-09T21:10:00+05:30",
+        "delayMinutes": 4, "platform": "1", "status": "departed",
+        "passing": [
+          { "code": "GDA", "name": "Godhra Jn", "lat": 22.78, "lon": 73.61, "distanceKm": 466,
+            "scheduledPass": "2026-12-09T22:02:00+05:30", "expectedPass": "2026-12-09T22:04:00+05:30", "status": "passed" },
+          { "code": "DHD", "name": "Dahod", "lat": 22.84, "lon": 74.25, "distanceKm": 540,
+            "scheduledPass": "2026-12-09T22:59:00+05:30", "expectedPass": "2026-12-09T23:01:00+05:30", "status": "next" }
+        ] }
     ],
     "route": [ [72.82, 18.97], [72.86, 19.23] ],
     "live": { "status": "running", "lat": 22.78, "lon": 73.61, "speedKmh": 118, "delayMinutes": 0,
@@ -165,11 +175,15 @@ No envelope.
 ```
 
 - `stops[].status` is `departed`, `next` or `upcoming`. Exactly one stop is `next`, unless the train has arrived, when all are `departed`. A train standing at a station has that station as `next`.
+- `stops` are halts only. `stops[].passing` (added in December 2026) lists the stations between that stop and the next where the train runs through without stopping, in running order; it is `[]` when there are none, on the last stop, and whenever the timetable came without them (see the provider notes below). Older apps ignore it. Each entry has `code`, `name`, `lat`/`lon` (`null` when unknown), `distanceKm` (always set, strictly between the two stops), `scheduledPass`, `expectedPass` and `status`:
+  - `scheduledPass` is interpolated by distance between the scheduled departure from the stop before and the scheduled arrival at the stop after. `expectedPass` is that plus the delay at the stop after (the train's current delay while it runs that leg). Both are estimates, to the minute, and `null` when the two stops lack times or distances.
+  - `status` is `passed`, `next` or `upcoming`. On every leg behind the train all are `passed`, on every leg ahead all `upcoming`. On the leg the train is running (the stop before is `departed`, the stop after `next`), the train's position along the route is estimated from the expected times, starting from the last place a live reading reported (by distance, code or name) when that place lies on this leg; stations up to it are `passed` and the first one after it is `next`. So at most one passing station is `next`, and only while the train is between two stops. Once it stands at the stop after, the whole leg is `passed`.
 - `route` is a `[lon, lat]` polyline with at most 500 points. When the provider has no track geometry it is the stop coordinates.
 - `live` is `null` when there is no live information for that run, which includes every run more than `LIVE_LEAD_MINUTES` before its departure. `live.status` is `running`, `not_started`, `arrived` or `cancelled`. `lastStationCode` and `nextStationCode` always name stops of the same response.
 - `live.estimated` (added in December 2026) is `true` when the progress or position is projected from an earlier reading rather than reported just now; `meta.readingAt` says when that reading was taken. `live.updatedAt` stays the time of the reading.
 - `formation` is the coach order from the engine, `[]` when unknown.
 - Fields that can be `null` with RailRadar although the sample provider always fills them: `stops[].lat`, `stops[].lon`, `stops[].distanceKm`, `stops[].platform`, `distanceKm`, `live.lat`, `live.lon`, `live.speedKmh`.
+- `stops[].passing` comes only from RailRadar, whose schedule lists the whole route (`isHalt: false` for stations without a stop). irctc.dev's schedule has halts only, so a timetable from irctc.dev has passing stations only when the timetable enrichment (step 5 of the router, below) reached RailRadar, which costs no extra request beyond that enrichment. Their distances are then moved onto irctc.dev's scale. Otherwise every `passing` is `[]`.
 - With irctc.dev: `stops[].platform` is `null` unless filled from RailRadar. irctc.dev reports no position, so `live.lat`/`live.lon`/`live.speedKmh` are projected (and `estimated: true`) once the reading is more than 2 minutes old, which is nearly always. `live.description` names the last reported place, which may be between stops ("Departed from Vambori"); it is `null` once projection has moved the train past what the reading said.
 
 ### 5. `GET /v1/pnr/:pnr`
@@ -480,7 +494,7 @@ For each request the router:
 2. skips a provider that cannot answer that capability, whose budget is spent (monthly cap, pacing or per-minute), or whose circuit is open;
 3. on a failure (error, timeout, unreadable answer) or a refusal (401/402/403 = key or credits refused, 429, our budget) asks the next one. "Not found" is an answer and is not asked elsewhere;
 4. counts failures per provider: after `CIRCUIT_FAILURES` in a row the provider is skipped for `CIRCUIT_COOLDOWN_SECONDS`, then gets one trial request; success closes the circuit, failure opens it again. A refused key or credits opens it at once for at least 15 minutes (or the `Retry-After`). Rate limits and "unsupported" do not count as failures;
-5. when the answer is a timetable without platforms, coach order or coordinates, and a later provider has budget, asks that one too and fills the gaps (`PROVIDER_ENRICH`). The merged timetable is what is cached, for 24 h;
+5. when the answer is a timetable without platforms, coach order or coordinates, and a later provider has budget, asks that one too and fills the gaps (`PROVIDER_ENRICH`), taking its stations without a stop (`stops[].passing`) along when the first answer has none. The merged timetable is what is cached, for 24 h;
 6. reports the provider that answered as `meta.source`.
 
 The sample provider is used only when no key is set, and never alongside real providers, so a real provider failing is never answered with made-up data. `NODE_ENV=production` without a key stops the server from starting.

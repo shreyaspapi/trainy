@@ -35,6 +35,31 @@ public struct Stop: Identifiable {
     public let state: StopState
     public let eta: String
     public let coordinate: Coordinate
+    /// Stations up to the next stop that the train runs through without stopping.
+    public var passing: [PassingStation] = []
+}
+
+public enum PassingState: Sendable {
+    case passed, next, upcoming
+}
+
+/// A station the train runs through without stopping, between two stops.
+public struct PassingStation: Identifiable, Hashable, Sendable {
+    public var id: String { code }
+    public let code: String
+    public let name: String
+    /// Estimated time it passes, `HH:mm` IST, or "–" when unknown.
+    public let time: String
+    public let km: Int
+    public let state: PassingState
+
+    public init(code: String, name: String, time: String, km: Int, state: PassingState) {
+        self.code = code
+        self.name = name
+        self.time = time
+        self.km = km
+        self.state = state
+    }
 }
 
 public struct Seat {
@@ -107,6 +132,19 @@ public struct Trip: Identifiable {
     public var isSample: Bool = false
 
     public var nextStop: Stop? { stops.first { $0.state == .next } }
+
+    /// The station the train runs through next, while it is between two stops
+    /// and that station comes before the next stop. `nil` otherwise.
+    public var nextPassingStation: PassingStation? {
+        guard isLive else { return nil }
+        return stops.lazy.flatMap(\.passing).first { $0.state == .next }
+    }
+
+    /// "Next station: Dahod · 23:01" while the next station is one without a stop; empty otherwise.
+    public var nextStationText: String {
+        guard let station = nextPassingStation else { return "" }
+        return station.time == "–" ? "Next station: \(station.name)" : "Next station: \(station.name) · \(station.time)"
+    }
 
     /// Where to draw the train on the map.
     public var position: Coordinate? {

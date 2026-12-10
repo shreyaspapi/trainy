@@ -261,6 +261,9 @@ export function mapLiveStatus(data: IdLiveData | null | undefined, requestedDate
 
   const updatedMs = parseIstWallClock(data.lastUpdated) ?? parseIsoToMs(data.updatedAt);
   const delay = data.currentDelayMin;
+  // The stop marked "current" is the reported place, often one where the train does not stop.
+  const currentStop = raw.find((stop) => clean(stop.status)?.toLowerCase() === 'current');
+  const locationName = clean(currentStop?.stationName) ?? current;
   return {
     startDate,
     status,
@@ -275,6 +278,14 @@ export function mapLiveStatus(data: IdLiveData | null | undefined, requestedDate
     description,
     updatedAt: updatedMs === null ? null : toIstIso(updatedMs),
     stops,
+    location:
+      status === 'running' && locationName
+        ? {
+            code: clean(currentStop?.stationCode) ? upper(currentStop!.stationCode!) : null,
+            name: locationName,
+            distanceKm: toNumber(currentStop?.distanceKm),
+          }
+        : null,
   };
 }
 

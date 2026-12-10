@@ -14,6 +14,8 @@ export interface SampleStop {
   platform: string;
   /** Minutes after the origin departure. */
   minutes: number;
+  /** Stations up to the next stop where the train does not stop. */
+  passing?: { code: string; name: string; lon: number; lat: number; km: number }[];
 }
 
 export interface SampleTrain {
@@ -65,7 +67,14 @@ export const SAMPLE_TRAINS: readonly SampleTrain[] = [
       stop('MMCT', 'Mumbai Central', 72.82, 18.97, 0, '5', 0),
       stop('BVI', 'Borivali', 72.86, 19.23, 30, '6', 22),
       stop('ST', 'Surat', 72.84, 21.21, 263, '1', 163),
-      stop('BRC', 'Vadodara Jn', 73.18, 22.31, 392, '1', 246),
+      {
+        ...stop('BRC', 'Vadodara Jn', 73.18, 22.31, 392, '1', 246),
+        passing: [
+          { code: 'GDA', name: 'Godhra Jn', lon: 73.61, lat: 22.78, km: 466 },
+          { code: 'DHD', name: 'Dahod', lon: 74.25, lat: 22.84, km: 540 },
+          { code: 'MGN', name: 'Meghnagar', lon: 74.53, lat: 22.9, km: 567 },
+        ],
+      },
       stop('RTM', 'Ratlam Jn', 75.04, 23.33, 653, '4', 445),
       stop('KOTA', 'Kota Jn', 75.85, 25.18, 919, '1', 615),
       stop('NDLS', 'New Delhi', 77.22, 28.64, 1386, '3', 932),

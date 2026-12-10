@@ -80,6 +80,26 @@ export const StationSearchSchema = z.array(StationRefSchema);
 export const StopStatusSchema = z.enum(['departed', 'next', 'upcoming']);
 export type StopStatus = z.infer<typeof StopStatusSchema>;
 
+export const PassingStatusSchema = z.enum(['passed', 'next', 'upcoming']);
+export type PassingStatus = z.infer<typeof PassingStatusSchema>;
+
+/**
+ * A station the train runs through without stopping. Times are estimates:
+ * interpolated by distance between the departure from the stop before and the
+ * arrival at the stop after. Added in December 2026.
+ */
+export const PassingStationSchema = z.strictObject({
+  code: stationCode,
+  name: z.string().min(1),
+  lat: z.number().nullable(),
+  lon: z.number().nullable(),
+  distanceKm: z.number(),
+  scheduledPass: isoTimestamp.nullable(),
+  expectedPass: isoTimestamp.nullable(),
+  status: PassingStatusSchema,
+});
+export type PassingStation = z.infer<typeof PassingStationSchema>;
+
 export const TrainStopSchema = z.strictObject({
   code: stationCode,
   name: z.string().min(1),
@@ -96,6 +116,12 @@ export const TrainStopSchema = z.strictObject({
   delayMinutes: minutes,
   platform: z.string().nullable(),
   status: StopStatusSchema,
+  /**
+   * Stations between this stop and the next where the train does not stop, in
+   * running order; `[]` when there are none or the provider does not list them
+   * (always `[]` on the last stop). Added in December 2026.
+   */
+  passing: z.array(PassingStationSchema),
 });
 export type TrainStop = z.infer<typeof TrainStopSchema>;
 
