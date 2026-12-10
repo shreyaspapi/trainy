@@ -556,6 +556,7 @@ struct TrainDetailPanel: View {
 
 /// Floats at the bottom of a train's sheet, where the tab bar usually is.
 struct TrainActionBar: View {
+    @Environment(AppStore.self) private var store
     let trip: Trip
     let onOpen: (DetailSheet) -> Void
     let onRemove: () -> Void
@@ -564,17 +565,20 @@ struct TrainActionBar: View {
     var body: some View {
         GlassEffectContainer(spacing: 12) {
             HStack(spacing: 12) {
-                Button(action: onPro) {
-                    Label("Pro", systemImage: "sparkles")
-                        .font(.headline)
-                        .foregroundStyle(Color.onYellow)
-                        .padding(.horizontal, 20)
-                        .frame(height: 54)
-                        .contentShape(Capsule())
+                // Nothing left to buy for this train once it is unlocked.
+                if !store.hasPro(tripID: trip.id) {
+                    Button(action: onPro) {
+                        Label("Pro", systemImage: "sparkles")
+                            .font(.headline)
+                            .foregroundStyle(Color.onYellow)
+                            .padding(.horizontal, 20)
+                            .frame(height: 54)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.tint(Color.trainYellow).interactive(), in: .capsule)
+                    .accessibilityLabel("Trainy Pro")
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.tint(Color.trainYellow).interactive(), in: .capsule)
-                .accessibilityLabel("Trainy Pro")
 
                 Menu {
                     Button { onOpen(.timeline) } label: { Label("Journey Timeline", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
