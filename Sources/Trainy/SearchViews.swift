@@ -662,8 +662,6 @@ struct AddTrainContent: View {
 
             if let pending {
                 found(pending)
-            } else if store.usingSample {
-                sampleHints
             }
         }
         .onChange(of: text) { _, _ in
@@ -743,34 +741,4 @@ struct AddTrainContent: View {
         .sensoryFeedback(.success, trigger: added)
     }
 
-    private var sampleHints: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionLabel(text: "Sample bookings to try").padding(.bottom, 4)
-            ForEach(SampleData.trips) { trip in
-                Button {
-                    Task {
-                        // Switching the mode clears the field, so fill it in afterwards.
-                        if !byPNR {
-                            byPNR = true
-                            try? await Task.sleep(for: .milliseconds(60))
-                        }
-                        text = trip.pnr
-                        try? await Task.sleep(for: .milliseconds(60))
-                        await search()
-                    }
-                } label: {
-                    HStack {
-                        Image(systemName: "ticket").foregroundStyle(Color.secondary)
-                        Text("\(trip.pnr) · \(trip.number) \(trip.name)").font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.secondary)
-                    }
-                    .padding(.vertical, 11)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                Divider()
-            }
-        }
-    }
 }

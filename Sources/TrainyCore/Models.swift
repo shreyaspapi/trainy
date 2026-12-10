@@ -13,7 +13,7 @@ public enum StopState: Sendable {
     case departed, next, upcoming
 }
 
-public struct Coordinate: Hashable, Sendable {
+public struct Coordinate: Hashable, Codable, Sendable {
     public let latitude: Double
     public let longitude: Double
 
@@ -270,11 +270,21 @@ public struct PastTrip: Identifiable, Codable, Hashable, Sendable {
     public let durationMinutes: Int
     public let delayMinutes: Int
     public let classCode: String
+    /// The line travelled, for the Passport map. Missing on trips saved by older versions.
+    public var route: [Coordinate]?
+    /// "Lower", "Middle", "Upper", "Side Lower", "Side Upper", "Window"… when the PNR said.
+    public var berthType: String?
+    /// True when the train was cancelled instead of running.
+    public var cancelled: Bool?
 
     public init(
         number: String, name: String, fromCode: String, toCode: String, fromCity: String, toCity: String,
-        date: String, distanceKm: Int, durationMinutes: Int, delayMinutes: Int, classCode: String
+        date: String, distanceKm: Int, durationMinutes: Int, delayMinutes: Int, classCode: String,
+        route: [Coordinate]? = nil, berthType: String? = nil, cancelled: Bool? = nil
     ) {
+        self.route = route
+        self.berthType = berthType
+        self.cancelled = cancelled
         self.number = number
         self.name = name
         self.fromCode = fromCode

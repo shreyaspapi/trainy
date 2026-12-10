@@ -135,8 +135,14 @@ struct Avatar: View {
     var ring = false
 
     var body: some View {
-        Text(initials)
-            .font(.system(size: size * 0.38, weight: .semibold))
+        // No name yet: a person symbol instead of "?".
+        Group {
+            if initials == "?" {
+                Image(systemName: "person.fill").font(.system(size: size * 0.42, weight: .semibold))
+            } else {
+                Text(initials).font(.system(size: size * 0.38, weight: .semibold))
+            }
+        }
             .foregroundStyle(Color.white)
             .frame(width: size, height: size)
             .background(color, in: Circle())

@@ -27,7 +27,7 @@ struct HomeView: View {
             PanelScaffold(panelHidden: selected != nil) {
                 VStack(alignment: .leading, spacing: 6) {
                     header
-                    if store.usingSample { SampleBanner { showProfile = true } }
+                    if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
                     list
                 }
             }
@@ -206,18 +206,17 @@ struct TripRow: View {
     }
 }
 
-/// One line that says the data on screen is the built-in sample, with a way to change that.
-struct SampleBanner: View {
-    let action: () -> Void
+/// One line that says the phone is offline and what is on screen is the last update.
+struct OfflineBanner: View {
+    let retry: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button(action: retry) {
             HStack(spacing: 8) {
-                Image(systemName: "sparkles").foregroundStyle(Color.trainYellow)
-                Text("Showing sample data").font(.footnote.weight(.semibold))
+                Image(systemName: "wifi.exclamationmark").foregroundStyle(Color.orange)
+                Text("Offline · showing the last update").font(.footnote.weight(.semibold))
                 Spacer()
-                Text("Connect").font(.footnote).foregroundStyle(Color.accentBlue)
-                Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(Color.secondary)
+                Text("Retry").font(.footnote).foregroundStyle(Color.accentBlue)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
@@ -225,7 +224,7 @@ struct SampleBanner: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Opens Profile, where the server is set up")
+        .accessibilityHint("Tries to reach Trainy again")
     }
 }
 

@@ -22,7 +22,7 @@ struct AlertsView: View {
 
             HStack {
                 SectionLabel(text: "Recent")
-                if !store.usingSample, !store.alerts.isEmpty {
+                if !store.alerts.isEmpty {
                     Button("Clear") { withAnimation(.snappy) { store.clearAlerts() } }
                         .font(.footnote.weight(.semibold))
                 }

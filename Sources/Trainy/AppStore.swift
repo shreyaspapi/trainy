@@ -4,9 +4,8 @@ import SwiftUI
 import TrainyCore
 
 enum AppConfig {
-    /// Where the Trainy server runs during development (this computer on the
-    /// home network). It can be changed in the app under Profile.
-    static let defaultServer = "http://192.168.0.118:8787"
+    /// The Trainy API. Every screen's data comes from here.
+    static let server = URL(string: "https://api.trainy.co.in")!
 }
 
 /// A train the user follows. Only this is stored on the phone; everything
@@ -51,17 +50,14 @@ struct Loaded<Value> {
 
 /// Everything the screens show, and the only place that talks to the server.
 ///
-/// With a reachable server it shows the user's saved trains from live data.
-/// Without one (or with "Use sample data" on) it shows the built-in sample
-/// set, so the whole app can still be tried.
+/// When the server can't be reached it keeps showing the last data it loaded
+/// and tries again about once a minute.
 @MainActor
 @Observable
 final class AppStore {
     // MARK: Settings (kept between launches)
 
-    var serverAddress: String { didSet { defaults.set(serverAddress, forKey: Keys.server) } }
     var userName: String { didSet { defaults.set(userName, forKey: Keys.name) } }
-    var useSampleData: Bool { didSet { defaults.set(useSampleData, forKey: Keys.sample) } }
     var notifyPlatform: Bool { didSet { defaults.set(notifyPlatform, forKey: Keys.notifyPlatform) } }
     var notifyDelays: Bool { didSet { defaults.set(notifyDelays, forKey: Keys.notifyDelays) } }
     var notifyChart: Bool { didSet { defaults.set(notifyChart, forKey: Keys.notifyChart) } }
@@ -75,22 +71,20 @@ final class AppStore {
     private(set) var isLoading = false
     /// False until the first attempt to load has finished.
     private(set) var hasLoaded = false
-    /// True while the built-in sample set is on screen instead of server data.
-    private(set) var usingSample = true
     private var history: [PastTrip]
     private var ownAlerts: [AppAlert]
 
     var initials: String { Format.initials(userName) }
 
     /// Finished journeys for the Passport.
-    var pastTrips: [PastTrip] { usingSample ? SampleData.pastTrips : history }
+    var pastTrips: [PastTrip] { history }
 
-    var alerts: [AppAlert] {
-        guard usingSample else { return ownAlerts }
-        let ages: [TimeInterval] = [0, 360, 86_400, 172_800]
-        return SampleData.alerts.enumerated().map { index, item in
-            AppAlert(title: item.title, body: item.body, date: Date().addingTimeInterval(-ages[min(index, ages.count - 1)]))
-        }
+    var alerts: [AppAlert] { ownAlerts }
+
+    /// True when the last attempt to reach the server failed.
+    var isOffline: Bool {
+        if case .offline = status { return true }
+        return false
     }
 
     // MARK: Private state
@@ -101,30 +95,25 @@ final class AppStore {
     @ObservationIgnored private var myShares: [String: String]
     @ObservationIgnored private var fetched: [String: (train: TrainDTO, pnr: PNRDTO?)] = [:]
     @ObservationIgnored private var friendData: [String: (share: ShareDTO, train: TrainDTO)] = [:]
-    @ObservationIgnored private var hiddenSamples: Set<String> = []
-    /// Trains followed while on sample data (number and start date), newest first.
-    @ObservationIgnored private var sampleExtras: [SavedTrip] = []
     @ObservationIgnored private var lastFetch = Date.distantPast
     @ObservationIgnored private var lastAttempt = Date.distantPast
     @ObservationIgnored private var refreshAgain = false
 
     private enum Keys {
-        static let server = "serverAddress", name = "userName", sample = "useSampleData"
+        static let name = "userName"
         static let notifyPlatform = "notifyPlatform", notifyDelays = "notifyDelays"
         static let notifyChart = "notifyChart", notifyArrival = "notifyArrival"
         static let saved = "savedTrips", shares = "friendShareCodes", myShares = "myShareCodes"
-        static let history = "pastTrips", alerts = "alerts", seeded = "seededSampleTrips"
+        static let history = "pastTrips", alerts = "alerts"
     }
 
     init() {
         let defaults = UserDefaults.standard
         defaults.register(defaults: [
-            Keys.server: AppConfig.defaultServer, Keys.name: "Shreyas P",
+            Keys.name: "",
             Keys.notifyPlatform: true, Keys.notifyDelays: true, Keys.notifyChart: true, Keys.notifyArrival: true,
         ])
-        serverAddress = defaults.string(forKey: Keys.server) ?? AppConfig.defaultServer
-        userName = defaults.string(forKey: Keys.name) ?? "Shreyas P"
-        useSampleData = defaults.bool(forKey: Keys.sample)
+        userName = defaults.string(forKey: Keys.name) ?? ""
         notifyPlatform = defaults.bool(forKey: Keys.notifyPlatform)
         notifyDelays = defaults.bool(forKey: Keys.notifyDelays)
         notifyChart = defaults.bool(forKey: Keys.notifyChart)
@@ -144,19 +133,16 @@ final class AppStore {
         if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
     }
 
-    private func api(timeout: TimeInterval = 12) -> TrainyAPI? {
-        let text = serverAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !useSampleData, !text.isEmpty else { return nil }
-        guard let url = URL(string: text.contains("://") ? text : "http://\(text)"), url.host != nil else { return nil }
-        return TrainyAPI(baseURL: url, timeout: timeout)
+    private func api(timeout: TimeInterval = 12) -> TrainyAPI {
+        TrainyAPI(baseURL: AppConfig.server, timeout: timeout)
     }
 
     // MARK: Loading
 
     /// Checks the server and reloads every saved train and friend.
     func refresh() async {
-        // A refresh asked for while one is running (for example after the
-        // server address changed) runs right after it instead of being lost.
+        // A refresh asked for while one is running (for example when the app
+        // comes back to the foreground) runs right after it instead of being lost.
         guard !isLoading else {
             refreshAgain = true
             return
@@ -172,37 +158,27 @@ final class AppStore {
 
     private func load() async {
         lastAttempt = Date()
-        guard let api = api(), let probe = self.api(timeout: 5) else {
-            status = useSampleData ? .notChecked : .offline("The server address is empty or not valid.")
-            showSample()
-            return
-        }
+        let api = api()
         if case .online = status {} else { status = .checking }
 
         do {
-            let health = try await probe.health()
+            let health = try await self.api(timeout: 6).health()
             status = .online(provider: health.provider, used: health.budget?.used, limit: health.budget?.limit)
-            if health.provider == "sample", saved.isEmpty, !defaults.bool(forKey: Keys.seeded) {
-                await seedSampleTrips(api)
-            }
             await loadTrips(api)
             await loadFriends(api)
-            usingSample = false
             lastFetch = Date()
-            rebuild()
         } catch {
-            status = .offline((error as? APIError)?.message ?? "Could not reach the Trainy server.")
-            // Keep showing server data we already have; otherwise fall back to the sample set.
-            if usingSample || fetched.isEmpty { showSample() }
+            status = .offline((error as? APIError)?.message ?? "Trainy can't be reached right now.")
         }
+        // Offline, this still shows whatever was loaded before.
+        rebuild()
     }
 
     /// Called every half minute: keeps countdowns current and refetches when a train is moving.
     func tick() async {
-        guard !usingSample else {
-            // Showing samples only because the server could not be reached:
-            // try it again about once a minute.
-            if !useSampleData, Date().timeIntervalSince(lastAttempt) > 55 { await refresh() }
+        if isOffline {
+            // Try the server again about once a minute.
+            if Date().timeIntervalSince(lastAttempt) > 55 { await refresh() }
             return
         }
         rebuild()
@@ -210,24 +186,6 @@ final class AppStore {
         if Date().timeIntervalSince(lastFetch) > (moving ? 90 : 600) {
             await refresh()
         }
-    }
-
-    private func showSample() {
-        usingSample = true
-        let extras = sampleExtras.compactMap { SampleData.generatedTrip(number: $0.trainNumber, date: $0.date) }
-        trips = (SampleData.trips + extras).filter { !hiddenSamples.contains($0.id) }
-        friends = SampleData.friends.filter { !hiddenSamples.contains("friend-\($0.id)") }
-    }
-
-    /// First connection to a server that serves sample data: start with its three demo bookings.
-    private func seedSampleTrips(_ api: TrainyAPI) async {
-        for pnr in ["8524631907", "6312084475", "2457719036"] {
-            if let booking = try? await api.pnr(pnr) {
-                saved.append(SavedTrip(trainNumber: booking.trainNumber, date: booking.date, pnr: pnr))
-            }
-        }
-        defaults.set(true, forKey: Keys.seeded)
-        write(saved, Keys.saved)
     }
 
     private func loadTrips(_ api: TrainyAPI) async {
@@ -361,12 +319,7 @@ final class AppStore {
         guard digits.count == 10 else {
             throw APIError(kind: .badRequest, message: "A PNR has 10 digits.")
         }
-        guard !usingSample, let api = api() else {
-            guard let trip = SampleData.trip(forPNR: digits) else {
-                throw APIError(kind: .notFound, message: "No booking with that PNR in the sample data. Try 852 463 1907.")
-            }
-            return PendingTrip(trip: trip, saved: SavedTrip(trainNumber: trip.number, date: trip.journeyDate, pnr: digits), train: nil, pnr: nil)
-        }
+        let api = api()
         let booking = try await api.pnr(digits)
         guard let train = await fetchTrain(api, number: booking.trainNumber, date: booking.date) else {
             throw APIError(kind: .upstreamUnavailable, message: "The booking was found, but the train's schedule could not be loaded. Try again.")
@@ -387,13 +340,7 @@ final class AppStore {
         guard digits.count == 5 else {
             throw APIError(kind: .badRequest, message: "A train number has 5 digits.")
         }
-        guard !usingSample, let api = api() else {
-            guard let trip = SampleData.trip(forNumber: digits) ?? SampleData.generatedTrip(number: digits, date: date.map(IST.isoDay)) else {
-                throw APIError(kind: .notFound, message: "That train is not in the sample data. Try 12951, 12302 or 12952.")
-            }
-            return PendingTrip(trip: trip, saved: SavedTrip(trainNumber: digits, date: trip.journeyDate, pnr: nil), train: nil, pnr: nil)
-        }
-        let train = try await api.train(number: digits, date: date.map(IST.isoDay))
+        let train = try await api().train(number: digits, date: date.map(IST.isoDay))
         return PendingTrip(
             trip: TripBuilder.trip(train: train, pnr: nil, now: Date()),
             saved: SavedTrip(trainNumber: train.number, date: train.date, pnr: nil),
@@ -407,32 +354,15 @@ final class AppStore {
     }
 
     func add(_ pending: PendingTrip) {
-        if let train = pending.train {
-            saved.removeAll { $0.id == pending.saved.id }
-            saved.append(pending.saved)
-            fetched[pending.saved.id] = (train, pending.pnr)
-            write(saved, Keys.saved)
-            rebuild()
-        } else {
-            hiddenSamples.remove(pending.trip.id)
-            let builtIn = SampleData.trips.contains { $0.id == pending.trip.id }
-            if !builtIn, !sampleExtras.contains(pending.saved) {
-                sampleExtras.insert(pending.saved, at: 0)
-            }
-            showSample()
-        }
+        guard let train = pending.train else { return }
+        saved.removeAll { $0.id == pending.saved.id }
+        saved.append(pending.saved)
+        fetched[pending.saved.id] = (train, pending.pnr)
+        write(saved, Keys.saved)
+        rebuild()
     }
 
     func remove(tripID: String) {
-        if usingSample {
-            if sampleExtras.contains(where: { $0.id == tripID }) {
-                sampleExtras.removeAll { $0.id == tripID }
-            } else {
-                hiddenSamples.insert(tripID)
-            }
-            showSample()
-            return
-        }
         saved.removeAll { $0.id == tripID }
         fetched[tripID] = nil
         myShares[tripID] = nil
@@ -444,11 +374,8 @@ final class AppStore {
     // MARK: Screens that load their own list
 
     func board(station code: String, arrivals: Bool) async -> Loaded<[BoardRow]> {
-        guard !usingSample, let api = api() else {
-            return Loaded(value: SampleData.board(code, arrivals: arrivals), isSample: true)
-        }
         do {
-            let rows = TripBuilder.board(try await api.board(station: code, arrivals: arrivals), arrivals: arrivals)
+            let rows = TripBuilder.board(try await api().board(station: code, arrivals: arrivals), arrivals: arrivals)
             return Loaded(value: rows, message: rows.isEmpty ? "No trains in the next 4 hours." : nil)
         } catch {
             return Loaded(value: [], message: Self.describe(error))
@@ -456,11 +383,8 @@ final class AppStore {
     }
 
     func trainsBetween(from: String, to: String, date: Date) async -> Loaded<[TrainResult]> {
-        guard !usingSample, let api = api() else {
-            return Loaded(value: SampleData.results, isSample: true)
-        }
         do {
-            let list = TripBuilder.results(try await api.trainsBetween(from: from, to: to, date: IST.isoDay(date)))
+            let list = TripBuilder.results(try await api().trainsBetween(from: from, to: to, date: IST.isoDay(date)))
             return Loaded(value: list, message: list.isEmpty ? "No direct trains found for that day." : nil)
         } catch {
             return Loaded(value: [], message: Self.describe(error))
@@ -468,11 +392,8 @@ final class AppStore {
     }
 
     func punctuality(number: String) async -> Loaded<Punctuality?> {
-        guard !usingSample, let api = api() else {
-            return Loaded(value: SampleData.punctuality, isSample: true)
-        }
         do {
-            return Loaded(value: TripBuilder.punctuality(try await api.punctuality(number: number)))
+            return Loaded(value: TripBuilder.punctuality(try await api().punctuality(number: number)))
         } catch {
             return Loaded(value: nil, message: Self.describe(error))
         }
@@ -480,22 +401,22 @@ final class AppStore {
 
     func searchStations(_ text: String) async -> [StationRef] {
         let local = SampleData.searchStations(text)
-        guard !usingSample, text.trimmingCharacters(in: .whitespaces).count >= 2, let api = api() else { return local }
-        guard let found = try? await api.searchStations(text), !found.isEmpty else { return local }
+        guard text.trimmingCharacters(in: .whitespaces).count >= 2 else { return local }
+        guard let found = try? await api().searchStations(text), !found.isEmpty else { return local }
         return found.map { StationRef(code: $0.code, name: $0.name) }
     }
 
     func searchTrains(_ text: String) async -> [TrainRef] {
         let local = SampleData.searchTrains(text)
-        guard !usingSample, text.trimmingCharacters(in: .whitespaces).count >= 2, let api = api() else { return local }
-        guard let found = try? await api.searchTrains(text), !found.isEmpty else { return local }
+        guard text.trimmingCharacters(in: .whitespaces).count >= 2 else { return local }
+        guard let found = try? await api().searchTrains(text), !found.isEmpty else { return local }
         return found.map { TrainRef(number: $0.number, name: $0.name) }
     }
 
     // MARK: Friends
 
     /// True when trips can be shared and friends added (needs the server).
-    var canShare: Bool { !usingSample }
+    var canShare: Bool { !isOffline }
 
     /// Follows a friend's trip from the 6-letter code they sent.
     func addFriend(code text: String) async throws -> String {
@@ -503,9 +424,7 @@ final class AppStore {
         guard code.count == 6 else {
             throw APIError(kind: .badRequest, message: "A share code has 6 characters.")
         }
-        guard !usingSample, let api = api() else {
-            throw APIError(kind: .offline, message: "Adding friends needs the Trainy server. Connect to it under Profile.")
-        }
+        let api = api()
         let share = try await api.share(code: code)
         guard let train = await fetchTrain(api, number: share.trainNumber, date: share.date) else {
             throw APIError(kind: .upstreamUnavailable, message: "The code is valid, but that train could not be loaded. Try again.")
@@ -518,11 +437,6 @@ final class AppStore {
     }
 
     func removeFriend(id: String) {
-        if usingSample {
-            hiddenSamples.insert("friend-\(id)")
-            showSample()
-            return
-        }
         shareCodes.removeAll { $0 == id }
         friendData[id] = nil
         defaults.set(shareCodes, forKey: Keys.shares)
@@ -532,10 +446,7 @@ final class AppStore {
     /// Creates (or reuses) the code a friend can enter to follow this trip.
     func shareCode(for trip: Trip) async throws -> String {
         if let code = myShares[trip.id] { return code }
-        guard !usingSample, let api = api() else {
-            throw APIError(kind: .offline, message: "Sharing a trip needs the Trainy server. Connect to it under Profile.")
-        }
-        let share = try await api.createShare(ShareRequest(
+        let share = try await api().createShare(ShareRequest(
             name: String(userName.prefix(40)),
             trainNumber: trip.number,
             date: trip.journeyDate,
@@ -563,14 +474,10 @@ final class AppStore {
         ownAlerts = []
         fetched = [:]
         friendData = [:]
-        hiddenSamples = []
-        sampleExtras = []
-        // The "demo trains were added once" mark stays, so erasing really
-        // leaves an empty list instead of the demo trains coming back.
         for key in [Keys.saved, Keys.shares, Keys.myShares, Keys.history, Keys.alerts] {
             defaults.removeObject(forKey: key)
         }
-        if usingSample { showSample() } else { rebuild() }
+        rebuild()
     }
 
     static func describe(_ error: Error) -> String {

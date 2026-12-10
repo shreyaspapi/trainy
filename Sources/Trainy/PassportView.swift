@@ -29,7 +29,6 @@ struct PassportView: View {
         PanelScaffold(startExpanded: true) {
             VStack(alignment: .leading, spacing: 14) {
                 header
-                if store.usingSample { SampleBanner { showProfile = true } }
                 Button { showDetail = true } label: {
                     PassportBooklet(
                         stats: stats,
@@ -445,7 +444,7 @@ struct PassportDetailView: View {
         let trips = periodTrips
         let stats = Passport.stats(allTrips, year: year)
         let insights = Passport.insights(trips)
-        let routes = MapScenes.passport(trips: store.trips, usingSample: store.usingSample).routes.map(\.points)
+        let routes = MapScenes.passport(pastTrips: store.pastTrips).routes.map(\.points)
         VStack(spacing: 0) {
             topBar(stats: stats)
             ScrollView {

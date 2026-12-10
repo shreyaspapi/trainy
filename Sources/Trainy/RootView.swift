@@ -75,11 +75,11 @@ struct RootView: View {
     private var scene: MapScene {
         switch mapTab {
         case .friends:
-            return MapScenes.friends(store.friends, focused: store.friends.first { $0.id == focusedFriendID }, usingSample: store.usingSample)
+            return MapScenes.friends(store.friends, focused: store.friends.first { $0.id == focusedFriendID })
         case .passport:
-            return MapScenes.passport(trips: store.trips, usingSample: store.usingSample)
+            return MapScenes.passport(pastTrips: store.pastTrips)
         case .trains, .search:
-            return MapScenes.trains(store.trips, selected: store.trips.first { $0.id == selectedTripID }, usingSample: store.usingSample)
+            return MapScenes.trains(store.trips, selected: store.trips.first { $0.id == selectedTripID })
         }
     }
 

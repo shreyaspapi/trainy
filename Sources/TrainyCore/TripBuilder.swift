@@ -467,7 +467,10 @@ public enum TripBuilder {
             distanceKm: Int(km.rounded()),
             durationMinutes: Int(minutes.rounded()),
             delayMinutes: max(0, Int((last?.delayMinutes ?? train.live?.delayMinutes ?? 0).rounded())),
-            classCode: pnr?.classCode ?? ""
+            classCode: pnr?.classCode ?? "",
+            route: trip.route.isEmpty ? nil : trip.route,
+            berthType: pnr?.passengers.first?.berthType,
+            cancelled: train.live?.status == "cancelled" ? true : nil
         )
     }
 }

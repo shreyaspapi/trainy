@@ -18,7 +18,7 @@ struct ProfileView: View {
             HStack(spacing: 14) {
                 Avatar(initials: store.initials, color: Color(hex: 0xE2B340), size: 64)
                 VStack(alignment: .leading, spacing: 2) {
-                    TextField("Your name", text: $store.userName)
+                    TextField("Add your name", text: $store.userName)
                         .font(.title2.bold())
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
@@ -54,45 +54,13 @@ struct ProfileView: View {
             SectionLabel(text: "Train data")
             Card(spacing: 12) {
                 statusRow
-                Divider()
-                Toggle(isOn: $store.useSampleData) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Use sample data")
-                        Text("Shows the built-in demo trains without any server.")
-                            .font(.footnote)
-                            .foregroundStyle(Color.secondary)
-                    }
-                }
-                .tint(Color.green)
-                .onChange(of: store.useSampleData) { _, _ in
-                    Task { await store.refresh() }
-                }
-                if !store.useSampleData {
-                    Divider()
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Server address").font(.subheadline).foregroundStyle(Color.secondary)
-                        TextField("http://192.168.0.10:8787", text: $store.serverAddress)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .font(.body.monospaced())
-                            .focused($editing)
-                            .submitLabel(.go)
-                            .onSubmit { Task { await store.refresh() } }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
-                            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        Text("The Trainy server runs on your computer (see backend/README.md). The phone must be on the same Wi-Fi.")
-                            .font(.footnote)
-                            .foregroundStyle(Color.secondary)
-                    }
+                if store.isOffline {
                     Button {
-                        editing = false
                         Task { await store.refresh() }
                     } label: {
                         HStack {
                             if store.isLoading { ProgressView() }
-                            Text(store.isLoading ? "Checking…" : "Check connection").font(.headline)
+                            Text(store.isLoading ? "Trying…" : "Try again").font(.headline)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
@@ -148,22 +116,13 @@ struct ProfileView: View {
     }
 
     private var statusInfo: (symbol: String, color: Color, title: String, detail: String) {
-        if store.useSampleData {
-            return ("sparkles", Color.trainYellow, "Sample data", "Everything on screen is built-in demo data.")
-        }
         switch store.status {
         case .notChecked, .checking:
-            return ("arrow.triangle.2.circlepath", Color.secondary, "Checking the server…", store.serverAddress)
-        case .online(let provider, let used, let limit):
-            var detail = provider == "sample"
-                ? "The server is answering with its own sample data (no rail API key set)."
-                : "Live data from \(provider.capitalized)."
-            if let used, let limit, provider != "sample" {
-                detail += " \(used) of \(limit) requests used this month."
-            }
-            return ("checkmark.circle.fill", Color.green, "Connected", detail)
+            return ("arrow.triangle.2.circlepath", Color.secondary, "Connecting…", "Getting the latest from Indian Railways.")
+        case .online:
+            return ("checkmark.circle.fill", Color.green, "Live", "Running status, platforms and PNRs update automatically.")
         case .offline(let message):
-            return ("wifi.exclamationmark", Color.orange, "Not connected", "\(message) Showing \(store.usingSample ? "sample data" : "the last data loaded") meanwhile.")
+            return ("wifi.exclamationmark", Color.orange, "Offline", "\(message) Showing the last update meanwhile.")
         }
     }
 

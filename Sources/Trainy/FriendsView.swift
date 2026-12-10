@@ -31,7 +31,7 @@ struct FriendsView: View {
 
                 chips
 
-                if store.usingSample { SampleBanner { showProfile = true } }
+                if store.isOffline { OfflineBanner { Task { await store.refresh() } } }
 
                 if friends.isEmpty {
                     EmptyState(
@@ -220,8 +220,8 @@ struct AddFriendView: View {
 
             if !store.canShare {
                 Card {
-                    Label("Needs the Trainy server", systemImage: "wifi.exclamationmark").font(.headline)
-                    Text("The friends on this tab are samples. Real share codes work once the app is connected to the Trainy server (Profile → Server).")
+                    Label("You're offline", systemImage: "wifi.exclamationmark").font(.headline)
+                    Text("Share codes can be checked once your phone is back online.")
                         .font(.subheadline)
                         .foregroundStyle(Color.secondary)
                 }
@@ -332,7 +332,7 @@ struct ShareChooserView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Choose Trains").font(.largeTitle.bold())
             if !store.canShare {
-                InlineMessage(text: "Sharing needs the Trainy server. Connect to it under Profile, then come back here.")
+                InlineMessage(text: "Sharing needs an internet connection. Try again once you're back online.")
             } else if shareable.isEmpty {
                 InlineMessage(text: "You have no upcoming trains to share. Add one first.")
             } else if !codes.isEmpty {

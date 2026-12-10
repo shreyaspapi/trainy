@@ -19,7 +19,7 @@ enum MapScenes {
     /// Every route stays on the map with the same identity, so picking a train
     /// only restyles the lines and moves the camera. The picked route is
     /// bright, the others fade back.
-    static func trains(_ trips: [Trip], selected: Trip?, usingSample: Bool) -> MapScene {
+    static func trains(_ trips: [Trip], selected: Trip?) -> MapScene {
         var routes = trips.reversed().map { trip in
             RouteLine(
                 id: trip.id,
@@ -54,7 +54,7 @@ enum MapScenes {
         }
 
         // The sample set spans the country; real trips are framed by their own routes.
-        let overview = usingSample || trips.isEmpty ? MapRegions.india : MapRegions.fitting(trips.flatMap(\.route), scale: 1.35)
+        let overview = trips.isEmpty ? MapRegions.india : MapRegions.fitting(trips.flatMap(\.route), scale: 1.35)
         return MapScene(
             routes: routes,
             pins: pins,
@@ -65,7 +65,7 @@ enum MapScenes {
 
     // MARK: Friends
 
-    static func friends(_ friends: [FriendTrip], focused: FriendTrip?, usingSample: Bool) -> MapScene {
+    static func friends(_ friends: [FriendTrip], focused: FriendTrip?) -> MapScene {
         let routes = friends.map {
             RouteLine(id: "friend-\($0.id)", points: $0.route, highlighted: $0.travelling, dashed: !$0.travelling, dimmed: focused != nil && focused?.id != $0.id)
         }
@@ -81,7 +81,7 @@ enum MapScenes {
                 pins.append(MapPin(id: "friend-pin-\(friend.id)", title: "", coordinate: position, kind: .friend(friend.initials, Color(hex: friend.colorHex))))
             }
         }
-        let overview = usingSample || friends.isEmpty ? MapRegions.india : MapRegions.fitting(friends.flatMap(\.route), scale: 1.35)
+        let overview = friends.isEmpty ? MapRegions.india : MapRegions.fitting(friends.flatMap(\.route), scale: 1.35)
         return MapScene(
             routes: routes,
             pins: pins,
@@ -93,10 +93,10 @@ enum MapScenes {
     // MARK: Passport
 
     /// The routes travelled, as quiet lines over the whole country.
-    static func passport(trips: [Trip], usingSample: Bool) -> MapScene {
-        let routes: [RouteLine] = usingSample
-            ? SampleData.passportRoutes.enumerated().map { RouteLine(id: "passport-\($0.offset)", points: $0.element) }
-            : trips.map { RouteLine(id: "passport-\($0.id)", points: $0.route) }
+    static func passport(pastTrips: [PastTrip]) -> MapScene {
+        let routes: [RouteLine] = pastTrips.compactMap { trip in
+            trip.route.map { RouteLine(id: "passport-\(trip.id)", points: $0) }
+        }
         return MapScene(routes: routes, pins: [], region: MapRegions.india, focusID: "passport", showsControls: false)
     }
 

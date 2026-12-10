@@ -4,14 +4,16 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>Trainy</string>
-	<!-- The Trainy server runs on your own computer during development, over plain http. -->
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<true/>
-	</dict>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Trainy connects to the Trainy server on your Wi-Fi network to load train data.</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<!-- Trainy is dark-only. Saying so here also makes the launch screen dark,
+	     so the app no longer flashes white while it starts. -->
+	<key>UIUserInterfaceStyle</key>
+	<string>Dark</string>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

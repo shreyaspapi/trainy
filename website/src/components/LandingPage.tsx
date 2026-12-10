@@ -114,7 +114,7 @@ export default function LandingPage() {
   const [navScrolled, setNavScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setNavScrolled(window.scrollY > 48);
+    const onScroll = () => setNavScrolled(window.scrollY > 12);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -150,17 +150,13 @@ export default function LandingPage() {
       {/* =========================================================
           2. ADAPTIVE NAVIGATION (Transparent at top -> Floating Dark Glass Pill on scroll)
       ========================================================= */}
-      <header
-        className={`sticky z-50 px-4 pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          navScrolled ? "top-4 mt-4 sm:mt-6" : "top-0 mt-3 sm:mt-5"
-        }`}
-      >
+      <header className="sticky top-4 z-50 mt-3 sm:mt-5 px-4 pointer-events-none">
         <nav
           aria-label="Primary navigation"
           className={`pointer-events-auto mx-auto w-full rounded-full flex items-center justify-between gap-4 sm:gap-8 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             navScrolled
-              ? "max-w-[660px] bg-[#0D101B]/82 backdrop-blur-2xl px-3 py-2 ring-1 ring-white/[0.14] shadow-[0_18px_48px_rgba(0,0,0,0.48)]"
-              : "max-w-[1060px] bg-transparent px-2 py-2.5 ring-1 ring-transparent shadow-none"
+              ? "max-w-[660px] bg-[#0D101B]/88 backdrop-blur-2xl px-3 py-2 ring-1 ring-white/[0.14] shadow-[0_18px_48px_rgba(0,0,0,0.52)]"
+              : "max-w-[1060px] bg-transparent px-2 py-2 ring-1 ring-transparent shadow-none"
           }`}
         >
           <a href="#" className="flex items-center gap-2.5 pl-1.5 shrink-0">
