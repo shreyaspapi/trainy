@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "data": [
+    {
+      "trainNo": "12951",
+      "trainName": "NDLS TEJAS RAJ",
+      "trainType": "RAJDHANI",
+      "fromStation": "MMCT",
+      "toStation": "NDLS",
+      "fromStationName": "MUMBAI CENTRAL",
+      "toStationName": "NEW DELHI",
+      "trainSrc": "MMCT",
+      "trainDstn": "NDLS",
+      "departure": "17:00",
+      "arrival": "08:32",
+      "durationMin": 932,
+      "durationStr": "15:32",
+      "runningDays": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ],
+      "classes": [],
+      "distance": "1380",
+      "estimatedFare": 672,
+      "halts": 6,
+      "fromStationDayOffset": 0,
+      "toStationDayOffset": 1
+    }
+  ],
+  "source": "irctc-api",
+  "isLive": false,
+  "_time": 8.511
+}

@@ -1,0 +1,25 @@
+{
+  "success": true,
+  "data": {
+    "probability": 0.85,
+    "header": "High Chance of Confirmation",
+    "trends": [
+      {
+        "journeyDate": "2026-12-04",
+        "status": "CNF",
+        "number": "85%"
+      },
+      {
+        "journeyDate": "2026-12-05",
+        "status": "RAC",
+        "number": "60%"
+      }
+    ]
+  },
+  "meta": {
+    "traceId": "550e8400-e29b-41d4-a716-446655440000",
+    "timestamp": "2026-12-10T14:02:30+05:30",
+    "executionTime": 6,
+    "source": "prs"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "success": true,
+  "data": [
+    {
+      "code": "NDLS",
+      "name": "New Delhi",
+      "city": null,
+      "popularity": 387,
+      "isActive": true,
+      "lat": 28.64177,
+      "lng": 77.22027,
+      "haltCount": 387
+    }
+  ],
+  "meta": {
+    "traceId": "550e8400-e29b-41d4-a716-446655440000",
+    "timestamp": "2026-11-02T14:02:30+05:30",
+    "executionTime": 38,
+    "source": "database"
+  }
+}

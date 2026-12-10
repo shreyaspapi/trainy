@@ -1,0 +1,69 @@
+﻿{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Trainy Public Product & AI Discovery API",
+    "version": "1.0.0",
+    "description": "Read-only machine-readable product metadata, features, Indian Railways station coverage, INR pricing, and FAQ for Trainy, the live train tracking iPhone app for Indian Railways."
+  },
+  "servers": [
+    {
+      "url": "https://trainy.co.in"
+    }
+  ],
+  "paths": {
+    "/product.json": {
+      "get": {
+        "operationId": "getTrainyProductInfo",
+        "summary": "Get canonical structured Trainy product data, features, INR pricing, station coverage, and FAQs.",
+        "responses": {
+          "200": {
+            "description": "Structured Trainy product catalog JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/llms.txt": {
+      "get": {
+        "operationId": "getTrainyLlmsSummary",
+        "summary": "Get concise Markdown summary of Trainy following the llmstxt.org specification.",
+        "responses": {
+          "200": {
+            "description": "Markdown summary for LLMs",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/llms-full.txt": {
+      "get": {
+        "operationId": "getTrainyLlmsFullReference",
+        "summary": "Get complete Markdown documentation of Trainy for ChatGPT, Claude, Gemini, and Perplexity.",
+        "responses": {
+          "200": {
+            "description": "Full Markdown reference for LLMs",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

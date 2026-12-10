@@ -1,0 +1,32 @@
+# iOS app logic (TrainyCore) tests on Linux.
+#
+# Runs only when the shared Swift code or its tests change. The SwiftUI app itself
+# needs Apple's SDK and signing, so it is built and installed locally with xtool.
+
+name: App core
+
+on:
+  push:
+    branches: [main]
+    paths: ["Sources/TrainyCore/**", "Tests/**", "Package.swift", ".github/workflows/app.yml"]
+  pull_request:
+    paths: ["Sources/TrainyCore/**", "Tests/**", "Package.swift", ".github/workflows/app.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: TrainyCore tests
+    runs-on: ubuntu-latest
+    container: swift:6.4-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+        env:
+          TRAINY_CORE_ONLY: "1" # leave out the SwiftUI target, which can't build off Apple platforms

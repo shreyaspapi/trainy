@@ -1,0 +1,97 @@
+/**
+ * Request validation. Every params/query/body object goes through one of these
+ * zod schemas before a service sees it; failures become `bad_request` with a
+ * plain sentence the app can show.
+ */
+import { z } from 'zod';
+import { BoardTypeSchema, ShareCodeSchema } from '../domain/contract.js';
+import { BadRequestError } from '../domain/errors.js';
+import { isValidDate } from '../domain/time.js';
+
+/** A required string with a readable message for "missing" and "wrong type". */
+const requiredString = (message: string) => z.string({ error: message });
+
+const trainNumber = requiredString('A train number is required.').regex(/^\d{5}$/, 'The train number must be exactly 5 digits.');
+
+const stationCode = (label: string) =>
+  requiredString(`${label} is required.`)
+    .trim()
+    .regex(/^[A-Za-z0-9]{1,10}$/, `${label} must be 1 to 10 letters or digits.`)
+    .transform((code) => code.toUpperCase());
+
+const journeyDate = requiredString('The date must be written as YYYY-MM-DD.').refine(
+  isValidDate,
+  'The date must be a real calendar date written as YYYY-MM-DD.',
+);
+
+export const SearchQuery = z.object({
+  q: requiredString('The search text q is required.')
+    .trim()
+    .min(2, 'The search text q must be at least 2 characters.')
+    .max(50, 'The search text q must be at most 50 characters.'),
+});
+
+export const TrainParams = z.object({ number: trainNumber });
+
+export const TrainQuery = z.object({ date: journeyDate.optional() });
+
+export const PnrParams = z.object({
+  pnr: requiredString('A PNR is required.').regex(/^\d{10}$/, 'The PNR must be exactly 10 digits.'),
+});
+
+export const StationParams = z.object({ code: stationCode('The station code') });
+
+export const BoardQuery = z.object({
+  type: BoardTypeSchema.default('departures'),
+  hours: z
+    .enum(['2', '4', '8'])
+    .default('4')
+    .transform((hours) => Number(hours) as 2 | 4 | 8),
+});
+
+export const BetweenQuery = z
+  .object({
+    from: stationCode('The from station'),
+    to: stationCode('The to station'),
+    date: journeyDate.optional(),
+  })
+  .refine((query) => query.from !== query.to, 'The from and to stations must be different.');
+
+export const ShareBody = z.object({
+  name: requiredString('A name is required.')
+    .trim()
+    .min(1, 'A name is required.')
+    .max(40, 'The name must be at most 40 characters.')
+    .regex(/^[^\p{Cc}]+$/u, 'The name contains characters that are not allowed.'),
+  trainNumber,
+  date: journeyDate,
+  fromCode: stationCode('The fromCode station'),
+  toCode: stationCode('The toCode station'),
+});
+
+export const ShareParams = z.object({
+  code: requiredString('A share code is required.')
+    .trim()
+    .transform((code) => code.toUpperCase())
+    .pipe(ShareCodeSchema),
+});
+
+const FIELD_MESSAGES: Record<string, string> = {
+  type: 'The type must be departures or arrivals.',
+  hours: 'The hours must be 2, 4 or 8.',
+  code: 'The share code must be 6 characters.',
+};
+
+/** Parses `input` with `schema` or throws `BadRequestError` carrying the first problem as a sentence. */
+export function parseRequest<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
+  const parsed = schema.safeParse(input ?? {});
+  if (parsed.success) return parsed.data;
+  const issue = parsed.error.issues[0];
+  const field = issue?.path[0];
+  // Our own messages end in a full stop; zod's built-in ones ("Invalid option: ...") do not.
+  const message =
+    issue && issue.message.endsWith('.')
+      ? issue.message
+      : ((typeof field === 'string' ? FIELD_MESSAGES[field] : undefined) ?? 'The request is not valid.');
+  throw new BadRequestError(message);
+}

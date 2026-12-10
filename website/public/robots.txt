@@ -1,0 +1,59 @@
+﻿# Trainy: Robots & AI Crawler Policy
+# Explicitly welcoming Search Engines & AI Answer Engines (ChatGPT, Claude, Gemini, Perplexity)
+
+User-agent: *
+Allow: /
+
+# OpenAI / ChatGPT Search & Training
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+# Anthropic / Claude
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+# Google / Gemini & AI Overviews
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+# Perplexity, Apple, Bing, Meta, DuckDuckGo
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: DuckAssistBot
+Allow: /
+
+Sitemap: https://trainy.co.in/sitemap.xml
+# AI-readable documentation (llmstxt.org)
+# https://trainy.co.in/llms.txt
+# https://trainy.co.in/llms-full.txt

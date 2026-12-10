@@ -1,0 +1,235 @@
+/**
+ * The Trainy HTTP contract, expressed as zod schemas. The iOS app is written
+ * against exactly these shapes: change a name here and the app breaks.
+ *
+ * Objects are strict, so the contract test fails when a response grows a field
+ * that is not declared here. Unknown values are `null`, never omitted.
+ */
+import { z } from 'zod';
+
+const isoTimestamp = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+05:30$/, 'must be ISO 8601 with +05:30');
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-MM-DD');
+const stationCode = z.string().regex(/^[A-Z0-9]{1,10}$/, 'must be an upper-case station code');
+const trainNumber = z.string().regex(/^\d{5}$/, 'must be 5 digits');
+const minutes = z.number().int();
+
+/** `irctcdev` was added in December 2026; the app decodes `source` as a free string. */
+export const ProviderNameSchema = z.enum(['irctcdev', 'railradar', 'sample']);
+export type ProviderName = z.infer<typeof ProviderNameSchema>;
+
+export const MetaSchema = z.strictObject({
+  source: ProviderNameSchema,
+  fetchedAt: isoTimestamp,
+  /**
+   * When the real reading behind the data was taken. For a train with live
+   * data, the live reading (which may be minutes old and projected to now);
+   * otherwise the same as `fetchedAt`. Added in December 2026.
+   */
+  readingAt: isoTimestamp,
+  cached: z.boolean(),
+  stale: z.boolean(),
+});
+export type Meta = z.infer<typeof MetaSchema>;
+
+export const envelopeOf = <T extends z.ZodType>(data: T) => z.strictObject({ data, meta: MetaSchema });
+
+export const ErrorCodeSchema = z.enum(['bad_request', 'not_found', 'rate_limited', 'upstream_unavailable', 'internal']);
+export const ErrorEnvelopeSchema = z.strictObject({
+  error: z.strictObject({ code: ErrorCodeSchema, message: z.string().min(1) }),
+});
+export type ErrorEnvelope = z.infer<typeof ErrorEnvelopeSchema>;
+
+const BudgetSchema = z.strictObject({ used: z.number().int().min(0), limit: z.number().int().min(0) });
+
+export const CircuitStateSchema = z.enum(['closed', 'open', 'half_open']);
+
+export const HealthSchema = z.strictObject({
+  status: z.literal('ok'),
+  /** The first provider in the default order. */
+  provider: ProviderNameSchema,
+  /** That provider's budget. */
+  budget: BudgetSchema,
+  /** Every provider in the default order. `budget` is `null` for one without a quota (sample). */
+  providers: z.array(
+    z.strictObject({ name: ProviderNameSchema, budget: BudgetSchema.nullable(), circuit: CircuitStateSchema }),
+  ),
+});
+export type Health = z.infer<typeof HealthSchema>;
+
+export const StationRefSchema = z.strictObject({ code: stationCode, name: z.string().min(1) });
+export type StationRef = z.infer<typeof StationRefSchema>;
+
+// 2. GET /v1/trains/search
+export const TrainSummarySchema = z.strictObject({ number: z.string().min(1), name: z.string().min(1) });
+export type TrainSummary = z.infer<typeof TrainSummarySchema>;
+export const TrainSearchSchema = z.array(TrainSummarySchema);
+
+// 3. GET /v1/stations/search
+export const StationSearchSchema = z.array(StationRefSchema);
+
+// 4. GET /v1/trains/:number
+export const StopStatusSchema = z.enum(['departed', 'next', 'upcoming']);
+export type StopStatus = z.infer<typeof StopStatusSchema>;
+
+export const TrainStopSchema = z.strictObject({
+  code: stationCode,
+  name: z.string().min(1),
+  /** `null` only when the provider has no coordinates for the station. */
+  lat: z.number().nullable(),
+  lon: z.number().nullable(),
+  /** `null` only when the provider does not report distances. */
+  distanceKm: z.number().nullable(),
+  day: z.number().int().min(1),
+  scheduledArrival: isoTimestamp.nullable(),
+  scheduledDeparture: isoTimestamp.nullable(),
+  expectedArrival: isoTimestamp.nullable(),
+  expectedDeparture: isoTimestamp.nullable(),
+  delayMinutes: minutes,
+  platform: z.string().nullable(),
+  status: StopStatusSchema,
+});
+export type TrainStop = z.infer<typeof TrainStopSchema>;
+
+export const LiveStateSchema = z.enum(['running', 'not_started', 'arrived', 'cancelled']);
+export type LiveState = z.infer<typeof LiveStateSchema>;
+
+export const TrainLiveSchema = z.strictObject({
+  status: LiveStateSchema,
+  /** `null` only when neither the provider nor the timetable can place the train. */
+  lat: z.number().nullable(),
+  lon: z.number().nullable(),
+  speedKmh: z.number().nullable(),
+  delayMinutes: minutes,
+  lastStationCode: stationCode,
+  nextStationCode: stationCode,
+  description: z.string(),
+  updatedAt: isoTimestamp,
+  /**
+   * True when the progress or position is estimated from the last reading
+   * (projected to now) rather than reported. Added in December 2026.
+   */
+  estimated: z.boolean(),
+});
+export type TrainLive = z.infer<typeof TrainLiveSchema>;
+
+/** `[lon, lat]`, GeoJSON order. */
+export const LonLatSchema = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
+export type LonLat = z.infer<typeof LonLatSchema>;
+
+export const TrainSchema = z.strictObject({
+  number: z.string().min(1),
+  name: z.string().min(1),
+  date: isoDate,
+  from: StationRefSchema,
+  to: StationRefSchema,
+  distanceKm: z.number().nullable(),
+  durationMinutes: minutes,
+  stops: z.array(TrainStopSchema).min(2),
+  route: z.array(LonLatSchema),
+  live: TrainLiveSchema.nullable(),
+  formation: z.array(z.string().min(1)),
+});
+export type Train = z.infer<typeof TrainSchema>;
+
+// 5. GET /v1/pnr/:pnr
+export const PnrPassengerSchema = z.strictObject({
+  index: z.number().int().min(1),
+  bookingStatus: z.string().min(1),
+  currentStatus: z.string().min(1),
+  coach: z.string().nullable(),
+  berth: z.number().int().nullable(),
+  berthType: z.string().nullable(),
+  confirmed: z.boolean(),
+});
+export type PnrPassenger = z.infer<typeof PnrPassengerSchema>;
+
+export const PnrStatusSchema = z.strictObject({
+  pnr: z.string().regex(/^\d{10}$/),
+  trainNumber: z.string().min(1),
+  trainName: z.string().min(1),
+  date: isoDate,
+  from: StationRefSchema,
+  to: StationRefSchema,
+  boarding: StationRefSchema,
+  classCode: z.string().min(1),
+  className: z.string().min(1),
+  chartPrepared: z.boolean(),
+  fare: z.number().nullable(),
+  passengers: z.array(PnrPassengerSchema),
+  confirmationChance: z.number().min(0).max(1).nullable(),
+});
+export type PnrStatus = z.infer<typeof PnrStatusSchema>;
+
+// 6. GET /v1/stations/:code/board
+export const BoardTypeSchema = z.enum(['departures', 'arrivals']);
+export type BoardType = z.infer<typeof BoardTypeSchema>;
+export const BoardHoursSchema = z.union([z.literal(2), z.literal(4), z.literal(8)]);
+export type BoardHours = z.infer<typeof BoardHoursSchema>;
+
+export const BoardRowStatusSchema = z.enum(['on_time', 'late', 'boarding', 'arrived', 'departed', 'cancelled']);
+export type BoardRowStatus = z.infer<typeof BoardRowStatusSchema>;
+
+export const BoardRowSchema = z.strictObject({
+  trainNumber: z.string().min(1),
+  trainName: z.string().min(1),
+  scheduledTime: isoTimestamp,
+  expectedTime: isoTimestamp.nullable(),
+  delayMinutes: minutes.nullable(),
+  platform: z.string().nullable(),
+  origin: StationRefSchema,
+  destination: StationRefSchema,
+  status: BoardRowStatusSchema,
+});
+export type BoardRow = z.infer<typeof BoardRowSchema>;
+
+export const StationBoardSchema = z.strictObject({ station: StationRefSchema, rows: z.array(BoardRowSchema) });
+export type StationBoard = z.infer<typeof StationBoardSchema>;
+
+// 7. GET /v1/trains/between
+export const ClassAvailabilitySchema = z.strictObject({
+  code: z.string().min(1),
+  status: z.string().nullable(),
+  fare: z.number().nullable(),
+});
+export type ClassAvailability = z.infer<typeof ClassAvailabilitySchema>;
+
+export const TrainBetweenSchema = z.strictObject({
+  number: z.string().min(1),
+  name: z.string().min(1),
+  departure: isoTimestamp,
+  arrival: isoTimestamp,
+  durationMinutes: minutes,
+  averageDelayMinutes: minutes.nullable(),
+  classes: z.array(ClassAvailabilitySchema),
+});
+export type TrainBetween = z.infer<typeof TrainBetweenSchema>;
+export const TrainsBetweenSchema = z.array(TrainBetweenSchema);
+
+// 8. GET /v1/trains/:number/punctuality
+export const DisruptionSchema = z.strictObject({ title: z.string().min(1), detail: z.string() });
+export type Disruption = z.infer<typeof DisruptionSchema>;
+
+export const PunctualitySchema = z.strictObject({
+  averageDelayMinutes: minutes,
+  onTimePercent: z.number().min(0).max(100).nullable(),
+  stations: z.array(z.strictObject({ code: stationCode, name: z.string().min(1), averageDelayMinutes: minutes })),
+  recentRuns: z.array(z.strictObject({ date: isoDate, delayMinutes: minutes })),
+  disruptions: z.array(DisruptionSchema),
+});
+export type Punctuality = z.infer<typeof PunctualitySchema>;
+
+// 9. Shares
+export const SHARE_CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const SHARE_CODE_LENGTH = 6;
+export const ShareCodeSchema = z.string().regex(/^[2-9A-HJ-NP-Z]{6}$/, 'must be a 6-character share code');
+
+export const ShareSchema = z.strictObject({
+  code: ShareCodeSchema,
+  name: z.string().min(1).max(40),
+  trainNumber,
+  date: isoDate,
+  fromCode: stationCode,
+  toCode: stationCode,
+  createdAt: isoTimestamp,
+});
+export type Share = z.infer<typeof ShareSchema>;

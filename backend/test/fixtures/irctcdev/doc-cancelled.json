@@ -1,0 +1,64 @@
+{
+  "success": true,
+  "date": "23-10-2026",
+  "dateISO": "2026-10-23",
+  "total": 65,
+  "fullyCancelledCount": 17,
+  "partiallyCancelledCount": 48,
+  "trains": [
+    {
+      "trainNumber": "11002",
+      "trainName": "NANDIGRAM EXP",
+      "source": "BALHARSHAH",
+      "destination": "C SHIVAJI MAH T",
+      "trainType": "EXPRESS",
+      "isPartial": true,
+      "cancellationType": "PARTIALLY_CANCELLED",
+      "cancelledFromStation": "DR",
+      "cancelledToStation": "CSMT",
+      "startDate": "23-10-2026",
+      "railwayTimestamp": "2026-10-01T10:34:23.288000"
+    },
+    {
+      "trainNumber": "11020",
+      "trainName": "KONARK EXPRESS",
+      "source": "BHUBANESWAR NEW JN",
+      "destination": "C SHIVAJI MAH T",
+      "trainType": "EXPRESS",
+      "isPartial": true,
+      "cancellationType": "PARTIALLY_CANCELLED",
+      "cancelledFromStation": "DR",
+      "cancelledToStation": "CSMT",
+      "startDate": "23-10-2026",
+      "railwayTimestamp": "2026-10-01T06:09:16.750000"
+    },
+    {
+      "trainNumber": "12134",
+      "trainName": "MAJN CSMT SF EXP",
+      "source": "MANGALORE JN",
+      "destination": "C SHIVAJI MAH T",
+      "trainType": "EXPRESS",
+      "isPartial": true,
+      "cancellationType": "PARTIALLY_CANCELLED",
+      "cancelledFromStation": "TNA",
+      "cancelledToStation": "CSMT",
+      "startDate": "23-10-2026",
+      "railwayTimestamp": "2026-10-01T06:19:18.079000"
+    },
+    {
+      "trainNumber": "12759",
+      "trainName": "CHARMINAR SF EXP",
+      "source": "TAMBARAM",
+      "destination": "HYDERABAD",
+      "trainType": "EXPRESS",
+      "isPartial": true,
+      "cancellationType": "PARTIALLY_CANCELLED",
+      "cancelledFromStation": "TBM",
+      "cancelledToStation": "MSB",
+      "startDate": "23-10-2026",
+      "railwayTimestamp": "2026-09-24T06:39:33.616000"
+    }
+  ],
+  "syncedAt": "2026-10-23T12:23:57.049Z",
+  "isArchivedFallback": true
+}

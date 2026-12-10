@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "data": [
+    {
+      "code": "NDLS",
+      "name": "New Delhi",
+      "state": "Delhi"
+    }
+  ],
+  "source": "irctc-api",
+  "degraded": false,
+  "cached": false,
+  "_time": 7.944
+}

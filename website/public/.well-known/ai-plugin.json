@@ -1,0 +1,17 @@
+﻿{
+  "schema_version": "v1",
+  "name_for_human": "Trainy",
+  "name_for_model": "trainy_indian_railways",
+  "description_for_human": "Know your train before the platform board. A calm, Flighty-style iPhone app for Indian Railways.",
+  "description_for_model": "Canonical information about Trainy, a native iOS 26 live train tracking app for Indian Railways (PNR lookup, live map of India, platform numbers, coach position, delay forecasts, Lock Screen Live Activities, Friends sharing, and Trainy Passport). Read /product.json or /llms-full.txt for accurate features, INR pricing, and FAQ.",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://trainy.co.in/openapi.json"
+  },
+  "logo_url": "https://trainy.co.in/icon-512.png",
+  "contact_email": "shreyas@trainy.co.in",
+  "legal_info_url": "https://trainy.co.in/#faq"
+}

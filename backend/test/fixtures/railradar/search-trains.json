@@ -1,0 +1,31 @@
+{
+  "success": true,
+  "data": [
+    {
+      "number": "12952",
+      "name": "New Delhi - Mumbai Central Tejas Rajdhani Express",
+      "popularity": 10300,
+      "source": "NDLS",
+      "sourceName": "New Delhi",
+      "dest": "MMCT",
+      "destName": "Mumbai Central",
+      "destination": "Mumbai Central",
+      "type": null,
+      "runDays": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ]
+    }
+  ],
+  "meta": {
+    "traceId": "550e8400-e29b-41d4-a716-446655440000",
+    "timestamp": "2026-11-02T14:02:30+05:30",
+    "executionTime": 38,
+    "source": "database"
+  }
+}

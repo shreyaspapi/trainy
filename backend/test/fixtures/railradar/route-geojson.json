@@ -1,0 +1,52 @@
+{
+  "success": true,
+  "data": {
+    "trainNumber": "12919",
+    "format": "geojson",
+    "stops": [
+      {
+        "sequence": 1,
+        "code": "DADN",
+        "name": "Dr. Ambedkar Nagar",
+        "lat": 22.55514,
+        "lng": 75.77084
+      },
+      {
+        "sequence": 2,
+        "code": "HKH",
+        "name": "Haranya Kheri",
+        "lat": 22.58461,
+        "lng": 75.77718
+      }
+    ],
+    "geojson": {
+      "type": "Feature",
+      "properties": {
+        "trainNumber": "12919"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            75.77085,
+            22.55516
+          ],
+          [
+            75.7709,
+            22.56017
+          ],
+          [
+            75.77082,
+            22.56096
+          ]
+        ]
+      }
+    }
+  },
+  "meta": {
+    "traceId": "3f1c2b9e-5d4a-4c7e-9b8f-2a6d1e0c4b7a",
+    "timestamp": "2026-11-02T14:02:26+05:30",
+    "executionTime": 3,
+    "source": "database"
+  }
+}

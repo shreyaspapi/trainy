@@ -1,0 +1,77 @@
+{
+  "success": true,
+  "data": [
+    {
+      "trainNo": "12213",
+      "trainName": "YPR DEE DURONTO",
+      "trainType": "DURONTO",
+      "from": "YPR",
+      "to": "DEE"
+    },
+    {
+      "trainNo": "12214",
+      "trainName": "DEE YPR DURONTO",
+      "trainType": "DURONTO",
+      "from": "DEE",
+      "to": "YPR"
+    },
+    {
+      "trainNo": "12219",
+      "trainName": "SC DURONTO EXP",
+      "trainType": "DURONTO",
+      "from": "LTT",
+      "to": "SC"
+    },
+    {
+      "trainNo": "12220",
+      "trainName": "LTT DURONTO",
+      "trainType": "DURONTO",
+      "from": "SC",
+      "to": "LTT"
+    },
+    {
+      "trainNo": "12221",
+      "trainName": "HOWRAH DURONTO",
+      "trainType": "DURONTO",
+      "from": "PUNE",
+      "to": "HWH"
+    },
+    {
+      "trainNo": "12222",
+      "trainName": "PUNE DURONTO EX",
+      "trainType": "DURONTO",
+      "from": "HWH",
+      "to": "PUNE"
+    },
+    {
+      "trainNo": "12223",
+      "trainName": "LTT ERS DURONTO",
+      "trainType": "DURONTO",
+      "from": "LTT",
+      "to": "ERS"
+    },
+    {
+      "trainNo": "12224",
+      "trainName": "ERS LTT DURONTO",
+      "trainType": "DURONTO",
+      "from": "ERS",
+      "to": "LTT"
+    },
+    {
+      "trainNo": "12227",
+      "trainName": "INDB DURONTO",
+      "trainType": "DURONTO",
+      "from": "MMCT",
+      "to": "INDB"
+    },
+    {
+      "trainNo": "12228",
+      "trainName": "MMCT DURONTO",
+      "trainType": "DURONTO",
+      "from": "INDB",
+      "to": "MMCT"
+    }
+  ],
+  "total": 10,
+  "source": "irctc-api"
+}

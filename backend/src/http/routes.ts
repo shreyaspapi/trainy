@@ -1,0 +1,98 @@
+/** The HTTP contract: one handler per endpoint, each a thin validate → service → envelope. */
+import type { FastifyInstance } from 'fastify';
+import type { Health, Meta } from '../domain/contract.js';
+import { istDateOf, toIstIso } from '../domain/time.js';
+import type { ServiceResult } from '../services/RailService.js';
+import type { AppDeps } from './app.js';
+import {
+  BetweenQuery,
+  BoardQuery,
+  PnrParams,
+  SearchQuery,
+  ShareBody,
+  ShareParams,
+  StationParams,
+  TrainParams,
+  TrainQuery,
+  parseRequest,
+} from './validation.js';
+
+export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
+  const { rail, shares, clock } = deps;
+
+  /** Wraps a service result in the success envelope. */
+  const envelope = <T>(result: ServiceResult<T>): { data: T; meta: Meta } => ({
+    data: result.data,
+    meta: {
+      source: result.source,
+      fetchedAt: toIstIso(result.fetchedAt),
+      readingAt: toIstIso(result.readingAt),
+      cached: result.cached,
+      stale: result.stale,
+    },
+  });
+
+  /** Envelope for data that originates here (shares) rather than at the rail provider. */
+  const fresh = <T>(data: T) =>
+    envelope({ data, fetchedAt: clock.now(), readingAt: clock.now(), cached: false, stale: false, source: deps.providerName });
+
+  app.get('/health', async (): Promise<Health> => {
+    const { used, limit } = deps.budget();
+    const providers = deps.providers?.() ?? [{ name: deps.providerName, budget: { used, limit }, circuit: 'closed' as const }];
+    return { status: 'ok', provider: deps.providerName, budget: { used, limit }, providers };
+  });
+
+  app.get('/v1/trains/search', async (request) => {
+    const { q } = parseRequest(SearchQuery, request.query);
+    return envelope(await rail.searchTrains(q));
+  });
+
+  app.get('/v1/stations/search', async (request) => {
+    const { q } = parseRequest(SearchQuery, request.query);
+    return envelope(await rail.searchStations(q));
+  });
+
+  app.get('/v1/trains/between', async (request) => {
+    const { from, to, date } = parseRequest(BetweenQuery, request.query);
+    return envelope(await rail.getTrainsBetween(from, to, date ?? istDateOf(clock.now())));
+  });
+
+  app.get('/v1/trains/:number', async (request) => {
+    const { number } = parseRequest(TrainParams, request.params);
+    const { date } = parseRequest(TrainQuery, request.query);
+    return envelope(await rail.getTrain(number, date));
+  });
+
+  app.get('/v1/trains/:number/punctuality', async (request) => {
+    const { number } = parseRequest(TrainParams, request.params);
+    return envelope(await rail.getPunctuality(number));
+  });
+
+  app.get('/v1/pnr/:pnr', async (request) => {
+    const { pnr } = parseRequest(PnrParams, request.params);
+    return envelope(await rail.getPnr(pnr));
+  });
+
+  app.get('/v1/stations/:code/board', async (request) => {
+    const { code } = parseRequest(StationParams, request.params);
+    const { type, hours } = parseRequest(BoardQuery, request.query);
+    return envelope(await rail.getStationBoard(code, type, hours));
+  });
+
+  app.post('/v1/shares', async (request, reply) => {
+    const body = parseRequest(ShareBody, request.body);
+    const share = await shares.create(body);
+    return reply.status(201).send(fresh(share));
+  });
+
+  app.get('/v1/shares/:code', async (request) => {
+    const { code } = parseRequest(ShareParams, request.params);
+    return fresh(await shares.get(code));
+  });
+
+  app.delete('/v1/shares/:code', async (request, reply) => {
+    const { code } = parseRequest(ShareParams, request.params);
+    await shares.delete(code);
+    return reply.status(204).send();
+  });
+}

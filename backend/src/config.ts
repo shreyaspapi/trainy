@@ -1,0 +1,177 @@
+/** Environment parsing. Everything configurable is listed in `.env.example`. */
+import { z } from 'zod';
+import type { ProviderName } from './domain/contract.js';
+import type { LiveRefreshPolicy } from './domain/refresh.js';
+import type { Capability } from './providers/RailProvider.js';
+
+/** Treats an empty variable (`KEY=`) the same as an unset one. */
+const blankAsUnset = (value: unknown): unknown => (typeof value === 'string' && value.trim() === '' ? undefined : value);
+
+const PROVIDER_NAMES = ['irctcdev', 'railradar', 'sample'] as const;
+
+/** `irctcdev, railradar` → `['irctcdev', 'railradar']`; unknown names are rejected, repeats dropped. */
+const providerList = z
+  .string()
+  .transform((value) => [...new Set(value.split(',').map((name) => name.trim().toLowerCase()).filter(Boolean))])
+  .pipe(z.array(z.enum(PROVIDER_NAMES)).min(1));
+
+/** `PROVIDER_ORDER_<NAME>` → the capabilities whose order it sets. */
+export const ORDER_OVERRIDES: Record<string, Capability[]> = {
+  SEARCH: ['searchTrains', 'searchStations'],
+  TIMETABLE: ['getTimetable'],
+  ROUTE: ['getRouteGeometry'],
+  LIVE: ['getLiveStatus'],
+  FORMATION: ['getFormation'],
+  PNR: ['getPnrStatus'],
+  PNR_PREDICTION: ['getPnrPrediction'],
+  BOARD: ['getStationBoard'],
+  BETWEEN: ['getTrainsBetween'],
+  PUNCTUALITY: ['getPunctuality'],
+  DISRUPTIONS: ['getDisruptions'],
+};
+
+const EnvSchema = z.object({
+  PORT: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(65535).default(8787)),
+  RAILRADAR_API_KEY: z.preprocess(blankAsUnset, z.string().trim().optional()),
+  RAILRADAR_BASE_URL: z.preprocess(blankAsUnset, z.url().default('https://api.railradar.in/v1')),
+  RAILRADAR_MONTHLY_BUDGET: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(100)),
+  RAILRADAR_TIMEOUT_MS: z.preprocess(blankAsUnset, z.coerce.number().int().min(100).max(60_000).default(8000)),
+  RAILRADAR_PER_MINUTE: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(10)),
+  RAILRADAR_PACE_BURST: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).optional()),
+  IRCTCDEV_API_KEY: z.preprocess(blankAsUnset, z.string().trim().optional()),
+  IRCTCDEV_BASE_URL: z.preprocess(blankAsUnset, z.url().default('https://api.irctc.dev')),
+  IRCTCDEV_MONTHLY_BUDGET: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(10_000)),
+  IRCTCDEV_TIMEOUT_MS: z.preprocess(blankAsUnset, z.coerce.number().int().min(100).max(60_000).default(5000)),
+  IRCTCDEV_PER_MINUTE: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(10)),
+  IRCTCDEV_PACE_BURST: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).optional()),
+  PROVIDER_ORDER: z.preprocess(blankAsUnset, providerList.default(['irctcdev', 'railradar'])),
+  ...Object.fromEntries(
+    Object.keys(ORDER_OVERRIDES).map((name) => [`PROVIDER_ORDER_${name}`, z.preprocess(blankAsUnset, providerList.optional())]),
+  ),
+  PROVIDER_ENRICH: z.preprocess(blankAsUnset, z.enum(['true', 'false', '1', '0']).default('true')),
+  CIRCUIT_FAILURES: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(100).default(3)),
+  CIRCUIT_COOLDOWN_SECONDS: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(86_400).default(60)),
+  NODE_ENV: z.preprocess(blankAsUnset, z.string().optional()),
+  LIVE_REFRESH_SECONDS: z.preprocess(blankAsUnset, z.coerce.number().int().min(15).max(3600).optional()),
+  /** Old name of `LIVE_REFRESH_SECONDS`, still honoured. */
+  LIVE_TTL_SECONDS: z.preprocess(blankAsUnset, z.coerce.number().int().min(15).max(3600).optional()),
+  LIVE_REFRESH_MAX_SECONDS: z.preprocess(blankAsUnset, z.coerce.number().int().min(15).max(7200).default(900)),
+  LIVE_LONG_STRETCH_MINUTES: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(720).default(45)),
+  LIVE_LEAD_MINUTES: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).max(720).default(30)),
+  PNR_PREDICTION: z.preprocess(blankAsUnset, z.enum(['on', 'off', 'true', 'false', '1', '0']).default('off')),
+  CACHE_MAX_ENTRIES: z.preprocess(blankAsUnset, z.coerce.number().int().min(100).default(20_000)),
+  RATE_LIMIT_PER_MINUTE: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(300)),
+  TRUST_PROXY: z.preprocess(blankAsUnset, z.enum(['true', 'false', '1', '0']).default('false')),
+  DATA_DIR: z.preprocess(blankAsUnset, z.string().default('./data')),
+  LOG_LEVEL: z.preprocess(blankAsUnset, z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info')),
+});
+
+export interface Config {
+  port: number;
+  /** Always all interfaces: the server runs behind a tunnel or in a container. */
+  host: '0.0.0.0';
+  /** `undefined` selects the sample provider. */
+  railradarApiKey: string | undefined;
+  railradarBaseUrl: string;
+  monthlyBudget: number;
+  upstreamTimeoutMs: number;
+  /** Upstream requests allowed in any minute (the plan's rate limit); 0 means no cap. */
+  upstreamPerMinute: number;
+  /**
+   * Head start over an even spread of the monthly budget. `undefined` means
+   * the default: 3% of the budget, at least 20.
+   */
+  paceBurst: number | undefined;
+  irctcdev: {
+    /** `undefined` leaves irctc.dev out. */
+    apiKey: string | undefined;
+    baseUrl: string;
+    monthlyBudget: number;
+    timeoutMs: number;
+    /** Requests allowed in any minute; 0 means no cap. */
+    perMinute: number;
+    /** `undefined` means the default: 3% of the budget, at least 20. */
+    paceBurst: number | undefined;
+  };
+  /** Default provider order. Providers without a key are dropped when the container is built. */
+  providerOrder: ProviderName[];
+  /** Per-capability orders from `PROVIDER_ORDER_<NAME>`. */
+  providerOrderOverrides: Partial<Record<Capability, ProviderName[]>>;
+  /** Fill missing optional fields from a later provider that has budget. */
+  enrich: boolean;
+  /** Failures in a row that open a provider's circuit. */
+  circuitFailures: number;
+  /** How long an open circuit keeps a provider out before one trial request. */
+  circuitCooldownMs: number;
+  /** `NODE_ENV=production`: the sample provider is never used. */
+  production: boolean;
+  /**
+   * When live readings are taken (the biggest lever on upstream use). Between
+   * readings the position is projected from the last one.
+   */
+  liveRefresh: LiveRefreshPolicy;
+  /** Ask for PNR confirmation chances (`PNR_PREDICTION=on`). */
+  pnrPrediction: boolean;
+  cacheMaxEntries: number;
+  /** Requests per client IP per minute; 0 turns the limit off. */
+  rateLimitPerMinute: number;
+  trustProxy: boolean;
+  dataDir: string;
+  logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
+}
+
+/** Parses the environment; throws an `Error` naming every invalid variable. */
+export function loadConfig(env: Record<string, string | undefined>): Config {
+  const parsed = EnvSchema.safeParse(env);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+    throw new Error(`Invalid configuration: ${problems.join('; ')}`);
+  }
+  const values = parsed.data;
+  const byName = values as Record<string, unknown>;
+  const providerOrderOverrides: Partial<Record<Capability, ProviderName[]>> = {};
+  for (const [name, capabilities] of Object.entries(ORDER_OVERRIDES)) {
+    const order = byName[`PROVIDER_ORDER_${name}`] as ProviderName[] | undefined;
+    if (order) for (const capability of capabilities) providerOrderOverrides[capability] = order;
+  }
+  return {
+    port: values.PORT,
+    host: '0.0.0.0',
+    railradarApiKey: values.RAILRADAR_API_KEY,
+    railradarBaseUrl: values.RAILRADAR_BASE_URL,
+    monthlyBudget: values.RAILRADAR_MONTHLY_BUDGET,
+    upstreamTimeoutMs: values.RAILRADAR_TIMEOUT_MS,
+    upstreamPerMinute: values.RAILRADAR_PER_MINUTE,
+    paceBurst: values.RAILRADAR_PACE_BURST,
+    irctcdev: {
+      apiKey: values.IRCTCDEV_API_KEY,
+      baseUrl: values.IRCTCDEV_BASE_URL,
+      monthlyBudget: values.IRCTCDEV_MONTHLY_BUDGET,
+      timeoutMs: values.IRCTCDEV_TIMEOUT_MS,
+      perMinute: values.IRCTCDEV_PER_MINUTE,
+      paceBurst: values.IRCTCDEV_PACE_BURST,
+    },
+    providerOrder: values.PROVIDER_ORDER,
+    providerOrderOverrides,
+    enrich: values.PROVIDER_ENRICH === 'true' || values.PROVIDER_ENRICH === '1',
+    circuitFailures: values.CIRCUIT_FAILURES,
+    circuitCooldownMs: values.CIRCUIT_COOLDOWN_SECONDS * 1000,
+    production: values.NODE_ENV === 'production',
+    liveRefresh: (() => {
+      const baseMs = (values.LIVE_REFRESH_SECONDS ?? values.LIVE_TTL_SECONDS ?? 300) * 1000;
+      return {
+        baseMs,
+        // The stretched interval is never shorter than the base one.
+        maxMs: Math.max(baseMs, values.LIVE_REFRESH_MAX_SECONDS * 1000),
+        longStretchMs: values.LIVE_LONG_STRETCH_MINUTES * 60_000,
+        leadMs: values.LIVE_LEAD_MINUTES * 60_000,
+      };
+    })(),
+    pnrPrediction: ['on', 'true', '1'].includes(values.PNR_PREDICTION),
+    cacheMaxEntries: values.CACHE_MAX_ENTRIES,
+    rateLimitPerMinute: values.RATE_LIMIT_PER_MINUTE,
+    trustProxy: values.TRUST_PROXY === 'true' || values.TRUST_PROXY === '1',
+    dataDir: values.DATA_DIR,
+    logLevel: values.LOG_LEVEL,
+  };
+}

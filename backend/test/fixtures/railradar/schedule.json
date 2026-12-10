@@ -1,0 +1,106 @@
+{
+  "success": true,
+  "data": {
+    "train": {
+      "number": "12919",
+      "name": "Malwa SF Express",
+      "type": "Superfast Express",
+      "category": "Express",
+      "source": {
+        "code": "DADN",
+        "name": "Dr. Ambedkar Nagar",
+        "lat": 22.55514,
+        "lng": 75.77084
+      },
+      "destination": {
+        "code": "SVDK",
+        "name": "Shri Mata Vaishno Devi Katra",
+        "lat": 32.98204,
+        "lng": 74.93541
+      },
+      "runDays": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ],
+      "distance": 1639.3,
+      "duration": 1720,
+      "avgSpeed": 57.2,
+      "maxSpeed": 105.2,
+      "totalHalts": 49,
+      "returnTrain": "12920",
+      "coachPosition": "ENG-SLRD-GEN-GEN-S6-S5-S4-S3-S2-S1-PC-M2-M1-B4-B3-B2-B1-A2-A1-H1-GEN-GEN-LPR",
+      "classes": [
+        "1A",
+        "2A",
+        "3A",
+        "3E",
+        "SL"
+      ],
+      "availableClasses": [
+        "1A",
+        "2A",
+        "3A",
+        "3E",
+        "SL"
+      ],
+      "hasReversal": true,
+      "reversalStations": [
+        "UJN"
+      ],
+      "isPrsBookable": true
+    },
+    "route": [
+      {
+        "sequence": 1,
+        "station": {
+          "code": "DADN",
+          "name": "Dr. Ambedkar Nagar",
+          "lat": 22.55514,
+          "lng": 75.77084
+        },
+        "isHalt": true,
+        "platform": "3",
+        "speedToNextStationKmph": 84.4,
+        "departure": "11:50",
+        "departureDay": 1,
+        "distance": 0,
+        "isReversal": false,
+        "isReversed": false,
+        "legIndex": 0,
+        "coachPosition": "ENG-SLRD-GEN-GEN-S6-S5-S4-S3-S2-S1-PC-M2-M1-B4-B3-B2-B1-A2-A1-H1-GEN-GEN-LPR"
+      },
+      {
+        "sequence": 7,
+        "station": {
+          "code": "INDB",
+          "name": "Indore Jn",
+          "lat": 22.717285,
+          "lng": 75.867913
+        },
+        "isHalt": true,
+        "platform": "4",
+        "speedToNextStationKmph": 64.7,
+        "arrival": "12:05",
+        "arrivalDay": 1,
+        "departure": "12:15",
+        "departureDay": 1,
+        "distance": 21.1,
+        "isReversal": false,
+        "isReversed": false,
+        "legIndex": 0,
+        "coachPosition": "ENG-SLRD-GEN-GEN-S6-S5-S4-S3-S2-S1-PC-M2-M1-B4-B3-B2-B1-A2-A1-H1-GEN-GEN-LPR"
+      }
+    ]
+  },
+  "meta": {
+    "traceId": "550e8400-e29b-41d4-a716-446655440000",
+    "timestamp": "2026-11-02T13:58:11+05:30",
+    "executionTime": 4,
+    "source": "database"
+  }
+}

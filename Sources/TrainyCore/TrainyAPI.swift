@@ -1,0 +1,212 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/// Why a request to the Trainy backend failed, in terms a screen can act on.
+public struct APIError: Error, Equatable {
+    public enum Kind: Equatable, Sendable {
+        case badRequest, notFound, rateLimited, upstreamUnavailable, server, offline, decoding
+    }
+
+    public let kind: Kind
+    public let message: String
+
+    public init(kind: Kind, message: String) {
+        self.kind = kind
+        self.message = message
+    }
+}
+
+/// Sends one HTTP request. Tests swap this for a canned-answer version.
+public protocol HTTPTransport: Sendable {
+    func send(_ request: URLRequest) async throws -> (data: Data, status: Int)
+}
+
+public struct URLSessionTransport: HTTPTransport {
+    public init() {}
+
+    public func send(_ request: URLRequest) async throws -> (data: Data, status: Int) {
+        try await withCheckedThrowingContinuation { continuation in
+            let task = URLSession.shared.dataTask(with: request) { data, response, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                continuation.resume(returning: (data ?? Data(), status))
+            }
+            task.resume()
+        }
+    }
+}
+
+/// Client for the Trainy backend. One method per endpoint of the contract.
+public struct TrainyAPI: Sendable {
+    public let baseURL: URL
+    private let transport: HTTPTransport
+    private let timeout: TimeInterval
+
+    public init(baseURL: URL, transport: HTTPTransport = URLSessionTransport(), timeout: TimeInterval = 12) {
+        self.baseURL = baseURL
+        self.transport = transport
+        self.timeout = timeout
+    }
+
+    // MARK: Endpoints
+
+    public func health() async throws -> HealthDTO {
+        let (data, status) = try await raw("GET", "health")
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+        return try Self.decode(HealthDTO.self, from: data)
+    }
+
+    public func train(number: String, date: String? = nil) async throws -> TrainDTO {
+        try await get("v1/trains/\(number)", query: ["date": date])
+    }
+
+    public func pnr(_ pnr: String) async throws -> PNRDTO {
+        try await get("v1/pnr/\(pnr.filter(\.isNumber))")
+    }
+
+    public func board(station code: String, arrivals: Bool, hours: Int = 4) async throws -> BoardDTO {
+        try await get(
+            "v1/stations/\(code.uppercased())/board",
+            query: ["type": arrivals ? "arrivals" : "departures", "hours": String(hours)]
+        )
+    }
+
+    public func trainsBetween(from: String, to: String, date: String) async throws -> [BetweenDTO] {
+        try await get("v1/trains/between", query: ["from": from.uppercased(), "to": to.uppercased(), "date": date])
+    }
+
+    public func punctuality(number: String) async throws -> PunctualityDTO {
+        try await get("v1/trains/\(number)/punctuality")
+    }
+
+    public func searchTrains(_ text: String) async throws -> [TrainRefDTO] {
+        try await get("v1/trains/search", query: ["q": text])
+    }
+
+    public func searchStations(_ text: String) async throws -> [StationDTO] {
+        try await get("v1/stations/search", query: ["q": text])
+    }
+
+    public func createShare(_ request: ShareRequest) async throws -> ShareDTO {
+        let body = try JSONEncoder().encode(request)
+        let (data, status) = try await raw("POST", "v1/shares", body: body)
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+        return try Self.unwrap(ShareDTO.self, from: data)
+    }
+
+    public func share(code: String) async throws -> ShareDTO {
+        try await get("v1/shares/\(code.uppercased())")
+    }
+
+    public func deleteShare(code: String) async throws {
+        let (data, status) = try await raw("DELETE", "v1/shares/\(code.uppercased())")
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+    }
+
+    // MARK: Plumbing
+
+    private func get<T: Decodable>(_ path: String, query: [String: String?] = [:]) async throws -> T {
+        let (data, status) = try await raw("GET", path, query: query)
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+        return try Self.unwrap(T.self, from: data)
+    }
+
+    func request(_ method: String, _ path: String, query: [String: String?] = [:], body: Data? = nil) -> URLRequest? {
+        guard var components = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false) else {
+            return nil
+        }
+        let items = query
+            .compactMap { key, value in value.map { URLQueryItem(name: key, value: $0) } }
+            .sorted { $0.name < $1.name }
+        if !items.isEmpty { components.queryItems = items }
+        guard let url = components.url else { return nil }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = timeout
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        return request
+    }
+
+    private func raw(_ method: String, _ path: String, query: [String: String?] = [:], body: Data? = nil) async throws -> (Data, Int) {
+        guard let request = request(method, path, query: query, body: body) else {
+            throw APIError(kind: .badRequest, message: "The server address is not valid.")
+        }
+        do {
+            let (data, status) = try await transport.send(request)
+            return (data, status)
+        } catch {
+            throw APIError(kind: .offline, message: "Could not reach the Trainy server.")
+        }
+    }
+
+    // MARK: Decoding
+
+    private struct Envelope<T: Decodable>: Decodable {
+        let data: T
+    }
+
+    private struct ErrorEnvelope: Decodable {
+        struct Body: Decodable {
+            let code: String
+            let message: String
+        }
+
+        let error: Body
+    }
+
+    static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let text = try decoder.singleValueContainer().decode(String.self)
+            if let date = parseDate(text) { return date }
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Not an ISO 8601 date: \(text)"))
+        }
+        return decoder
+    }()
+
+    /// Accepts ISO 8601 with an offset, with or without fractional seconds.
+    public static func parseDate(_ text: String) -> Date? {
+        let plain = ISO8601DateFormatter()
+        plain.formatOptions = [.withInternetDateTime]
+        if let date = plain.date(from: text) { return date }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return fractional.date(from: text)
+    }
+
+    static func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        do {
+            return try decoder.decode(T.self, from: data)
+        } catch {
+            throw APIError(kind: .decoding, message: "The server sent something the app could not read.")
+        }
+    }
+
+    /// Reads the payload out of the `{ "data": ... }` envelope; a bare payload is accepted too.
+    static func unwrap<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        if let wrapped = try? decoder.decode(Envelope<T>.self, from: data) { return wrapped.data }
+        return try decode(T.self, from: data)
+    }
+
+    static func error(from data: Data, status: Int) -> APIError {
+        let body = try? decoder.decode(ErrorEnvelope.self, from: data)
+        let kind: APIError.Kind
+        switch (body?.error.code, status) {
+        case ("bad_request", _), (nil, 400): kind = .badRequest
+        case ("not_found", _), (nil, 404): kind = .notFound
+        case ("rate_limited", _), (nil, 429): kind = .rateLimited
+        case ("upstream_unavailable", _), (nil, 502), (nil, 503), (nil, 504): kind = .upstreamUnavailable
+        default: kind = .server
+        }
+        return APIError(kind: kind, message: body?.error.message ?? "The server answered with an error (\(status)).")
+    }
+}

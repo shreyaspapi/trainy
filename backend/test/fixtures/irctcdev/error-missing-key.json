@@ -1,0 +1,7 @@
+{
+  "success": false,
+  "error": "Missing API Key. Send it in the X-API-Key header.",
+  "code": "MISSING_API_KEY",
+  "_time": 0.052,
+  "message": "Missing API Key. Send it in the X-API-Key header."
+}
