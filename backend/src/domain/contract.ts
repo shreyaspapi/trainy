@@ -223,13 +223,39 @@ export const SHARE_CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const SHARE_CODE_LENGTH = 6;
 export const ShareCodeSchema = z.string().regex(/^[2-9A-HJ-NP-Z]{6}$/, 'must be a 6-character share code');
 
-export const ShareSchema = z.strictObject({
-  code: ShareCodeSchema,
-  name: z.string().min(1).max(40),
+/** At most this many trains in one share. */
+export const SHARE_MAX_TRIPS = 20;
+/** 32 random bytes, base64url without padding. */
+export const ShareKeySchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'must be a share key');
+
+export const SharedTripSchema = z.strictObject({
   trainNumber,
   date: isoDate,
   fromCode: stationCode,
   toCode: stationCode,
+});
+export type SharedTrip = z.infer<typeof SharedTripSchema>;
+
+/**
+ * One traveller's share: a first name and the trains they show their friends
+ * (in the app, every saved train that has a PNR). A friend keeps the code and
+ * sees new trains as the owner adds them. Trips more than three days past
+ * their date are left out. Changed in December 2026: a share used to hold a
+ * single train.
+ */
+export const ShareSchema = z.strictObject({
+  code: ShareCodeSchema,
+  name: z.string().min(1).max(40),
+  trips: z.array(SharedTripSchema).max(SHARE_MAX_TRIPS),
   createdAt: isoTimestamp,
+  updatedAt: isoTimestamp,
 });
 export type Share = z.infer<typeof ShareSchema>;
+
+/** The answer to creating a share: the share plus the key that changes or deletes it. Sent only once. */
+export const CreatedShareSchema = z.strictObject({ ...ShareSchema.shape, key: ShareKeySchema });
+export type CreatedShare = z.infer<typeof CreatedShareSchema>;
+
+/** What is kept on disk: the key itself is never stored, only its SHA-256. */
+export const StoredShareSchema = z.strictObject({ ...ShareSchema.shape, keyHash: z.string().regex(/^[0-9a-f]{64}$/) });
+export type StoredShare = z.infer<typeof StoredShareSchema>;

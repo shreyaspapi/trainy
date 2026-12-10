@@ -143,6 +143,10 @@ public struct FriendTrip: Identifiable {
     public let position: Coordinate?
     /// Share code this friend's trip was added with; nil for sample friends.
     public var shareCode: String? = nil
+    /// Other trains this friend has coming up besides the one shown.
+    public var moreTrips: Int = 0
+    /// True for a train you added yourself on a friend's behalf.
+    public var addedByMe = false
 }
 
 public struct BoardRow: Identifiable {

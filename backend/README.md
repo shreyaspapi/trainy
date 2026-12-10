@@ -247,27 +247,32 @@ Only RailRadar has punctuality. `recentRuns` is always `[]` (the upstream has no
 
 ### 9. Shares
 
-Lets a friend follow a trip without accounts. A record holds a first name and a train, is stored only on this server, and expires three days after the journey date.
+Lets friends follow a traveller's trains without accounts. One share per traveller: a first name and their trains. Friends enter the code once and see trains added later too. Stored only on this server.
 
 `POST /v1/shares` with a JSON body answers `201`:
 
 ```sh
 curl -X POST http://localhost:8787/v1/shares -H 'content-type: application/json' \
-  -d '{"name":"Aarav","trainNumber":"12952","date":"2026-12-09","fromCode":"NDLS","toCode":"MMCT"}'
+  -d '{"name":"Aarav","trips":[{"trainNumber":"12952","date":"2026-12-09","fromCode":"NDLS","toCode":"MMCT"}]}'
 ```
 
 ```json
 {
-  "data": { "code": "K7Q2MX", "name": "Aarav", "trainNumber": "12952", "date": "2026-12-09",
-            "fromCode": "NDLS", "toCode": "MMCT", "createdAt": "2026-12-09T22:10:00+05:30" },
+  "data": { "code": "K7Q2MX", "name": "Aarav",
+            "trips": [{ "trainNumber": "12952", "date": "2026-12-09", "fromCode": "NDLS", "toCode": "MMCT" }],
+            "createdAt": "2026-12-09T22:10:00+05:30", "updatedAt": "2026-12-09T22:10:00+05:30",
+            "key": "<43 characters>" },
   "meta": {}
 }
 ```
 
-- `name` is 1 to 40 characters, `trainNumber` 5 digits, `date` a real date that has not already expired and is at most 366 days ahead, the codes 1 to 10 letters or digits. Unknown body fields are ignored.
+- `name` is 1 to 40 characters; `trips` is a list of at most 20, each with `trainNumber` 5 digits, `date` a real date at most 366 days ahead, and station codes of 1 to 10 letters or digits. Trips already over and repeats are dropped. Unknown body fields are ignored.
 - `code` is 6 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (no `0`, `O`, `1` or `I`).
-- `GET /v1/shares/:code` answers the same record, or `404` when it does not exist or has expired.
-- `DELETE /v1/shares/:code` answers `204` with no body, also when the code does not exist.
+- `key` is returned only here. The server keeps just its SHA-256; the app stores the key and sends it as `X-Share-Key` to change or delete the share.
+- `GET /v1/shares/:code` answers the share without `key`, leaving out trips more than three days past their date, or `404` when it does not exist or has expired.
+- `PUT /v1/shares/:code` with `X-Share-Key` and the same body as `POST` replaces the name and trips and answers the share. A wrong key answers `404`, like an unknown code.
+- `DELETE /v1/shares/:code` with `X-Share-Key` answers `204` with no body, also when the code does not exist.
+- A share is removed 45 days after its last update or its last trip, whichever is later.
 
 ## Sample provider
 
@@ -374,7 +379,7 @@ Worst-case cost of one request, in upstream calls: train 3 with RailRadar alone,
 
 - Outbound requests carry the lookup itself (train number, station code, date, search text, PNR) and the API key (`Authorization` for RailRadar, `x-api-key` for irctc.dev). Nothing about the app user or their device is forwarded. Tests assert both header sets.
 - A PNR is never logged in full: URLs and error text are masked to the last three digits (`*******907`) before logging, and Fastify's own request logging is switched off because it prints raw URLs.
-- Share records (a first name and a train) stay in `DATA_DIR/shares.json` and are never sent upstream.
+- Share records (a first name and trains) stay in `DATA_DIR/shares.json` and are never sent upstream.
 
 ## Providers and routing
 

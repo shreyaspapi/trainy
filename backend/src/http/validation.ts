@@ -4,7 +4,7 @@
  * plain sentence the app can show.
  */
 import { z } from 'zod';
-import { BoardTypeSchema, ShareCodeSchema } from '../domain/contract.js';
+import { BoardTypeSchema, SHARE_MAX_TRIPS, ShareCodeSchema, ShareKeySchema } from '../domain/contract.js';
 import { BadRequestError } from '../domain/errors.js';
 import { isValidDate } from '../domain/time.js';
 
@@ -57,16 +57,30 @@ export const BetweenQuery = z
   })
   .refine((query) => query.from !== query.to, 'The from and to stations must be different.');
 
+const SharedTripBody = z.object(
+  {
+    trainNumber,
+    date: journeyDate,
+    fromCode: stationCode('The fromCode station'),
+    toCode: stationCode('The toCode station'),
+  },
+  { error: 'Each trip must be an object.' },
+);
+
 export const ShareBody = z.object({
   name: requiredString('A name is required.')
     .trim()
     .min(1, 'A name is required.')
     .max(40, 'The name must be at most 40 characters.')
     .regex(/^[^\p{Cc}]+$/u, 'The name contains characters that are not allowed.'),
-  trainNumber,
-  date: journeyDate,
-  fromCode: stationCode('The fromCode station'),
-  toCode: stationCode('The toCode station'),
+  trips: z
+    .array(SharedTripBody, { error: 'The trips must be a list.' })
+    .max(SHARE_MAX_TRIPS, `At most ${SHARE_MAX_TRIPS} trains can be shared.`),
+});
+
+/** The key returned when the share was created, required to change or delete it. */
+export const ShareKeyHeaders = z.object({
+  'x-share-key': requiredString('The share key is required.').pipe(ShareKeySchema),
 });
 
 export const ShareParams = z.object({
@@ -80,6 +94,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   type: 'The type must be departures or arrivals.',
   hours: 'The hours must be 2, 4 or 8.',
   code: 'The share code must be 6 characters.',
+  'x-share-key': 'The share key is not valid.',
 };
 
 /** Parses `input` with `schema` or throws `BadRequestError` carrying the first problem as a sentence. */

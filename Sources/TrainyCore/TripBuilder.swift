@@ -407,11 +407,50 @@ public enum TripBuilder {
 
     static let friendColors: [UInt32] = [0xFF7A59, 0xB06CFF, 0x34C3A0, 0x3B9BFF, 0xE2B340, 0xE0569B]
 
-    public static func friend(share: ShareDTO, train: TrainDTO, now: Date) -> FriendTrip {
+    /// A friend's row for one of the trains in their share.
+    public static func friend(share: ShareDTO, trip shared: SharedTripDTO, train: TrainDTO, now: Date, moreTrips: Int = 0) -> FriendTrip {
+        var friend = friend(id: share.code, name: share.name, fromCode: shared.fromCode, toCode: shared.toCode, train: train, now: now)
+        friend.shareCode = share.code
+        friend.moreTrips = moreTrips
+        return friend
+    }
+
+    /// A friend whose share has no trains right now.
+    public static func idleFriend(share: ShareDTO) -> FriendTrip {
+        FriendTrip(
+            id: share.code,
+            name: share.name,
+            initials: Format.initials(share.name),
+            colorHex: color(for: share.code),
+            train: "No trains shared right now",
+            fromCode: "–", dep: "–", toCode: "–", arr: "–",
+            status: "",
+            kind: .neutral,
+            travelling: false,
+            route: [],
+            position: nil,
+            shareCode: share.code
+        )
+    }
+
+    /// Which of a friend's trains to show, in the order to try them: the two
+    /// most recent that started on or before `today` (a long journey can run
+    /// for days), then the next one after today. The caller fetches them in
+    /// turn and shows the first that hasn't arrived, else the most recent.
+    public static func tripsToTry(_ trips: [SharedTripDTO], today: String) -> (recent: [SharedTripDTO], next: SharedTripDTO?) {
+        let sorted = trips.sorted { $0.date < $1.date }
+        return (Array(sorted.filter { $0.date <= today }.suffix(2).reversed()), sorted.first { $0.date > today })
+    }
+
+    private static func color(for id: String) -> UInt32 {
+        friendColors[id.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % friendColors.count }]
+    }
+
+    /// A friend's row: their name and how their train is doing between the two stations.
+    public static func friend(id: String, name: String, fromCode: String, toCode: String, train: TrainDTO, now: Date) -> FriendTrip {
         let trip = trip(train: train, pnr: nil, now: now)
-        let from = train.stops.first { $0.code.uppercased() == share.fromCode.uppercased() } ?? train.stops.first
-        let to = train.stops.last { $0.code.uppercased() == share.toCode.uppercased() } ?? train.stops.last
-        let colorIndex = share.code.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % friendColors.count }
+        let from = train.stops.first { $0.code.uppercased() == fromCode.uppercased() } ?? train.stops.first
+        let to = train.stops.last { $0.code.uppercased() == toCode.uppercased() } ?? train.stops.last
 
         let detail: String
         let status: String
@@ -426,21 +465,20 @@ public enum TripBuilder {
             status = trip.headline.replacingOccurrences(of: "Departs ", with: "")
         }
         return FriendTrip(
-            id: share.code,
-            name: share.name,
-            initials: Format.initials(share.name),
-            colorHex: friendColors[colorIndex],
+            id: id,
+            name: name,
+            initials: Format.initials(name),
+            colorHex: color(for: id),
             train: detail.isEmpty ? "\(train.number) \(train.name)" : "\(train.number) \(train.name) · \(detail)",
-            fromCode: from?.code ?? share.fromCode,
+            fromCode: from?.code ?? fromCode,
             dep: (from?.scheduledDeparture ?? from?.scheduledArrival).map(IST.time) ?? "–",
-            toCode: to?.code ?? share.toCode,
+            toCode: to?.code ?? toCode,
             arr: (to?.expectedArrival ?? to?.scheduledArrival).map(IST.time) ?? "–",
             status: status,
             kind: trip.isLive ? trip.statusKind : .neutral,
             travelling: trip.isLive,
             route: trip.route,
-            position: trip.position,
-            shareCode: share.code
+            position: trip.position
         )
     }
 

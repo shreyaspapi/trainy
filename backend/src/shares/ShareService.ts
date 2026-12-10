@@ -1,21 +1,38 @@
 /**
- * "Share my trip": a traveller posts the trip they are on and gets a short
- * code; a friend opens the code and follows the same train. No accounts.
+ * "Share my trains": a traveller posts the trains they are taking and gets a
+ * short code; friends enter the code once and keep seeing that traveller's
+ * trains, including ones added later. No accounts.
  *
- * A record holds a first name and a train, nothing else, and is never sent to
- * any upstream service. Records expire three days after the journey date.
+ * Creating a share also returns a random key. Only its holder (the owner's
+ * phone) can change or delete the share; the server keeps just a hash of it.
+ * A record holds a first name and trains, nothing else, and is never sent to
+ * any upstream service.
+ *
+ * A trip is shown until three days after its date. A record is removed 45
+ * days after its last update or its last trip, whichever is later.
  */
-import { randomInt } from 'node:crypto';
-import { SHARE_CODE_ALPHABET, SHARE_CODE_LENGTH, type Share } from '../domain/contract.js';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import {
+  SHARE_CODE_ALPHABET,
+  SHARE_CODE_LENGTH,
+  type CreatedShare,
+  type Share,
+  type SharedTrip,
+  type StoredShare,
+} from '../domain/contract.js';
 import { AppError, BadRequestError, NotFoundError, RateLimitedError } from '../domain/errors.js';
 import { addDays, istDateOf, toIstIso, type Clock } from '../domain/time.js';
 import type { ShareRepository } from './ShareRepository.js';
 
-export const SHARE_EXPIRY_DAYS = 3;
+export const SHARE_TRIP_DAYS = 3;
+export const SHARE_IDLE_DAYS = 45;
 /** Journeys cannot be booked this far ahead; refusing them keeps records from living forever. */
 export const SHARE_MAX_DAYS_AHEAD = 366;
 
-export type NewShare = Omit<Share, 'code' | 'createdAt'>;
+export interface ShareInput {
+  name: string;
+  trips: SharedTrip[];
+}
 
 export interface ShareServiceOptions {
   repository: ShareRepository;
@@ -26,9 +43,27 @@ export interface ShareServiceOptions {
   maxShares?: number;
 }
 
-/** True once the IST calendar date is more than three days past the journey date. */
-export function isShareExpired(share: Pick<Share, 'date'>, nowMs: number): boolean {
-  return istDateOf(nowMs) > addDays(share.date, SHARE_EXPIRY_DAYS);
+const NOT_FOUND = 'That share code was not found or has expired.';
+
+/** True once the IST calendar date is more than three days past the trip's date. */
+export function isTripOver(trip: Pick<SharedTrip, 'date'>, nowMs: number): boolean {
+  return istDateOf(nowMs) > addDays(trip.date, SHARE_TRIP_DAYS);
+}
+
+/** True 45 days after the later of the last update and the last trip. */
+export function isShareExpired(share: Pick<StoredShare, 'updatedAt' | 'trips'>, nowMs: number): boolean {
+  // Timestamps are written in IST, so their first ten characters are the IST date.
+  let last = share.updatedAt.slice(0, 10);
+  for (const trip of share.trips) if (trip.date > last) last = trip.date;
+  return istDateOf(nowMs) > addDays(last, SHARE_IDLE_DAYS);
+}
+
+const hashKey = (key: string) => createHash('sha256').update(key).digest('hex');
+
+function keyMatches(share: StoredShare, key: string): boolean {
+  const given = Buffer.from(hashKey(key), 'hex');
+  const stored = Buffer.from(share.keyHash, 'hex');
+  return given.length === stored.length && timingSafeEqual(given, stored);
 }
 
 export class ShareService {
@@ -44,37 +79,90 @@ export class ShareService {
     this.maxShares = options.maxShares ?? 10_000;
   }
 
-  async create(input: NewShare): Promise<Share> {
+  async create(input: ShareInput): Promise<CreatedShare> {
     const now = this.clock.now();
-    if (isShareExpired(input, now)) throw new BadRequestError('That journey is too far in the past to share.');
-    if (input.date > addDays(istDateOf(now), SHARE_MAX_DAYS_AHEAD)) {
-      throw new BadRequestError('That journey is too far in the future to share.');
-    }
+    const trips = this.cleanTrips(input.trips, now);
 
     await this.removeExpired(now);
     if ((await this.repository.list()).length >= this.maxShares) {
-      throw new RateLimitedError('Too many trips are being shared right now. Please try again later.');
+      throw new RateLimitedError('Too many trains are being shared right now. Please try again later.');
     }
 
-    const share: Share = { code: await this.unusedCode(), ...input, createdAt: toIstIso(now) };
-    await this.repository.insert(share);
-    return share;
+    const key = randomBytes(32).toString('base64url');
+    const stamp = toIstIso(now);
+    const share: StoredShare = {
+      code: await this.unusedCode(),
+      name: input.name,
+      trips,
+      createdAt: stamp,
+      updatedAt: stamp,
+      keyHash: hashKey(key),
+    };
+    await this.repository.save(share);
+    return { ...this.view(share, now), key };
   }
 
-  /** The record for `code`; `NotFoundError` when it does not exist or has expired. */
+  /** The share for `code`, without trips that are over; `NotFoundError` when it does not exist or has expired. */
   async get(code: string): Promise<Share> {
+    const now = this.clock.now();
+    return this.view(await this.find(code, now), now);
+  }
+
+  /** Replaces the name and trains. A wrong key is answered like an unknown code. */
+  async update(code: string, key: string, input: ShareInput): Promise<Share> {
+    const now = this.clock.now();
+    const share = await this.find(code, now);
+    if (!keyMatches(share, key)) throw new NotFoundError(NOT_FOUND);
+    const updated: StoredShare = { ...share, name: input.name, trips: this.cleanTrips(input.trips, now), updatedAt: toIstIso(now) };
+    await this.repository.save(updated);
+    return this.view(updated, now);
+  }
+
+  /** Removes the share. Deleting a code that does not exist is not an error; a wrong key is. */
+  async delete(code: string, key: string): Promise<void> {
     const share = await this.repository.get(code);
-    if (share && isShareExpired(share, this.clock.now())) {
+    if (!share) return;
+    if (!keyMatches(share, key)) throw new NotFoundError(NOT_FOUND);
+    await this.repository.delete(code);
+  }
+
+  private async find(code: string, now: number): Promise<StoredShare> {
+    const share = await this.repository.get(code);
+    if (share && isShareExpired(share, now)) {
       await this.repository.delete(code);
-      throw new NotFoundError('That shared trip was not found or has expired.');
+      throw new NotFoundError(NOT_FOUND);
     }
-    if (!share) throw new NotFoundError('That shared trip was not found or has expired.');
+    if (!share) throw new NotFoundError(NOT_FOUND);
     return share;
   }
 
-  /** Removes the record. Deleting a code that does not exist is not an error. */
-  async delete(code: string): Promise<void> {
-    await this.repository.delete(code);
+  /** What a friend sees: no key hash, no finished trips. */
+  private view(share: StoredShare, now: number): Share {
+    return {
+      code: share.code,
+      name: share.name,
+      trips: share.trips.filter((trip) => !isTripOver(trip, now)),
+      createdAt: share.createdAt,
+      updatedAt: share.updatedAt,
+    };
+  }
+
+  /**
+   * Drops trips that are already over (the phone may still hold one that just
+   * finished) and repeats, refuses ones implausibly far ahead, and sorts by date.
+   */
+  private cleanTrips(trips: SharedTrip[], now: number): SharedTrip[] {
+    const latest = addDays(istDateOf(now), SHARE_MAX_DAYS_AHEAD);
+    const seen = new Set<string>();
+    const kept: SharedTrip[] = [];
+    for (const trip of trips) {
+      if (trip.date > latest) throw new BadRequestError('That journey is too far in the future to share.');
+      const id = `${trip.trainNumber}|${trip.date}|${trip.fromCode}|${trip.toCode}`;
+      if (isTripOver(trip, now) || seen.has(id)) continue;
+      seen.add(id);
+      kept.push({ trainNumber: trip.trainNumber, date: trip.date, fromCode: trip.fromCode, toCode: trip.toCode });
+    }
+    return kept.sort((a, b) => a.date.localeCompare(b.date) || a.trainNumber.localeCompare(b.trainNumber));
   }
 
   private async removeExpired(now: number): Promise<void> {

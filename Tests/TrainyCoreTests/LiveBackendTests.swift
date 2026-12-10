@@ -162,19 +162,23 @@ struct LiveBackendTests {
 
     @Test func sharingATripWithAFriend() async throws {
         let train = try await api.train(number: "12951")
-        let created = try await api.createShare(ShareRequest(name: "Test Friend", trainNumber: "12951", date: train.date, fromCode: "MMCT", toCode: "NDLS"))
+        let trip = SharedTripDTO(trainNumber: "12951", date: train.date, fromCode: "MMCT", toCode: "NDLS")
+        let created = try await api.createShare(ShareRequest(name: "Test Friend", trips: [trip]))
         #expect(created.code.count == 6)
         #expect(created.name == "Test Friend")
 
         let fetched = try await api.share(code: created.code.lowercased())
-        #expect(fetched == created)
+        #expect(fetched.trips == [trip])
 
-        let friend = TripBuilder.friend(share: fetched, train: train, now: Date())
+        let friend = TripBuilder.friend(share: fetched, trip: trip, train: train, now: Date())
         #expect(friend.travelling)
         #expect(friend.initials == "TF")
         #expect(friend.position != nil)
 
-        try await api.deleteShare(code: created.code)
+        let emptied = try await api.updateShare(code: created.code, key: created.key, ShareRequest(name: "Test Friend", trips: []))
+        #expect(emptied.trips.isEmpty)
+
+        try await api.deleteShare(code: created.code, key: created.key)
         await expectError(.notFound) { _ = try await api.share(code: created.code) }
     }
 

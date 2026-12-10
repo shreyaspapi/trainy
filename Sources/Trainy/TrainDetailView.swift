@@ -608,7 +608,7 @@ struct TrainActionBar: View {
     }
 }
 
-/// Lets a friend follow this trip: shows a short code they type into their Friends tab.
+/// Sends this train's status as text, or your share code so friends can follow all your trains.
 struct ShareTripView: View {
     @Environment(AppStore.self) private var store
     let trip: Trip
@@ -635,11 +635,12 @@ struct ShareTripView: View {
             }
 
             Card {
-                Text("Let a friend follow live").font(.headline)
-                Text("A friend types this code in their Friends tab and sees this train move on their map.")
+                @Bindable var store = store
+                Text("Let friends follow live").font(.headline)
+                Text("Friends type your code in their Friends tab and see this train, and the rest of My Trains, move on their map.")
                     .font(.subheadline)
                     .foregroundStyle(Color.secondary)
-                if let code {
+                if let code = code ?? store.myShare?.code {
                     Text(code)
                         .font(.system(size: 40, weight: .bold, design: .monospaced))
                         .kerning(6)
@@ -647,7 +648,7 @@ struct ShareTripView: View {
                         .padding(.vertical, 6)
                         .textSelection(.enabled)
                         .accessibilityLabel("Share code \(code.map(String.init).joined(separator: " "))")
-                    ShareLink(item: "Follow my train on Trainy with code \(code). \(summary)") {
+                    ShareLink(item: "Follow my trains on Trainy: open Friends, tap Add Friend and enter \(code). \(summary)") {
                         Label("Send code", systemImage: "paperplane.fill")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
@@ -655,18 +656,26 @@ struct ShareTripView: View {
                     }
                     .buttonStyle(.glassProminent)
                 } else {
+                    if store.userName.trimmingCharacters(in: .whitespaces).isEmpty {
+                        TextField("Your first name", text: $store.userName)
+                            .textContentType(.givenName)
+                            .submitLabel(.done)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(Color.white.opacity(0.1), in: Capsule())
+                    }
                     Button {
                         Task { await create() }
                     } label: {
                         HStack {
                             if working { ProgressView() }
-                            Text(working ? "Creating code…" : "Create share code").font(.headline)
+                            Text(working ? "Creating code…" : "Create my code").font(.headline)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                     }
                     .buttonStyle(.glassProminent)
-                    .disabled(working)
+                    .disabled(working || store.userName.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 if let message {
                     Text(message).font(.footnote).foregroundStyle(Color.orange)
@@ -680,7 +689,7 @@ struct ShareTripView: View {
         message = nil
         defer { working = false }
         do {
-            code = try await store.shareCode(for: trip)
+            code = try await store.myShareCode()
         } catch {
             message = AppStore.describe(error)
         }

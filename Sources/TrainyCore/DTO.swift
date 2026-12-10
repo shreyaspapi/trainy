@@ -144,28 +144,43 @@ public struct PunctualityDTO: Codable, Sendable {
     public let disruptions: [Disruption]
 }
 
-public struct ShareDTO: Codable, Hashable, Sendable {
-    public let code: String
-    public let name: String
-    public let trainNumber: String
-    public let date: String
-    public let fromCode: String
-    public let toCode: String
-}
-
-public struct ShareRequest: Codable, Sendable {
-    public let name: String
+/// One train in a share: the run and the part of the route travelled.
+public struct SharedTripDTO: Codable, Hashable, Sendable {
     public let trainNumber: String
     public let date: String
     public let fromCode: String
     public let toCode: String
 
-    public init(name: String, trainNumber: String, date: String, fromCode: String, toCode: String) {
-        self.name = name
+    public init(trainNumber: String, date: String, fromCode: String, toCode: String) {
         self.trainNumber = trainNumber
         self.date = date
         self.fromCode = fromCode
         self.toCode = toCode
+    }
+}
+
+/// A traveller's share: their name and every train they're taking.
+public struct ShareDTO: Codable, Hashable, Sendable {
+    public let code: String
+    public let name: String
+    public let trips: [SharedTripDTO]
+}
+
+/// The answer to creating a share. `key` is needed to change or delete it later.
+public struct CreatedShareDTO: Codable, Hashable, Sendable {
+    public let code: String
+    public let name: String
+    public let trips: [SharedTripDTO]
+    public let key: String
+}
+
+public struct ShareRequest: Codable, Hashable, Sendable {
+    public let name: String
+    public let trips: [SharedTripDTO]
+
+    public init(name: String, trips: [SharedTripDTO]) {
+        self.name = name
+        self.trips = trips
     }
 }
 

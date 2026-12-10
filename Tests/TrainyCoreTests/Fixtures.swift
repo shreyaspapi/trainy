@@ -137,8 +137,17 @@ enum Fixtures {
     """
 
     static let share = """
-    { "code": "K7Q2MX", "name": "Aarav Mehta", "trainNumber": "12951", "date": "2026-12-09",
-      "fromCode": "MMCT", "toCode": "NDLS", "createdAt": "2026-12-09T10:00:00+05:30" }
+    { "code": "K7Q2MX", "name": "Aarav Mehta",
+      "trips": [{ "trainNumber": "12951", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS" },
+                { "trainNumber": "12002", "date": "2026-12-20", "fromCode": "NDLS", "toCode": "RKMP" }],
+      "createdAt": "2026-12-09T10:00:00+05:30", "updatedAt": "2026-12-09T10:00:00+05:30" }
+    """
+
+    static let createdShare = """
+    { "code": "K7Q2MX", "name": "Aarav Mehta",
+      "trips": [{ "trainNumber": "12951", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS" }],
+      "createdAt": "2026-12-09T10:00:00+05:30", "updatedAt": "2026-12-09T10:00:00+05:30",
+      "key": "0123456789abcdefghijklmnopqrstuvwxyzABCDEFG" }
     """
 
     static func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {

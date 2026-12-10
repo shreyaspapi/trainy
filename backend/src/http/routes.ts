@@ -10,6 +10,7 @@ import {
   PnrParams,
   SearchQuery,
   ShareBody,
+  ShareKeyHeaders,
   ShareParams,
   StationParams,
   TrainParams,
@@ -90,9 +91,17 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     return fresh(await shares.get(code));
   });
 
+  app.put('/v1/shares/:code', async (request) => {
+    const { code } = parseRequest(ShareParams, request.params);
+    const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
+    const body = parseRequest(ShareBody, request.body);
+    return fresh(await shares.update(code, key, body));
+  });
+
   app.delete('/v1/shares/:code', async (request, reply) => {
     const { code } = parseRequest(ShareParams, request.params);
-    await shares.delete(code);
+    const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
+    await shares.delete(code, key);
     return reply.status(204).send();
   });
 }

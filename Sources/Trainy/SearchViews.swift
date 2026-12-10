@@ -552,9 +552,12 @@ struct StationPicker: View {
 // MARK: - Add a train
 
 struct AddTrainView: View {
+    /// Adds the train to the Friends tab under a friend's name instead of My Trains.
+    var forFriend = false
+
     var body: some View {
-        SheetScaffold(title: "Add Train") {
-            AddTrainContent()
+        SheetScaffold(title: forFriend ? "Add a Friend's Train" : "Add Train") {
+            AddTrainContent(forFriend: forFriend)
         }
         .scrollDismissesKeyboard(.interactively)
     }
@@ -573,19 +576,36 @@ struct AddTrainContent: View {
     @State private var working = false
     @State private var added = false
     @State private var suggestions: [TrainRef] = []
+    @State private var friendName = ""
     @FocusState private var focused: Bool
+    private let forFriend: Bool
 
     private var digits: String { text.filter(\.isNumber) }
     private var canSearch: Bool { !working && digits.count == (byPNR ? 10 : 5) }
+    private var cleanName: String { friendName.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    init(byPNR: Bool = true, text: String = "", autoSearch: Bool = false) {
+    init(byPNR: Bool = true, text: String = "", autoSearch: Bool = false, forFriend: Bool = false) {
         _byPNR = State(initialValue: byPNR)
         _text = State(initialValue: text)
         self.autoSearch = autoSearch
+        self.forFriend = forFriend
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if forFriend {
+                TextField("Friend's name", text: $friendName)
+                    .textContentType(.name)
+                    .submitLabel(.next)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(Color.white.opacity(0.1), in: Capsule())
+                    .onChange(of: friendName) { _, value in
+                        if value.count > 40 { friendName = String(value.prefix(40)) }
+                        added = false
+                    }
+            }
+
             Picker("Add by", selection: $byPNR) {
                 Text("PNR").tag(true)
                 Text("Train number").tag(false)
@@ -701,7 +721,7 @@ struct AddTrainContent: View {
         do {
             let result = byPNR ? try await store.find(pnr: digits) : try await store.find(train: digits, date: date)
             pending = result
-            added = store.isFollowing(result)
+            added = !forFriend && store.isFollowing(result)
         } catch {
             pending = nil
             message = AppStore.describe(error)
@@ -728,17 +748,33 @@ struct AddTrainContent: View {
         }
 
         Button {
-            store.add(pending)
+            if forFriend {
+                store.addForFriend(pending, name: cleanName)
+            } else {
+                store.add(pending)
+            }
             withAnimation(.snappy) { added = true }
         } label: {
-            Label(added ? "In My Trains" : "Add to My Trains", systemImage: added ? "checkmark" : "plus")
+            Label(addTitle, systemImage: added ? "checkmark" : "plus")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
         }
         .buttonStyle(.glassProminent)
-        .disabled(added)
+        .disabled(added || (forFriend && cleanName.isEmpty))
         .sensoryFeedback(.success, trigger: added)
+        if forFriend && cleanName.isEmpty {
+            Text("Add your friend's name first.").font(.footnote).foregroundStyle(Color.secondary)
+        }
+    }
+
+    private var addTitle: String {
+        if forFriend {
+            let first = cleanName.split(separator: " ").first.map(String.init) ?? ""
+            if added { return "Added to Friends" }
+            return first.isEmpty ? "Add to Friends" : "Add as \(first)'s Train"
+        }
+        return added ? "In My Trains" : "Add to My Trains"
     }
 
 }

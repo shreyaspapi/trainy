@@ -156,9 +156,19 @@ struct FriendRow: View {
                     Image(systemName: "tram.fill").font(.caption).foregroundStyle(Color.secondary)
                     Text(friend.train).font(.subheadline).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                HStack(spacing: 14) {
-                    EndpointLabel(departing: true, code: friend.fromCode, time: friend.dep, color: accent)
-                    EndpointLabel(departing: false, code: friend.toCode, time: friend.arr, color: accent)
+                if !friend.route.isEmpty {
+                    HStack(spacing: 14) {
+                        EndpointLabel(departing: true, code: friend.fromCode, time: friend.dep, color: accent)
+                        EndpointLabel(departing: false, code: friend.toCode, time: friend.arr, color: accent)
+                    }
+                }
+                if friend.moreTrips > 0 || friend.addedByMe {
+                    Text([
+                        friend.moreTrips > 0 ? (friend.moreTrips == 1 ? "1 more train coming up" : "\(friend.moreTrips) more trains coming up") : nil,
+                        friend.addedByMe ? "Added by you" : nil,
+                    ].compactMap { $0 }.joined(separator: " · "))
+                    .font(.caption)
+                    .foregroundStyle(Color.secondary)
                 }
             }
         }
@@ -169,13 +179,15 @@ struct FriendRow: View {
     }
 }
 
-/// Follow a friend's trip by typing the 6-character code they shared.
+/// Follow a friend by typing the 6-character code they shared, or add a
+/// train yourself for a friend who doesn't share theirs.
 struct AddFriendView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var code = ""
     @State private var message: String?
     @State private var working = false
+    @State private var showFriendTrain = false
     @FocusState private var focused: Bool
 
     private var cleaned: String { code.trimmingCharacters(in: .whitespaces).uppercased() }
@@ -184,7 +196,7 @@ struct AddFriendView: View {
         SheetScaffold(title: "Add Friend") {
             Card {
                 Text("Enter a share code").font(.headline)
-                Text("Your friend opens their train in Trainy, taps the share button and sends you a 6-character code.")
+                Text("Your friend taps Share on their Friends tab and sends you a 6-character code. You'll see all their trains, including ones they add later.")
                     .font(.subheadline)
                     .foregroundStyle(Color.secondary)
                 TextField("ABC123", text: $code)
@@ -206,7 +218,7 @@ struct AddFriendView: View {
                 } label: {
                     HStack {
                         if working { ProgressView() }
-                        Text(working ? "Finding trip…" : "Follow trip").font(.headline)
+                        Text(working ? "Finding friend…" : "Follow friend").font(.headline)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
@@ -218,6 +230,23 @@ struct AddFriendView: View {
                 }
             }
 
+            Card {
+                Text("Friend not sharing?").font(.headline)
+                Text("Add their train yourself with its PNR or train number. It shows here under their name. Only you see it.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+                Button {
+                    focused = false
+                    showFriendTrain = true
+                } label: {
+                    Label("Add a Friend's Train", systemImage: "tram.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.glass)
+            }
+
             if !store.canShare {
                 Card {
                     Label("You're offline", systemImage: "wifi.exclamationmark").font(.headline)
@@ -227,6 +256,7 @@ struct AddFriendView: View {
                 }
             }
         }
+        .sheet(isPresented: $showFriendTrain) { AddTrainView(forFriend: true) }
         .task {
             // Asking for the keyboard while the sheet is still sliding up is
             // ignored, so wait until it has settled.
@@ -248,39 +278,38 @@ struct AddFriendView: View {
     }
 }
 
-/// "Choose How to Share": send your own trains to a friend, or follow a
-/// friend's train with the code they sent.
+/// "Share My Trains": one code that lets friends follow every train in My
+/// Trains, including ones added later. Or follow a friend with their code.
 struct ShareChooserView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     /// Opens the screen for entering a friend's code.
     let onEnterCode: () -> Void
 
-    @State private var choosing = false
-    @State private var picked: Set<String> = []
-    @State private var codes: [(trip: Trip, code: String)] = []
-    @State private var working = false
-    @State private var message: String?
-
-    private var shareable: [Trip] { store.trips.filter { !$0.hasArrived } }
+    @State private var showingCode = false
 
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                if choosing {
+                if showingCode {
                     GlassIconButton(systemImage: "chevron.left", label: "Back") {
-                        withAnimation(.snappy) { choosing = false }
+                        withAnimation(.snappy) { showingCode = false }
                     }
                 }
                 Spacer()
                 GlassIconButton(systemImage: "xmark", label: "Close") { dismiss() }
             }
-            if choosing { chooser } else { intro }
+            if showingCode {
+                ScrollView { MyCodeCard() }
+                    .scrollIndicators(.hidden)
+            } else {
+                intro
+            }
         }
         .padding(20)
-        .presentationDetents(choosing ? [.large] : [.medium])
+        .presentationDetents(showingCode ? [.large] : [.medium])
         .presentationCornerRadius(40)
-        .animation(.snappy, value: choosing)
+        .animation(.snappy, value: showingCode)
     }
 
     private var intro: some View {
@@ -291,15 +320,15 @@ struct ShareChooserView: View {
                 bubble("tram.fill", Color(hex: 0x34C759))
             }
             .accessibilityHidden(true)
-            Text("Choose How to Share").font(.title2.bold())
-            Text("Send a code for the trains you pick, or enter the code a friend sent you to see their train on your map.")
+            Text("Share My Trains").font(.title2.bold())
+            Text("Friends enter your code once and see every train in My Trains, including ones you add later.")
                 .font(.subheadline)
                 .foregroundStyle(Color.secondary)
                 .multilineTextAlignment(.center)
             Button {
-                withAnimation(.snappy) { choosing = true }
+                withAnimation(.snappy) { showingCode = true }
             } label: {
-                Label("Choose Trains to Share", systemImage: "checkmark.circle")
+                Label(store.myShare == nil ? "Get My Code" : "Show My Code", systemImage: "qrcode")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -309,7 +338,7 @@ struct ShareChooserView: View {
                 dismiss()
                 onEnterCode()
             } label: {
-                Label("Enter a Friend's Code", systemImage: "person.badge.plus")
+                Label("Add a Friend", systemImage: "person.badge.plus")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -327,100 +356,127 @@ struct ShareChooserView: View {
             .background(color.gradient, in: Circle())
             .overlay(Circle().stroke(Color.black.opacity(0.25), lineWidth: 2))
     }
+}
 
-    @ViewBuilder private var chooser: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Choose Trains").font(.largeTitle.bold())
-            if !store.canShare {
-                InlineMessage(text: "Sharing needs an internet connection. Try again once you're back online.")
-            } else if shareable.isEmpty {
-                InlineMessage(text: "You have no upcoming trains to share. Add one first.")
-            } else if !codes.isEmpty {
-                sent
-            } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(shareable) { trip in
-                            Button {
-                                if picked.contains(trip.id) { picked.remove(trip.id) } else { picked.insert(trip.id) }
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: picked.contains(trip.id) ? "checkmark.circle.fill" : "circle")
-                                        .font(.title3)
-                                        .foregroundStyle(picked.contains(trip.id) ? Color.accentBlue : Color.secondary)
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text("\(trip.fromCity) to \(trip.toCity)").font(.headline).lineLimit(1)
-                                        Text("\(trip.number) \(trip.name) · \(trip.date)").font(.subheadline).foregroundStyle(Color.secondary).lineLimit(1)
-                                    }
-                                    Spacer()
-                                }
-                                .padding(.vertical, 10)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(picked.contains(trip.id) ? .isSelected : [])
-                            Divider()
-                        }
-                    }
+/// Your personal share code, the trains it shows, a way to send it, and a
+/// way to stop. Used from the Friends tab and from a train's Share sheet.
+struct MyCodeCard: View {
+    @Environment(AppStore.self) private var store
+    @State private var code: String?
+    @State private var working = false
+    @State private var message: String?
+    @State private var confirmStop = false
+
+    private var shared: [Trip] { store.trips.filter { !$0.hasArrived } }
+    private var needsName: Bool { store.userName.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    var body: some View {
+        @Bindable var store = store
+        VStack(alignment: .leading, spacing: 14) {
+            Text("My Code").font(.largeTitle.bold())
+
+            if let code = code ?? store.myShare?.code {
+                Text(code)
+                    .font(.system(size: 40, weight: .bold, design: .monospaced))
+                    .kerning(6)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .textSelection(.enabled)
+                    .accessibilityLabel("Your share code \(code.map(String.init).joined(separator: " "))")
+                ShareLink(item: "Follow my trains on Trainy: open Friends, tap Add Friend and enter \(code).") {
+                    Label("Send to a Friend", systemImage: "paperplane.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
                 }
-                if let message {
-                    Text(message).font(.footnote).foregroundStyle(Color.orange)
+                .buttonStyle(.glassProminent)
+            } else {
+                Text("Friends who enter your code see every train in My Trains, including ones you add later. Your PNR and seat stay private.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+                if needsName {
+                    TextField("Your first name", text: $store.userName)
+                        .textContentType(.givenName)
+                        .submitLabel(.done)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(Color.white.opacity(0.1), in: Capsule())
                 }
                 Button {
-                    Task { await createCodes() }
+                    Task { await create() }
                 } label: {
                     HStack {
                         if working { ProgressView() }
-                        Text(working ? "Creating codes…" : picked.count > 1 ? "Share \(picked.count) Trains" : "Share Train").font(.headline)
+                        Text(working ? "Creating code…" : "Create My Code").font(.headline)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                 }
                 .buttonStyle(.glassProminent)
-                .disabled(picked.isEmpty || working)
+                .disabled(working || needsName || !store.canShare)
             }
-            Spacer(minLength: 0)
-        }
-    }
 
-    private var sent: some View {
-        let text = "Follow my trains on Trainy:\n" + codes.map { "\($0.trip.number) \($0.trip.fromCity) → \($0.trip.toCity), \($0.trip.date): code \($0.code)" }.joined(separator: "\n")
-        return VStack(alignment: .leading, spacing: 12) {
-            ForEach(codes, id: \.code) { item in
-                HStack {
+            if !store.canShare {
+                InlineMessage(text: "Sharing needs an internet connection. Try again once you're back online.")
+            }
+            if let message {
+                Text(message).font(.footnote).foregroundStyle(Color.orange)
+            }
+
+            SectionLabel(text: shared.isEmpty ? "No trains to show yet" : "Friends see \(shared.count == 1 ? "1 train" : "\(shared.count) trains")")
+                .padding(.top, 6)
+            if shared.isEmpty {
+                Text("Add a train to My Trains and it shows up for your friends.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+            }
+            ForEach(shared) { trip in
+                HStack(spacing: 12) {
+                    Image(systemName: "tram.fill").foregroundStyle(Color.secondary)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("\(item.trip.fromCity) to \(item.trip.toCity)").font(.headline).lineLimit(1)
-                        Text(item.trip.number).font(.subheadline).foregroundStyle(Color.secondary)
+                        Text("\(trip.fromCity) to \(trip.toCity)").font(.headline).lineLimit(1)
+                        Text("\(trip.number) \(trip.name) · \(trip.date)").font(.subheadline).foregroundStyle(Color.secondary).lineLimit(1)
                     }
                     Spacer()
-                    Text(item.code).font(.system(size: 24, weight: .bold, design: .monospaced)).kerning(3).textSelection(.enabled)
                 }
-                .padding(14)
-                .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(.vertical, 6)
             }
-            ShareLink(item: text) {
-                Label("Send to a Friend", systemImage: "paperplane.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+
+            if store.myShare != nil {
+                Button(role: .destructive) { confirmStop = true } label: {
+                    Text("Stop Sharing").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.red)
+                .padding(.top, 10)
+                .confirmationDialog("Stop sharing your trains?", isPresented: $confirmStop, titleVisibility: .visible) {
+                    Button("Stop Sharing", role: .destructive) { Task { await stop() } }
+                } message: {
+                    Text("Friends with your code will no longer see your trains. Sharing again gives you a new code.")
+                }
             }
-            .buttonStyle(.glassProminent)
         }
+        .task { if store.myShare != nil { await store.syncShare() } }
     }
 
-    private func createCodes() async {
+    private func create() async {
         working = true
         message = nil
         defer { working = false }
-        var made: [(trip: Trip, code: String)] = []
-        for trip in shareable where picked.contains(trip.id) {
-            do {
-                made.append((trip, try await store.shareCode(for: trip)))
-            } catch {
-                message = AppStore.describe(error)
-                return
-            }
+        do {
+            code = try await store.myShareCode()
+        } catch {
+            message = AppStore.describe(error)
         }
-        withAnimation(.snappy) { codes = made }
+    }
+
+    private func stop() async {
+        do {
+            try await store.stopSharing()
+            code = nil
+        } catch {
+            message = AppStore.describe(error)
+        }
     }
 }

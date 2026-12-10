@@ -314,43 +314,78 @@ describe('GET /v1/trains/between', () => {
 });
 
 describe('shares', () => {
-  const trip = { name: 'Aarav', trainNumber: '12952', date: '2026-12-09', fromCode: 'NDLS', toCode: 'MMCT' };
+  const rajdhani = { trainNumber: '12952', date: '2026-12-09', fromCode: 'NDLS', toCode: 'MMCT' };
+  const shatabdi = { trainNumber: '12002', date: '2026-12-11', fromCode: 'NDLS', toCode: 'RKMP' };
+  const share = { name: 'Aarav', trips: [rajdhani] };
   const post = (app: TestApp['app'], payload: unknown) => app.inject({ method: 'POST', url: '/v1/shares', payload: payload as object });
+  const put = (app: TestApp['app'], code: string, key: string | undefined, payload: unknown) =>
+    app.inject({ method: 'PUT', url: `/v1/shares/${code}`, payload: payload as object, headers: key ? { 'x-share-key': key } : {} });
+  const remove = (app: TestApp['app'], code: string, key?: string) =>
+    app.inject({ method: 'DELETE', url: `/v1/shares/${code}`, headers: key ? { 'x-share-key': key } : {} });
+  const error = (response: { statusCode: number; json: () => unknown }, status: number, code: string) =>
+    expectError({ status: response.statusCode, body: response.json() as never }, status, code);
 
-  it('creates, fetches and deletes a shared trip', async () => {
-    const { app, get } = start();
-    const created = await post(app, trip);
+  it('creates, fetches, updates and deletes a share', async () => {
+    const { app, get, clock } = start();
+    const created = await post(app, share);
     expect(created.statusCode).toBe(201);
     const body = created.json();
     expect(body.meta).toEqual(freshMeta);
-    expect(body.data).toEqual({ code: body.data.code, ...trip, createdAt: NOW });
-    expect(Object.keys(body.data)).toEqual(['code', 'name', 'trainNumber', 'date', 'fromCode', 'toCode', 'createdAt']);
-    expect(body.data.code).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
+    const { key, ...data } = body.data;
+    expect(data).toEqual({ code: data.code, ...share, createdAt: NOW, updatedAt: NOW });
+    expect(Object.keys(body.data)).toEqual(['code', 'name', 'trips', 'createdAt', 'updatedAt', 'key']);
+    expect(data.code).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
+    expect(key).toMatch(/^[A-Za-z0-9_-]{43}$/);
 
-    const fetched = await get(`/v1/shares/${body.data.code}`);
+    const fetched = await get(`/v1/shares/${data.code}`);
     expect(fetched.status).toBe(200);
-    expect(fetched.body.data).toEqual(body.data);
+    expect(fetched.body.data).toEqual(data);
     // Codes are case-insensitive for whoever types one in.
-    expect((await get(`/v1/shares/${body.data.code.toLowerCase()}`)).body.data).toEqual(body.data);
+    expect((await get(`/v1/shares/${data.code.toLowerCase()}`)).body.data).toEqual(data);
 
-    const deleted = await app.inject({ method: 'DELETE', url: `/v1/shares/${body.data.code}` });
+    clock.set('2026-12-09T12:00:00+05:30');
+    const updated = await put(app, data.code, key, { name: 'Aarav', trips: [shatabdi, rajdhani] });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json().data).toEqual({ ...data, trips: [rajdhani, shatabdi], updatedAt: '2026-12-09T12:00:00+05:30' });
+    expect((await get(`/v1/shares/${data.code}`)).body.data.trips).toEqual([rajdhani, shatabdi]);
+
+    const deleted = await remove(app, data.code, key);
     expect(deleted.statusCode).toBe(204);
     expect(deleted.body).toBe('');
-    expectError(await get(`/v1/shares/${body.data.code}`), 404, 'not_found');
+    expectError(await get(`/v1/shares/${data.code}`), 404, 'not_found');
+  });
+
+  it('only lets the key holder change or delete a share', async () => {
+    const { app, get } = start();
+    const mine = (await post(app, share)).json().data;
+    const theirs = (await post(app, share)).json().data;
+
+    error(await put(app, mine.code, theirs.key, share), 404, 'not_found');
+    error(await remove(app, mine.code, theirs.key), 404, 'not_found');
+    expect(error(await put(app, mine.code, undefined, share), 400, 'bad_request')).toBe('The share key is required.');
+    expect(error(await remove(app, mine.code, 'short'), 400, 'bad_request')).toBe('The share key is not valid.');
+    expect((await get(`/v1/shares/${mine.code}`)).status).toBe(200);
   });
 
   it('normalises the input', async () => {
     const { app } = start();
-    const created = await post(app, { ...trip, name: '  Aarav  ', fromCode: 'ndls', toCode: 'mmct', extra: 'ignored' });
+    const created = await post(app, { name: '  Aarav  ', trips: [{ ...rajdhani, fromCode: 'ndls', toCode: 'mmct', extra: 'ignored' }], extra: 1 });
     expect(created.statusCode).toBe(201);
-    expect(created.json().data).toMatchObject({ name: 'Aarav', fromCode: 'NDLS', toCode: 'MMCT' });
+    expect(created.json().data).toMatchObject({ name: 'Aarav', trips: [rajdhani] });
     expect(created.json().data).not.toHaveProperty('extra');
   });
 
-  it('accepts a 40-character name and names in any script', async () => {
+  it('accepts a 40-character name, names in any script and an empty list of trains', async () => {
     const { app } = start();
-    expect((await post(app, { ...trip, name: 'A'.repeat(40) })).statusCode).toBe(201);
-    expect((await post(app, { ...trip, name: 'आरव शर्मा' })).json().data.name).toBe('आरव शर्मा');
+    expect((await post(app, { ...share, name: 'A'.repeat(40) })).statusCode).toBe(201);
+    expect((await post(app, { ...share, name: 'आरव शर्मा' })).json().data.name).toBe('आरव शर्मा');
+    expect((await post(app, { name: 'Aarav', trips: [] })).json().data.trips).toEqual([]);
+  });
+
+  it('leaves out trips that are already over', async () => {
+    const { app } = start();
+    const created = await post(app, { name: 'Aarav', trips: [{ ...rajdhani, date: '2026-11-01' }, rajdhani] });
+    expect(created.json().data.trips).toEqual([rajdhani]);
   });
 
   it.each([
@@ -359,35 +394,34 @@ describe('shares', () => {
     ['a name over 40 characters', { name: 'A'.repeat(41) }, 'The name must be at most 40 characters.'],
     ['a name that is not text', { name: 42 }, 'A name is required.'],
     ['control characters in the name', { name: 'Aa\u0000rav' }, 'The name contains characters that are not allowed.'],
-    ['a 4-digit train number', { trainNumber: '1295' }, 'The train number must be exactly 5 digits.'],
-    ['a numeric train number', { trainNumber: 12952 }, 'A train number is required.'],
-    ['an impossible date', { date: '2026-02-30' }, 'The date must be a real calendar date written as YYYY-MM-DD.'],
-    ['a missing date', { date: undefined }, 'The date must be written as YYYY-MM-DD.'],
-    ['a journey long past', { date: '2026-11-01' }, 'That journey is too far in the past to share.'],
-    ['a bad station code', { fromCode: 'NEW DELHI' }, 'The fromCode station must be 1 to 10 letters or digits.'],
-    ['a missing station code', { toCode: undefined }, 'The toCode station is required.'],
+    ['missing trips', { trips: undefined }, 'The trips must be a list.'],
+    ['trips that are not a list', { trips: rajdhani }, 'The trips must be a list.'],
+    ['a trip that is not an object', { trips: ['12952'] }, 'Each trip must be an object.'],
+    ['more than 20 trips', { trips: Array(21).fill(rajdhani) }, 'At most 20 trains can be shared.'],
+    ['a 4-digit train number', { trips: [{ ...rajdhani, trainNumber: '1295' }] }, 'The train number must be exactly 5 digits.'],
+    ['a numeric train number', { trips: [{ ...rajdhani, trainNumber: 12952 }] }, 'A train number is required.'],
+    ['an impossible date', { trips: [{ ...rajdhani, date: '2026-02-30' }] }, 'The date must be a real calendar date written as YYYY-MM-DD.'],
+    ['a missing date', { trips: [{ ...rajdhani, date: undefined }] }, 'The date must be written as YYYY-MM-DD.'],
+    ['a journey years ahead', { trips: [{ ...rajdhani, date: '2028-01-01' }] }, 'That journey is too far in the future to share.'],
+    ['a bad station code', { trips: [{ ...rajdhani, fromCode: 'NEW DELHI' }] }, 'The fromCode station must be 1 to 10 letters or digits.'],
+    ['a missing station code', { trips: [{ ...rajdhani, toCode: undefined }] }, 'The toCode station is required.'],
   ])('rejects %s', async (_name, change, message) => {
     const { app } = start();
-    const response = await post(app, { ...trip, ...change });
-    expect(expectError({ status: response.statusCode, body: response.json() }, 400, 'bad_request')).toBe(message);
+    expect(error(await post(app, { ...share, ...change }), 400, 'bad_request')).toBe(message);
   });
 
   it('rejects bodies that are not a JSON object', async () => {
     const { app } = start();
     const malformed = await app.inject({ method: 'POST', url: '/v1/shares', payload: '{"name": ', headers: { 'content-type': 'application/json' } });
-    expect(expectError({ status: malformed.statusCode, body: malformed.json() }, 400, 'bad_request')).toBe('The request body is not valid JSON.');
+    expect(error(malformed, 400, 'bad_request')).toBe('The request body is not valid JSON.');
 
-    const empty = await app.inject({ method: 'POST', url: '/v1/shares' });
-    expectError({ status: empty.statusCode, body: empty.json() }, 400, 'bad_request');
-
-    const list = await post(app, [trip]);
-    expectError({ status: list.statusCode, body: list.json() }, 400, 'bad_request');
+    error(await app.inject({ method: 'POST', url: '/v1/shares' }), 400, 'bad_request');
+    error(await post(app, [share]), 400, 'bad_request');
 
     const form = await app.inject({ method: 'POST', url: '/v1/shares', payload: '<name>Aarav</name>', headers: { 'content-type': 'application/xml' } });
-    expectError({ status: form.statusCode, body: form.json() }, 415, 'bad_request');
+    error(form, 415, 'bad_request');
 
-    const huge = await post(app, { ...trip, name: 'A'.repeat(20_000) });
-    expectError({ status: huge.statusCode, body: huge.json() }, 413, 'bad_request');
+    error(await post(app, { ...share, name: 'A'.repeat(20_000) }), 413, 'bad_request');
   });
 
   it('validates share codes and answers not found for unknown or expired ones', async () => {
@@ -396,16 +430,18 @@ describe('shares', () => {
     expectError(await get('/v1/shares/ABCD10'), 400, 'bad_request');
     expectError(await get('/v1/shares/ZZZZZZ'), 404, 'not_found');
 
-    const { code } = (await post(app, trip)).json().data;
+    const { code } = (await post(app, share)).json().data;
     clock.set('2026-12-13T00:00:00+05:30');
+    expect((await get(`/v1/shares/${code}`)).body.data.trips).toEqual([]);
+    clock.set('2027-01-24T00:00:00+05:30');
     expectError(await get(`/v1/shares/${code}`), 404, 'not_found');
   });
 
   it('deletes idempotently and validates the code', async () => {
     const { app } = start();
-    expect((await app.inject({ method: 'DELETE', url: '/v1/shares/ZZZZZZ' })).statusCode).toBe(204);
-    const bad = await app.inject({ method: 'DELETE', url: '/v1/shares/nope' });
-    expectError({ status: bad.statusCode, body: bad.json() }, 400, 'bad_request');
+    const key = 'a'.repeat(43);
+    expect((await remove(app, 'ZZZZZZ', key)).statusCode).toBe(204);
+    error(await remove(app, 'nope', key), 400, 'bad_request');
   });
 });
 

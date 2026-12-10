@@ -92,21 +92,31 @@ public struct TrainyAPI: Sendable {
         try await get("v1/stations/search", query: ["q": text])
     }
 
-    public func createShare(_ request: ShareRequest) async throws -> ShareDTO {
+    public func createShare(_ request: ShareRequest) async throws -> CreatedShareDTO {
         let body = try JSONEncoder().encode(request)
         let (data, status) = try await raw("POST", "v1/shares", body: body)
         guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
-        return try Self.unwrap(ShareDTO.self, from: data)
+        return try Self.unwrap(CreatedShareDTO.self, from: data)
     }
 
     public func share(code: String) async throws -> ShareDTO {
         try await get("v1/shares/\(code.uppercased())")
     }
 
-    public func deleteShare(code: String) async throws {
-        let (data, status) = try await raw("DELETE", "v1/shares/\(code.uppercased())")
+    /// Replaces the name and trains of a share this phone created.
+    public func updateShare(code: String, key: String, _ request: ShareRequest) async throws -> ShareDTO {
+        let body = try JSONEncoder().encode(request)
+        let (data, status) = try await raw("PUT", "v1/shares/\(code.uppercased())", body: body, headers: [Self.shareKeyHeader: key])
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+        return try Self.unwrap(ShareDTO.self, from: data)
+    }
+
+    public func deleteShare(code: String, key: String) async throws {
+        let (data, status) = try await raw("DELETE", "v1/shares/\(code.uppercased())", headers: [Self.shareKeyHeader: key])
         guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
     }
+
+    static let shareKeyHeader = "X-Share-Key"
 
     // MARK: Plumbing
 
@@ -116,7 +126,7 @@ public struct TrainyAPI: Sendable {
         return try Self.unwrap(T.self, from: data)
     }
 
-    func request(_ method: String, _ path: String, query: [String: String?] = [:], body: Data? = nil) -> URLRequest? {
+    func request(_ method: String, _ path: String, query: [String: String?] = [:], body: Data? = nil, headers: [String: String] = [:]) -> URLRequest? {
         guard var components = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false) else {
             return nil
         }
@@ -133,11 +143,12 @@ public struct TrainyAPI: Sendable {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
+        for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         return request
     }
 
-    private func raw(_ method: String, _ path: String, query: [String: String?] = [:], body: Data? = nil) async throws -> (Data, Int) {
-        guard let request = request(method, path, query: query, body: body) else {
+    private func raw(_ method: String, _ path: String, query: [String: String?] = [:], body: Data? = nil, headers: [String: String] = [:]) async throws -> (Data, Int) {
+        guard let request = request(method, path, query: query, body: body, headers: headers) else {
             throw APIError(kind: .badRequest, message: "The server address is not valid.")
         }
         do {

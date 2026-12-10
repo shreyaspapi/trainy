@@ -12,6 +12,7 @@ import {
   HealthSchema,
   PnrStatusSchema,
   PunctualitySchema,
+  CreatedShareSchema,
   ShareSchema,
   StationBoardSchema,
   StationSearchSchema,
@@ -141,12 +142,20 @@ describe.each(CLOCKS)('sample provider contract at %s', (now) => {
     const created = await test.app.inject({
       method: 'POST',
       url: '/v1/shares',
-      payload: { name: 'Aarav', trainNumber: '12952', date, fromCode: 'NDLS', toCode: 'MMCT' },
+      payload: { name: 'Aarav', trips: [{ trainNumber: '12952', date, fromCode: 'NDLS', toCode: 'MMCT' }] },
     });
     expect(created.statusCode).toBe(201);
-    const body = envelopeOf(ShareSchema).parse(created.json());
+    const body = envelopeOf(CreatedShareSchema).parse(created.json());
     expect(body).toEqual(created.json());
     await expectContract(test, `/v1/shares/${body.data.code}`, ShareSchema);
+
+    const updated = await test.app.inject({
+      method: 'PUT',
+      url: `/v1/shares/${body.data.code}`,
+      headers: { 'x-share-key': body.data.key },
+      payload: { name: 'Aarav', trips: [] },
+    });
+    expect(envelopeOf(ShareSchema).parse(updated.json())).toEqual(updated.json());
   });
 
   it('errors', async () => {

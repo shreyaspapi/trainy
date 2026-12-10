@@ -1,29 +1,31 @@
 /**
- * Storage port for shared trips, with an in-memory implementation (tests) and
- * a JSON-file one (production: a handful of small records, no database needed).
+ * Storage port for shares, with an in-memory implementation (tests) and a
+ * JSON-file one (production: a handful of small records, no database needed).
  */
-import { ShareSchema, type Share } from '../domain/contract.js';
+import { StoredShareSchema, type StoredShare } from '../domain/contract.js';
 import { readJsonFile, writeJsonFile } from '../jsonFile.js';
 
 export interface ShareRepository {
-  get(code: string): Promise<Share | null>;
-  /** Stores a new record. The caller guarantees the code is unused. */
-  insert(share: Share): Promise<void>;
+  get(code: string): Promise<StoredShare | null>;
+  /** Stores a record, replacing any with the same code. */
+  save(share: StoredShare): Promise<void>;
   /** Removes a record; resolves `false` when there was none. */
   delete(code: string): Promise<boolean>;
-  list(): Promise<Share[]>;
+  list(): Promise<StoredShare[]>;
 }
 
-export class MemoryShareRepository implements ShareRepository {
-  protected readonly shares = new Map<string, Share>();
+const copy = (share: StoredShare): StoredShare => ({ ...share, trips: share.trips.map((trip) => ({ ...trip })) });
 
-  async get(code: string): Promise<Share | null> {
+export class MemoryShareRepository implements ShareRepository {
+  protected readonly shares = new Map<string, StoredShare>();
+
+  async get(code: string): Promise<StoredShare | null> {
     const share = this.shares.get(code);
-    return share ? { ...share } : null;
+    return share ? copy(share) : null;
   }
 
-  async insert(share: Share): Promise<void> {
-    this.shares.set(share.code, { ...share });
+  async save(share: StoredShare): Promise<void> {
+    this.shares.set(share.code, copy(share));
     this.persist();
   }
 
@@ -33,8 +35,8 @@ export class MemoryShareRepository implements ShareRepository {
     return existed;
   }
 
-  async list(): Promise<Share[]> {
-    return [...this.shares.values()].map((share) => ({ ...share }));
+  async list(): Promise<StoredShare[]> {
+    return [...this.shares.values()].map(copy);
   }
 
   /** Hook for subclasses that write the records somewhere durable. */
@@ -48,8 +50,9 @@ export class JsonFileShareRepository extends MemoryShareRepository {
     const saved = readJsonFile(filePath);
     if (Array.isArray(saved)) {
       for (const candidate of saved) {
-        // Anything that no longer matches the contract (hand-edited, older format) is dropped.
-        const share = ShareSchema.safeParse(candidate);
+        // Anything that no longer matches the contract (hand-edited, the older
+        // one-train format) is dropped.
+        const share = StoredShareSchema.safeParse(candidate);
         if (share.success) this.shares.set(share.data.code, share.data);
       }
     }

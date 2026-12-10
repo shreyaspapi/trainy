@@ -269,7 +269,8 @@ import Testing
     @Test func friendFromAShare() throws {
         let share = try Fixtures.decode(ShareDTO.self, Fixtures.share)
         let train = try Fixtures.decode(TrainDTO.self, Fixtures.runningTrain)
-        let friend = TripBuilder.friend(share: share, train: train, now: now)
+        #expect(share.trips.count == 2)
+        let friend = TripBuilder.friend(share: share, trip: share.trips[0], train: train, now: now, moreTrips: 1)
         #expect(friend.id == "K7Q2MX")
         #expect(friend.initials == "AM")
         #expect(friend.travelling)
@@ -279,8 +280,33 @@ import Testing
         #expect(friend.arr == "08:32")
         #expect(friend.position != nil)
         #expect(friend.shareCode == "K7Q2MX")
+        #expect(friend.moreTrips == 1)
+        #expect(!friend.addedByMe)
         // The colour depends only on the code, so it is the same on every launch.
-        #expect(TripBuilder.friend(share: share, train: train, now: now).colorHex == friend.colorHex)
+        #expect(TripBuilder.friend(share: share, trip: share.trips[0], train: train, now: now).colorHex == friend.colorHex)
+        #expect(TripBuilder.idleFriend(share: share).colorHex == friend.colorHex)
+    }
+
+    @Test func idleFriendHasNoTrain() throws {
+        let share = try Fixtures.decode(ShareDTO.self, Fixtures.share)
+        let friend = TripBuilder.idleFriend(share: share)
+        #expect(friend.name == "Aarav Mehta")
+        #expect(!friend.travelling)
+        #expect(friend.route.isEmpty)
+        #expect(friend.position == nil)
+    }
+
+    @Test func whichFriendTrainsToTry() {
+        func trip(_ date: String) -> SharedTripDTO { SharedTripDTO(trainNumber: "12951", date: date, fromCode: "MMCT", toCode: "NDLS") }
+        let trips = [trip("2026-12-20"), trip("2026-12-07"), trip("2026-12-09"), trip("2026-12-08"), trip("2026-12-25")]
+        let picked = TripBuilder.tripsToTry(trips, today: "2026-12-09")
+        #expect(picked.recent.map(\.date) == ["2026-12-09", "2026-12-08"])
+        #expect(picked.next?.date == "2026-12-20")
+
+        let future = TripBuilder.tripsToTry([trip("2026-12-25")], today: "2026-12-09")
+        #expect(future.recent.isEmpty)
+        #expect(future.next?.date == "2026-12-25")
+        #expect(TripBuilder.tripsToTry([], today: "2026-12-09").next == nil)
     }
 
     @Test func pastTripRecord() throws {
@@ -405,17 +431,36 @@ import Testing
 
     @Test func createsAShare() async throws {
         // The backend may answer with or without the envelope; both are read.
-        for body in [Data(Fixtures.share.utf8), Fixtures.envelope(Fixtures.share)] {
+        let trip = SharedTripDTO(trainNumber: "12951", date: "2026-12-09", fromCode: "MMCT", toCode: "NDLS")
+        for body in [Data(Fixtures.createdShare.utf8), Fixtures.envelope(Fixtures.createdShare)] {
             let transport = StubTransport(body, status: 201)
             let api = TrainyAPI(baseURL: base, transport: transport)
-            let share = try await api.createShare(ShareRequest(name: "Aarav Mehta", trainNumber: "12951", date: "2026-12-09", fromCode: "MMCT", toCode: "NDLS"))
+            let share = try await api.createShare(ShareRequest(name: "Aarav Mehta", trips: [trip]))
             #expect(share.code == "K7Q2MX")
+            #expect(share.key.count == 43)
             let request = try #require(transport.requests.first)
             #expect(request.httpMethod == "POST")
             #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+            #expect(request.value(forHTTPHeaderField: "X-Share-Key") == nil)
             let sent = try JSONDecoder().decode(ShareRequest.self, from: try #require(request.httpBody))
-            #expect(sent.trainNumber == "12951")
+            #expect(sent.trips == [trip])
         }
+    }
+
+    @Test func updatesAndDeletesAShareWithItsKey() async throws {
+        let transport = StubTransport(Fixtures.envelope(Fixtures.share))
+        let api = TrainyAPI(baseURL: base, transport: transport)
+        let share = try await api.updateShare(code: "k7q2mx", key: "secret-key", ShareRequest(name: "Aarav Mehta", trips: []))
+        #expect(share.trips.count == 2)
+        let update = try #require(transport.requests.first)
+        #expect(update.httpMethod == "PUT")
+        #expect(update.url?.path == "/v1/shares/K7Q2MX")
+        #expect(update.value(forHTTPHeaderField: "X-Share-Key") == "secret-key")
+
+        let deleting = StubTransport(Data(), status: 204)
+        try await TrainyAPI(baseURL: base, transport: deleting).deleteShare(code: "K7Q2MX", key: "secret-key")
+        #expect(deleting.requests.first?.httpMethod == "DELETE")
+        #expect(deleting.requests.first?.value(forHTTPHeaderField: "X-Share-Key") == "secret-key")
     }
 
     @Test func datesWithFractionalSecondsAreRead() {
