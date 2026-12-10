@@ -294,6 +294,7 @@ curl -X POST http://localhost:8787/v1/shares -H 'content-type: application/json'
 - `GET /v1/shares/:code` answers the share without `key`, leaving out trips more than three days past their date, or `404` when it does not exist or has expired.
 - `PUT /v1/shares/:code` with `X-Share-Key` and the same body as `POST` replaces the name and trips and answers the share. A wrong key answers `404`, like an unknown code.
 - `DELETE /v1/shares/:code` with `X-Share-Key` answers `204` with no body, also when the code does not exist.
+- Friends go both ways. `PUT /v1/shares/:code/follows/:friend` with the `X-Share-Key` of `:code` records on `:friend`'s share that its owner added that code, and answers `204` (repeating it is harmless). `DELETE` on the same path takes it back. `GET /v1/shares/:code/followers` with `X-Share-Key` answers `{ "followers": ["K7Q2MX"] }`, oldest first, leaving out codes that have lapsed; the app adds those people back. Only the owner can read the list, `GET /v1/shares/:code` never shows it, and a share keeps at most 200 followers.
 - A share is removed 45 days after its last update or its last trip, whichever is later.
 
 ### 10. Accounts (Sign in with Apple)

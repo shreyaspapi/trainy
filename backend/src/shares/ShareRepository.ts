@@ -14,7 +14,11 @@ export interface ShareRepository {
   list(): Promise<StoredShare[]>;
 }
 
-const copy = (share: StoredShare): StoredShare => ({ ...share, trips: share.trips.map((trip) => ({ ...trip })) });
+const copy = (share: StoredShare): StoredShare => ({
+  ...share,
+  trips: share.trips.map((trip) => ({ ...trip })),
+  ...(share.followers ? { followers: [...share.followers] } : {}),
+});
 
 export class MemoryShareRepository implements ShareRepository {
   protected readonly shares = new Map<string, StoredShare>();

@@ -369,6 +369,31 @@ describe('shares', () => {
     expect((await get(`/v1/shares/${mine.code}`)).status).toBe(200);
   });
 
+  it('makes friends both ways: the owner of a code learns who added it', async () => {
+    const { app } = start();
+    const aarav = (await post(app, share)).json().data;
+    const priya = (await post(app, { name: 'Priya', trips: [] })).json().data;
+    const follow = (method: 'PUT' | 'DELETE', code: string, friend: string, key?: string) =>
+      app.inject({ method, url: `/v1/shares/${code}/follows/${friend}`, headers: key ? { 'x-share-key': key } : {} });
+    const followers = (code: string, key?: string) =>
+      app.inject({ method: 'GET', url: `/v1/shares/${code}/followers`, headers: key ? { 'x-share-key': key } : {} });
+
+    expect((await follow('PUT', priya.code.toLowerCase(), aarav.code, priya.key)).statusCode).toBe(204);
+    const listed = await followers(aarav.code, aarav.key);
+    expect(listed.statusCode).toBe(200);
+    expect(listed.json().data).toEqual({ followers: [priya.code] });
+    expect(listed.json().meta).toEqual(freshMeta);
+
+    error(await followers(aarav.code, priya.key), 404, 'not_found');
+    error(await followers(aarav.code), 400, 'bad_request');
+    error(await follow('PUT', priya.code, aarav.code, aarav.key), 404, 'not_found');
+    error(await follow('PUT', priya.code, 'ABC', priya.key), 400, 'bad_request');
+    error(await follow('PUT', priya.code, priya.code, priya.key), 400, 'bad_request');
+
+    expect((await follow('DELETE', priya.code, aarav.code, priya.key)).statusCode).toBe(204);
+    expect((await followers(aarav.code, aarav.key)).json().data).toEqual({ followers: [] });
+  });
+
   it('normalises the input', async () => {
     const { app } = start();
     const created = await post(app, { name: '  Aarav  ', trips: [{ ...rajdhani, fromCode: 'ndls', toCode: 'mmct', extra: 'ignored' }], extra: 1 });

@@ -15,6 +15,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import {
   SHARE_CODE_ALPHABET,
   SHARE_CODE_LENGTH,
+  SHARE_MAX_FOLLOWERS,
   type CreatedShare,
   type Share,
   type SharedTrip,
@@ -124,6 +125,46 @@ export class ShareService {
     if (!share) return;
     if (!keyMatches(share, key)) throw new NotFoundError(NOT_FOUND);
     await this.repository.delete(code);
+  }
+
+  /**
+   * Records that the owner of `code` (proved by `key`) added `friendCode`, so
+   * the friend's phone adds them back: adding someone's code makes you
+   * friends both ways. Repeating it is harmless. A wrong key is answered like
+   * an unknown code. The friend's share keeps its own expiry.
+   */
+  async follow(code: string, key: string, friendCode: string): Promise<void> {
+    const now = this.clock.now();
+    const mine = await this.find(code, now);
+    if (!keyMatches(mine, key)) throw new NotFoundError(NOT_FOUND);
+    if (friendCode === code) throw new BadRequestError("That's your own share code.");
+    const friend = await this.find(friendCode, now);
+    const followers = (friend.followers ?? []).filter((follower) => follower !== code);
+    followers.push(code);
+    await this.repository.save({ ...friend, followers: followers.slice(-SHARE_MAX_FOLLOWERS) });
+  }
+
+  /** Takes the owner of `code` off `friendCode`'s followers. Unknown codes are not an error; a wrong key is. */
+  async unfollow(code: string, key: string, friendCode: string): Promise<void> {
+    const now = this.clock.now();
+    const mine = await this.find(code, now);
+    if (!keyMatches(mine, key)) throw new NotFoundError(NOT_FOUND);
+    const friend = await this.repository.get(friendCode);
+    if (!friend?.followers?.includes(code)) return;
+    await this.repository.save({ ...friend, followers: friend.followers.filter((follower) => follower !== code) });
+  }
+
+  /** Who added `code`, for its owner only, oldest first; codes that have lapsed are left out. */
+  async followers(code: string, key: string): Promise<string[]> {
+    const now = this.clock.now();
+    const share = await this.find(code, now);
+    if (!keyMatches(share, key)) throw new NotFoundError(NOT_FOUND);
+    const live: string[] = [];
+    for (const follower of share.followers ?? []) {
+      const other = await this.repository.get(follower);
+      if (other && !isShareExpired(other, now)) live.push(follower);
+    }
+    return live;
   }
 
   private async find(code: string, now: number): Promise<StoredShare> {

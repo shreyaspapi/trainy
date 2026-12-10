@@ -12,6 +12,7 @@ import {
   BetweenQuery,
   BoardQuery,
   DeviceBody,
+  FollowParams,
   LiveActivityBody,
   PnrParams,
   PushTokenParams,
@@ -119,6 +120,28 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
     await shares.delete(code, key);
     return reply.status(204).send();
+  });
+
+  // Friends both ways: the owner of `:code` tells `:friend`'s share that they
+  // added it, and the friend's phone reads `followers` to add them back.
+  app.put('/v1/shares/:code/follows/:friend', async (request, reply) => {
+    const { code, friend } = parseRequest(FollowParams, request.params);
+    const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
+    await shares.follow(code, key, friend);
+    return reply.status(204).send();
+  });
+
+  app.delete('/v1/shares/:code/follows/:friend', async (request, reply) => {
+    const { code, friend } = parseRequest(FollowParams, request.params);
+    const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
+    await shares.unfollow(code, key, friend);
+    return reply.status(204).send();
+  });
+
+  app.get('/v1/shares/:code/followers', async (request) => {
+    const { code } = parseRequest(ShareParams, request.params);
+    const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
+    return fresh({ followers: await shares.followers(code, key) });
   });
 
   // Accounts. Everything under /v1/me needs `Authorization: Bearer <token>`.
