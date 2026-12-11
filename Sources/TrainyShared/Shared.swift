@@ -36,6 +36,18 @@ public enum SharedContainer {
               let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
     }
+
+    /// Settings both sides read (Units and Time). This phone's own defaults
+    /// when the group isn't available.
+    public static var defaults: UserDefaults {
+        UserDefaults(suiteName: groupID) ?? .standard
+    }
+
+    /// Makes this process format times and distances the way the user picked
+    /// in Settings > Units and Time.
+    public static func loadDisplayUnits() {
+        DisplayUnits.current = DisplayUnits.read(from: defaults)
+    }
 }
 
 public enum WidgetKinds {

@@ -22,7 +22,8 @@ enum AppServices {
         // Only reads here, so the work below can't set off its own re-run.
         withObservationTracking {
             _ = store.hasLoaded
-            _ = (store.notifyPlatform, store.notifyDelays, store.notifyChart, store.notifyArrival)
+            _ = (store.notifyPlatform, store.notifyDelays, store.notifyChart, store.notifyArrival, store.notifyJourney)
+            _ = (store.friendAlertDefault, store.friendAlertLevels, store.friends.count, store.wakeAlarm)
             for trip in store.trips { _ = store.hasPro(tripID: trip.id) }
         } onChange: {
             Task { @MainActor in observe(store) }
@@ -30,6 +31,8 @@ enum AppServices {
         PushCenter.shared.storeChanged()
         LiveActivityCenter.shared.storeChanged(store)
         WidgetBridge.storeChanged(store)
+        WakeAlarmCenter.shared.storeChanged(store)
+        CalendarSync.shared.storeChanged(store)
     }
 }
 
@@ -62,14 +65,16 @@ enum WidgetBridge {
 extension View {
     /// Starts the push, Live Activity and widget services, and opens a train
     /// when a notification, Live Activity or widget asks for it.
-    func trainyServices(_ store: AppStore, open: @escaping (String) -> Void) -> some View {
-        modifier(TrainyServices(store: store, open: open))
+    func trainyServices(_ store: AppStore, open: @escaping (String) -> Void, openFriend: @escaping (String) -> Void) -> some View {
+        modifier(TrainyServices(store: store, open: open, openFriend: openFriend))
     }
 }
 
 private struct TrainyServices: ViewModifier {
     let store: AppStore
     let open: (String) -> Void
+    /// An alert about a friend's train was tapped: show that friend.
+    let openFriend: (String) -> Void
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
@@ -80,6 +85,11 @@ private struct TrainyServices: ViewModifier {
                 guard let id else { return }
                 PushCenter.shared.openTripID = nil
                 if store.trips.contains(where: { $0.id == id }) { open(id) }
+            }
+            .onChange(of: PushCenter.shared.openFriendID, initial: true) { _, id in
+                guard let id else { return }
+                PushCenter.shared.openFriendID = nil
+                openFriend(id)
             }
             .onChange(of: scenePhase) { _, phase in
                 // Notifications may have been turned on or off in Settings.

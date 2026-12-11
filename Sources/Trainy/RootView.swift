@@ -18,6 +18,9 @@ struct RootView: View {
     @State private var mapTab: AppTab = .trains
     @State private var selectedTripID: String?
     @State private var focusedFriendID: String?
+    @State private var showWeather = false
+    @State private var stationsOpen = false
+    @AppStorage("weatherLayer") private var weatherLayerRaw = WeatherLayer.none.rawValue
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -41,11 +44,19 @@ struct RootView: View {
                         bottomInset: insets.bottom,
                         leadingInset: insets.leading,
                         showsControls: scene.showsControls,
-                        showsUser: LocationCenter.shared.isFollowing
+                        showsUser: LocationCenter.shared.isFollowing,
+                        weather: !stationsOpen && (mapTab == .trains || mapTab == .search) ? WeatherMapCenter.shared.spots : [],
+                        onWeather: !stationsOpen && (mapTab == .trains || mapTab == .search) ? { showWeather = true } : nil,
+                        onStations: stationsOpen || trainOpen || tab != .trains ? nil : { withAnimation(.snappy(duration: 0.35)) { stationsOpen = true } }
                     )
                 }
                 .ignoresSafeArea(edges: .bottom)
 
+                if stationsOpen {
+                    StationsPanel { withAnimation(.snappy(duration: 0.35)) { stationsOpen = false } }
+                        .zIndex(2)
+                        .transition(.opacity.combined(with: .offset(y: 36)))
+                }
                 page(.trains) { HomeView(selectedID: $selectedTripID) }
                 page(.friends) { FriendsView(focusedID: $focusedFriendID) }
                 page(.passport) { PassportView() }
@@ -53,7 +64,7 @@ struct RootView: View {
             }
             .overlay(alignment: .bottom) {
                 // An open train shows its own action buttons here instead.
-                if !trainOpen {
+                if !trainOpen && !stationsOpen {
                     TrainyTabBar(selection: tab, onSelect: select)
                         .ignoresSafeArea(.keyboard)
                         .panelFooter(layout)
@@ -78,6 +89,18 @@ struct RootView: View {
                 mapTab = .trains
                 selectedTripID = id
             }
+        } openFriend: { id in
+            // A tapped alert about a friend's train: show that friend.
+            withAnimation(.snappy(duration: 0.35)) {
+                tab = .friends
+                mapTab = .friends
+                focusedFriendID = store.friends.contains { $0.id == id } ? id : nil
+            }
+        }
+        .sheet(isPresented: $showWeather) { WeatherLayerSheet(trip: weatherTrip).environment(store) }
+        // Reloads when the train, the layer or Pro changes, and every 20 minutes.
+        .task(id: "\(weatherTrip?.id ?? "-")|\(weatherLayer.rawValue)|\(Int(Date().timeIntervalSince1970 / 1200))") {
+            await WeatherMapCenter.shared.load(trip: weatherTrip, layer: weatherLayer)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, store.hasLoaded {
@@ -90,6 +113,18 @@ struct RootView: View {
         .onChange(of: locationDemand, initial: true) { _, demand in
             LocationCenter.shared.setDemand(demand)
         }
+    }
+
+    /// Weather on the Map is part of Pro; without it the layer is off.
+    private var weatherLayer: WeatherLayer {
+        store.isProMember ? WeatherLayer(rawValue: weatherLayerRaw) ?? .none : .none
+    }
+
+    /// The train whose route gets the weather: the open one, else the next
+    /// one that hasn't arrived.
+    private var weatherTrip: Trip? {
+        let real = store.trips.filter { !$0.isSample && !$0.hasArrived }
+        return real.first { $0.id == selectedTripID } ?? real.first
     }
 
     private var trainOpen: Bool {
@@ -109,6 +144,16 @@ struct RootView: View {
     }
 
     private var scene: MapScene {
+        if stationsOpen {
+            let center = StationsCenter.shared
+            let pins = center.stations.compactMap { station -> MapPin? in
+                guard let coordinate = station.coordinate else { return nil }
+                // Names only on the busiest, so the map stays readable.
+                let named = station.severity != .good || station.trains >= 8
+                return MapPin(id: "station-\(station.code)", title: station.name, coordinate: coordinate, kind: .station(named ? station.name : "", station.severity.color))
+            }
+            return MapScene(routes: [], pins: pins, region: MapRegions.india, focusID: "stations-\(center.region.rawValue)")
+        }
         switch mapTab {
         case .friends:
             return MapScenes.friends(store.friends, focused: store.friends.first { $0.id == focusedFriendID })
@@ -137,7 +182,7 @@ struct RootView: View {
     /// Every tab stays alive (so its scroll position and selection survive);
     /// only the open one is visible and touchable.
     private func page<Content: View>(_ value: AppTab, @ViewBuilder content: () -> Content) -> some View {
-        let active = tab == value
+        let active = tab == value && !stationsOpen
         return content()
             .opacity(active ? 1 : 0)
             .offset(y: active ? 0 : 36)

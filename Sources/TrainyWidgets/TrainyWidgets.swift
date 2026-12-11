@@ -10,6 +10,11 @@ import WidgetKit
 
 @main
 struct TrainyWidgetBundle: WidgetBundle {
+    init() {
+        // 24 or 12-hour times, as picked in the app's Settings > Units and Time.
+        SharedContainer.loadDisplayUnits()
+    }
+
     var body: some Widget {
         NextTrainWidget()
         TrainLiveActivityWidget()

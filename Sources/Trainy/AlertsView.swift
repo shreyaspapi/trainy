@@ -16,7 +16,6 @@ struct AlertsView: View {
     private var liveTrip: Trip? { store.trips.first { $0.isLive } }
 
     var body: some View {
-        @Bindable var store = store
         SheetScaffold(title: "Alerts") {
             if let trip = liveTrip {
                 SectionLabel(text: "Lock screen preview")
@@ -58,41 +57,30 @@ struct AlertsView: View {
                 .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
 
-            SectionLabel(text: "Tell me about")
-            Card(spacing: 12) {
-                Toggle("Platform changes", isOn: $store.notifyPlatform)
-                Toggle("Delays and cancellations", isOn: $store.notifyDelays)
-                Toggle("Chart prepared and waitlist moves", isOn: $store.notifyChart)
-                Toggle("Arriving at my stop", isOn: $store.notifyArrival)
-            }
-            .tint(Color.green)
-
-            if push.authorization == .denied {
-                Button {
-                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-                } label: {
-                    Card {
-                        Text("Notifications are off").font(.headline)
-                        Text("Turn on notifications for Trainy in Settings to get these alerts while the app is closed.")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.secondary)
-                    }
+            SettingsSection(title: "Settings") {
+                NavigationLink { MyTrainAlertsView() } label: {
+                    SettingsRowLabel(symbol: "tram", title: "My Trains")
+                }
+                .buttonStyle(.plain)
+                NavigationLink { FriendAlertsView() } label: {
+                    SettingsRowLabel(symbol: "person.2", title: "Friends' Trains", value: store.friendAlertDefault.title)
+                }
+                .buttonStyle(.plain)
+                NavigationLink { LiveActivitiesPage() } label: {
+                    SettingsRowLabel(symbol: "platter.filled.bottom.iphone", title: "Live Activities", value: live.autoStart ? "On" : "Off")
                 }
                 .buttonStyle(.plain)
             }
+            .padding(.top, 8)
 
-            SectionLabel(text: "Lock Screen")
-            Card(spacing: 12) {
-                Toggle("Go live on the Lock Screen a few hours before my train leaves", isOn: Binding(
-                    get: { live.autoStart },
-                    set: { live.autoStart = $0 }
-                ))
+            if push.authorization == .denied {
+                SettingsNotice(
+                    title: "Notifications are off",
+                    message: "Turn on notifications for Trainy in Settings to get these alerts while the app is closed."
+                ) {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                }
             }
-            .tint(Color.green)
-
-            Text("Trainy sends these as notifications, even when the app is closed. Platform alerts and the Lock Screen card are part of Trainy Pro.")
-                .font(.footnote)
-                .foregroundStyle(Color.secondary)
         }
     }
 

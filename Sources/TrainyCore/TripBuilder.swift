@@ -217,7 +217,7 @@ public enum TripBuilder {
             progress: hasArrived ? 1 : progress,
             liveText: liveText,
             nextText: nextText,
-            speed: (isLive ? train.live?.speedKmh : nil).map { "\(Int($0.rounded())) km/h" } ?? "–",
+            speed: (isLive ? train.live?.speedKmh : nil).map { Format.speed(kmh: $0) } ?? "–",
             toGo: Format.km(Int(max(0, destKm - max(coveredKm, originKm)).rounded())),
             route: route,
             liveIndex: liveIndex,

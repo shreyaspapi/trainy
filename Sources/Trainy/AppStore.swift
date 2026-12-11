@@ -130,6 +130,20 @@ final class AppStore {
     var notifyDelays: Bool { didSet { defaults.set(notifyDelays, forKey: Keys.notifyDelays) } }
     var notifyChart: Bool { didSet { defaults.set(notifyChart, forKey: Keys.notifyChart) } }
     var notifyArrival: Bool { didSet { defaults.set(notifyArrival, forKey: Keys.notifyArrival) } }
+    /// Along the way: leaving the boarding station and the user's stop being next.
+    var notifyJourney: Bool { didSet { defaults.set(notifyJourney, forKey: Keys.notifyJourney) } }
+    /// An alarm before the user's stop on overnight trains (see `WakeAlarmCenter`).
+    var wakeAlarm: Bool { didSet { defaults.set(wakeAlarm, forKey: Keys.wakeAlarm) } }
+    /// Alerts about friends' trains, unless a friend has their own setting.
+    var friendAlertDefault: FriendAlertLevel { didSet { defaults.set(friendAlertDefault.rawValue, forKey: Keys.friendAlertDefault) } }
+    /// Per friend row (share code, or a train added for a friend): their own alert level.
+    private(set) var friendAlertLevels: [String: FriendAlertLevel] {
+        didSet { if let data = try? JSONEncoder().encode(friendAlertLevels) { defaults.set(data, forKey: Keys.friendAlertLevels) } }
+    }
+    /// Friends this phone's trains and Passport are hidden from.
+    private(set) var hiddenFriends: Set<String> { didSet { defaults.set(Array(hiddenFriends), forKey: Keys.hiddenFriends) } }
+    /// Friends who added this phone's code (so sharing goes both ways).
+    private(set) var followerCodes: Set<String> { didSet { defaults.set(Array(followerCodes), forKey: Keys.followerCodes) } }
 
     // MARK: What the screens read
 
@@ -212,6 +226,9 @@ final class AppStore {
         static let name = "userName"
         static let notifyPlatform = "notifyPlatform", notifyDelays = "notifyDelays"
         static let notifyChart = "notifyChart", notifyArrival = "notifyArrival"
+        static let notifyJourney = "notifyJourney", wakeAlarm = "wakeAlarm"
+        static let friendAlertDefault = "friendAlertDefault", friendAlertLevels = "friendAlertLevels"
+        static let hiddenFriends = "hiddenFriendCodes", followerCodes = "followerCodes"
         static let saved = "savedTrips", shares = "friendShareCodes", myShare = "myShare", friendTrains = "friendTrains"
         static let toldFriends = "toldFriendCodes", removedFriends = "removedFriendCodes", seenDelays = "seenDelays"
         static let history = "pastTrips", alerts = "alerts"
@@ -226,6 +243,7 @@ final class AppStore {
         defaults.register(defaults: [
             Keys.name: "",
             Keys.notifyPlatform: true, Keys.notifyDelays: true, Keys.notifyChart: true, Keys.notifyArrival: true,
+            Keys.notifyJourney: false, Keys.wakeAlarm: false, Keys.friendAlertDefault: FriendAlertLevel.arrived.rawValue,
         ])
         // Builds before 1.0 seeded demo trains, friends and journeys from a
         // development server. Clear them once so the app starts empty.
@@ -244,6 +262,12 @@ final class AppStore {
         notifyDelays = defaults.bool(forKey: Keys.notifyDelays)
         notifyChart = defaults.bool(forKey: Keys.notifyChart)
         notifyArrival = defaults.bool(forKey: Keys.notifyArrival)
+        notifyJourney = defaults.bool(forKey: Keys.notifyJourney)
+        wakeAlarm = defaults.bool(forKey: Keys.wakeAlarm)
+        friendAlertDefault = FriendAlertLevel(rawValue: defaults.string(forKey: Keys.friendAlertDefault) ?? "") ?? .arrived
+        friendAlertLevels = Self.read([String: FriendAlertLevel].self, Keys.friendAlertLevels, defaults) ?? [:]
+        hiddenFriends = Set(defaults.stringArray(forKey: Keys.hiddenFriends) ?? [])
+        followerCodes = Set(defaults.stringArray(forKey: Keys.followerCodes) ?? [])
         saved = Self.read([SavedTrip].self, Keys.saved, defaults) ?? []
         shareCodes = defaults.stringArray(forKey: Keys.shares) ?? []
         toldFriends = Set(defaults.stringArray(forKey: Keys.toldFriends) ?? [])
@@ -259,7 +283,15 @@ final class AppStore {
         friendTrains = Self.read([FriendTrain].self, Keys.friendTrains, defaults) ?? []
         history = Self.read([PastTrip].self, Keys.history, defaults) ?? []
         ownAlerts = Self.read([AppAlert].self, Keys.alerts, defaults) ?? []
+        // 24 or 12-hour times, km or miles, before any row is built.
+        UnitsSettings.shared.apply()
         restoreReadings()
+        rebuild()
+    }
+
+    /// Builds every row again from the data already loaded, for example after
+    /// Units and Time changed.
+    func reformat() {
         rebuild()
     }
 
@@ -448,6 +480,11 @@ final class AppStore {
             await tellFriend(code, api)
         }
         guard let share = myShare, let followers = try? await api.followers(code: share.code, key: share.key) else { return }
+        if Set(followers) != followerCodes { followerCodes = Set(followers) }
+        // Another phone on the account may have hidden or shown someone.
+        if let hidden = try? await api.hidden(code: share.code, key: share.key), Set(hidden) != hiddenFriends {
+            hiddenFriends = Set(hidden)
+        }
         var added = false
         for code in followers where !shareCodes.contains(code) && !removedFriends.contains(code) && code != share.code {
             shareCodes.append(code)
@@ -481,7 +518,7 @@ final class AppStore {
         for code in shareCodes {
             guard shareCodes.contains(code) else { continue }
             do {
-                let share = try await api.share(code: code)
+                let share = try await api.share(code: code, viewerCode: myShare?.code, viewerKey: myShare?.key)
                 let failed = failedFetches
                 let shown = await shownTrip(of: share, api)
                 if failedFetches == failed {
@@ -777,7 +814,7 @@ final class AppStore {
             throw APIError(kind: .badRequest, message: "That's your own code. Send it to a friend instead.")
         }
         let api = api()
-        let share = try await api.share(code: code)
+        let share = try await api.share(code: code, viewerCode: myShare?.code, viewerKey: myShare?.key)
         friendData[code] = (share, await shownTrip(of: share, api))
         fetchedAt[code] = Date()
         if !shareCodes.contains(code) { shareCodes.append(code) }
@@ -809,6 +846,7 @@ final class AppStore {
         }
         shareCodes.removeAll { $0 == id }
         friendData[id] = nil
+        friendAlertLevels[id] = nil
         saveShareCodes()
         if let item = friendTrains.first(where: { $0.rowID == id }) {
             friendTrains.removeAll { $0.id == item.id }
@@ -846,7 +884,69 @@ final class AppStore {
         let shared = trips.filter { !$0.hasArrived }.prefix(20).map {
             SharedTripDTO(trainNumber: $0.number, date: $0.journeyDate, fromCode: $0.fromCode, toCode: $0.toCode)
         }
-        return ShareRequest(name: String(userName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)), trips: Array(shared))
+        return ShareRequest(
+            name: String(userName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)),
+            trips: Array(shared),
+            passport: Passport.summary(history)
+        )
+    }
+
+    // MARK: Friends' Passports, hiding and alerts
+
+    /// A friend's Passport as their share last showed it to this phone.
+    func friendPassport(code: String) -> SharePassportDTO? { friendData[code]?.share.passport }
+
+    /// This phone's own Passport in the same form, for "You vs Aarav".
+    var myPassport: SharePassportDTO { Passport.summary(history) }
+
+    /// True when `code` also added this phone's code.
+    func sharesBothWays(_ code: String) -> Bool { followerCodes.contains(code) }
+
+    /// Hides (or shows again) this phone's trains and Passport from one friend.
+    func setHidden(_ hidden: Bool, friend code: String) async throws {
+        if myShare == nil { _ = try await myShareCode() }
+        guard let share = myShare else { return }
+        if hidden {
+            try await api().hide(code: share.code, key: share.key, friend: code)
+            hiddenFriends.insert(code)
+        } else {
+            try await api().unhide(code: share.code, key: share.key, friend: code)
+            hiddenFriends.remove(code)
+        }
+    }
+
+    /// A friend's own alert level, or nil when they follow the default.
+    func ownAlertLevel(for id: String) -> FriendAlertLevel? { friendAlertLevels[id] }
+
+    /// What alerts this phone gets about one friend's trains.
+    func alertLevel(for id: String) -> FriendAlertLevel {
+        let level = friendAlertLevels[id] ?? friendAlertDefault
+        // Everything is part of Pro; without it a friend gets the basics.
+        return level.needsPro && !isProMember ? .basics : level
+    }
+
+    func setAlertLevel(_ level: FriendAlertLevel?, for id: String) {
+        friendAlertLevels[id] = level
+    }
+
+    /// Friends' trains the server should send alerts about, each at its level.
+    var deviceFriendTrips: [DeviceFriendTrip] {
+        let yesterday = IST.isoDay(Date().addingTimeInterval(-24 * 3600))
+        var list: [DeviceFriendTrip] = []
+        for code in shareCodes {
+            guard let share = friendData[code]?.share else { continue }
+            let level = alertLevel(for: code)
+            guard level != .none else { continue }
+            for trip in share.trips where trip.date >= yesterday {
+                list.append(DeviceFriendTrip(trainNumber: trip.trainNumber, date: trip.date, fromCode: trip.fromCode, toCode: trip.toCode, name: share.name, friendID: code, level: level))
+            }
+        }
+        for item in friendTrains where item.date >= yesterday {
+            let level = alertLevel(for: item.rowID)
+            guard level != .none else { continue }
+            list.append(DeviceFriendTrip(trainNumber: item.trainNumber, date: item.date, fromCode: item.fromCode, toCode: item.toCode, name: item.name, friendID: item.rowID, level: level))
+        }
+        return Array(list.prefix(DeviceFriendTrip.maxTrips))
     }
 
     /// The code friends enter to follow all of this phone's trains. Created
@@ -1110,6 +1210,9 @@ final class AppStore {
         toldFriends = []
         removedFriends = []
         seenDelays = [:]
+        hiddenFriends = []
+        followerCodes = []
+        friendAlertLevels = [:]
         myShare = nil
         friendTrains = []
         history = []

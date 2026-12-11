@@ -7,12 +7,20 @@ struct FriendsView: View {
     @State private var showAdd = false
     @State private var showProfile = false
     @State private var showShare = false
+    @State private var showManage = false
+    @State private var showSettings = false
+    @State private var manageID: ManagedFriend?
+    @State private var passportFriend: FriendTrip?
     /// The friend the map is zoomed to; tapping the same row again zooms back
     /// out. Owned by `RootView`, which also draws the map.
     @Binding var focusedID: String?
 
     private var friends: [FriendTrip] { store.friends }
     private var focused: FriendTrip? { friends.first { $0.id == focusedID } }
+    /// Friends whose Passport can be opened: followed with a code.
+    private var withPassports: [FriendTrip] { friends.filter { $0.shareCode != nil } }
+
+    struct ManagedFriend: Identifiable { let id: String }
 
     var body: some View {
         PanelScaffold {
@@ -21,11 +29,7 @@ struct FriendsView: View {
                     Text("Friends").font(.largeTitle.bold())
                     Spacer()
                     GlassIconButton(systemImage: "square.and.arrow.up", label: "Share my trains") { showShare = true }
-                    Button { showProfile = true } label: {
-                        Avatar(initials: store.initials, color: Color(hex: 0xE2B340), size: 40)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Profile and settings")
+                    moreMenu
                 }
                 .padding(.bottom, 4)
 
@@ -40,7 +44,10 @@ struct FriendsView: View {
                         message: "Tap Add Friend and enter the code a friend sent you, or share your own trains with the button at the top.",
                         actionTitle: "Add Friend"
                     ) { showAdd = true }
+                } else if let focused, focused.route.isEmpty {
+                    idleCard(focused)
                 } else {
+                    if !friends.contains(where: \.travelling) { nobodyTravelling }
                     section("Travelling now", friends.filter(\.travelling))
                     section("Not travelling", friends.filter { !$0.travelling })
                 }
@@ -49,10 +56,106 @@ struct FriendsView: View {
         .sensoryFeedback(.selection, trigger: focusedID)
         .sheet(isPresented: $showAdd) { AddFriendView() }
         .sheet(isPresented: $showProfile) { ProfileView() }
+        .sheet(isPresented: $showManage) { ManageFriendsView() }
+        .sheet(isPresented: $showSettings) { SettingsView() }
+        .sheet(item: $manageID) { item in
+            NavigationStack {
+                ManageFriendView(friendID: item.id)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { manageID = nil } label: { Image(systemName: "xmark") }
+                                .accessibilityLabel("Close")
+                        }
+                    }
+            }
+            .presentationDetents([.large])
+            .formSheetOnPad()
+        }
+        .fullScreenCover(item: $passportFriend) { friend in
+            FriendPassportView(code: friend.shareCode ?? friend.id, name: friend.name, initials: friend.initials, color: Color(hex: friend.colorHex))
+        }
         .sheet(isPresented: $showShare) {
             ShareChooserView { showShare = false; showAdd = true }
                 .formSheetOnPad()
         }
+    }
+
+    /// ⋯ at the top: profile, friends and Settings.
+    private var moreMenu: some View {
+        Menu {
+            Button { showProfile = true } label: { Label("Edit Profile", systemImage: "person.crop.circle") }
+            Button { showManage = true } label: { Label("Manage Friends", systemImage: "person.2") }
+            Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+        } label: {
+            CircleIcon(systemImage: "ellipsis")
+        }
+        .accessibilityLabel("More")
+    }
+
+    /// A focused friend with nothing coming up.
+    private func idleCard(_ friend: FriendTrip) -> some View {
+        Card {
+            Avatar(initials: friend.initials, color: Color(hex: friend.colorHex), size: 56)
+                .frame(maxWidth: .infinity)
+            Text("\(friend.firstName) Has No Upcoming Trains")
+                .font(.title3.bold())
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            Text("Their next train shows up here as soon as they add it.")
+                .font(.subheadline)
+                .foregroundStyle(Color.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            if friend.shareCode != nil {
+                Button { passportFriend = friend } label: {
+                    Label("Explore \(friend.firstName)'s Passport", systemImage: "book.closed.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.glassProminent)
+                .padding(.top, 4)
+            }
+            if friend.isReal {
+                Button { manageID = ManagedFriend(id: friend.id) } label: {
+                    Text("Manage \(friend.firstName)").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.secondary)
+                .padding(.top, 4)
+            }
+        }
+        .padding(.top, 8)
+    }
+
+    /// Everyone is at home: say so, and offer their Passports instead.
+    private var nobodyTravelling: some View {
+        Card {
+            Text("No One Is Travelling").font(.title3.bold())
+            Text("When a friend's train leaves, it shows up here and on the map.")
+                .font(.subheadline)
+                .foregroundStyle(Color.secondary)
+            if !withPassports.isEmpty {
+                Text("Explore their Passports").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary).padding(.top, 6)
+                ScrollView(.horizontal) {
+                    HStack(spacing: 14) {
+                        ForEach(withPassports) { friend in
+                            Button { passportFriend = friend } label: {
+                                VStack(spacing: 4) {
+                                    Avatar(initials: friend.initials, color: Color(hex: friend.colorHex), size: 48)
+                                    Text(friend.firstName).font(.caption).lineLimit(1)
+                                }
+                                .frame(width: 64)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(friend.firstName)'s Passport")
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+        .padding(.top, 8)
     }
 
     /// Everyone, one chip per friend, and Add Friend. A friend chip zooms the
@@ -122,6 +225,16 @@ struct FriendsView: View {
                 }
                 .buttonStyle(.plain)
                 .contextMenu {
+                    if friend.shareCode != nil {
+                        Button { passportFriend = friend } label: {
+                            Label("\(friend.firstName)'s Passport", systemImage: "book.closed")
+                        }
+                    }
+                    if friend.isReal {
+                        Button { manageID = ManagedFriend(id: friend.id) } label: {
+                            Label("Manage \(friend.firstName)", systemImage: "slider.horizontal.3")
+                        }
+                    }
                     Button(role: .destructive) {
                         if focusedID == friend.id { focusedID = nil }
                         withAnimation(.snappy) { store.removeFriend(id: friend.id) }
