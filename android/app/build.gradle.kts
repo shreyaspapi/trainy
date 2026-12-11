@@ -94,6 +94,7 @@ dependencies {
     implementation(libs.glance.material3)
     implementation(libs.datastore.preferences)
     implementation(libs.androidx.browser)
+    implementation(libs.androidx.fragment)
     implementation(libs.firebase.messaging)
     implementation(libs.work.runtime)
     debugImplementation(libs.compose.ui.tooling)
