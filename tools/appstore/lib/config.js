@@ -125,6 +125,7 @@ export const LIMITS = {
   description: 4000,
   keywords: 100, // bytes, comma separated
   reviewNotes: 4000,
+  whatsNew: 4000,
   iapDisplayName: 35,
   iapDescription: 55,
   referenceName: 64,
@@ -151,7 +152,9 @@ export function validateTexts(listing) {
     problems.push(`listing.keywords is ${Buffer.byteLength(listing.keywords, "utf8")} bytes, the limit is ${LIMITS.keywords}`);
   }
   if (/,\s|\s,/.test(listing.keywords ?? "")) problems.push("listing.keywords has spaces around commas (they count against the limit)");
-  for (const k of ["description", "promotionalText", "reviewNotes", "keywords"]) noEmDash(`listing.${k}`, listing[k]);
+  // What's New is optional: Apple refuses it on an app's first version.
+  if (listing.whatsNew !== undefined) check("listing.whatsNew", listing.whatsNew, LIMITS.whatsNew);
+  for (const k of ["description", "promotionalText", "reviewNotes", "keywords", "whatsNew"]) noEmDash(`listing.${k}`, listing[k]);
 
   check("subtitle", APP_INFO.subtitle, LIMITS.subtitle);
   for (const p of [...IN_APP_PURCHASES, SUBSCRIPTION]) {
