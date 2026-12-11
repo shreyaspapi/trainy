@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { directoryStation, knownStationName, stationRefFor } from '../../src/data/directory.js';
 import { regionOf } from '../../src/data/regions.js';
+import { STATION_ROWS } from '../../src/data/stations.generated.js';
 import type { RailService } from '../../src/services/RailService.js';
 import { HUB_STATIONS, StationBoardPoller } from '../../src/stats/StationBoardPoller.js';
 
@@ -11,6 +12,16 @@ describe('station directory', () => {
     expect(ndls?.lat).toBeCloseTo(28.64, 1);
     expect(ndls?.lon).toBeCloseTo(77.22, 1);
     expect(directoryStation('NOPE1')).toBeNull();
+  });
+
+  it('holds every RailRadar station code, active or not', () => {
+    const rows = STATION_ROWS.trim().split('\n');
+    expect(rows.length).toBeGreaterThan(12_000);
+    expect(rows.filter((row) => row.endsWith('|1')).length).toBeGreaterThan(8_500);
+    expect(directoryStation('NDLS')?.active).toBe(true);
+    const shed = directoryStation('ABEC');
+    expect(shed?.active).toBe(false);
+    expect(shed?.name).toBeTruthy();
   });
 
   it('lists renamed stations under their current codes', () => {
