@@ -5,6 +5,7 @@ import { MemoryAccountRepository } from '../../src/accounts/AccountRepository.js
 import { AccountService } from '../../src/accounts/AccountService.js';
 import {
   CreatedShareSchema,
+  SharePassportSchema,
   ErrorEnvelopeSchema,
   HealthSchema,
   MetaSchema,
@@ -512,6 +513,22 @@ describe('shares', () => {
       expect(cleared.statusCode).toBe(200);
       expect(cleared.json().data.passport).toBeNull();
       expect((await read(app, code, { code, key })).json().data.passport).toBeNull();
+    });
+
+    it('keeps the leaderboard opt-out only when it is true, and shows it to friends', async () => {
+      const { app } = start();
+      const aarav = (await post(app, { ...share, passport: { ...passport, hideFromLeaderboards: true } })).json().data;
+      expect(aarav.passport).toEqual({ ...stored, hideFromLeaderboards: true });
+      const priya = (await post(app, share)).json().data;
+      const asFriend = (await read(app, aarav.code, { code: priya.code, key: priya.key })).json().data;
+      expect(asFriend.passport).toEqual({ ...stored, hideFromLeaderboards: true });
+      expect(SharePassportSchema.parse(asFriend.passport)).toBeDefined();
+
+      // false is the same as leaving it out: on the leaderboard, no field.
+      const back = await put(app, aarav.code, aarav.key, { ...share, passport: { ...passport, hideFromLeaderboards: false } });
+      expect(back.statusCode).toBe(200);
+      expect(back.json().data.passport).toEqual(stored);
+      expect(back.json().data.passport).not.toHaveProperty('hideFromLeaderboards');
     });
 
     it('shows the passport only to a reader who proves their own share', async () => {

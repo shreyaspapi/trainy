@@ -219,11 +219,37 @@ public struct ShareRequest: Codable, Hashable, Sendable {
     public let trips: [SharedTripDTO]
     /// Left out, the server keeps the Passport it has.
     public var passport: SharePassportDTO?
+    /// With no `passport`: true sends `"passport": null`, which removes the
+    /// one the server has (Passport Sharing set to Only me).
+    public var removesPassport: Bool
 
-    public init(name: String, trips: [SharedTripDTO], passport: SharePassportDTO? = nil) {
+    public init(name: String, trips: [SharedTripDTO], passport: SharePassportDTO? = nil, removesPassport: Bool = false) {
         self.name = name
         self.trips = trips
         self.passport = passport
+        self.removesPassport = removesPassport
+    }
+
+    private enum CodingKeys: String, CodingKey { case name, trips, passport }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        name = try container.decode(String.self, forKey: .name)
+        trips = try container.decode([SharedTripDTO].self, forKey: .trips)
+        passport = try container.decodeIfPresent(SharePassportDTO.self, forKey: .passport)
+        // `"passport": null` is the removal; a missing key keeps it.
+        removesPassport = container.contains(.passport) ? try container.decodeNil(forKey: .passport) : false
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(name, forKey: .name)
+        try container.encode(trips, forKey: .trips)
+        if let passport {
+            try container.encode(passport, forKey: .passport)
+        } else if removesPassport {
+            try container.encodeNil(forKey: .passport)
+        }
     }
 }
 

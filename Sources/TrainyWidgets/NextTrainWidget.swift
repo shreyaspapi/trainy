@@ -3,15 +3,12 @@ import TrainyCore
 import TrainyShared
 import WidgetKit
 
-/// Home-screen widget: the saved train on its way now, or the next one to leave.
-/// Reads what the app last wrote to the App Group container.
+/// Home Screen widget: the saved train on its way now, or the next one to leave.
 struct NextTrainWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: WidgetKinds.nextTrain, provider: NextTrainProvider()) { entry in
+        StaticConfiguration(kind: WidgetKinds.nextTrain, provider: TrainsProvider()) { entry in
             NextTrainView(entry: entry)
-                .containerBackground(for: .widget) {
-                    LinearGradient(colors: [TrainyPalette.navy, TrainyPalette.deepNavy], startPoint: .top, endPoint: .bottom)
-                }
+                .containerBackground(for: .widget) { WidgetBackground() }
         }
         .configurationDisplayName("Next train")
         .description("Your train on its way, or the next one you take.")
@@ -19,142 +16,179 @@ struct NextTrainWidget: Widget {
     }
 }
 
-struct NextTrainEntry: TimelineEntry {
-    let date: Date
-    let train: WidgetTrain?
-}
-
-struct NextTrainProvider: TimelineProvider {
-    func placeholder(in context: Context) -> NextTrainEntry {
-        NextTrainEntry(date: Date(), train: Self.example)
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (NextTrainEntry) -> Void) {
-        let now = Date()
-        let train = SharedContainer.readSnapshot()?.current(at: now)
-        completion(NextTrainEntry(date: now, train: train ?? (context.isPreview ? Self.example : nil)))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<NextTrainEntry>) -> Void) {
-        // The app reloads timelines when Units and Time changes; pick it up.
-        SharedContainer.loadDisplayUnits()
-        let now = Date()
-        let snapshot = SharedContainer.readSnapshot()
-        // Redraw when the shown train should leave and arrive, so the widget
-        // moves on even if the app isn't opened in between.
-        var dates = [now]
-        if let shown = snapshot?.current(at: now) {
-            let horizon = now.addingTimeInterval(12 * 3600).timeIntervalSince1970
-            for moment in [shown.departure, shown.state.destinationArrival, shown.state.destinationArrival + 1801]
-            where moment > now.timeIntervalSince1970 && moment < horizon {
-                dates.append(Date(timeIntervalSince1970: moment))
-            }
-        }
-        let entries = dates.sorted().map { NextTrainEntry(date: $0, train: snapshot?.current(at: $0)) }
-        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60))))
-    }
-
-    /// Shown in the widget gallery before the app has written anything.
-    static let example: WidgetTrain = {
-        let now = Date().timeIntervalSince1970
-        return WidgetTrain(
-            info: TrainActivityAttributes(
-                trainNumber: "12951", trainName: "Mumbai Rajdhani", date: IST.isoDay(Date()),
-                fromCode: "MMCT", toCode: "NDLS", fromName: "Mumbai Central", toName: "New Delhi"
-            ),
-            departure: now - 3 * 3600,
-            state: TrainLiveState(
-                status: .running, delayMinutes: 0, nextStopName: "Ratlam Jn", nextStopArrival: now + 40 * 60,
-                destinationArrival: now + 10 * 3600, platform: "3", progress: 0.38, updatedAt: now
-            )
-        )
-    }()
-}
-
 struct NextTrainView: View {
     @Environment(\.widgetFamily) private var family
-    let entry: NextTrainEntry
+    let entry: TrainsEntry
 
     var body: some View {
         Group {
-            if let train = entry.train {
-                let lines = TrainLines(info: train.info, state: train.state, departed: train.departure <= entry.date.timeIntervalSince1970)
+            if let train = entry.current {
+                let lines = train.lines(at: entry.date)
                 if family == .systemMedium {
-                    medium(train, lines)
+                    WidgetJourneyCard(lines: lines, codeSize: 30, spacing: 7)
+                } else if lines.phase == .upcoming || lines.phase == .cancelled {
+                    SmallNextTripWidgetView(train: train, now: entry.date)
                 } else {
-                    small(train, lines)
+                    SmallLiveWidgetView(lines: lines)
                 }
             } else {
-                empty
+                EmptyTrainsWidgetView()
             }
         }
-        .foregroundStyle(.white)
-        .widgetURL(entry.train.map { PushTripRef(trainNumber: $0.info.trainNumber, date: $0.info.date).url })
+        .widgetURL(entry.current?.url)
     }
+}
 
-    private func header(_ train: WidgetTrain) -> some View {
-        HStack(spacing: 6) {
-            TramBadge(size: 22)
-            Text(train.info.trainNumber).font(.caption.weight(.bold).monospacedDigit())
-            Spacer(minLength: 0)
+/// Large Home Screen widget: every train in My Trains, the nearest one big.
+struct MyTrainsWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: WidgetKinds.myTrains, provider: TrainsProvider()) { entry in
+            MyTrainsEntryView(entry: entry)
+                .containerBackground(for: .widget) { WidgetBackground() }
+        }
+        .configurationDisplayName("My Trains")
+        .description("The train on its way and the ones coming up.")
+        .supportedFamilies([.systemLarge])
+    }
+}
+
+struct MyTrainsEntryView: View {
+    let entry: TrainsEntry
+
+    var body: some View {
+        if let snapshot = entry.snapshot, !snapshot.remaining(at: entry.date).isEmpty {
+            MyTrainsWidgetView(
+                current: snapshot.current(at: entry.date),
+                later: snapshot.later(at: entry.date, limit: 2),
+                count: snapshot.remaining(at: entry.date).count,
+                updated: Date(timeIntervalSince1970: snapshot.writtenAt),
+                now: entry.date
+            )
+            .widgetURL(entry.current?.url)
+        } else {
+            EmptyTrainsWidgetView()
         }
     }
+}
 
-    private func status(_ train: WidgetTrain) -> some View {
-        Text(train.state.delayText)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(TrainyPalette.color(for: train.state))
-            .lineLimit(1)
-    }
+// MARK: Lock Screen
 
-    private func small(_ train: WidgetTrain, _ lines: TrainLines) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            header(train)
-            Text(train.info.trainName).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
-            Spacer(minLength: 0)
-            Text("\(train.info.fromCode) to \(train.info.toCode)")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.65))
-            status(train)
-            Text(lines.main).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
-            if lines.showsProgress { ProgressTrack(value: train.state.progress, height: 4) }
+/// Lock Screen widgets for the train on its way: a ring counting down to
+/// your stop, a rectangle with the platform, and a line by the date.
+struct ArrivalAccessoryWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: WidgetKinds.arrival, provider: TrainsProvider()) { entry in
+            ArrivalAccessoryView(entry: entry)
+                .containerBackground(for: .widget) { Color.clear }
         }
+        .configurationDisplayName("Arrival")
+        .description("How long until your train gets in, and on which platform.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
+}
 
-    private func medium(_ train: WidgetTrain, _ lines: TrainLines) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    header(train)
-                    Text(train.info.trainName).font(.headline).lineLimit(1)
-                    status(train)
+struct ArrivalAccessoryView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: TrainsEntry
+
+    var body: some View {
+        if let train = entry.current {
+            let lines = train.lines(at: entry.date)
+            switch family {
+            case .accessoryCircular:
+                Gauge(value: lines.phase == .upcoming ? 0 : lines.progress) {
+                    Image(systemName: "tram.fill")
+                } currentValueLabel: {
+                    VStack(spacing: -1) {
+                        Text(lines.countdownTarget == nil ? lines.status : lines.countdown)
+                            .font(.system(size: 15, weight: .bold).monospacedDigit())
+                            .minimumScaleFactor(0.5)
+                        Text(lines.phase == .upcoming ? train.info.fromCode : train.info.toCode)
+                            .font(.system(size: 9, weight: .semibold))
+                    }
                 }
-                Spacer(minLength: 8)
-                if let platform = train.state.platform { PlatformLabel(number: platform, size: 30) }
+                .gaugeStyle(.accessoryCircularCapacity)
+                .widgetAccentable()
+                .widgetURL(train.url)
+            case .accessoryInline:
+                Text(inline(train, lines))
+                    .widgetURL(train.url)
+            default:
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(train.info.trainNumber) · \(lines.status)")
+                        .font(.caption.weight(.semibold))
+                        .widgetAccentable()
+                    Text(lines.phase == .upcoming
+                         ? "\(train.info.fromName) \(IST.time(train.departureDate))"
+                         : "\(train.info.toName) \(IST.time(train.state.destinationDate))")
+                        .font(.headline)
+                        .minimumScaleFactor(0.7)
+                    Text(lines.platformLine).font(.caption).foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .widgetURL(train.url)
             }
-            Spacer(minLength: 0)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(lines.caption).font(.caption).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
-                Text(lines.main).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+        } else {
+            switch family {
+            case .accessoryCircular:
+                ZStack {
+                    AccessoryWidgetBackground()
+                    Image(systemName: "tram.fill").font(.title3)
+                }
+            case .accessoryInline:
+                Text("No trains coming up")
+            default:
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Trainy").font(.caption.weight(.semibold)).widgetAccentable()
+                    Text("No trains coming up").font(.headline)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if lines.showsProgress { ProgressTrack(value: train.state.progress, height: 5) }
-            HStack {
-                Text(train.info.fromCode)
-                Spacer()
-                Text(lines.destination)
-            }
-            .font(.caption2.weight(.semibold).monospacedDigit())
-            .foregroundStyle(.white.opacity(0.65))
         }
     }
 
-    private var empty: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            TramBadge(size: 26)
-            Spacer(minLength: 0)
-            Text("No trains coming up").font(.headline).lineLimit(2)
-            Text("Add one in Trainy and it shows here.").font(.caption).foregroundStyle(.white.opacity(0.65)).lineLimit(2)
+    /// `NDLS 08:32 on time`, beside the date.
+    private func inline(_ train: WidgetTrain, _ lines: WidgetLines) -> String {
+        switch lines.phase {
+        case .upcoming: return "\(train.info.fromCode) \(IST.time(train.departureDate)) \(lines.status.lowercased())"
+        case .running: return "\(train.info.toCode) \(IST.time(train.state.destinationDate)) \(lines.status.lowercased())"
+        case .arrived: return "\(train.info.toCode) arrived"
+        case .cancelled: return "\(train.info.trainNumber) cancelled"
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A round Lock Screen widget with just your platform: `PF 3`.
+struct PlatformAccessoryWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: WidgetKinds.platform, provider: TrainsProvider()) { entry in
+            PlatformAccessoryView(entry: entry)
+                .containerBackground(for: .widget) { Color.clear }
+        }
+        .configurationDisplayName("Platform")
+        .description("Your platform: where you board before the train leaves, where you get off after.")
+        .supportedFamilies([.accessoryCircular])
+    }
+}
+
+struct PlatformAccessoryView: View {
+    let entry: TrainsEntry
+
+    var body: some View {
+        let platform = entry.current.flatMap { $0.lines(at: entry.date).platform }
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: -2) {
+                Text("PF").font(.system(size: 10, weight: .semibold))
+                Text(platform ?? "–")
+                    .font(.system(size: 24, weight: .bold).monospacedDigit())
+                    .minimumScaleFactor(0.5)
+                    .widgetAccentable()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(platform.map { "Platform \($0)" } ?? "No platform yet")
+        .widgetURL(entry.current?.url)
     }
 }

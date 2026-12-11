@@ -139,6 +139,11 @@ const PassportBody = z.object({
       }),
     )
     .max(PASSPORT_MAX_RECENT),
+  /** Leave friends' leaderboards. Only `true` is kept; `false` or absent means on them. */
+  hideFromLeaderboards: z
+    .boolean()
+    .optional()
+    .transform((value) => (value === true ? (true as const) : undefined)),
 });
 
 export const ShareBody = z.object({

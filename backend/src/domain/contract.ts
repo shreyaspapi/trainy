@@ -366,6 +366,8 @@ export const SharePassportSchema = z.strictObject({
   periods: z.array(PassportPeriodSchema).max(PASSPORT_MAX_PERIODS),
   stationCodes: z.array(stationCode).max(PASSPORT_MAX_STATIONS),
   recent: z.array(PassportJourneySchema).max(PASSPORT_MAX_RECENT),
+  /** The owner left friends' leaderboards (Passport Sharing). Sent only when true. Added in December 2026. */
+  hideFromLeaderboards: z.literal(true).optional(),
 });
 export type SharePassport = z.infer<typeof SharePassportSchema>;
 

@@ -52,7 +52,8 @@ struct FriendsView: View {
                 } else {
                     if !friends.contains(where: \.travelling) { nobodyTravelling }
                     section("Travelling now", friends.filter(\.travelling))
-                    section("Not travelling", friends.filter { !$0.travelling })
+                    // Friends with nothing coming up stay in the chips above.
+                    section("Upcoming", friends.filter { !$0.travelling && !$0.route.isEmpty })
                 }
             }
         }
@@ -91,7 +92,10 @@ struct FriendsView: View {
     /// ⋯ at the top: profile, friends and Settings.
     private var moreMenu: some View {
         Menu {
-            Button { showProfile = true } label: { Label("Edit Profile", systemImage: "person.crop.circle") }
+            // Your name at the top, as in the design.
+            Section(store.userName.trimmingCharacters(in: .whitespaces)) {
+                Button { showProfile = true } label: { Label("Edit Profile", systemImage: "person.crop.circle") }
+            }
             Button { showManage = true } label: { Label("Manage Friends", systemImage: "person.2") }
             Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
         } label: {
@@ -140,11 +144,11 @@ struct FriendsView: View {
     private var nobodyTravelling: some View {
         Card {
             Text("No One Is Travelling").font(.title3.bold())
-            Text("When a friend's train leaves, it shows up here and on the map.")
+            Text("Tap Add Friend to follow someone's train.")
                 .font(.subheadline)
                 .foregroundStyle(Color.secondary)
             if !withPassports.isEmpty {
-                Text("Explore their Passports").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary).padding(.top, 6)
+                Text("Or explore your friends' latest Passports.").font(.subheadline).foregroundStyle(Color.secondary)
                 ScrollView(.horizontal) {
                     HStack(spacing: 14) {
                         ForEach(withPassports) { friend in

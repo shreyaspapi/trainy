@@ -19,6 +19,8 @@ struct PassportView: View {
     @State private var showDetail = false
     @State private var showPro = false
     @State private var report: ReportPage?
+    @State private var showSharing = false
+    @State private var passportFriend: FriendTrip?
     /// A picture of the passport card, for sharing.
     @State private var cardImage: Image?
 
@@ -41,6 +43,14 @@ struct PassportView: View {
                 }
                 .buttonStyle(CardPressStyle())
                 .accessibilityHint(store.isProMember ? "Opens every passport stat" : "Every passport stat comes with Trainy Pro")
+                let leaderboard = store.leaderboard
+                if !leaderboard.isEmpty {
+                    PassportLeaderboardCard(
+                        rows: leaderboard,
+                        openFriend: { passportFriend = $0 },
+                        openSharing: { showSharing = true }
+                    )
+                }
                 delayCard
                 mostTravelledCard
                 pastTripsSection
@@ -53,6 +63,10 @@ struct PassportView: View {
         .fullScreenCover(isPresented: $showDetail) { PassportDetailView() }
         .fullScreenCover(item: $report) { ReportCover(page: $0) }
         .sheet(isPresented: $showProfile) { ProfileView() }
+        .sheet(isPresented: $showSharing) { PassportSharingView() }
+        .fullScreenCover(item: $passportFriend) { friend in
+            FriendPassportView(code: friend.shareCode ?? friend.id, name: friend.name, initials: friend.initials, color: Color(hex: friend.colorHex))
+        }
         .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
     }
 

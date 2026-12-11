@@ -13,6 +13,8 @@ enum TrainyLinks {
     static let support = URL(string: "https://trainy.co.in/support")!
     static let coffee = URL(string: "https://buymeacoffee.com/shreyaspapi")!
     static let weatherAttribution = URL(string: "https://weatherkit.apple.com/legal-attribution.html")!
+    /// Train data partner; they asked for a "Data by RailRadar" link in the app.
+    static let railRadar = URL(string: "https://railradar.in")!
 
     static let email = "shreyas@trainy.co.in"
     static let phone = "+91 98345 47140"

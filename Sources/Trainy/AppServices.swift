@@ -47,8 +47,13 @@ enum WidgetBridge {
         // and the widget would say "No trains coming up". Keep the last one.
         guard !store.tripsIncomplete else { return }
         let now = Date()
-        let trains = store.trips.compactMap { trip in
-            store.train(for: trip.id).map { WidgetTrain.make(train: $0, fromCode: trip.fromCode, toCode: trip.toCode, now: now) }
+        let trains = store.trips.compactMap { trip -> WidgetTrain? in
+            guard let train = store.train(for: trip.id) else { return nil }
+            var item = WidgetTrain.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: now)
+            // Confirmed or WL 12, for the Next Trip and My Trains widgets.
+            item.booking = trip.widgetBooking?.text
+            item.bookingConfirmed = trip.widgetBooking?.confirmed
+            return item
         }
         // The store refreshes every half minute; only write when something
         // shown changed, or every ten minutes for the progress bar.
@@ -61,7 +66,9 @@ enum WidgetBridge {
         lastWritten = key
         lastWrite = now
         SharedContainer.writeSnapshot(WidgetSnapshot(trains: trains, writtenAt: now.timeIntervalSince1970))
-        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKinds.nextTrain)
+        for kind in [WidgetKinds.nextTrain, WidgetKinds.myTrains, WidgetKinds.arrival, WidgetKinds.platform] {
+            WidgetCenter.shared.reloadTimelines(ofKind: kind)
+        }
     }
 }
 
