@@ -3,15 +3,15 @@ import { readFileSync } from 'node:fs';
 import { loadConfig } from '../src/config.js';
 
 describe('loadConfig', () => {
-  it('has working defaults: sample provider, port 8787, budget 30,000', () => {
+  it('has working defaults: sample provider, port 8787, budget 100,000', () => {
     expect(loadConfig({})).toEqual({
       port: 8787,
       host: '0.0.0.0',
       railradarApiKey: undefined,
       railradarBaseUrl: 'https://api.railradar.in/v1',
-      monthlyBudget: 30_000,
+      monthlyBudget: 100_000,
       upstreamTimeoutMs: 8000,
-      upstreamPerMinute: 10,
+      upstreamPerMinute: 300,
       paceBurst: undefined,
       irctcdev: {
         apiKey: undefined,
@@ -142,7 +142,7 @@ describe('loadConfig', () => {
     const config = loadConfig({ PORT: '', RAILRADAR_API_KEY: '', RAILRADAR_MONTHLY_BUDGET: ' ', LOG_LEVEL: '' });
     expect(config.port).toBe(8787);
     expect(config.railradarApiKey).toBeUndefined();
-    expect(config.monthlyBudget).toBe(30_000);
+    expect(config.monthlyBudget).toBe(100_000);
     expect(config.logLevel).toBe('info');
   });
 
