@@ -31,6 +31,6 @@ Trainy is a native SwiftUI iOS 26 travel companion built specifically for Indian
 
 ## Platform & Privacy
 
-- **Platform**: iPhone (native SwiftUI, iOS 26). Status: Coming soon on the App Store.
+- **Platform**: iPhone (native SwiftUI, iOS 26). Status: On the App Store: https://apps.apple.com/app/id6845614058
 - **Privacy**: No account required. Trips and PNR history remain on the user's device.
 - **Affiliation**: Independent app. Not affiliated with IRCTC or Indian Railways.

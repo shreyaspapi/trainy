@@ -4,7 +4,8 @@
   "summary": "A native iPhone app for Indian Railways: live map of India, platform numbers, coach position, historical delay forecasts, Lock Screen Live Activities, family trip sharing, and Trainy Passport.",
   "url": "https://trainy.co.in",
   "platform": "iOS 26 (iPhone, SwiftUI)",
-  "status": "Coming soon on the App Store",
+  "status": "On the App Store",
+  "appStoreUrl": "https://apps.apple.com/app/id6845614058",
   "affiliation": "Independent app; not affiliated with IRCTC or Indian Railways.",
   "privacy": {
     "accountRequired": false,
@@ -113,8 +114,8 @@
       "answer": "Live train tracking is always free with zero ads. Optional Trainy Pro plans are ₹49 for a single Journey Pass, ₹999/year for a Season Ticket, or ₹2,999 once for Lifetime."
     },
     {
-      "question": "When can I download it?",
-      "answer": "Trainy is currently in final iOS 26 testing and coming soon to the Apple App Store for iPhone."
+      "question": "Where can I download it?",
+      "answer": "Trainy is on the App Store for iPhone (iOS 26 or later), free to download: https://apps.apple.com/app/id6845614058"
     }
   ],
   "aiResources": {
