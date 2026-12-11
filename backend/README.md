@@ -566,6 +566,9 @@ Every provider call goes through `CachedFetcher`, in front of an in-memory TTL c
 | Schedule, search, trains between, punctuality | 24 h |
 | Route geometry, formation | 7 days |
 | Disruptions | 6 h |
+| Enrichment answers (the later provider's timetable: stations without a stop, platforms, coach order) | 14 days, kept apart from the schedule, so a train's schedule is re-read daily but RailRadar is asked about it about twice a month |
+
+**Kept across restarts.** The long-lived entries (schedule, route, formation, search, trains between, punctuality, disruptions, enrichment answers) are written to `DATA_DIR/provider-cache.json` every 10 minutes and when the server stops, and read back at start, so a deploy doesn't send every train's first request back to the providers. PNRs, live readings and station boards are never written to disk.
 
 Every cache key names the resource only (train and run, station, PNR, query text), never the caller: one reading serves every user.
 

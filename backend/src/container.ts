@@ -22,7 +22,7 @@ import { RequestBudget, type BudgetStore } from './budget/RequestBudget.js';
 import { JsonFileBudgetStore } from './budget/stores.js';
 import type { Config } from './config.js';
 import type { ProviderName } from './domain/contract.js';
-import { systemClock, type Clock } from './domain/time.js';
+import { DAY_MS, systemClock, type Clock } from './domain/time.js';
 import type { AppDeps } from './http/app.js';
 import { IrctcDevClient } from './providers/irctcdev/client.js';
 import { IrctcDevProvider } from './providers/irctcdev/IrctcDevProvider.js';
@@ -38,6 +38,7 @@ import { PushService } from './push/PushService.js';
 import { PushWatcher } from './push/PushWatcher.js';
 import { StationBoardPoller } from './stats/StationBoardPoller.js';
 import { MemoryCache } from './services/cache.js';
+import { CacheSnapshot } from './services/CacheSnapshot.js';
 import { RailService } from './services/RailService.js';
 import { JsonFileStationStatsRepository, type StationStatsRepository } from './stats/StationStatsRepository.js';
 import { StationStatsService } from './stats/StationStatsService.js';
@@ -150,7 +151,17 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     if (usable.length > 0) order[capability] = usable;
   }
 
-  const router = new ProviderRouter({ providers: entries, order, enrich: config.enrich, logger });
+  // The later provider's answers used to fill timetable gaps (stations without
+  // a stop, platforms, coach order) barely change, so they are kept for 14 days
+  // and shared by every user, instead of being asked for again every day.
+  const enrichCache = new MemoryCache({ clock, maxEntries: 5000, staleRetentionMs: 30 * DAY_MS });
+  const router = new ProviderRouter({
+    providers: entries,
+    order,
+    enrich: config.enrich,
+    enrichCache: { cache: enrichCache, clock, ttlMs: 14 * DAY_MS },
+    logger,
+  });
   // The sample provider has no quota; /health keeps reporting the RailRadar budget for it, as before.
   const primaryBudget = entries[0]?.budget ?? railradarBudget;
 
@@ -161,9 +172,19 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     logger,
   });
 
+  const providerCache = new MemoryCache({ clock, maxEntries: config.cacheMaxEntries });
+  // Saved to DATA_DIR so a restart or deploy doesn't empty it. Read now, written once started.
+  const cacheSnapshot = new CacheSnapshot({
+    path: join(config.dataDir, 'provider-cache.json'),
+    caches: { provider: providerCache, enrich: enrichCache },
+    clock,
+    logger,
+  });
+  cacheSnapshot.load();
+
   const rail = new RailService({
     provider: router,
-    cache: new MemoryCache({ clock, maxEntries: config.cacheMaxEntries }),
+    cache: providerCache,
     clock,
     logger,
     liveRefresh: config.liveRefresh,
@@ -205,6 +226,7 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     push,
     watcher,
     stationPoller,
+    cacheSnapshot,
     stationStats,
     providerName: router.name,
     budget: () => primaryBudget.snapshot(),
