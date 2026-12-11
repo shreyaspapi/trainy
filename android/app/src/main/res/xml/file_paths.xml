@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files the app shares with other apps (data export, share images). -->
+<paths>
+    <cache-path name="cache" path="." />
+    <files-path name="files" path="shared/" />
+</paths>

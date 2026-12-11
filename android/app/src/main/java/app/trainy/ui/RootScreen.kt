@@ -1,0 +1,387 @@
+package app.trainy.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Train
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.trainy.core.PanelGeometry
+import app.trainy.services.LocationCenter
+import app.trainy.store.LocalAppStore
+import app.trainy.ui.account.ProfileSheet
+import app.trainy.ui.components.Avatar
+import app.trainy.ui.friends.FriendsView
+import app.trainy.ui.home.HomeView
+import app.trainy.ui.map.MapScenes
+import app.trainy.ui.map.TrainMap
+import app.trainy.ui.panel.LocalPanelLayout
+import app.trainy.ui.panel.MapInsets
+import app.trainy.ui.panel.PanelLayout
+import app.trainy.ui.passport.PassportView
+import app.trainy.ui.search.SearchScreen
+import app.trainy.ui.stations.StationsPanel
+import app.trainy.ui.stations.rememberStationsScene
+import app.trainy.ui.theme.TrainyColors
+import app.trainy.ui.weather.WeatherLayerSheet
+import app.trainy.ui.weather.WeatherMapCenter
+import app.trainy.ui.welcome.WelcomeScreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+enum class AppTab { trains, friends, passport }
+
+/** What the root opens on behalf of a notification, live update, widget or link. */
+sealed interface OpenRequest {
+    data class Train(val tripID: String) : OpenRequest
+    data class Friend(val friendID: String) : OpenRequest
+}
+
+/**
+ * One map for the whole app, with the tabs' panels on top of it. Port of the
+ * iOS `RootView`.
+ *
+ * Changing tabs never swaps the page: the map stays where it is and glides to
+ * what the new tab shows, while the panels cross-fade. On a phone the tabs are
+ * an M3 navigation bar with a search bar over the map; on a wide window (an
+ * open foldable, a tablet) a navigation rail with the panel as a side column.
+ */
+@Composable
+fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCenter: LocationCenter) {
+    val store = LocalAppStore.current
+    var tab by rememberSaveable { mutableStateOf(AppTab.trains) }
+    var selectedTripID by rememberSaveable { mutableStateOf<String?>(null) }
+    var focusedFriendID by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingFriendID by rememberSaveable { mutableStateOf<String?>(null) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var stationsOpen by rememberSaveable { mutableStateOf(false) }
+    var profileOpen by rememberSaveable { mutableStateOf(false) }
+    var weatherOpen by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+
+    val trainOpen = tab == AppTab.trains && store.trips.any { it.id == selectedTripID }
+
+    fun select(value: AppTab) {
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        if (value == tab) {
+            // Tapping the open tab again steps back to its overview.
+            if (value == AppTab.trains) selectedTripID = null
+            if (value == AppTab.friends) focusedFriendID = null
+        }
+        stationsOpen = false
+        tab = value
+    }
+
+    // A tapped notification, live update or widget.
+    LaunchedEffect(openRequest) {
+        when (val request = openRequest) {
+            is OpenRequest.Train -> { tab = AppTab.trains; stationsOpen = false; selectedTripID = request.tripID; onOpenHandled() }
+            is OpenRequest.Friend -> {
+                tab = AppTab.friends
+                if (store.friends.any { it.id == request.friendID }) focusedFriendID = request.friendID
+                else { focusedFriendID = null; pendingFriendID = request.friendID }
+                onOpenHandled()
+            }
+            null -> Unit
+        }
+    }
+    LaunchedEffect(store.friends.map { it.id }) {
+        val id = pendingFriendID ?: return@LaunchedEffect
+        if (store.friends.any { it.id == id }) { pendingFriendID = null; focusedFriendID = id }
+    }
+
+    // First load, a refresh whenever the app comes back, and the 30-second tick.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var resumed by remember { mutableStateOf(true) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> { resumed = true; if (store.hasLoaded) scope.launch { store.refresh() } }
+                Lifecycle.Event.ON_PAUSE -> resumed = false
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(Unit) { store.refresh() }
+    LaunchedEffect(resumed) {
+        while (resumed) {
+            delay(30_000)
+            store.tick()
+        }
+    }
+
+    // The phone's location is only wanted while a running train is on the map
+    // and the app is open, and only asked for once one is opened.
+    val running = { t: app.trainy.core.Trip -> t.isLive && !t.isSample }
+    val selectedTrip = store.trips.firstOrNull { it.id == selectedTripID }
+    val demand = when {
+        !resumed || tab != AppTab.trains -> LocationCenter.Demand.off
+        selectedTrip != null -> if (running(selectedTrip)) LocationCenter.Demand.ask else LocationCenter.Demand.off
+        store.trips.any(running) -> LocationCenter.Demand.follow
+        else -> LocationCenter.Demand.off
+    }
+    LaunchedEffect(demand) { locationCenter.setDemand(demand) }
+
+    // Weather on the Map is part of Pro; the train is the open one, else the next that hasn't arrived.
+    val realTrips = store.trips.filter { !it.isSample && !it.hasArrived }
+    val weatherTrip = realTrips.firstOrNull { it.id == selectedTripID } ?: realTrips.firstOrNull()
+    val weatherMap = WeatherMapCenter
+    val weatherSlot = System.currentTimeMillis() / 1_200_000
+    LaunchedEffect(weatherTrip?.id, weatherMap.layer, store.isProMember, weatherSlot) {
+        weatherMap.load(weatherTrip, if (store.isProMember) weatherMap.layer else app.trainy.ui.weather.WeatherLayer.none)
+    }
+
+    val stationsScene = rememberStationsScene(stationsOpen)
+    val scene = when {
+        stationsOpen -> stationsScene
+        tab == AppTab.friends -> MapScenes.friends(store.friends, store.friends.firstOrNull { it.id == focusedFriendID })
+        tab == AppTab.passport -> MapScenes.passport(store.pastTrips)
+        else -> {
+            // A train you are riding is drawn where your phone is.
+            val trips = store.trips.map { locationCenter.placed(it) }
+            MapScenes.trains(trips, trips.firstOrNull { it.id == selectedTripID })
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val side = PanelGeometry.sideWidth(windowWidth = maxWidth.value.toDouble(), regularWidth = maxWidth >= 600.dp)
+        val rail = side != null
+        val layout = PanelLayout(side?.dp?.let { it })
+        val bars = WindowInsets.systemBars.asPaddingValues()
+        val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val screenHeight = maxHeight
+        val showsSearchBar = !trainOpen && !stationsOpen && tab != AppTab.passport
+
+        CompositionLocalProvider(LocalPanelLayout provides layout) {
+            Row(Modifier.fillMaxSize()) {
+                if (rail) {
+                    TrainyRail(tab, onSelect = ::select, onSearch = { searchOpen = true }, onAdd = { searchOpen = true })
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    val mapPadding = PaddingValues(
+                        start = MapInsets.start(layout) + 8.dp,
+                        top = statusTop + (if (showsSearchBar && !rail) 72.dp else 16.dp),
+                        end = 56.dp,
+                        bottom = MapInsets.bottom(screenHeight, layout) + 8.dp,
+                    )
+                    val weatherHere = !stationsOpen && tab == AppTab.trains
+                    TrainMap(
+                        scene = scene,
+                        contentPadding = mapPadding,
+                        controlsTop = statusTop + (if (!rail) 76.dp else 12.dp),
+                        showsUser = locationCenter.isFollowing,
+                        weather = if (weatherHere) weatherMap.spots else emptyList(),
+                        onWeather = if (weatherHere) ({ weatherOpen = true }) else null,
+                        onStations = if (stationsOpen || trainOpen || tab != AppTab.trains) null else ({ stationsOpen = true }),
+                    )
+
+                    if (stationsOpen) {
+                        BackHandler { stationsOpen = false }
+                        StationsPanel(onClose = { stationsOpen = false })
+                    }
+
+                    TabPage(tab == AppTab.trains && !stationsOpen) {
+                        HomeView(selectedID = selectedTripID, onSelect = { selectedTripID = it })
+                    }
+                    TabPage(tab == AppTab.friends && !stationsOpen) {
+                        FriendsView(focusedID = focusedFriendID, onFocus = { focusedFriendID = it })
+                    }
+                    TabPage(tab == AppTab.passport && !stationsOpen) {
+                        PassportView(onProfile = { profileOpen = true })
+                    }
+
+                    // The search bar over the map (Figma 01): opens search; the avatar opens Profile.
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showsSearchBar,
+                        enter = fadeIn() + slideInVertically { -it / 2 },
+                        exit = fadeOut() + slideOutVertically { -it / 2 },
+                        modifier = Modifier.padding(top = statusTop + 8.dp, start = if (rail) MapInsets.start(layout) + 12.dp else 16.dp, end = 16.dp)
+                            .then(if (rail) Modifier.width(side!!.dp - 0.dp) else Modifier.fillMaxWidth()),
+                    ) {
+                        MapSearchBar(
+                            placeholder = if (tab == AppTab.friends) "Search friends or trains" else "Search trains, stations or PNR",
+                            initials = store.initials,
+                            onSearch = { searchOpen = true },
+                            onProfile = { profileOpen = true },
+                        )
+                    }
+                }
+            }
+
+            // The tab bar; an open train shows its own toolbar instead (drawn by HomeView).
+            if (!rail) {
+                AnimatedVisibility(
+                    visible = !trainOpen && !stationsOpen,
+                    enter = slideInVertically { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut(),
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                ) {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                        TabItems(tab) { select(it) }
+                    }
+                }
+            }
+        }
+    }
+
+    if (searchOpen) SearchScreen(onClose = { searchOpen = false }, onOpenTrain = { id -> searchOpen = false; tab = AppTab.trains; selectedTripID = id })
+    if (profileOpen) ProfileSheet(onDismiss = { profileOpen = false })
+    if (weatherOpen) WeatherLayerSheet(trip = weatherTrip, onDismiss = { weatherOpen = false })
+    if (!store.hasOnboarded) WelcomeScreen(onDone = { store.hasOnboarded = true })
+}
+
+/**
+ * Every tab stays alive (so its scroll position and selection survive); only
+ * the open one is visible and touchable.
+ */
+@Composable
+private fun TabPage(active: Boolean, content: @Composable () -> Unit) {
+    val alpha by animateFloatAsState(if (active) 1f else 0f, label = "tab-alpha")
+    val shift by animateFloatAsState(if (active) 0f else 36f, label = "tab-shift")
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                this.alpha = alpha
+                translationY = shift * density
+                // Faded out: moved off screen so it can't be touched, but kept composed.
+                translationX = if (!active && alpha < 0.01f) 100_000f else 0f
+            }
+            .then(if (active) Modifier else Modifier.semantics { invisibleToUser() })
+    ) { content() }
+}
+
+private data class TabItem(val tab: AppTab, val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+private val tabItems = listOf(
+    TabItem(AppTab.trains, "My Trains", Icons.Rounded.Train),
+    TabItem(AppTab.friends, "Friends", Icons.Rounded.Group),
+    TabItem(AppTab.passport, "Passport", Icons.Rounded.Badge),
+)
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.TabItems(selection: AppTab, onSelect: (AppTab) -> Unit) {
+    for (item in tabItems) {
+        NavigationBarItem(
+            selected = selection == item.tab,
+            onClick = { onSelect(item.tab) },
+            icon = { Icon(item.icon, null) },
+            label = { Text(item.title) },
+        )
+    }
+}
+
+/** Navigation rail for wide windows (Figma 67–69): search, a yellow Add FAB, then the tabs. */
+@Composable
+private fun TrainyRail(selection: AppTab, onSelect: (AppTab) -> Unit, onSearch: () -> Unit, onAdd: () -> Unit) {
+    NavigationRail(
+        containerColor = MaterialTheme.colorScheme.surface,
+        header = {
+            androidx.compose.material3.IconButton(onClick = onSearch, modifier = Modifier.semantics { contentDescription = "Search" }) {
+                Icon(Icons.Rounded.Search, null)
+            }
+            FloatingActionButton(
+                onClick = onAdd,
+                containerColor = TrainyColors.Yellow,
+                contentColor = TrainyColors.OnYellow,
+                modifier = Modifier.semantics { contentDescription = "Add train" },
+            ) { Icon(Icons.Rounded.Add, null) }
+            Spacer(Modifier.height(24.dp))
+        },
+    ) {
+        for (item in tabItems) {
+            NavigationRailItem(
+                selected = selection == item.tab,
+                onClick = { onSelect(item.tab) },
+                icon = { Icon(item.icon, null) },
+                label = { Text(item.title) },
+            )
+        }
+    }
+}
+
+/** The M3 search bar over the map (collapsed state); tapping opens [SearchScreen]. */
+@Composable
+fun MapSearchBar(placeholder: String, initials: String, onSearch: () -> Unit, onProfile: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onSearch,
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier.fillMaxWidth().height(56.dp).semantics { contentDescription = placeholder },
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.width(16.dp))
+            Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1)
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onProfile).semantics { contentDescription = "Profile and settings" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Avatar(initials.ifEmpty { "•" }, MaterialTheme.colorScheme.primary, size = 32.dp)
+            }
+        }
+    }
+}

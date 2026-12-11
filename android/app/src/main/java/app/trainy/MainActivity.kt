@@ -1,0 +1,98 @@
+package app.trainy
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.trainy.services.AppleSignIn
+import app.trainy.services.PushCenter
+import androidx.compose.runtime.LaunchedEffect
+import app.trainy.store.LocalAppStore
+import app.trainy.ui.OpenRequest
+import app.trainy.ui.RootScreen
+import app.trainy.ui.theme.TrainyTheme
+
+class MainActivity : ComponentActivity() {
+    private var openRequest by mutableStateOf<OpenRequest?>(null)
+
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        PushCenter.permissionAsked()
+    }
+
+    private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        TrainyApplication.instance.location.permissionAnswered()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Dark only, like the iOS app: light status and navigation bar icons.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
+        val app = TrainyApplication.instance
+        app.location.onNeedPermission = {
+            locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+        handle(intent)
+        setContent {
+            // Asked at the moments iOS asks (a train added, an alert switched on), on Android 13+.
+            val wantsNotifications = PushCenter.permissionWanted
+            LaunchedEffect(wantsNotifications) {
+                if (!wantsNotifications) return@LaunchedEffect
+                if (android.os.Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else PushCenter.permissionAsked()
+            }
+            TrainyTheme {
+                CompositionLocalProvider(LocalAppStore provides app.store) {
+                    RootScreen(
+                        openRequest = openRequest,
+                        onOpenHandled = { openRequest = null },
+                        locationCenter = app.location,
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handle(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from Apple's page without an answer: the user closed it.
+        window.decorView.post { if (intent?.data?.host != "auth") AppleSignIn.cancelIfWaiting() }
+    }
+
+    private fun handle(intent: Intent?) {
+        intent?.getStringExtra(EXTRA_TRIP_ID)?.let { openRequest = OpenRequest.Train(it); intent.removeExtra(EXTRA_TRIP_ID); return }
+        intent?.getStringExtra(EXTRA_FRIEND_ID)?.let { openRequest = OpenRequest.Friend(it); intent.removeExtra(EXTRA_FRIEND_ID); return }
+        val uri = intent?.data ?: return
+        if (AppleSignIn.handle(uri)) return
+        tripID(uri)?.let { openRequest = OpenRequest.Train(it) }
+    }
+
+    companion object {
+        const val EXTRA_TRIP_ID = "tripID"
+        const val EXTRA_FRIEND_ID = "friendID"
+
+        /** `trainy://train/12951/2026-12-09` → the trip id "12951-2026-12-09" (see `PushTripRef`). */
+        fun tripID(uri: Uri): String? {
+            if (uri.scheme != "trainy" || uri.host != "train") return null
+            val parts = uri.pathSegments
+            return if (parts.size == 2) "${parts[0]}-${parts[1]}" else null
+        }
+    }
+}
