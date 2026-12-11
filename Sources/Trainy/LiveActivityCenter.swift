@@ -189,7 +189,9 @@ final class LiveActivityCenter {
     func start(trip: Trip, train: TrainDTO) -> Bool {
         guard isEnabled else { return false }
         if isActive(trip.id) { return true }
-        let info = TrainActivityAttributes.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode)
+        var info = TrainActivityAttributes.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode)
+        // "Left 17:00" on the Lock Screen card.
+        info.departure = WidgetTrain.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: Date()).departure
         let state = TrainLiveState.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: Date())
         guard !state.isFinished else { return false }
         do {

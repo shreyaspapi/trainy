@@ -52,6 +52,9 @@ public enum SharedContainer {
 
 public enum WidgetKinds {
     public static let nextTrain = "NextTrain"
+    public static let myTrains = "MyTrains"
+    public static let arrival = "ArrivalAccessory"
+    public static let platform = "PlatformAccessory"
 }
 
 /// Colours of the Lock Screen, Dynamic Island and widgets: the app's night

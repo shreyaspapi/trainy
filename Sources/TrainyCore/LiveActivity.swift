@@ -97,8 +97,12 @@ public struct TrainActivityAttributes: Codable, Hashable, Sendable {
     public var toCode: String
     public var fromName: String
     public var toName: String
+    /// Scheduled departure from your station, Unix seconds, for "Left 17:00".
+    /// Set when the app starts the Live Activity; nil when the server starts
+    /// it with a push (it doesn't send this), and then the line is left out.
+    public var departure: Double?
 
-    public init(trainNumber: String, trainName: String, date: String, fromCode: String, toCode: String, fromName: String, toName: String) {
+    public init(trainNumber: String, trainName: String, date: String, fromCode: String, toCode: String, fromName: String, toName: String, departure: Double? = nil) {
         self.trainNumber = trainNumber
         self.trainName = trainName
         self.date = date
@@ -106,6 +110,7 @@ public struct TrainActivityAttributes: Codable, Hashable, Sendable {
         self.toCode = toCode
         self.fromName = fromName
         self.toName = toName
+        self.departure = departure
     }
 
     /// Same id as the app's `Trip.id`.
@@ -279,14 +284,26 @@ public struct WidgetTrain: Codable, Hashable, Sendable {
     /// Expected departure from your station, Unix seconds.
     public var departure: Double
     public var state: TrainLiveState
+    /// The booking before departure, `Confirmed` or `WL 12`; nil without a PNR.
+    public var booking: String?
+    /// True when every passenger on the booking is confirmed.
+    public var bookingConfirmed: Bool?
 
-    public init(info: TrainActivityAttributes, departure: Double, state: TrainLiveState) {
+    public init(info: TrainActivityAttributes, departure: Double, state: TrainLiveState, booking: String? = nil, bookingConfirmed: Bool? = nil) {
         self.info = info
         self.departure = departure
         self.state = state
+        self.booking = booking
+        self.bookingConfirmed = bookingConfirmed
     }
 
+    public var id: String { info.tripID }
     public var departureDate: Date { Date(timeIntervalSince1970: departure) }
+
+    /// The lines to show for this train at `now`.
+    public func lines(at now: Date) -> WidgetLines {
+        WidgetLines(info: info, state: state, departure: departure, now: now)
+    }
 
     public static func make(train: TrainDTO, fromCode: String?, toCode: String?, now: Date) -> WidgetTrain {
         let info = TrainActivityAttributes.make(train: train, fromCode: fromCode, toCode: toCode)
@@ -298,6 +315,16 @@ public struct WidgetTrain: Codable, Hashable, Sendable {
             departure: departure.timeIntervalSince1970,
             state: TrainLiveState.make(train: train, fromCode: fromCode, toCode: toCode, now: now)
         )
+    }
+}
+
+extension Trip {
+    /// The booking as the widgets show it before departure: (`Confirmed`,
+    /// true) or (`WL 12`, false). Nil without a PNR, or once the row shows
+    /// the running status instead.
+    public var widgetBooking: (text: String, confirmed: Bool)? {
+        guard statusLabel == "Seat" || statusLabel == "Waitlist" else { return nil }
+        return (statusValue, statusKind == .good)
     }
 }
 
@@ -328,6 +355,196 @@ public struct WidgetSnapshot: Codable, Hashable, Sendable {
         return trains
             .filter { ($0.state.status == .upcoming || $0.state.status == .cancelled) && $0.departure > t }
             .min { $0.departure < $1.departure }
+    }
+
+    /// Trains still to come or on their way at `now`, the one `current`
+    /// shows included: the count in the large widget's header.
+    public func remaining(at now: Date) -> [WidgetTrain] {
+        let t = now.timeIntervalSince1970
+        return trains
+            .filter { train in
+                switch train.state.status {
+                case .upcoming, .running: return train.state.destinationArrival > t - 1800
+                case .cancelled: return train.departure > t
+                case .arrived: return false
+                }
+            }
+            .sorted { $0.departure < $1.departure }
+    }
+
+    /// The trains after the one `current` shows, soonest first: the rows
+    /// under the big card in the large widget.
+    public func later(at now: Date, limit: Int) -> [WidgetTrain] {
+        let shown = current(at: now)?.id
+        let t = now.timeIntervalSince1970
+        return Array(remaining(at: now).filter { $0.id != shown && $0.departure > t }.prefix(limit))
+    }
+
+    /// When the widgets should redraw so their countdowns stay right: every
+    /// minute for the next hour, every five minutes up to six hours, and at
+    /// each moment in `events` (Unix seconds) within twelve hours.
+    public static func timelineDates(from now: Date, events: [Double]) -> [Date] {
+        let start = (now.timeIntervalSince1970 / 60).rounded(.down) * 60
+        var moments: Set<Double> = [now.timeIntervalSince1970]
+        for minute in 1...60 { moments.insert(start + Double(minute) * 60) }
+        for step in stride(from: 65, through: 360, by: 5) { moments.insert(start + Double(step) * 60) }
+        let horizon = now.timeIntervalSince1970 + 12 * 3600
+        for event in events where event > now.timeIntervalSince1970 && event < horizon { moments.insert(event) }
+        return moments.sorted().map(Date.init(timeIntervalSince1970:))
+    }
+}
+
+// MARK: What the widgets say
+
+/// The words the Lock Screen, the Dynamic Island and the widgets show for
+/// one train at one moment: the departure-board cells and the lines around
+/// the track.
+public struct WidgetLines: Sendable {
+    public enum Phase: Sendable, Equatable { case upcoming, running, arrived, cancelled }
+
+    public let info: TrainActivityAttributes
+    public let state: TrainLiveState
+    /// Departure from your station, Unix seconds, when known.
+    public let departure: Double?
+    public let now: Date
+
+    public init(info: TrainActivityAttributes, state: TrainLiveState, departure: Double?, now: Date) {
+        self.info = info
+        self.state = state
+        self.departure = departure
+        self.now = now
+    }
+
+    /// Read before departure, but the departure time has passed since: the
+    /// train is taken to be on its way.
+    public var guessed: Bool {
+        guard state.status == .upcoming, let departure else { return false }
+        return departure <= now.timeIntervalSince1970
+    }
+
+    public var phase: Phase {
+        switch state.status {
+        case .cancelled: return .cancelled
+        case .arrived: return .arrived
+        case .running: return .running
+        case .upcoming: return guessed ? .running : .upcoming
+        }
+    }
+
+    /// `On time`, `25m late`, `Cancelled`, `Arrived`.
+    public var status: String {
+        phase == .arrived && state.delayMinutes <= 0 ? "Arrived" : state.delayText
+    }
+
+    /// What the countdown counts to: leaving before departure, arriving after.
+    public var countdownTarget: Date? {
+        switch phase {
+        case .upcoming: return state.nextStopDate ?? departure.map(Date.init(timeIntervalSince1970:))
+        case .running: return state.destinationDate
+        case .arrived, .cancelled: return nil
+        }
+    }
+
+    /// `Leaves in`, `Arrives in`.
+    public var countdownLabel: String {
+        switch phase {
+        case .upcoming: return "Leaves in"
+        case .running: return "Arrives in"
+        case .arrived: return "Arrived"
+        case .cancelled: return "Cancelled"
+        }
+    }
+
+    /// `10h 22m`, `1d 18h`, `14m`, `Now`; `–` when there is nothing to count to.
+    public var countdown: String {
+        guard let target = countdownTarget else { return "–" }
+        return Self.span(from: now, to: target)
+    }
+
+    /// `Left 17:00` or `Leaves 17:00`; empty when the departure isn't known.
+    public var departureLine: String {
+        guard let departure else { return "" }
+        let time = IST.time(Date(timeIntervalSince1970: departure))
+        return phase == .upcoming ? "Leaves \(time)" : "Left \(time)"
+    }
+
+    /// `Arrives 08:32`, `Arrived 08:32`, `Not running`.
+    public var arrivalLine: String {
+        switch phase {
+        case .cancelled: return "Not running"
+        case .arrived: return "Arrived \(IST.time(state.destinationDate))"
+        case .upcoming, .running: return "Arrives \(IST.time(state.destinationDate))"
+        }
+    }
+
+    /// The first departure-board cell's heading.
+    public var stopLabel: String {
+        switch phase {
+        case .upcoming: return "Boarding"
+        case .running: return "Next stop"
+        case .arrived: return "Arrived at"
+        case .cancelled: return "Status"
+        }
+    }
+
+    /// `Ratlam Jn 00:25`, or just `New Delhi` when the next stop is yours.
+    public var stop: String {
+        switch phase {
+        case .upcoming:
+            return info.fromName
+        case .running:
+            guard !guessed, let name = state.nextStopName else { return info.toName }
+            guard name != info.toName, let date = state.nextStopDate else { return name }
+            return "\(name) \(IST.time(date))"
+        case .arrived:
+            return info.toName
+        case .cancelled:
+            return "Not running"
+        }
+    }
+
+    /// The small line under a small widget's track: `Next Ratlam Jn 00:25`.
+    public var nextLine: String {
+        switch phase {
+        case .upcoming: return departureLine
+        case .running: return stop == info.toName ? "Next \(info.toName)" : "Next \(stop)"
+        case .arrived: return arrivalLine
+        case .cancelled: return "This train is not running"
+        }
+    }
+
+    /// Before departure your boarding platform; after, your arrival platform.
+    public var platform: String? { state.platform }
+
+    /// How far along the track to draw the train, 0...1.
+    public var progress: Double {
+        switch phase {
+        case .arrived: return 1
+        case .upcoming, .cancelled: return 0
+        case .running: return guessed ? 0 : min(1, max(0, state.progress))
+        }
+    }
+
+    /// The Lock Screen's small rectangular widget: `Platform 3 · in 14m`.
+    public var platformLine: String {
+        let moving = phase == .upcoming || phase == .running
+        let due = countdown == "Now"
+        let when: String
+        if !moving {
+            when = status
+        } else if platform == nil {
+            when = due ? (phase == .upcoming ? "Leaving now" : "Arriving now") : "\(countdownLabel) \(countdown)"
+        } else {
+            when = due ? "now" : "in \(countdown)"
+        }
+        guard let platform else { return when }
+        return "Platform \(platform) · \(when)"
+    }
+
+    /// `10h 22m` from `now` to `date`, `Now` once it has come.
+    public static func span(from now: Date, to date: Date) -> String {
+        let minutes = Int((date.timeIntervalSince(now) / 60).rounded())
+        return minutes <= 0 ? "Now" : Format.span(minutes: minutes)
     }
 }
 

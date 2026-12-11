@@ -14,110 +14,117 @@ struct TrainLiveActivityWidget: Widget {
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(PushTripRef(trainNumber: context.attributes.trainNumber, date: context.attributes.date).url)
         } dynamicIsland: { context in
-            let info = context.attributes
-            let state = context.state
-            let lines = TrainLines(info: info, state: state)
+            let lines = WidgetLines(info: context.attributes, state: context.state, departure: context.attributes.departure, now: Date())
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 6) {
-                        TramBadge(size: 22)
-                        Text(info.trainNumber).font(.headline.monospacedDigit())
+                    HStack(spacing: 8) {
+                        WidgetTramBadge(size: 24)
+                        Text(lines.info.trainNumber).font(.title3.weight(.semibold).monospacedDigit())
                     }
                     .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(state.delayText)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(TrainyPalette.color(for: state))
+                    WidgetStatusPill(lines.status, color: TrainyPalette.color(for: lines.state))
                         .padding(.trailing, 4)
-                }
-                DynamicIslandExpandedRegion(.center) {
-                    Text(info.trainName).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .bottom) {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(lines.caption).font(.caption).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
-                                Text(lines.main).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                        VStack(spacing: 2) {
+                            WidgetRouteTrack(from: lines.info.fromCode, to: lines.info.toCode, progress: lines.progress, codeSize: 28)
+                            HStack {
+                                if !lines.departureLine.isEmpty { widgetLabelled(lines.departureLine) }
+                                Spacer(minLength: 6)
+                                widgetLabelled(lines.arrivalLine)
                             }
-                            Spacer(minLength: 6)
-                            if let platform = state.platform { PlatformLabel(number: platform, size: 22) }
+                            .font(.caption.monospacedDigit())
                         }
-                        if lines.showsProgress { ProgressTrack(value: state.progress, height: 5) }
+                        Rectangle().fill(Color.white.opacity(0.14)).frame(height: 1)
                         HStack {
-                            Text(info.fromCode)
-                            Spacer()
-                            Text(lines.destination)
+                            widgetLabelled(lines.phase == .running ? lines.nextLine : "\(lines.stopLabel) \(lines.stop)")
+                                .font(.subheadline)
+                                .lineLimit(1)
+                            Spacer(minLength: 6)
+                            if let platform = lines.platform {
+                                Text("PF \(platform)")
+                                    .font(.subheadline.weight(.bold).monospacedDigit())
+                                    .foregroundStyle(TrainyPalette.onYellow)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(TrainyPalette.yellow, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                    .accessibilityLabel("Platform \(platform)")
+                            }
                         }
-                        .font(.caption2.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.65))
                     }
                     .padding(.horizontal, 4)
+                    .foregroundStyle(Color.white)
                 }
             } compactLeading: {
-                Image(systemName: "tram.fill").foregroundStyle(TrainyPalette.yellow)
+                WidgetTramBadge(size: 20)
             } compactTrailing: {
-                if state.status == .cancelled {
-                    // No arrival to count down to.
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(TrainyPalette.color(for: state))
-                } else {
-                    Text(IST.time(state.status == .upcoming ? (state.nextStopDate ?? state.destinationDate) : state.destinationDate))
+                if let target = lines.countdownTarget, target > Date() {
+                    // Counts down by itself between pushes.
+                    Text(timerInterval: Date()...target, countsDown: true, showsHours: true)
                         .font(.caption.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(TrainyPalette.color(for: state))
+                        .foregroundStyle(TrainyPalette.color(for: lines.state))
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 64)
+                } else {
+                    Text(lines.status)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(TrainyPalette.color(for: lines.state))
+                        .lineLimit(1)
+                        .frame(maxWidth: 72)
                 }
             } minimal: {
-                Image(systemName: "tram.fill").foregroundStyle(TrainyPalette.yellow)
+                ProgressRing(progress: lines.progress)
             }
             .keylineTint(TrainyPalette.yellow)
-            .widgetURL(PushTripRef(trainNumber: info.trainNumber, date: info.date).url)
+            .widgetURL(PushTripRef(trainNumber: lines.info.trainNumber, date: lines.info.date).url)
         }
     }
 }
 
-/// The Lock Screen banner.
+/// The Lock Screen card: the departure board for your train.
 struct LockScreenLiveView: View {
     let info: TrainActivityAttributes
     let state: TrainLiveState
     var isStale = false
 
     var body: some View {
-        let lines = TrainLines(info: info, state: state)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                TramBadge(size: 24)
-                Text("\(info.trainNumber) \(info.trainName)")
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Spacer(minLength: 6)
-                Text(state.delayText)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(TrainyPalette.color(for: state))
-            }
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(lines.caption).font(.footnote).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
-                    Text(lines.main).font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
-                }
-                Spacer(minLength: 8)
-                if let platform = state.platform { PlatformLabel(number: platform) }
-            }
-            if lines.showsProgress { ProgressTrack(value: state.progress) }
-            HStack {
-                Text(info.fromCode)
-                Spacer()
-                if isStale {
-                    Text("Updated \(IST.time(state.updatedDate))")
-                    Spacer()
-                }
-                Text(state.status == .cancelled ? info.toCode : "Arrives \(lines.destination)")
-            }
-            .font(.caption.weight(.semibold).monospacedDigit())
-            .foregroundStyle(.white.opacity(0.65))
+        let lines = WidgetLines(info: info, state: state, departure: info.departure, now: Date())
+        // The Lock Screen gives a Live Activity at most 160 points of height.
+        WidgetJourneyCard(
+            lines: lines, countdown: countdown(lines), codeSize: 32, showsName: true, spacing: 8,
+            note: isStale ? "Updated \(IST.time(state.updatedDate))" : nil
+        )
+        .padding(14)
+    }
+
+    /// ARRIVES IN as a live timer, so it stays right between pushes.
+    private func countdown(_ lines: WidgetLines) -> Text {
+        guard let target = lines.countdownTarget, target > Date() else { return Text(lines.countdown) }
+        return Text(timerInterval: Date()...target, countsDown: true, showsHours: true)
+    }
+}
+
+/// The minimal Dynamic Island: a ring of the journey around the tram.
+struct ProgressRing: View {
+    let progress: Double
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(TrainyPalette.yellow.opacity(0.25), lineWidth: 2.5)
+            Circle()
+                .trim(from: 0, to: min(1, max(0.02, progress)))
+                .stroke(TrainyPalette.yellow, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Image(systemName: "tram.fill")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(TrainyPalette.yellow)
         }
-        .padding(16)
-        .foregroundStyle(.white)
+        .padding(1)
+        .accessibilityElement()
+        .accessibilityLabel("Journey progress")
+        .accessibilityValue("\(Int((min(1, max(0, progress)) * 100).rounded())) percent")
     }
 }

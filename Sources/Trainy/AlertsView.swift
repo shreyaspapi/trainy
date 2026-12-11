@@ -1,5 +1,6 @@
 import SwiftUI
 import TrainyCore
+import TrainyShared
 
 /// Changes Trainy noticed on your trains (platform, delay, chart, arrival),
 /// plus a preview of the lock-screen card.
@@ -93,7 +94,21 @@ struct AlertsView: View {
         return "\(Int(seconds / 86_400))d ago"
     }
 
-    private func liveActivity(_ trip: Trip) -> some View {
+    /// The Lock Screen card for the train on its way, as the Live Activity draws it.
+    @ViewBuilder private func liveActivity(_ trip: Trip) -> some View {
+        if let train = store.train(for: trip.id) {
+            let item = WidgetTrain.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: Date())
+            WidgetJourneyCard(lines: item.lines(at: Date()), codeSize: 34, spacing: 9)
+                .padding(16)
+                .background(TrainyPalette.navy, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        } else {
+            summaryCard(trip)
+        }
+    }
+
+    /// Before the train's reading has loaded.
+    private func summaryCard(_ trip: Trip) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: "tram.fill")

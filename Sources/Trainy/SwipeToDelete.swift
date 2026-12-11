@@ -27,13 +27,17 @@ struct SwipeToDelete: ViewModifier {
             .offset(x: offset)
             .background(alignment: .trailing) {
                 if offset < 0 {
+                    // An inset, rounded red button with the word, as in the design.
                     Button(role: .destructive) { delete() } label: {
-                        Image(systemName: "trash.fill")
-                            .font(.title3.weight(.semibold))
+                        Text("Remove")
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.white)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Color.red, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .padding(.vertical, 8)
+                            .padding(.leading, 8)
                             .frame(width: max(buttonWidth, -offset))
-                            .frame(maxHeight: .infinity)
-                            .background(Color.red)
                     }
                     .buttonStyle(.plain)
                     .accessibilityHidden(true)

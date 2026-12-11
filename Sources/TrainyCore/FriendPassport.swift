@@ -97,16 +97,22 @@ public struct SharePassportDTO: Codable, Hashable, Sendable {
     /// Stations in the order they were travelled, oldest first.
     public var stationCodes: [String]
     public var recent: [PassportRecentDTO]
+    /// True when the owner asked to be left out of friends' leaderboards.
+    /// Sent only then. The server doesn't keep it yet (it drops fields it
+    /// doesn't know), so for now friends never receive it; see
+    /// `ServerFeatures.leaderboardOptOut`.
+    public var hideFromLeaderboards: Bool?
 
-    public init(updatedAt: String, firstTrip: String?, periods: [PassportPeriodDTO], stationCodes: [String], recent: [PassportRecentDTO]) {
+    public init(updatedAt: String, firstTrip: String?, periods: [PassportPeriodDTO], stationCodes: [String], recent: [PassportRecentDTO], hideFromLeaderboards: Bool? = nil) {
         self.updatedAt = updatedAt
         self.firstTrip = firstTrip
         self.periods = periods
         self.stationCodes = stationCodes
         self.recent = recent
+        self.hideFromLeaderboards = hideFromLeaderboards
     }
 
-    private enum CodingKeys: String, CodingKey { case updatedAt, firstTrip, periods, stationCodes, recent }
+    private enum CodingKeys: String, CodingKey { case updatedAt, firstTrip, periods, stationCodes, recent, hideFromLeaderboards }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
@@ -115,6 +121,7 @@ public struct SharePassportDTO: Codable, Hashable, Sendable {
         try container.encode(periods, forKey: .periods)
         try container.encode(stationCodes, forKey: .stationCodes)
         try container.encode(recent, forKey: .recent)
+        if hideFromLeaderboards == true { try container.encode(true, forKey: .hideFromLeaderboards) }
     }
 
     public func period(_ year: Int?) -> PassportPeriodDTO? {

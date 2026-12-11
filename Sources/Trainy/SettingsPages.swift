@@ -1,5 +1,6 @@
 import SwiftUI
 import TrainyCore
+import TrainyShared
 
 // The pages under Automations, Extensions, Customise and Manage in Settings.
 // Help Centre and More are in SettingsHelpPages.swift.
@@ -268,21 +269,25 @@ struct LockScreenWidgetsPage: View {
     var body: some View {
         SettingsPageScaffold(
             title: "Lock Screen Widgets",
-            intro: "On the Lock Screen, Trainy shows your train as a Live Activity: the next stop, your platform and when you arrive."
+            intro: "How long until your train gets in, and your platform, under the clock."
         ) {
-            LockScreenCardPreview()
+            LockScreenAccessoryPreview()
             NumberedSteps(steps: [
-                "Follow a train in My Trains.",
-                "Open it and tap Live on Lock Screen, or let it go live by itself about 3 hours before departure.",
-                "Lock your iPhone. The card sits under the clock, and in the Dynamic Island while you use other apps.",
+                "Touch and hold the Lock Screen, then tap Customise and choose Lock Screen.",
+                "Tap the space under the clock, then find Trainy.",
+                "Add Arrival for the countdown ring or the platform line, and Platform for just your platform.",
             ])
+            SettingsFootnote("Arrival can also sit next to the date: \"NDLS 08:32 on time\".")
+
+            SectionLabel(text: "Live Activity").padding(.top, 8)
+            LockScreenCardPreview()
             NavigationLink(value: SettingsRoute.liveActivities) {
                 SettingsRowLabel(symbol: "platter.filled.bottom.iphone", title: "Live Activity settings")
                     .padding(.horizontal, 16)
                     .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
             .buttonStyle(.plain)
-            SettingsFootnote("Trainy has no small Lock Screen widget yet. Live Activities are part of Trainy Pro.")
+            SettingsFootnote("The widgets show the train in My Trains that is on its way, or the next one to leave. Live Activities are part of Trainy Pro.")
         }
     }
 }
@@ -294,18 +299,18 @@ struct HomeScreenWidgetsPage: View {
             intro: "Your train on its way, or the next one you take, at a glance."
         ) {
             HStack(alignment: .top, spacing: 14) {
-                WidgetPreview(medium: false)
-                    .frame(width: 150, height: 150)
-                WidgetPreview(medium: true)
-                    .frame(height: 150)
+                WidgetPreview(size: .small)
+                WidgetPreview(size: .smallNext)
             }
+            WidgetPreview(size: .medium)
+            WidgetPreview(size: .large)
             NumberedSteps(steps: [
                 "Touch and hold an empty part of your Home Screen until the apps jiggle.",
                 "Tap Edit at the top, then Add Widget.",
-                "Search for Trainy and choose Next train.",
-                "Pick the small or medium size, then tap Add Widget.",
+                "Search for Trainy and choose Next train, or My Trains for the large one.",
+                "Pick a size, then tap Add Widget.",
             ])
-            SettingsFootnote("The widget shows the train in My Trains that is on its way now, or else the next one to leave. It moves on by itself when your train leaves and arrives.")
+            SettingsFootnote("Next train shows the train in My Trains that is on its way now, or else the next one to leave. My Trains adds the ones after it. Both move on by themselves when your train leaves and arrives.")
         }
     }
 }
@@ -333,118 +338,114 @@ struct NumberedSteps: View {
     }
 }
 
-/// A made-up train for the previews, drawn with the user's units.
-private enum PreviewTrain {
-    static let number = "12951"
-    static let name = "Mumbai Rajdhani"
-    static let platform = "4"
-    static let progress = 0.46
-    static var day: Date { IST.date(isoDay: "2026-12-09") ?? Date() }
-    static var nextStop: String { "Ratlam Jn \(IST.time(day.addingTimeInterval((24 * 60 + 27) * 60)))" }
-    static var arrival: String { "NDLS \(IST.time(day.addingTimeInterval((32 * 60 + 32) * 60)))" }
-}
-
-/// What the Lock Screen Live Activity looks like.
+/// What the Lock Screen Live Activity looks like, drawn with the widget's own views.
 struct LockScreenCardPreview: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                PreviewTramBadge(size: 24)
-                Text("\(PreviewTrain.number) \(PreviewTrain.name)").font(.subheadline.weight(.semibold)).lineLimit(1)
-                Spacer(minLength: 6)
-                Text("On time").font(.subheadline.weight(.semibold)).foregroundStyle(Color.green)
-            }
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Next stop").font(.footnote).foregroundStyle(Color.white.opacity(0.65))
-                    Text(PreviewTrain.nextStop).font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
-                }
-                Spacer(minLength: 8)
-                PreviewPlatform(size: 26)
-            }
-            ProgressBar(value: PreviewTrain.progress, color: Color.trainYellow)
-            HStack {
-                Text("MMCT")
-                Spacer()
-                Text("Arrives \(PreviewTrain.arrival)")
-            }
-            .font(.caption.weight(.semibold).monospacedDigit())
-            .foregroundStyle(Color.white.opacity(0.65))
-        }
-        .padding(16)
-        .background(Color.previewNavy, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Example: 12951 Mumbai Rajdhani on time, next stop Ratlam Junction, platform 4.")
+        let train = WidgetSample.running()
+        WidgetJourneyCard(lines: train.lines(at: Date()), codeSize: 34, spacing: 9)
+            .padding(16)
+            .background(TrainyPalette.navy, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Example: 12951 Mumbai Rajdhani on time, next stop Ratlam Junction, platform 3.")
     }
 }
 
-/// What the Next train widget looks like, small or medium.
+/// The Lock Screen widgets on a wallpaper-like strip: the arrival ring, the
+/// rectangle and the platform.
+struct LockScreenAccessoryPreview: View {
+    var body: some View {
+        let lines = WidgetSample.running().lines(at: Date())
+        HStack(spacing: 14) {
+            ZStack {
+                Circle().fill(Color.white.opacity(0.14))
+                Circle()
+                    .trim(from: 0, to: lines.progress)
+                    .stroke(Color.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(5)
+                VStack(spacing: -1) {
+                    Text(lines.countdown.split(separator: " ").first.map(String.init) ?? lines.countdown)
+                        .font(.system(size: 15, weight: .bold).monospacedDigit())
+                    Text(lines.info.toCode).font(.system(size: 9, weight: .semibold))
+                }
+            }
+            .frame(width: 58, height: 58)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(lines.info.trainNumber) · \(lines.status)").font(.caption.weight(.semibold)).opacity(0.8)
+                Text("\(lines.info.toName) \(IST.time(lines.state.destinationDate))").font(.headline)
+                Text(lines.platformLine).font(.caption).opacity(0.7)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            VStack(spacing: -2) {
+                Text("PF").font(.system(size: 10, weight: .semibold))
+                Text(lines.platform ?? "–").font(.system(size: 24, weight: .bold))
+            }
+            .frame(width: 58, height: 58)
+            .background(Color.white.opacity(0.14), in: Circle())
+        }
+        .foregroundStyle(Color.white)
+        .padding(16)
+        .background(
+            LinearGradient(colors: [Color(hex: 0x3A3FD0), Color(hex: 0x1B1F6B)], startPoint: .top, endPoint: .bottom),
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Example: a ring counting down to New Delhi, the arrival time with platform 3, and a round platform widget.")
+    }
+}
+
+/// What the Home Screen widgets look like, drawn with the widget's own views.
 struct WidgetPreview: View {
-    let medium: Bool
+    enum Size { case small, smallNext, medium, large }
+
+    let size: Size
 
     var body: some View {
-        VStack(alignment: .leading, spacing: medium ? 6 : 4) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        PreviewTramBadge(size: 20)
-                        Text(PreviewTrain.number).font(.caption.weight(.bold).monospacedDigit())
-                    }
-                    Text(PreviewTrain.name).font(.subheadline.weight(.semibold)).lineLimit(medium ? 1 : 2)
-                    if medium { Text("On time").font(.caption.weight(.semibold)).foregroundStyle(Color.green) }
-                }
-                Spacer(minLength: 4)
-                if medium { PreviewPlatform(size: 22) }
+        let now = Date()
+        let live = WidgetSample.running(now: now)
+        let next = WidgetSample.upcoming(now: now)
+        Group {
+            switch size {
+            case .small:
+                SmallLiveWidgetView(lines: live.lines(at: now))
+            case .smallNext:
+                SmallNextTripWidgetView(train: next, now: now)
+            case .medium:
+                WidgetJourneyCard(lines: live.lines(at: now), codeSize: 30, spacing: 7)
+            case .large:
+                MyTrainsWidgetView(current: live, later: [next], count: 2, updated: now, now: now)
             }
-            Spacer(minLength: 0)
-            if !medium {
-                Text("MMCT to NDLS").font(.caption2.weight(.semibold)).foregroundStyle(Color.white.opacity(0.65))
-                Text("On time").font(.caption2.weight(.semibold)).foregroundStyle(Color.green)
-            } else {
-                Text("Next stop").font(.caption2).foregroundStyle(Color.white.opacity(0.65))
-            }
-            Text(PreviewTrain.nextStop).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
-            ProgressBar(value: PreviewTrain.progress, color: Color.trainYellow)
-                .scaleEffect(y: 0.7)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(height: height)
         .background(
-            LinearGradient(colors: [Color.previewNavy, Color(hex: 0x070B18)], startPoint: .top, endPoint: .bottom),
+            LinearGradient(colors: [TrainyPalette.navy, TrainyPalette.deepNavy], startPoint: .top, endPoint: .bottom),
             in: RoundedRectangle(cornerRadius: 22, style: .continuous)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(medium ? "Example of the medium widget" : "Example of the small widget")
+        .accessibilityLabel(label)
     }
-}
 
-private struct PreviewTramBadge: View {
-    let size: CGFloat
-
-    var body: some View {
-        Image(systemName: "tram.fill")
-            .font(.system(size: size * 0.5, weight: .bold))
-            .foregroundStyle(Color.onYellow)
-            .frame(width: size, height: size)
-            .background(Color.trainYellow, in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
-    }
-}
-
-private struct PreviewPlatform: View {
-    let size: CGFloat
-
-    var body: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            Text("PLATFORM").font(.system(size: 8, weight: .semibold)).foregroundStyle(Color.white.opacity(0.65))
-            Text(PreviewTrain.platform).font(.system(size: size, weight: .bold).monospacedDigit()).foregroundStyle(Color.trainYellow)
+    private var height: CGFloat? {
+        switch size {
+        case .small, .smallNext: return 160
+        case .medium: return nil
+        case .large: return nil
         }
     }
-}
 
-private extension Color {
-    /// The widgets' night navy.
-    static let previewNavy = Color(hex: 0x0B1530)
+    private var label: String {
+        switch size {
+        case .small: return "Example of the small widget while a train is on its way"
+        case .smallNext: return "Example of the small widget before the next train"
+        case .medium: return "Example of the medium widget"
+        case .large: return "Example of the large My Trains widget"
+        }
+    }
 }
 
 // MARK: - Units and Time
