@@ -20,7 +20,7 @@ export const StoredAccountSchema = z.strictObject({
   sessions: z.array(z.strictObject({ hash, createdAt: z.string(), lastUsedAt: z.string() })),
   /** For revoking Apple's grant when the account is deleted; `null` when not configured. */
   appleRefreshToken: z.string().nullable(),
-  /** Bundle ID the user signed in to, needed for the revoke call. */
+  /** Client the refresh token was issued to (bundle ID, or the Services ID for Android), needed for the revoke call. */
   clientId: z.string(),
   data: SyncDataSchema.nullable(),
   dataUpdatedAt: z.string().nullable(),

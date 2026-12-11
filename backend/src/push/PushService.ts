@@ -17,20 +17,29 @@
  * A device registration and a push-to-start token are removed 30 days after
  * their last update; a Live Activity 2 days after its last update, or as soon
  * as its journey ends.
+ *
+ * Android: a device registers with `platform: "android"` and its FCM token.
+ * The check is an FCM `validate_only` send (nothing reaches the phone). Live
+ * Activities and push-to-start are iOS only; Android follows journeys live
+ * through Live Updates, a list of trips per FCM token, trusted through the
+ * device registration with that same token.
  */
 import { BadRequestError, NotFoundError, RateLimitedError } from '../domain/errors.js';
 import { DAY_MS, toIstIso, type Clock } from '../domain/time.js';
 import { isForeignToken, type PushSender } from './ApnsSender.js';
+import { isForeignFcmToken, type FcmPushSender } from './FcmSender.js';
 import {
   freshNotified,
   friendTripKey,
   tripKey,
   type ApnsEnvironment,
   type FriendAlertLevel,
+  type PushPlatform,
   type PushPrefsInput,
   type PushTrip,
   type StoredDevice,
   type StoredLiveActivity,
+  type StoredLiveUpdates,
   type StoredStartToken,
 } from './model.js';
 import type { PushRepository } from './PushRepository.js';
@@ -52,6 +61,9 @@ export interface FriendTripInput extends PushTrip {
 }
 
 export interface DeviceInput {
+  /** Left out: `ios`. */
+  platform?: PushPlatform | undefined;
+  /** APNs environment; ignored (stored as `production`) on Android. */
   environment: ApnsEnvironment;
   /** `journey` left out (older app versions) is `false`. */
   prefs: PushPrefsInput;
@@ -72,6 +84,11 @@ export interface StartTokenInput {
   trips: PushTrip[];
 }
 
+export interface LiveUpdatesInput {
+  /** The journeys the Android device follows live; an empty list stops them all. */
+  trips: PushTrip[];
+}
+
 export type ValidationOutcome = 'validated' | 'removed' | 'pending';
 
 export interface PushServiceOptions {
@@ -79,6 +96,8 @@ export interface PushServiceOptions {
   clock: Clock;
   /** Checks new device tokens with APNs. Without one (or a disabled one) nothing is validated. */
   sender?: PushSender;
+  /** Checks new Android tokens with FCM. Without one (or a disabled one) no Android device is validated. */
+  fcm?: FcmPushSender;
   /** The app's bundle ID, the topic of the check push. */
   topic?: string;
   /** Upper bound on stored records of each kind, as protection against someone filling the disk. */
@@ -97,6 +116,7 @@ export class PushService {
   readonly repository: PushRepository;
   private readonly clock: Clock;
   private readonly sender: PushSender | undefined;
+  private readonly fcm: FcmPushSender | undefined;
   private readonly topic: string;
   private readonly maxRecords: number;
 
@@ -104,6 +124,7 @@ export class PushService {
     this.repository = options.repository;
     this.clock = options.clock;
     this.sender = options.sender;
+    this.fcm = options.fcm;
     this.topic = options.topic ?? 'in.co.trainy.app';
     this.maxRecords = options.maxRecords ?? 100_000;
   }
@@ -116,10 +137,12 @@ export class PushService {
    */
   async registerDevice(token: string, input: DeviceInput): Promise<void> {
     const { devices } = this.repository;
+    const platform = input.platform ?? 'ios';
+    const environment: ApnsEnvironment = platform === 'android' ? 'production' : input.environment;
     const existing = devices.get(token);
     if (!existing) this.requireRoom(devices);
-    const alreadyValid = existing !== null && existing.validated && existing.environment === input.environment;
-    const validated = alreadyValid || (await this.check(token, input.environment)) === 'validated';
+    const alreadyValid = existing !== null && existing.validated && existing.environment === environment && existing.platform === platform;
+    const validated = alreadyValid || (await this.check(token, environment, platform)) === 'validated';
 
     // Read again: the record may have changed while APNs answered, and other
     // new tokens may have filled the store meanwhile.
@@ -164,11 +187,12 @@ export class PushService {
       });
     }
     const stamp = toIstIso(this.clock.now());
-    const { platform, delays, chart, arrival, journey } = input.prefs;
+    const { prefs } = input;
     devices.put({
       token,
-      environment: input.environment,
-      prefs: { platform, delays, chart, arrival, journey: journey ?? false },
+      platform,
+      environment,
+      prefs: { platform: prefs.platform, delays: prefs.delays, chart: prefs.chart, arrival: prefs.arrival, journey: prefs.journey ?? false },
       trips,
       friendTrips,
       validated,
@@ -177,9 +201,10 @@ export class PushService {
     });
   }
 
-  /** Removes the registration and the push-to-start tokens tied to it; unknown tokens are not an error. */
+  /** Removes the registration and the push-to-start tokens and Live Updates tied to it; unknown tokens are not an error. */
   unregisterDevice(token: string): void {
     this.repository.devices.delete(token);
+    this.repository.liveUpdates.delete(token);
     for (const start of this.repository.startTokens.list()) {
       if (start.deviceToken === token) this.repository.startTokens.delete(start.token);
     }
@@ -196,13 +221,15 @@ export class PushService {
     if (device.validated) return 'validated';
     let outcome: ValidationOutcome;
     try {
-      outcome = await this.check(token, device.environment);
+      outcome = await this.check(token, device.environment, device.platform);
     } catch {
       return 'removed';
     }
     if (outcome === 'validated') {
       const current = this.repository.devices.get(token);
-      if (current && current.environment === device.environment) this.repository.devices.put({ ...current, validated: true });
+      if (current && current.environment === device.environment && current.platform === device.platform) {
+        this.repository.devices.put({ ...current, validated: true });
+      }
     }
     return outcome;
   }
@@ -211,7 +238,7 @@ export class PushService {
   isTrusted(deviceToken: string | null, environment: ApnsEnvironment): boolean {
     if (deviceToken === null) return false;
     const device = this.repository.devices.get(deviceToken);
-    return device !== null && device.validated && device.environment === environment;
+    return device !== null && device.platform === 'ios' && device.validated && device.environment === environment;
   }
 
   registerLiveActivity(token: string, input: LiveActivityInput): void {
@@ -283,10 +310,43 @@ export class PushService {
     this.repository.startTokens.delete(token);
   }
 
-  /** Drops devices and start tokens not updated for 30 days and Live Activities older than 2 days. Answers how many went. */
+  /**
+   * Replaces the journeys an Android device follows live. The device must be
+   * registered as Android with this same FCM token. A trip that stays keeps
+   * what was last sent for it, so it is not sent again; an empty list removes
+   * the record.
+   */
+  registerLiveUpdates(token: string, input: LiveUpdatesInput): void {
+    const device = this.repository.devices.get(token);
+    if (!device || device.platform !== 'android') throw new NotFoundError(UNKNOWN_DEVICE);
+    const { liveUpdates } = this.repository;
+    if (input.trips.length === 0) {
+      liveUpdates.delete(token);
+      return;
+    }
+    const existing = liveUpdates.get(token);
+    if (!existing) this.requireRoom(liveUpdates);
+    const before = new Map((existing?.trips ?? []).map((trip) => [tripKey(trip), trip.lastSent]));
+    const seen = new Set<string>();
+    const trips: StoredLiveUpdates['trips'] = [];
+    for (const trip of input.trips) {
+      const key = tripKey(trip);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      trips.push({ trainNumber: trip.trainNumber, date: trip.date, fromCode: trip.fromCode, toCode: trip.toCode, lastSent: before.get(key) ?? null });
+    }
+    const stamp = toIstIso(this.clock.now());
+    liveUpdates.put({ token, trips, createdAt: existing?.createdAt ?? stamp, updatedAt: stamp });
+  }
+
+  unregisterLiveUpdates(token: string): void {
+    this.repository.liveUpdates.delete(token);
+  }
+
+  /** Drops devices and start tokens not updated for 30 days and Live Activities and Live Updates older than 2 days. Answers how many went. */
   removeExpired(): number {
     const now = this.clock.now();
-    const { devices, liveActivities, startTokens } = this.repository;
+    const { devices, liveActivities, startTokens, liveUpdates } = this.repository;
     let removed = 0;
     for (const device of devices.list()) {
       if (now - Date.parse(device.updatedAt) > DEVICE_IDLE_MS && devices.delete(device.token)) removed += 1;
@@ -296,6 +356,9 @@ export class PushService {
     }
     for (const start of startTokens.list()) {
       if (now - Date.parse(start.updatedAt) > DEVICE_IDLE_MS && startTokens.delete(start.token)) removed += 1;
+    }
+    for (const record of liveUpdates.list()) {
+      if (now - Date.parse(record.updatedAt) > LIVE_ACTIVITY_MAX_MS && liveUpdates.delete(record.token)) removed += 1;
     }
     return removed;
   }
@@ -309,15 +372,26 @@ export class PushService {
 
   private requireDevice(deviceToken: string, environment: ApnsEnvironment): void {
     const device = this.repository.devices.get(deviceToken);
-    if (!device || device.environment !== environment) throw new NotFoundError(UNKNOWN_DEVICE);
+    if (!device || device.platform !== 'ios' || device.environment !== environment) throw new NotFoundError(UNKNOWN_DEVICE);
   }
 
   /**
-   * A silent background push to `token`. `removed` (after throwing) when APNs
-   * says the token is not ours: the registration is refused and any old one
-   * dropped. `pending` when APNs is off or could not tell.
+   * A silent background push to `token` (on Android, an FCM `validate_only`
+   * send). `removed` (after throwing) when APNs or FCM says the token is not
+   * ours: the registration is refused and any old one dropped. `pending` when
+   * the service is off or could not tell.
    */
-  private async check(token: string, environment: ApnsEnvironment): Promise<ValidationOutcome> {
+  private async check(token: string, environment: ApnsEnvironment, platform: PushPlatform): Promise<ValidationOutcome> {
+    if (platform === 'android') {
+      if (!this.fcm?.enabled) return 'pending';
+      const result = await this.fcm.send({ token, data: { kind: 'check' }, validateOnly: true });
+      if (result.ok) return 'validated';
+      if (isForeignFcmToken(result)) {
+        this.unregisterDevice(token);
+        throw new BadRequestError(FOREIGN_TOKEN);
+      }
+      return 'pending';
+    }
     if (!this.sender?.enabled) return 'pending';
     const result = await this.sender.send({
       token,

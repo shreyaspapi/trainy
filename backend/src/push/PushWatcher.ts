@@ -29,6 +29,10 @@
  *
  * Expired registrations are removed on a separate timer, which runs whether
  * or not APNs is set up.
+ *
+ * Android devices get the same alerts as FCM data messages, and Live Updates
+ * (the app's own ongoing notification) get the same content state as a Live
+ * Activity update. Each platform is watched only while its sender is set up.
  */
 import type { PnrStatus, Train } from '../domain/contract.js';
 import type { Timetable } from '../domain/model.js';
@@ -37,6 +41,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, addDays, istDateOf, istMidnightMs, type Clo
 import { silentLogger, type Logger } from '../logger.js';
 import type { RailService } from '../services/RailService.js';
 import type { PushResult, PushSender } from './ApnsSender.js';
+import { DisabledFcmSender, type FcmPushSender } from './FcmSender.js';
 import {
   WATCH_LEAD_MS,
   WATCH_MAX_DELAY_MS,
@@ -73,6 +78,7 @@ import {
   type ApnsEnvironment,
   type ContentState,
   type Notified,
+  type PushPlatform,
   type PushTrip,
   type StartTrip,
   type StoredDevice,
@@ -117,6 +123,8 @@ export interface PushWatcherOptions {
   rail: RailService;
   push: PushService;
   sender: PushSender;
+  /** Sends to Android devices; left out, Android devices are not watched. */
+  fcm?: FcmPushSender;
   clock: Clock;
   logger?: Logger;
   /** Bundle ID; alerts go to it, Live Activity updates to `<topic>.push-type.liveactivity`. */
@@ -147,10 +155,33 @@ interface RunWork {
   activities: string[];
   /** Start token and trip key of every Live Activity to start on this run. */
   starts: Array<{ token: string; key: string }>;
+  /** FCM token and trip key of every Android Live Update on this run. */
+  liveUpdates: Array<{ token: string; key: string }>;
 }
+
+/**
+ * What an alert is about. Sent to Android as the data message's `kind` (iOS
+ * payloads are unchanged): own trips, then friends' trips.
+ */
+export type AlertKind =
+  | 'platform'
+  | 'departed'
+  | 'delay'
+  | 'cancelled'
+  | 'approaching'
+  | 'arrival'
+  | 'nextStop'
+  | 'chart'
+  | 'friendArrived'
+  | 'friendCancelled'
+  | 'friendDeparted'
+  | 'friendDelay'
+  | 'friendPlatform'
+  | 'friendApproaching';
 
 /** One alert to send, and what to remember once it is out. */
 interface Alert {
+  kind: AlertKind;
   title: string;
   body: string;
   apply: (notified: Notified) => void;
@@ -165,6 +196,7 @@ export class PushWatcher {
   private readonly rail: RailService;
   private readonly push: PushService;
   private readonly sender: PushSender;
+  private readonly fcm: FcmPushSender;
   private readonly clock: Clock;
   private readonly logger: Logger;
   private readonly topic: string;
@@ -187,6 +219,7 @@ export class PushWatcher {
     this.rail = options.rail;
     this.push = options.push;
     this.sender = options.sender;
+    this.fcm = options.fcm ?? new DisabledFcmSender();
     this.clock = options.clock;
     this.logger = options.logger ?? silentLogger;
     this.topic = options.topic;
@@ -196,8 +229,8 @@ export class PushWatcher {
 
   /**
    * Starts removing expired registrations (always) and ticking (only with
-   * APNs settings; without them nothing is watched, but registrations are
-   * still stored and still expire).
+   * APNs or FCM settings; without both nothing is watched, but registrations
+   * are still stored and still expire).
    */
   start(): void {
     if (!this.expiryTimer) {
@@ -206,10 +239,10 @@ export class PushWatcher {
       this.expiryTimer.unref();
     }
     if (this.timer) return;
-    if (!this.sender.enabled) {
+    if (!this.enabled) {
       if (this.announcedDisabled) return;
       this.announcedDisabled = true;
-      this.logger.info({}, 'push notifications disabled: APNS_KEY_ID and APNS_PRIVATE_KEY are not set');
+      this.logger.info({}, 'push notifications disabled: APNS_KEY_ID and APNS_PRIVATE_KEY are not set, nor FCM_SERVICE_ACCOUNT');
       return;
     }
     this.timer = setInterval(() => {
@@ -224,6 +257,16 @@ export class PushWatcher {
     this.timer = null;
     this.expiryTimer = null;
     this.sender.close();
+    this.fcm.close();
+  }
+
+  /** Whether anything can be sent at all. */
+  private get enabled(): boolean {
+    return this.sender.enabled || this.fcm.enabled;
+  }
+
+  private platformEnabled(platform: PushPlatform): boolean {
+    return platform === 'android' ? this.fcm.enabled : this.sender.enabled;
   }
 
   /** Removes registrations past their published lifetime. Answers how many went. */
@@ -241,7 +284,7 @@ export class PushWatcher {
   /** One pass over every registration. Overlapping calls return at once. */
   async tick(): Promise<TickStats> {
     const stats: TickStats = { runs: 0, alerts: 0, liveActivityUpdates: 0, liveActivityStarts: 0, failed: 0, removed: 0, skippedRuns: 0 };
-    if (!this.sender.enabled || this.running) return stats;
+    if (!this.enabled || this.running) return stats;
     this.running = true;
     try {
       const now = this.clock.now();
@@ -272,7 +315,7 @@ export class PushWatcher {
     let removed = 0;
     let tried = 0;
     for (const device of this.push.repository.devices.list()) {
-      if (device.validated) continue;
+      if (device.validated || !this.platformEnabled(device.platform)) continue;
       if (tried >= REVALIDATE_PER_TICK) break;
       const last = this.validationTries.get(device.token);
       if (last !== undefined && now - last < REVALIDATE_MS) continue;
@@ -299,16 +342,19 @@ export class PushWatcher {
       const key = runKey({ trainNumber, date });
       let work = runs.get(key);
       if (!work) {
-        work = { trainNumber, date, deviceTrips: [], friendTrips: [], activities: [], starts: [] };
+        work = { trainNumber, date, deviceTrips: [], friendTrips: [], activities: [], starts: [], liveUpdates: [] };
         runs.set(key, work);
       }
       return work;
     };
-    /** Validated devices and their environment: only their work is done. */
+    /** Validated iOS devices and their environment: only their Live Activities and starts are watched. */
     const trusted = new Map<string, ApnsEnvironment>();
+    /** Validated Android devices: only their Live Updates are watched. */
+    const trustedAndroid = new Set<string>();
     for (const device of this.push.repository.devices.list()) {
-      if (!device.validated) continue;
-      trusted.set(device.token, device.environment);
+      if (!device.validated || !this.platformEnabled(device.platform)) continue;
+      if (device.platform === 'android') trustedAndroid.add(device.token);
+      else trusted.set(device.token, device.environment);
       const { platform, delays, chart, arrival, journey } = device.prefs;
       for (const trip of device.trips) {
         if (trip.notified.done || !near(trip.date)) continue;
@@ -332,6 +378,13 @@ export class PushWatcher {
       for (const trip of start.trips) {
         if (trip.started || !near(trip.date)) continue;
         workFor(trip.trainNumber, trip.date).starts.push({ token: start.token, key: tripKey(trip) });
+      }
+    }
+    for (const record of this.push.repository.liveUpdates.list()) {
+      if (!trustedAndroid.has(record.token)) continue;
+      for (const trip of record.trips) {
+        if (!near(trip.date)) continue;
+        workFor(trip.trainNumber, trip.date).liveUpdates.push({ token: record.token, key: tripKey(trip) });
       }
     }
     const distance = (date: string) => Math.abs(istMidnightMs(date) - istMidnightMs(today)) / DAY_MS;
@@ -391,13 +444,30 @@ export class PushWatcher {
       .filter((entry) => entry !== null)
       .filter(({ trip }) => inWatchWindow(timetable, trip, now, known));
 
-    if (deviceTrips.length === 0 && friendTrips.length === 0 && liveActivities.length === 0 && starts.length === 0) return;
+    const liveUpdateStore = this.push.repository.liveUpdates;
+    const liveUpdates: Array<{ token: string; trip: PushTrip }> = [];
+    for (const { token, key: tripId } of run.liveUpdates) {
+      const trip = liveUpdateStore.get(token)?.trips.find((candidate) => tripKey(candidate) === tripId);
+      if (!trip) continue;
+      if (inWatchWindow(timetable, trip, now, known)) liveUpdates.push({ token, trip });
+      else if (this.windowPassed(timetable, trip, now, known)) {
+        // Long over with no end ever sent (no data): the app ends it on its own.
+        if (this.dropLiveUpdate(token, tripId)) stats.removed += 1;
+      }
+    }
+
+    if (deviceTrips.length === 0 && friendTrips.length === 0 && liveActivities.length === 0 && starts.length === 0 && liveUpdates.length === 0) return;
 
     // Far from departure, a run is read less often. A Live Activity due to
     // start counts as near (no live reading is taken that early anyway).
     const departureOf = (trip: PushTrip) => scheduledJourney(timetable, trip)?.departure ?? now;
     const departures = [
-      ...[...deviceTrips.map(({ trip }) => trip), ...friendTrips.map(({ trip }) => trip), ...liveActivities].filter(
+      ...[
+        ...deviceTrips.map(({ trip }) => trip),
+        ...friendTrips.map(({ trip }) => trip),
+        ...liveActivities,
+        ...liveUpdates.map(({ trip }) => trip),
+      ].filter(
         (trip) => departureOf(trip) - now <= FAR_DEPARTURE_MS,
       ),
       ...starts.filter(({ trip }) => departureOf(trip) - now <= START_LEAD_MS),
@@ -441,10 +511,15 @@ export class PushWatcher {
       const running = liveActivities.some((activity) => activity.deviceToken === record.deviceToken && tripKey(activity) === tripKey(trip));
       pushes.push(() => this.startLiveActivity(record, trip, train, view, readingAt, now, running, stats));
     }
+    for (const { token, trip } of liveUpdates) {
+      const view = viewJourney(train, trip, now);
+      if (!view) continue;
+      pushes.push(() => this.sendLiveUpdate(token, tripKey(trip), view, readingAt, now, stats));
+    }
     await inBatches(pushes, SEND_CONCURRENCY);
   }
 
-  private windowPassed(timetable: Timetable, trip: StoredLiveActivity, now: number, known: number | undefined): boolean {
+  private windowPassed(timetable: Timetable, trip: PushTrip, now: number, known: number | undefined): boolean {
     const journey = scheduledJourney(timetable, trip);
     if (!journey) return true;
     const delayMs = known === undefined ? WATCH_MAX_DELAY_MS : Math.min(WATCH_MAX_DELAY_MS, Math.max(0, known) * MINUTE_MS);
@@ -462,12 +537,12 @@ export class PushWatcher {
     const after: Notified = { ...before };
     const alerts: Alert[] = [];
     const title = alertTitle(train);
-    const alert = (body: string, apply: (notified: Notified) => void) => alerts.push({ title, body, apply });
+    const alert = (kind: AlertKind, body: string, apply: (notified: Notified) => void) => alerts.push({ kind, title, body, apply });
 
     if (view.status === 'cancelled') {
       // Done only once the notice is out (or refused for good): a failure that may pass is tried again next tick.
       if (prefs.delays && !before.cancelled) {
-        alert(cancelledText(trip.date), (n) => {
+        alert('cancelled', cancelledText(trip.date), (n) => {
           n.cancelled = true;
           n.done = true;
         });
@@ -479,33 +554,33 @@ export class PushWatcher {
         const { from, to } = view;
         if (view.status === 'upcoming' && from.platform && from.platform !== before.platformFrom) {
           const platform = from.platform;
-          alert(platformText(platform, from.name, before.platformFrom !== null), (n) => (n.platformFrom = platform));
+          alert('platform', platformText(platform, from.name, before.platformFrom !== null), (n) => (n.platformFrom = platform));
         }
         if (view.status === 'running' && to.platform && to.platform !== before.platformTo) {
           const platform = to.platform;
-          alert(platformText(platform, to.name, before.platformTo !== null), (n) => (n.platformTo = platform));
+          alert('platform', platformText(platform, to.name, before.platformTo !== null), (n) => (n.platformTo = platform));
         }
       }
       if (prefs.journey && view.hasLive && view.status === 'running' && !before.departed) {
         // Seen long after it happened (registered mid-journey, no data for a while): not news any more.
-        if (now - view.departureMs <= DEPARTED_NOTICE_MS) alert(departedText(view), (n) => (n.departed = true));
+        if (now - view.departureMs <= DEPARTED_NOTICE_MS) alert('departed', departedText(view), (n) => (n.departed = true));
         else after.departed = true;
       }
       if (prefs.delays && view.hasLive) {
         const delay = Math.max(0, view.delayMinutes);
-        if (Math.abs(delay - before.delay) >= DELAY_STEP_MINUTES) alert(delayText(view), (n) => (n.delay = delay));
+        if (Math.abs(delay - before.delay) >= DELAY_STEP_MINUTES) alert('delay', delayText(view), (n) => (n.delay = delay));
       }
       let arriving = false;
       if (prefs.arrival && view.status === 'running' && !before.arrival) {
         const left = view.arrivalMs - now;
         if (!before.approaching && left <= APPROACHING_NOTICE_MS) {
           // Already in the last 15 minutes: the arrival alert says it all.
-          if (left > ARRIVAL_NOTICE_MS) alert(approachingText(view, now), (n) => (n.approaching = true));
+          if (left > ARRIVAL_NOTICE_MS) alert('approaching', approachingText(view, now), (n) => (n.approaching = true));
           else after.approaching = true;
           arriving = true;
         }
         if (left <= ARRIVAL_NOTICE_MS) {
-          alert(arrivalText(view, now), (n) => (n.arrival = true));
+          alert('arrival', arrivalText(view, now), (n) => (n.arrival = true));
           arriving = true;
         }
       }
@@ -515,19 +590,19 @@ export class PushWatcher {
         const toIndex = stops.indexOf(view.to);
         const oneLeg = toIndex > 0 && stops[toIndex - 1] === view.from;
         if (oneLeg || arriving) after.nextStop = true;
-        else alert(nextStopText(view, now), (n) => (n.nextStop = true));
+        else alert('nextStop', nextStopText(view, now), (n) => (n.nextStop = true));
       }
       if (prefs.chart && pnr !== null && !before.chart && view.status === 'upcoming') {
         const status = await this.chartStatus(pnr, view, now);
         // The booking may have been replaced on this trip while the lookup ran.
         if (status?.chartPrepared && this.currentPnr(device.token, key) === pnr) {
-          alert(chartText(status.passengers), (n) => (n.chart = true));
+          alert('chart', chartText(status.passengers), (n) => (n.chart = true));
         }
       }
     }
 
     const payload = { trip: { trainNumber: trip.trainNumber, date: trip.date } };
-    const gone = await this.sendAlerts(device, alerts, `${trip.trainNumber}-${trip.date}`, payload, after, stats);
+    const gone = await this.sendAlerts(device, alerts, `${trip.trainNumber}-${trip.date}`, payload, trip, after, stats);
     if (gone) return;
     if (JSON.stringify(after) !== JSON.stringify(before)) this.saveNotified(device.token, key, after, pnr);
   }
@@ -546,11 +621,11 @@ export class PushWatcher {
     const before = trip.notified;
     const after: Notified = { ...before };
     const alerts: Alert[] = [];
-    const alert = (text: FriendAlertText, apply: (notified: Notified) => void) => alerts.push({ ...text, apply });
+    const alert = (kind: AlertKind, text: FriendAlertText, apply: (notified: Notified) => void) => alerts.push({ kind, ...text, apply });
 
     if (view.status === 'cancelled') {
       if (basics && !before.cancelled) {
-        alert(friendCancelledText(name, train, trip.date), (n) => {
+        alert('friendCancelled', friendCancelledText(name, train, trip.date), (n) => {
           n.cancelled = true;
           n.done = true;
         });
@@ -558,14 +633,14 @@ export class PushWatcher {
     } else if (view.status === 'arrived') {
       // Only a live reading says it really arrived; one seen long after is not news.
       if (!before.arrival && view.hasLive && now - view.arrivalMs <= FRIEND_ARRIVED_NOTICE_MS) {
-        alert(friendArrivedText(name, train, view), (n) => {
+        alert('friendArrived', friendArrivedText(name, train, view), (n) => {
           n.arrival = true;
           n.done = true;
         });
       } else after.done = true;
     } else {
       if (basics && view.hasLive && view.status === 'running' && !before.departed) {
-        if (now - view.departureMs <= DEPARTED_NOTICE_MS) alert(friendDepartedText(name, train, view), (n) => (n.departed = true));
+        if (now - view.departureMs <= DEPARTED_NOTICE_MS) alert('friendDeparted', friendDepartedText(name, train, view), (n) => (n.departed = true));
         else after.departed = true;
       }
       if (basics && view.hasLive) {
@@ -573,15 +648,15 @@ export class PushWatcher {
         const due = everything
           ? Math.abs(delay - before.delay) >= DELAY_STEP_MINUTES
           : delay - before.delay >= FRIEND_DELAY_STEP_MINUTES;
-        if (due) alert(friendDelayText(name, train, view), (n) => (n.delay = delay));
+        if (due) alert('friendDelay', friendDelayText(name, train, view), (n) => (n.delay = delay));
       }
       if (everything && view.hasLive && view.to.platform && view.to.platform !== before.platformTo) {
         const platform = view.to.platform;
-        alert(friendPlatformText(name, train, view, before.platformTo !== null), (n) => (n.platformTo = platform));
+        alert('friendPlatform', friendPlatformText(name, train, view, before.platformTo !== null), (n) => (n.platformTo = platform));
       }
       if (basics && view.status === 'running' && !before.approaching && view.arrivalMs - now <= FRIEND_APPROACHING_MS) {
         if (view.arrivalMs - now > FRIEND_APPROACHING_MIN_MS) {
-          alert(friendApproachingText(name, train, view, now), (n) => (n.approaching = true));
+          alert('friendApproaching', friendApproachingText(name, train, view, now), (n) => (n.approaching = true));
         } else after.approaching = true;
       }
     }
@@ -591,37 +666,51 @@ export class PushWatcher {
       friend: { name: trip.name, friendID: trip.friendID },
     };
     const thread = `friend-${trip.friendID}-${trip.trainNumber}-${trip.date}`;
-    const gone = await this.sendAlerts(device, alerts, thread, payload, after, stats);
+    const gone = await this.sendAlerts(device, alerts, thread, payload, trip, after, stats, { friendID: trip.friendID, friendName: trip.name });
     if (gone) return;
     if (JSON.stringify(after) !== JSON.stringify(before)) this.saveFriendNotified(device.token, key, after);
   }
 
   /**
    * Sends `alerts` to the device one by one, applying each to `after` once
-   * APNs took it or refused it for good. Answers `true` when APNs says the
+   * APNs (or FCM) took it or refused it for good. Answers `true` when the
    * token is gone (the device is then removed and nothing more is saved).
+   *
+   * iOS gets `payload` beside `aps`. Android gets a data message with the same
+   * ids flattened to strings: `kind`, `title`, `body`, `threadId`, the trip's
+   * `trainNumber`, `date`, `fromCode`, `toCode`, and `friend` (`friendID`,
+   * `friendName`) for a friend's trip.
    */
   private async sendAlerts(
     device: StoredDevice,
     alerts: Alert[],
     threadId: string,
     payload: Record<string, unknown>,
+    trip: PushTrip,
     after: Notified,
     stats: TickStats,
+    friend: Record<string, string> = {},
   ): Promise<boolean> {
-    for (const { title, body, apply } of alerts) {
-      const result = await this.sender.send({
-        token: device.token,
-        environment: device.environment,
-        pushType: 'alert',
-        topic: this.topic,
-        priority: 10,
-        payload: { aps: { alert: { title, body }, sound: 'default', 'thread-id': threadId }, ...payload },
-      });
+    for (const { kind, title, body, apply } of alerts) {
+      const result =
+        device.platform === 'android'
+          ? await this.fcm.send({
+              token: device.token,
+              data: { kind, title, body, threadId, ...tripFields(trip), ...friend },
+            })
+          : await this.sender.send({
+              token: device.token,
+              environment: device.environment,
+              pushType: 'alert',
+              topic: this.topic,
+              priority: 10,
+              payload: { aps: { alert: { title, body }, sound: 'default', 'thread-id': threadId }, ...payload },
+            });
       if (result.ok) stats.alerts += 1;
       else stats.failed += 1;
       if (!result.ok && result.unregistered) {
         if (this.push.repository.devices.delete(device.token)) stats.removed += 1;
+        this.push.repository.liveUpdates.delete(device.token);
         return true;
       }
       // A failure that may pass is tried again next tick; anything else is not repeated.
@@ -772,6 +861,71 @@ export class PushWatcher {
     this.markStarted(record.token, key);
   }
 
+  // ---- Android Live Updates
+
+  /**
+   * The Android counterpart of a Live Activity update: an FCM data message
+   * `kind: "live"` with the same content state (as a JSON string in `state`),
+   * sent under the same rules (only when something shown changed; `end` once
+   * the journey reaches `toCode` or is cancelled, after which the trip is
+   * dropped).
+   */
+  private async sendLiveUpdate(token: string, key: string, view: JourneyView, readingAt: number, now: number, stats: TickStats): Promise<void> {
+    const store = this.push.repository.liveUpdates;
+    const trip = store.get(token)?.trips.find((candidate) => tripKey(candidate) === key);
+    if (!trip) return;
+    const state = contentStateOf(view, readingAt);
+    const last = trip.lastSent;
+    const ending = state.status === 'arrived' || state.status === 'cancelled';
+    if (!ending && last && !shouldUpdate(last, state, readingAt)) return;
+
+    const data: Record<string, string> = {
+      kind: 'live',
+      event: ending ? 'end' : 'update',
+      state: JSON.stringify(state),
+      ...tripFields(trip),
+      timestamp: String(seconds(now)),
+      staleDate: String(seconds(now + (ending ? LIVE_ACTIVITY_DISMISS_MS : LIVE_ACTIVITY_STALE_MS))),
+    };
+    if (ending) data.dismissalDate = String(seconds(now + LIVE_ACTIVITY_DISMISS_MS));
+    const result = await this.fcm.send({
+      token,
+      data,
+      collapseKey: `live-${trip.trainNumber}-${trip.date}-${trip.fromCode}-${trip.toCode}`,
+      ttlSeconds: seconds(LIVE_ACTIVITY_STALE_MS),
+    });
+    if (result.ok) stats.liveActivityUpdates += 1;
+    else stats.failed += 1;
+
+    if (!result.ok && isTransient(result)) return;
+    if (!result.ok && result.unregistered) {
+      // The FCM token is gone for every purpose: the device goes too.
+      if (store.delete(token)) stats.removed += 1;
+      if (this.push.repository.devices.delete(token)) stats.removed += 1;
+      return;
+    }
+    if (ending) {
+      if (this.dropLiveUpdate(token, key)) stats.removed += 1;
+      return;
+    }
+    const current = store.get(token);
+    const stored = current?.trips.find((candidate) => tripKey(candidate) === key);
+    if (!current || !stored) return;
+    stored.lastSent = { readingAt, state };
+    store.put(current);
+  }
+
+  /** Removes one trip from a device's Live Updates (the record when it was the last). Answers whether it was there. */
+  private dropLiveUpdate(token: string, key: string): boolean {
+    const store = this.push.repository.liveUpdates;
+    const current = store.get(token);
+    if (!current || !current.trips.some((trip) => tripKey(trip) === key)) return false;
+    const trips = current.trips.filter((trip) => tripKey(trip) !== key);
+    if (trips.length === 0) store.delete(token);
+    else store.put({ ...current, trips });
+    return true;
+  }
+
   private markStarted(token: string, key: string): void {
     const startTokens = this.push.repository.startTokens;
     const current = startTokens.get(token);
@@ -788,6 +942,14 @@ export class PushWatcher {
     for (const [key, at] of this.runCheckedAt) if (now - at > 2 * WATCH_MAX_DELAY_MS) this.runCheckedAt.delete(key);
   }
 }
+
+/** A trip's identity as FCM data fields. */
+const tripFields = (trip: PushTrip): Record<string, string> => ({
+  trainNumber: trip.trainNumber,
+  date: trip.date,
+  fromCode: trip.fromCode,
+  toCode: trip.toCode,
+});
 
 /** Whether a Live Activity needs a new push: a key field changed, or a new reading changed anything shown. */
 function shouldUpdate(last: { readingAt: number; state: ContentState }, state: ContentState, readingAt: number): boolean {

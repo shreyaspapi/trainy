@@ -17,6 +17,10 @@ const stationCode = z.string().regex(/^[A-Z0-9]{1,10}$/);
 export const ApnsEnvironmentSchema = z.enum(['sandbox', 'production']);
 export type ApnsEnvironment = z.infer<typeof ApnsEnvironmentSchema>;
 
+/** Where a device's pushes go: APNs (`ios`) or Firebase Cloud Messaging (`android`). */
+export const PushPlatformSchema = z.enum(['ios', 'android']);
+export type PushPlatform = z.infer<typeof PushPlatformSchema>;
+
 export const PushPrefsSchema = z.strictObject({
   platform: z.boolean(),
   delays: z.boolean(),
@@ -114,9 +118,16 @@ export const StoredFriendTripSchema = PushTripSchema.extend({
 export type StoredFriendTrip = z.infer<typeof StoredFriendTripSchema>;
 
 const hexToken = z.string().regex(/^[0-9a-f]{64,200}$/);
+/** An FCM registration token, as Firebase gave it (case matters). */
+export const FCM_TOKEN_PATTERN = /^[A-Za-z0-9_:-]{32,512}$/;
+const fcmToken = z.string().regex(FCM_TOKEN_PATTERN);
 
 export const StoredDeviceSchema = z.strictObject({
-  token: hexToken,
+  /** APNs token (hex, lower case) or, on Android, the FCM registration token. */
+  token: z.union([hexToken, fcmToken]),
+  /** Added December 2026: records stored before are iOS. */
+  platform: PushPlatformSchema.default('ios'),
+  /** APNs environment; always `production` on Android, where it means nothing. */
   environment: ApnsEnvironmentSchema,
   prefs: PushPrefsSchema,
   trips: z.array(StoredDeviceTripSchema),
@@ -156,6 +167,20 @@ export const StoredLiveActivitySchema = PushTripSchema.extend({
   lastSent: z.strictObject({ readingAt: z.number(), state: ContentStateSchema }).nullable(),
 });
 export type StoredLiveActivity = z.infer<typeof StoredLiveActivitySchema>;
+
+/**
+ * Android's Live Updates: the app shows an ongoing notification it draws
+ * itself, fed by FCM data messages carrying the same content state as a Live
+ * Activity update. One record per device (its FCM token), with the journeys
+ * it follows live.
+ */
+export const StoredLiveUpdatesSchema = z.strictObject({
+  token: fcmToken,
+  trips: z.array(PushTripSchema.extend({ lastSent: z.strictObject({ readingAt: z.number(), state: ContentStateSchema }).nullable() })),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type StoredLiveUpdates = z.infer<typeof StoredLiveUpdatesSchema>;
 
 /** A trip whose Live Activity the server starts by push, about 3 hours before departure. */
 export const StartTripSchema = PushTripSchema.extend({

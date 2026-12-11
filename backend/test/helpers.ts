@@ -151,3 +151,27 @@ export function spyLogger(): Logger & { lines: () => string } {
       JSON.stringify([logger.debug.mock.calls, logger.info.mock.calls, logger.warn.mock.calls, logger.error.mock.calls]),
   };
 }
+
+/** A trimmed WeatherKit answer: current conditions and three hours from 06:00 UTC (11:30 IST). */
+export function weatherKitAnswer(): unknown {
+  return {
+    currentWeather: {
+      name: 'CurrentWeather',
+      metadata: { attributionURL: 'https://developer.apple.com/weatherkit/data-source-attribution/', version: 1 },
+      asOf: '2026-12-10T06:50:00Z',
+      conditionCode: 'PartlyCloudy',
+      temperature: 27.14,
+      temperatureApparent: 28.4,
+      precipitationIntensity: 0.004,
+      humidity: 0.61,
+    },
+    forecastHourly: {
+      name: 'HourlyForecast',
+      hours: [
+        { forecastStart: '2026-12-10T06:00:00Z', conditionCode: 'MostlyClear', temperature: 26.96, precipitationChance: 0.0 },
+        { forecastStart: '2026-12-10T07:00:00Z', conditionCode: 'MixedRainAndSnow', temperature: 27.51, precipitationChance: 0.123 },
+        { forecastStart: '2026-12-10T08:00:00Z', conditionCode: 'Drizzle', temperature: 26.04, precipitationChance: 0.6 },
+      ],
+    },
+  };
+}

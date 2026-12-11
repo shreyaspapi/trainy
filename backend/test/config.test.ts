@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { loadConfig } from '../src/config.js';
 
+const SERVICE_ACCOUNT = {
+  type: 'service_account',
+  project_id: 'trainy-app',
+  private_key_id: 'abc123',
+  private_key: '-----BEGIN PRIVATE KEY-----\nFCM\n-----END PRIVATE KEY-----\n',
+  client_email: 'fcm@trainy-app.iam.gserviceaccount.com',
+  token_uri: 'https://oauth2.googleapis.com/token',
+};
+
 describe('loadConfig', () => {
   it('has working defaults: sample provider, port 8787, budget 100,000', () => {
     expect(loadConfig({})).toEqual({
@@ -35,8 +44,9 @@ describe('loadConfig', () => {
       trustProxy: false,
       dataDir: './data',
       logLevel: 'info',
-      apple: { audiences: ['in.co.trainy.app', 'XTL-FYS9RNAGTV.in.co.trainy.app'], signInKey: undefined },
-      push: { apnsKey: undefined, topic: 'in.co.trainy.app', maxRuns: 300, registrationsPerMinute: 30 },
+      apple: { audiences: ['in.co.trainy.app', 'XTL-FYS9RNAGTV.in.co.trainy.app'], signInKey: undefined, services: undefined },
+      push: { apnsKey: undefined, topic: 'in.co.trainy.app', fcm: undefined, maxRuns: 300, registrationsPerMinute: 30 },
+      weather: { key: undefined },
     });
   });
 
@@ -76,12 +86,18 @@ describe('loadConfig', () => {
         DATA_DIR: '/var/lib/trainy',
         LOG_LEVEL: 'debug',
         APPLE_AUDIENCES: ' in.co.trainy.app , in.co.trainy.app.beta',
+        APPLE_SERVICES_ID: 'in.co.trainy.signin',
+        APPLE_SERVICES_REDIRECT_URI: 'https://staging.trainy.co.in/v1/auth/apple/android',
         APPLE_TEAM_ID: 'FYS9RNAGTV',
         APPLE_SIGNIN_KEY_ID: 'ABC123DEFG',
         APPLE_SIGNIN_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nMIGT\\n-----END PRIVATE KEY-----',
         APNS_KEY_ID: 'PUSH123456',
         APNS_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nAPNS\\n-----END PRIVATE KEY-----',
         APNS_TOPIC: 'in.co.trainy.app.beta',
+        FCM_SERVICE_ACCOUNT: JSON.stringify(SERVICE_ACCOUNT),
+        WEATHERKIT_KEY_ID: 'WK12345678',
+        WEATHERKIT_SERVICE_ID: 'in.co.trainy.weather',
+        WEATHERKIT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nWEATHER\\n-----END PRIVATE KEY-----',
         PUSH_MAX_RUNS: '50',
         PUSH_REGISTRATIONS_PER_MINUTE: '0',
       }),
@@ -121,16 +137,64 @@ describe('loadConfig', () => {
       dataDir: '/var/lib/trainy',
       logLevel: 'debug',
       apple: {
-        audiences: ['in.co.trainy.app', 'in.co.trainy.app.beta'],
+        audiences: ['in.co.trainy.app', 'in.co.trainy.app.beta', 'in.co.trainy.signin'],
         signInKey: { teamId: 'FYS9RNAGTV', keyId: 'ABC123DEFG', privateKey: '-----BEGIN PRIVATE KEY-----\nMIGT\n-----END PRIVATE KEY-----' },
+        services: { id: 'in.co.trainy.signin', redirectUri: 'https://staging.trainy.co.in/v1/auth/apple/android' },
       },
       push: {
         apnsKey: { keyId: 'PUSH123456', teamId: 'FYS9RNAGTV', privateKey: '-----BEGIN PRIVATE KEY-----\nAPNS\n-----END PRIVATE KEY-----' },
         topic: 'in.co.trainy.app.beta',
+        fcm: {
+          projectId: 'trainy-app',
+          clientEmail: 'fcm@trainy-app.iam.gserviceaccount.com',
+          privateKey: '-----BEGIN PRIVATE KEY-----\nFCM\n-----END PRIVATE KEY-----\n',
+          privateKeyId: 'abc123',
+          tokenUri: 'https://oauth2.googleapis.com/token',
+        },
         maxRuns: 50,
         registrationsPerMinute: 0,
       },
+      weather: {
+        key: {
+          teamId: 'FYS9RNAGTV',
+          serviceId: 'in.co.trainy.weather',
+          keyId: 'WK12345678',
+          privateKey: '-----BEGIN PRIVATE KEY-----\nWEATHER\n-----END PRIVATE KEY-----',
+        },
+      },
     });
+  });
+
+  it('reads the FCM service account as JSON or base64, and never echoes a bad one', () => {
+    const base64 = Buffer.from(JSON.stringify(SERVICE_ACCOUNT)).toString('base64');
+    expect(loadConfig({ FCM_SERVICE_ACCOUNT: base64 }).push.fcm?.projectId).toBe('trainy-app');
+    for (const bad of ['{"project_id":"x"}', 'not json at all', JSON.stringify({ ...SERVICE_ACCOUNT, private_key: 'secret-but-no-pem' })]) {
+      try {
+        loadConfig({ FCM_SERVICE_ACCOUNT: bad });
+        expect.unreachable();
+      } catch (error) {
+        expect((error as Error).message).toMatch(/Invalid configuration: FCM_SERVICE_ACCOUNT/);
+        expect((error as Error).message).not.toContain('secret');
+      }
+    }
+  });
+
+  it('adds the Services ID to the audiences once, and reads the WeatherKit key in any of its forms', () => {
+    expect(loadConfig({ APPLE_SERVICES_ID: 'in.co.trainy.app' }).apple.audiences).toEqual(['in.co.trainy.app', 'XTL-FYS9RNAGTV.in.co.trainy.app']);
+    expect(loadConfig({ APPLE_SERVICES_ID: 'in.co.trainy.signin' }).apple.services).toEqual({
+      id: 'in.co.trainy.signin',
+      redirectUri: 'https://api.trainy.co.in/v1/auth/apple/android',
+    });
+    const pem = '-----BEGIN PRIVATE KEY-----\nMIGTAgEA\n-----END PRIVATE KEY-----';
+    const weather = (key: string) =>
+      loadConfig({ WEATHERKIT_KEY_ID: 'K', WEATHERKIT_SERVICE_ID: 'S', WEATHERKIT_PRIVATE_KEY: key, APPLE_TEAM_ID: 'TEAM' }).weather.key;
+    expect(weather(pem)?.privateKey).toBe(pem);
+    expect(weather(Buffer.from(pem).toString('base64'))?.privateKey).toBe(pem);
+    expect(weather('MIGTAgEA')?.privateKey).toBe(pem);
+    expect(weather(pem)?.teamId).toBe('TEAM');
+    // Without APPLE_TEAM_ID, the APNs team.
+    expect(loadConfig({ WEATHERKIT_KEY_ID: 'K', WEATHERKIT_SERVICE_ID: 'S', WEATHERKIT_PRIVATE_KEY: pem }).weather.key?.teamId).toBe('FYS9RNAGTV');
+    expect(loadConfig({ WEATHERKIT_KEY_ID: 'K', WEATHERKIT_PRIVATE_KEY: pem }).weather.key).toBeUndefined();
   });
 
   it('honours the old LIVE_TTL_SECONDS name and never stretches below the base interval', () => {

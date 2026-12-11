@@ -17,7 +17,8 @@ import {
 } from '../domain/contract.js';
 import { BadRequestError } from '../domain/errors.js';
 import { isValidDate, parseIsoToMs, toIstIso } from '../domain/time.js';
-import { MAX_FRIEND_TRIPS } from '../push/model.js';
+import { FCM_TOKEN_PATTERN, MAX_FRIEND_TRIPS } from '../push/model.js';
+import { MAX_ACTIVITIES_PER_DEVICE } from '../push/PushService.js';
 
 /** A required string with a readable message for "missing" and "wrong type". */
 const requiredString = (message: string) => z.string({ error: message });
@@ -206,6 +207,28 @@ const hexPushToken = (label: string) =>
 /** An APNs device, Live Activity or push-to-start token, as hex. */
 export const PushTokenParams = z.object({ token: hexPushToken('The push token') });
 
+const fcmPushToken = (label: string) =>
+  requiredString(`${label} is required.`).regex(FCM_TOKEN_PATTERN, `${label} must be an FCM registration token.`);
+
+/** An Android device's FCM registration token, kept exactly as sent. */
+export const FcmTokenParams = z.object({ token: fcmPushToken('The push token') });
+
+/**
+ * `/v1/devices/:token`: an APNs token (hex, any case, stored in lower case)
+ * or an FCM token (case kept). Which one it must be follows the body's
+ * `platform`; `DELETE` takes either.
+ */
+export const DeviceTokenParams = z.object({
+  token: requiredString('The push token is required.')
+    .regex(FCM_TOKEN_PATTERN, 'The push token is not valid.')
+    .transform((token) => (/^[0-9A-Fa-f]{64,200}$/.test(token) ? token.toLowerCase() : token)),
+});
+
+/** The `:token` of `PUT /v1/devices/:token` for the body's platform. */
+export function deviceToken(params: unknown, platform: 'ios' | 'android'): string {
+  return platform === 'android' ? parseRequest(FcmTokenParams, params).token : parseRequest(PushTokenParams, params).token;
+}
+
 const apnsEnvironment = z.enum(['sandbox', 'production'], { error: 'The environment must be sandbox or production.' });
 
 const preference = (name: string) => z.boolean({ error: `The ${name} preference must be true or false.` });
@@ -234,8 +257,13 @@ const FriendTripBody = SharedTripBody.extend({
   level: z.enum(['arrived', 'basics', 'everything'], { error: 'The friend alert level must be arrived, basics or everything.' }),
 });
 
+const pushPlatform = z.enum(['ios', 'android'], { error: 'The platform must be ios or android.' });
+
 export const DeviceBody = z.object({
-  environment: apnsEnvironment,
+  /** Added December 2026; left out it is `ios`. */
+  platform: pushPlatform.default('ios'),
+  /** Required on iOS; ignored on Android. */
+  environment: apnsEnvironment.optional(),
   prefs: z.object(
     {
       platform: preference('platform'),
@@ -255,19 +283,54 @@ export const DeviceBody = z.object({
     .array(FriendTripBody, { error: 'The friendTrips must be a list.' })
     .max(MAX_FRIEND_TRIPS, `At most ${MAX_FRIEND_TRIPS} friend trips can be registered.`)
     .default([]),
+})
+  .superRefine((body, context) => {
+    if (body.platform === 'ios' && body.environment === undefined) {
+      context.addIssue({ code: 'custom', path: ['environment'], message: 'The environment must be sandbox or production.' });
+    }
+  })
+  .transform((body) => ({ ...body, environment: body.environment ?? ('production' as const) }));
+
+/** `PUT /v1/live-updates/:token`: the journeys an Android device follows live. */
+export const LiveUpdatesBody = z.object({
+  trips: z
+    .array(SharedTripBody, { error: 'The trips must be a list.' })
+    .max(MAX_ACTIVITIES_PER_DEVICE, `At most ${MAX_ACTIVITIES_PER_DEVICE} trips can be followed live.`),
 });
 
 /** The phone's own device token, registered with `PUT /v1/devices/:token`. */
-const deviceToken = hexPushToken('The deviceToken');
+const phoneToken = hexPushToken('The deviceToken');
 
-export const LiveActivityBody = SharedTripBody.extend({ environment: apnsEnvironment, deviceToken });
+export const LiveActivityBody = SharedTripBody.extend({ environment: apnsEnvironment, deviceToken: phoneToken });
 
 export const StartTokenBody = z.object({
   environment: apnsEnvironment,
-  deviceToken,
+  deviceToken: phoneToken,
   trips: z
     .array(SharedTripBody, { error: 'The trips must be a list.' })
     .max(SHARE_MAX_TRIPS, `At most ${SHARE_MAX_TRIPS} trips can be registered.`),
+});
+
+const coordinate = (name: string, limit: number) =>
+  requiredString(`The ${name} is required.`)
+    .trim()
+    .regex(/^-?\d{1,3}(\.\d+)?$/, `The ${name} must be a number.`)
+    .transform(Number)
+    .pipe(
+      z
+        .number()
+        .min(-limit, `The ${name} must be between -${limit} and ${limit}.`)
+        .max(limit, `The ${name} must be between -${limit} and ${limit}.`),
+    );
+
+/** `GET /v1/weather?lat=&lon=&hours=`: `hours` defaults to `true`. */
+export const WeatherQuery = z.object({
+  lat: coordinate('lat', 90),
+  lon: coordinate('lon', 180),
+  hours: z
+    .enum(['true', 'false'], { error: 'The hours must be true or false.' })
+    .default('true')
+    .transform((value) => value === 'true'),
 });
 
 /** `Authorization: Bearer <token>` → the token, or `undefined` when missing or malformed. */

@@ -10,6 +10,11 @@
  * authorization code is swapped for a refresh token, which is what Apple's
  * revoke endpoint takes when the user deletes their account. App Review
  * expects that revocation.
+ *
+ * The Android app signs in through Apple's web flow, so its tokens are issued
+ * to the Services ID instead of the bundle ID. Whatever the token's audience,
+ * that audience is the `client_id` of the code exchange and of the revoke,
+ * and a web-flow code also needs the return URL it was issued for.
  */
 import { SignJWT, createRemoteJWKSet, importPKCS8, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import type { FastifyBaseLogger } from 'fastify';
@@ -20,7 +25,7 @@ export const APPLE_ISSUER = 'https://appleid.apple.com';
 export interface AppleIdentity {
   /** Apple's stable identifier for this user and this team. */
   sub: string;
-  /** The bundle ID the token was issued to. */
+  /** The bundle ID (iOS) or Services ID (web flow, Android) the token was issued to. */
   audience: string;
 }
 
@@ -67,6 +72,8 @@ export interface AppleKeyConfig {
   keyId: string;
   /** The `.p8` file's contents. */
   privateKey: string;
+  /** Return URL per client ID, for codes from the web flow (Services ID → its redirect URI). */
+  redirectUris?: Record<string, string>;
 }
 
 export class AppleRestRevoker implements AppleTokenRevoker {
@@ -90,6 +97,7 @@ export class AppleRestRevoker implements AppleTokenRevoker {
   }
 
   async refreshTokenFor(authorizationCode: string, clientId: string): Promise<string | null> {
+    const redirectUri = this.config.redirectUris?.[clientId];
     try {
       const response = await this.fetchImpl(`${APPLE_ISSUER}/auth/token`, {
         method: 'POST',
@@ -99,6 +107,7 @@ export class AppleRestRevoker implements AppleTokenRevoker {
           client_secret: await this.clientSecret(clientId),
           code: authorizationCode,
           grant_type: 'authorization_code',
+          ...(redirectUri ? { redirect_uri: redirectUri } : {}),
         }),
         signal: AbortSignal.timeout(8000),
       });

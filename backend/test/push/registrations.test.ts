@@ -6,6 +6,7 @@ import { pino } from 'pino';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ErrorEnvelopeSchema } from '../../src/domain/contract.js';
 import type { Push, PushResult, PushSender } from '../../src/push/ApnsSender.js';
+import type { FcmMessage, FcmPushSender } from '../../src/push/FcmSender.js';
 import { filePushRepository, memoryPushRepository, type PushRepository } from '../../src/push/PushRepository.js';
 import { PushService } from '../../src/push/PushService.js';
 import { DAY, MINUTE, TestClock } from '../helpers.js';
@@ -59,6 +60,7 @@ describe('push registration endpoints', () => {
     expect(response).toEqual({ status: 204, body: null });
     expect(repository.devices.get(token)).toEqual({
       token,
+      platform: 'ios',
       environment: 'production',
       prefs: { ...body.prefs, journey: false },
       trips: [
@@ -444,7 +446,7 @@ describe('filePushRepository', () => {
       JSON.stringify({ token: activity, environment: 'production', ...journey, createdAt: stamp, updatedAt: stamp, lastSent: null }),
     );
     const loaded = filePushRepository(dir);
-    expect(loaded.devices.get(token)).toMatchObject({ validated: false, trips: [{ platform: true }] });
+    expect(loaded.devices.get(token)).toMatchObject({ platform: 'ios', validated: false, trips: [{ platform: true }] });
     // Written before journey alerts and friends' trips existed.
     expect(loaded.devices.get(token)).toMatchObject({
       prefs: { ...body.prefs, journey: false },
@@ -452,5 +454,137 @@ describe('filePushRepository', () => {
       trips: [{ notified: { ...notified, approaching: false, departed: false, nextStop: false } }],
     });
     expect(loaded.liveActivities.get(activity)).toMatchObject({ deviceToken: null });
+  });
+});
+
+/** FCM as seen by the server: every message is recorded; `answer` decides the reply. */
+class FakeFcm implements FcmPushSender {
+  readonly enabled = true;
+  readonly sent: FcmMessage[] = [];
+  answer: (message: FcmMessage) => PushResult = () => ({ ok: true });
+  async send(message: FcmMessage): Promise<PushResult> {
+    this.sent.push(message);
+    return this.answer(message);
+  }
+  close(): void {}
+}
+
+describe('Android push registration endpoints', () => {
+  /** FCM tokens have upper case, colons, dashes and underscores: kept exactly. */
+  const FCM = 'dK3x9-Fq_RmA:APA91bH' + 'Zq7'.repeat(40);
+  const android = { platform: 'android', prefs: body.prefs, trips: [trip] };
+  let repository: PushRepository;
+  let test: TestApp;
+  let fcm: FakeFcm;
+  let lines: string[];
+
+  beforeEach(() => {
+    repository = memoryPushRepository();
+    fcm = new FakeFcm();
+    lines = [];
+    const logger = pino({ level: 'info' }, { write: (line: string) => void lines.push(line) });
+    test = createTestApp({}, { pushRepository: repository, fcmSender: fcm, logger }, '2026-12-10T12:00:00+05:30');
+  });
+
+  const send = async (method: 'PUT' | 'DELETE', url: string, payload?: unknown) => {
+    const response = await test.app.inject({ method, url, ...(payload === undefined ? {} : { payload: payload as object }) });
+    return { status: response.statusCode, body: response.body === '' ? null : response.json() };
+  };
+
+  it('registers an Android device by its FCM token, checked with a validate_only send, no environment needed', async () => {
+    expect(await send('PUT', `/v1/devices/${FCM}`, android)).toEqual({ status: 204, body: null });
+    expect(fcm.sent).toEqual([{ token: FCM, data: { kind: 'check' }, validateOnly: true }]);
+    expect(repository.devices.get(FCM)).toMatchObject({ token: FCM, platform: 'android', environment: 'production', validated: true });
+    // An environment sent anyway is ignored.
+    await send('PUT', `/v1/devices/${FCM}`, { ...android, environment: 'sandbox' });
+    expect(repository.devices.get(FCM)?.environment).toBe('production');
+    expect(fcm.sent).toHaveLength(1);
+  });
+
+  it('refuses a token FCM calls unregistered, and bad tokens and platforms', async () => {
+    fcm.answer = () => ({ ok: false, status: 404, reason: 'UNREGISTERED', unregistered: true });
+    expect((await send('PUT', `/v1/devices/${FCM}`, android)).body).toEqual({
+      error: { code: 'bad_request', message: 'This push token is not valid for Trainy.' },
+    });
+    expect(repository.devices.size).toBe(0);
+    expect((await send('PUT', `/v1/devices/${'x'.repeat(20)}`, android)).body.error.message).toBe('The push token must be an FCM registration token.');
+    expect((await send('PUT', `/v1/devices/${FCM}`, { ...android, platform: 'windows' })).body.error.message).toBe('The platform must be ios or android.');
+    // An FCM token is not an APNs token, and iOS still needs its environment.
+    expect((await send('PUT', `/v1/devices/${FCM}`, { ...android, platform: 'ios', environment: 'production' })).body.error.message).toBe(
+      'The push token must be 64 to 200 hexadecimal characters.',
+    );
+    expect((await send('PUT', `/v1/devices/${TOKEN}`, { prefs: body.prefs, trips: [] })).body.error.message).toBe(
+      'The environment must be sandbox or production.',
+    );
+  });
+
+  it('stores, replaces and deletes Live Updates for a registered Android device', async () => {
+    const live = { trips: [journey, journey] };
+    expect((await send('PUT', `/v1/live-updates/${FCM}`, live)).body).toEqual({
+      error: { code: 'not_found', message: 'This device is not registered for Trainy alerts yet. Register it first.' },
+    });
+    await send('PUT', `/v1/devices/${FCM}`, android);
+    expect(await send('PUT', `/v1/live-updates/${FCM}`, live)).toEqual({ status: 204, body: null });
+    expect(repository.liveUpdates.get(FCM)).toEqual({
+      token: FCM,
+      trips: [{ ...journey, lastSent: null }],
+      createdAt: '2026-12-10T12:00:00+05:30',
+      updatedAt: '2026-12-10T12:00:00+05:30',
+    });
+    const tooMany = { trips: Array.from({ length: 21 }, () => journey) };
+    expect((await send('PUT', `/v1/live-updates/${FCM}`, tooMany)).body.error.message).toBe('At most 20 trips can be followed live.');
+    expect((await send('PUT', `/v1/live-updates/${FCM}`, { trips: [{ ...journey, date: 'soon' }] })).status).toBe(400);
+    // An empty list stops them all.
+    expect((await send('PUT', `/v1/live-updates/${FCM}`, { trips: [] })).status).toBe(204);
+    expect(repository.liveUpdates.get(FCM)).toBeNull();
+    await send('PUT', `/v1/live-updates/${FCM}`, live);
+    expect(await send('DELETE', `/v1/live-updates/${FCM}`)).toEqual({ status: 204, body: null });
+    expect(repository.liveUpdates.size).toBe(0);
+    // Deleting the device drops its Live Updates too.
+    await send('PUT', `/v1/live-updates/${FCM}`, live);
+    expect(await send('DELETE', `/v1/devices/${FCM}`)).toEqual({ status: 204, body: null });
+    expect(repository.devices.get(FCM)).toBeNull();
+    expect(repository.liveUpdates.size).toBe(0);
+  });
+
+  it('refuses Live Updates for an iOS device and Live Activities for an Android one', async () => {
+    await send('PUT', `/v1/devices/${TOKEN}`, body);
+    expect((await send('PUT', `/v1/live-updates/${TOKEN}`, { trips: [journey] })).status).toBe(404);
+    await send('PUT', `/v1/devices/${FCM}`, android);
+    expect((await send('PUT', `/v1/live-activities/${ACTIVITY}`, { environment: 'production', deviceToken: FCM, ...journey })).status).toBe(400);
+  });
+
+  it('keeps FCM tokens out of the request log', async () => {
+    await send('PUT', `/v1/devices/${FCM}`, android);
+    await send('PUT', `/v1/live-updates/${FCM}`, { trips: [journey] });
+    const log = lines.join('');
+    expect(log).toContain('/v1/live-updates/:token');
+    expect(log).not.toContain(FCM);
+  });
+
+  it('keeps Live Updates and Android devices in their own files', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'trainy-push-android-'));
+    try {
+      const service = new PushService({ repository: filePushRepository(dir), clock: new TestClock('2026-12-10T12:00:00+05:30') });
+      await service.registerDevice(FCM, { platform: 'android', environment: 'production', prefs: body.prefs, trips: [] });
+      service.registerLiveUpdates(FCM, { trips: [journey] });
+      expect(readdirSync(join(dir, 'live-updates'))).toHaveLength(1);
+      const reloaded = filePushRepository(dir);
+      expect(reloaded.devices.get(FCM)).toMatchObject({ token: FCM, platform: 'android' });
+      expect(reloaded.liveUpdates.get(FCM)).toEqual(service.repository.liveUpdates.get(FCM));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('expires Live Updates 2 days after their last update', async () => {
+    const clock = new TestClock('2026-12-10T12:00:00+05:30');
+    const service = new PushService({ repository: memoryPushRepository(), clock });
+    await service.registerDevice(FCM, { platform: 'android', environment: 'production', prefs: body.prefs, trips: [] });
+    service.registerLiveUpdates(FCM, { trips: [journey] });
+    clock.advance(2 * DAY + MINUTE);
+    expect(service.removeExpired()).toBe(1);
+    expect(service.repository.liveUpdates.size).toBe(0);
+    expect(service.repository.devices.size).toBe(1);
   });
 });
