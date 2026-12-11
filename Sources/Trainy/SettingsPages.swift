@@ -215,6 +215,7 @@ struct TicketImportPage: View {
 // MARK: - Live Activities
 
 struct LiveActivitiesPage: View {
+    @Environment(AppStore.self) private var store
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var enabled = true
@@ -242,7 +243,11 @@ struct LiveActivitiesPage: View {
             Card(spacing: 12) {
                 Toggle("Go live by itself a few hours before my train leaves", isOn: Binding(
                     get: { live.autoStart },
-                    set: { live.autoStart = $0 }
+                    set: {
+                        live.autoStart = $0
+                        // A train leaving within the next few hours goes live now, not at the next refresh.
+                        live.storeChanged(store)
+                    }
                 ))
             }
             .tint(Color.green)

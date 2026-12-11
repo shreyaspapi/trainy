@@ -11,6 +11,9 @@ struct FriendsView: View {
     @State private var showSettings = false
     @State private var manageID: ManagedFriend?
     @State private var passportFriend: FriendTrip?
+    /// "Add a Friend" was chosen inside the share sheet: open Add Friend once
+    /// that sheet has gone, not while it is still sliding away.
+    @State private var addAfterShare = false
     /// The friend the map is zoomed to; tapping the same row again zooms back
     /// out. Owned by `RootView`, which also draws the map.
     @Binding var focusedID: String?
@@ -74,8 +77,13 @@ struct FriendsView: View {
         .fullScreenCover(item: $passportFriend) { friend in
             FriendPassportView(code: friend.shareCode ?? friend.id, name: friend.name, initials: friend.initials, color: Color(hex: friend.colorHex))
         }
-        .sheet(isPresented: $showShare) {
-            ShareChooserView { showShare = false; showAdd = true }
+        .sheet(isPresented: $showShare, onDismiss: {
+            if addAfterShare {
+                addAfterShare = false
+                showAdd = true
+            }
+        }) {
+            ShareChooserView { addAfterShare = true }
                 .formSheetOnPad()
         }
     }
@@ -415,7 +423,8 @@ struct AddFriendView: View {
 struct ShareChooserView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    /// Opens the screen for entering a friend's code.
+    /// Asks for the screen for entering a friend's code; the owner opens it
+    /// once this sheet has been dismissed.
     let onEnterCode: () -> Void
 
     @State private var showingCode = false
@@ -467,8 +476,8 @@ struct ShareChooserView: View {
             }
             .buttonStyle(.glassProminent)
             Button {
-                dismiss()
                 onEnterCode()
+                dismiss()
             } label: {
                 Label("Add a Friend", systemImage: "person.badge.plus")
                     .font(.headline)
@@ -498,12 +507,15 @@ struct MyCodeCard: View {
     @State private var working = false
     @State private var message: String?
     @State private var confirmStop = false
+    /// Typed here and kept until the code is created: binding the field to
+    /// the store would make it disappear after the first letter.
+    @State private var draftName = ""
 
     private var shared: [Trip] { store.trips.filter { !$0.hasArrived } }
-    private var needsName: Bool { store.userName.trimmingCharacters(in: .whitespaces).isEmpty }
+    private var storedName: String { store.userName.trimmingCharacters(in: .whitespaces) }
+    private var name: String { storedName.isEmpty ? draftName.trimmingCharacters(in: .whitespaces) : storedName }
 
     var body: some View {
-        @Bindable var store = store
         VStack(alignment: .leading, spacing: 14) {
             Text("My Code").font(.largeTitle.bold())
 
@@ -527,10 +539,11 @@ struct MyCodeCard: View {
                 Text("Friends who enter your code see every train in My Trains, including ones you add later. Your PNR and seat stay private.")
                     .font(.subheadline)
                     .foregroundStyle(Color.secondary)
-                if needsName {
-                    TextField("Your first name", text: $store.userName)
+                if storedName.isEmpty || !draftName.isEmpty {
+                    TextField("Your first name", text: $draftName)
                         .textContentType(.givenName)
                         .submitLabel(.done)
+                        .onSubmit { Task { await create() } }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
                         .background(Color.white.opacity(0.1), in: Capsule())
@@ -546,7 +559,7 @@ struct MyCodeCard: View {
                     .padding(.vertical, 8)
                 }
                 .buttonStyle(.glassProminent)
-                .disabled(working || needsName || !store.canShare)
+                .disabled(working || name.isEmpty || !store.canShare)
             }
 
             if !store.canShare {
@@ -593,9 +606,11 @@ struct MyCodeCard: View {
     }
 
     private func create() async {
+        guard !working, !name.isEmpty, store.canShare else { return }
         working = true
         message = nil
         defer { working = false }
+        if storedName.isEmpty { store.userName = name }
         do {
             code = try await store.myShareCode()
         } catch {

@@ -28,17 +28,49 @@ public protocol HTTPTransport: Sendable {
 public struct URLSessionTransport: HTTPTransport {
     public init() {}
 
+    /// Cancelling the Swift task cancels the request too, so a search or
+    /// board that is no longer wanted stops using the connection.
     public func send(_ request: URLRequest) async throws -> (data: Data, status: Int) {
-        try await withCheckedThrowingContinuation { continuation in
-            let task = URLSession.shared.dataTask(with: request) { data, response, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                    return
+        let holder = TaskHolder()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let task = URLSession.shared.dataTask(with: request) { data, response, error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                        return
+                    }
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    continuation.resume(returning: (data ?? Data(), status))
                 }
-                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-                continuation.resume(returning: (data ?? Data(), status))
+                holder.start(task)
             }
-            task.resume()
+        } onCancel: {
+            holder.cancel()
+        }
+    }
+
+    /// The request in flight, so the cancellation handler (which can run on
+    /// any thread, before or after the request starts) can reach it.
+    private final class TaskHolder: @unchecked Sendable {
+        private let lock = NSLock()
+        private var task: URLSessionTask?
+        private var cancelled = false
+
+        func start(_ task: URLSessionTask) {
+            lock.lock()
+            self.task = task
+            let cancelled = self.cancelled
+            lock.unlock()
+            // A cancelled request still calls back (with `URLError.cancelled`), so the continuation is resumed.
+            if cancelled { task.cancel() } else { task.resume() }
+        }
+
+        func cancel() {
+            lock.lock()
+            cancelled = true
+            let task = self.task
+            lock.unlock()
+            task?.cancel()
         }
     }
 }
@@ -226,6 +258,11 @@ public struct TrainyAPI: Sendable {
         do {
             let (data, status) = try await transport.send(request)
             return (data, status)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            // The task that asked was cancelled: not a network problem, so not "offline".
+            throw CancellationError()
         } catch {
             throw APIError(kind: .offline, message: "Could not reach the Trainy server.")
         }

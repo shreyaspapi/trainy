@@ -6,22 +6,31 @@ import Foundation
 public enum TripBuilder {
     // MARK: Trip
 
+    /// The trip as the ticket describes it: between the booking's boarding
+    /// and alighting stations when there is one, else the whole train.
     public static func trip(train: TrainDTO, pnr: PNRDTO?, now: Date) -> Trip {
+        trip(train: train, fromCode: pnr.map { ($0.boarding ?? $0.from).code }, toCode: pnr?.to.code, pnr: pnr, now: now)
+    }
+
+    /// The stops of `train` you board at and leave from: the whole train when
+    /// the codes are missing or not on the route in that order.
+    public static func ends(of train: TrainDTO, fromCode: String?, toCode: String?) -> (origin: StopDTO?, dest: StopDTO?) {
+        let segment = RouteSegment(stops: train.stops, fromCode: fromCode, toCode: toCode)
+        let origin = train.stops.indices.contains(segment.origin) ? train.stops[segment.origin] : nil
+        let dest = train.stops.indices.contains(segment.dest) ? train.stops[segment.dest] : nil
+        return (origin, dest)
+    }
+
+    /// The trip between `fromCode` and `toCode` (a ticket, or a friend's
+    /// share, can start or end mid-route): live only between those two stops.
+    public static func trip(train: TrainDTO, fromCode: String?, toCode: String?, pnr: PNRDTO?, now: Date) -> Trip {
         let stops = train.stops
         let liveStatus = train.live?.status
 
-        // The traveller's own part of the route (a ticket can start or end mid-route).
-        var originIndex = 0
-        var destIndex = max(0, stops.count - 1)
-        if let pnr {
-            let boardCode = (pnr.boarding ?? pnr.from).code.uppercased()
-            let offCode = pnr.to.code.uppercased()
-            if let a = stops.firstIndex(where: { $0.code.uppercased() == boardCode }),
-               let b = stops.firstIndex(where: { $0.code.uppercased() == offCode }), a < b {
-                originIndex = a
-                destIndex = b
-            }
-        }
+        // The traveller's own part of the route.
+        let segment = RouteSegment(stops: stops, fromCode: fromCode, toCode: toCode)
+        let originIndex = segment.origin
+        let destIndex = segment.dest
         let origin = stops.indices.contains(originIndex) ? stops[originIndex] : nil
         let dest = stops.indices.contains(destIndex) ? stops[destIndex] : nil
 
@@ -43,7 +52,7 @@ public enum TripBuilder {
         let left = lastDeparted ?? -1
         let pastDestination = running && destIndex < stops.count - 1
             ? left >= destIndex || (afterArrival && nextIndex == destIndex)
-            : liveStatus == "arrived" || (afterArrival && !running)
+            : liveStatus == "arrived" || (afterArrival && !running && Self.canHaveArrived(liveStatus, arrival: arrExpected, now: now))
         let boarded = running
             ? originIndex == 0 || left >= originIndex || afterDeparture
             : train.live == nil && afterDeparture
@@ -244,6 +253,15 @@ public enum TripBuilder {
         )
     }
 
+    /// Whether a train the server does not call running or arrived can be
+    /// taken as arrived once its expected arrival has passed. One it says has
+    /// not started is only badly late, unless that was a whole day ago, when
+    /// the live feed has lost it and the trip would otherwise never finish.
+    static func canHaveArrived(_ liveStatus: String?, arrival: Date?, now: Date) -> Bool {
+        guard liveStatus == "not_started" else { return true }
+        return arrival.map { now.timeIntervalSince($0) > 24 * 3600 } ?? false
+    }
+
     static func stop(from dto: StopDTO, notStarted: Bool, cancelled: Bool, now: Date) -> Stop {
         let state: StopState
         switch dto.status {
@@ -353,7 +371,8 @@ public enum TripBuilder {
                 kind: kind,
                 platform: cancelled ? "–" : (row.platform ?? "–"),
                 hot: hot,
-                cancelled: cancelled
+                cancelled: cancelled,
+                scheduledTime: row.scheduledTime
             )
         }
     }
@@ -466,15 +485,22 @@ public enum TripBuilder {
         friendColors[id.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % friendColors.count }]
     }
 
-    /// A friend's row: their name and how their train is doing between the two stations.
+    /// A friend's row: their name and how their train is doing between the
+    /// two stations. Their part of the route is what counts: they are
+    /// travelling only between those stops, and have arrived once past them.
     public static func friend(id: String, name: String, fromCode: String, toCode: String, train: TrainDTO, now: Date) -> FriendTrip {
-        let trip = trip(train: train, pnr: nil, now: now)
-        let from = train.stops.first { $0.code.uppercased() == fromCode.uppercased() } ?? train.stops.first
-        let to = train.stops.last { $0.code.uppercased() == toCode.uppercased() } ?? train.stops.last
+        let trip = trip(train: train, fromCode: fromCode, toCode: toCode, pnr: nil, now: now)
+        let ends = ends(of: train, fromCode: fromCode, toCode: toCode)
+        let from = ends.origin
+        let to = ends.dest
+        let cancelled = train.live?.status == "cancelled"
 
         let detail: String
         let status: String
-        if trip.isLive {
+        if cancelled {
+            detail = "Cancelled"
+            status = "Cancelled"
+        } else if trip.isLive {
             detail = trip.liveText
             status = trip.statusValue
         } else if trip.hasArrived {
@@ -493,12 +519,14 @@ public enum TripBuilder {
             fromCode: from?.code ?? fromCode,
             dep: (from?.scheduledDeparture ?? from?.scheduledArrival).map(IST.time) ?? "–",
             toCode: to?.code ?? toCode,
-            arr: (to?.expectedArrival ?? to?.scheduledArrival).map(IST.time) ?? "–",
+            arr: (to?.expectedArrival ?? to?.scheduledArrival ?? to?.expectedDeparture ?? to?.scheduledDeparture).map(IST.time) ?? "–",
             status: status,
-            kind: trip.isLive ? trip.statusKind : .neutral,
+            kind: cancelled ? .bad : (trip.isLive ? trip.statusKind : .neutral),
             travelling: trip.isLive,
             route: trip.route,
-            position: trip.position
+            position: trip.position,
+            fromCoordinate: from.flatMap(coordinate(of:)),
+            toCoordinate: to.flatMap(coordinate(of:))
         )
     }
 
@@ -518,11 +546,13 @@ public enum TripBuilder {
     /// live reading showed, used when this reading has none.
     public static func pastTrip(train: TrainDTO, pnr: PNRDTO?, now: Date, seenDelay: Int? = nil) -> PastTrip {
         let trip = trip(train: train, pnr: pnr, now: now)
-        let first = train.stops.first { $0.code == trip.fromCode }
-        let last = train.stops.last { $0.code == trip.toCode }
+        let ends = ends(of: train, fromCode: trip.fromCode, toCode: trip.toCode)
+        let first = ends.origin
+        let last = ends.dest
         let km = max(0, (last?.distanceKm ?? train.distanceKm ?? 0) - (first?.distanceKm ?? 0))
         var minutes = train.durationMinutes ?? 0
-        if let start = first?.scheduledDeparture, let end = last?.scheduledArrival, end > start {
+        if let start = first?.scheduledDeparture ?? first?.scheduledArrival,
+           let end = last?.scheduledArrival ?? last?.scheduledDeparture, end > start {
             minutes = end.timeIntervalSince(start) / 60
         }
         // Without a live reading the provider sends the bare timetable, every

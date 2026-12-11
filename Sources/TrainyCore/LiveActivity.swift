@@ -159,7 +159,13 @@ extension TrainLiveState {
         let stops = train.stops
         let updatedAt = now.timeIntervalSince1970
         guard !stops.isEmpty else {
-            let status: Status = train.live?.status == "cancelled" ? .cancelled : (train.live?.status == "arrived" ? .arrived : .upcoming)
+            let status: Status
+            switch train.live?.status {
+            case "cancelled": status = .cancelled
+            case "arrived": status = .arrived
+            case "running": status = .running
+            default: status = .upcoming
+            }
             return TrainLiveState(
                 status: status, delayMinutes: Int((train.live?.delayMinutes ?? 0).rounded()), nextStopName: nil,
                 nextStopArrival: nil, destinationArrival: updatedAt, platform: nil, progress: status == .arrived ? 1 : 0,
@@ -183,7 +189,7 @@ extension TrainLiveState {
         let left = lastDeparted ?? -1
         let pastDestination = running && segment.dest < stops.count - 1
             ? left >= segment.dest || (afterArrival && nextIndex == segment.dest)
-            : liveStatus == "arrived" || (afterArrival && !running)
+            : liveStatus == "arrived" || (afterArrival && !running && TripBuilder.canHaveArrived(liveStatus, arrival: arrExpected, now: now))
         let boarded = running
             ? segment.origin == 0 || left >= segment.origin || afterDeparture
             : train.live == nil && afterDeparture

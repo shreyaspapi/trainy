@@ -147,9 +147,10 @@ public enum Format {
         return city
     }
 
-    /// `Karnataka Express` → `Karnataka`; other names are kept.
+    /// `Karnataka Express` → `Karnataka`, `Konark SF Express` → `Konark`; other names are kept.
     public static func shortTrainName(_ name: String) -> String {
-        for suffix in [" Express", " Exp", " Exp.", " SF Express"] where name.hasSuffix(suffix) && name.count > suffix.count {
+        // Longest suffix first, so " SF Express" is not left as " SF".
+        for suffix in [" SF Express", " Express", " Exp.", " Exp"] where name.hasSuffix(suffix) && name.count > suffix.count {
             return String(name.dropLast(suffix.count))
         }
         return name

@@ -82,7 +82,7 @@ struct JourneyTimelineView: View {
             }
             HStack(spacing: 8) {
                 Tile(label: "Stops", value: "\(trip.stops.count)")
-                Tile(label: "Coaches", value: trip.formation.isEmpty ? "–" : "\(trip.formation.filter { $0 != "ENG" }.count)")
+                Tile(label: "Coaches", value: trip.formation.isEmpty ? "–" : "\(trip.coaches.count)")
             }
             HStack(spacing: 8) {
                 Tile(label: "Departs", value: "\(trip.fromCode) \(trip.dep)")
@@ -261,17 +261,34 @@ struct LivePositionRow: View {
     }
 }
 
+/// The class a coach code stands for, as Indian Railways letters them:
+/// H first AC, A second AC, B third AC, M AC economy, S sleeper, C chair car,
+/// E executive chair, D second sitting, G Garib Rath (3-tier AC), GS general.
 func coachClass(_ code: String) -> String {
-    if code == "ENG" { return "Loco" }
-    if code == "PC" { return "Pantry" }
-    if code == "LPR" || code == "EOG" { return "Power" }
-    if code == "VP" { return "Parcel" }
-    if code == "SLR" { return "Guard" }
-    if code.hasPrefix("GS") { return "Gen" }
-    if code.hasPrefix("B") { return "3A" }
-    if code.hasPrefix("AE") || code.hasPrefix("A") { return "2A" }
+    let code = code.uppercased()
+    switch code {
+    case "ENG", "LOCO": return "Loco"
+    case "PC", "WCB": return "Pantry"
+    case "LPR", "EOG": return "Power"
+    case "VP", "VPH": return "Parcel"
+    case "SLR", "SLRD", "LSLRD": return "Guard"
+    case "GEN", "UR": return "Gen"
+    default: break
+    }
+    // Whole codes above, then the class letter the number follows.
+    if code.hasPrefix("GS") || code.hasPrefix("UR") { return "Gen" }
+    if code.hasPrefix("HA") { return "1A/2A" }
+    if code.hasPrefix("HB") { return "1A/3A" }
+    if code.hasPrefix("AB") { return "2A/3A" }
     if code.hasPrefix("H") { return "1A" }
+    if code.hasPrefix("A") { return "2A" }
+    if code.hasPrefix("B") { return "3A" }
+    if code.hasPrefix("M") { return "3E" }
+    if code.hasPrefix("G") { return "3A" }
     if code.hasPrefix("S") { return "SL" }
+    if code.hasPrefix("C") { return "CC" }
+    if code.hasPrefix("E") { return "EC" }
+    if code.hasPrefix("D") { return "2S" }
     return ""
 }
 

@@ -33,6 +33,27 @@ extension Trip {
     /// The station whose board matters right now: where you get off once moving, where you board before that.
     var boardStationCode: String { isLive ? toCode : fromCode }
     var boardStationName: String { isLive ? toStation : fromStation }
+
+    /// Where you board and get off, when the server knows the stops'
+    /// coordinates. A ticket can start or end mid-route, so these are not
+    /// always the ends of `route`.
+    var fromCoordinate: Coordinate? { coordinate(ofStop: fromCode) ?? route.first }
+    var toCoordinate: Coordinate? { coordinate(ofStop: toCode) ?? route.last }
+
+    private func coordinate(ofStop code: String) -> Coordinate? {
+        guard let stop = stops.first(where: { $0.code.uppercased() == code.uppercased() }),
+              stop.coordinate.latitude != 0 || stop.coordinate.longitude != 0 else { return nil }
+        return stop.coordinate
+    }
+
+    /// The rake without the locomotive.
+    var coaches: [String] { formation.filter { $0 != "ENG" } }
+
+    /// Your coach's place in the rake counted from the engine (1 is right
+    /// behind it), the same wherever it is shown.
+    var coachPosition: Int? {
+        seat.flatMap { coaches.firstIndex(of: $0.coach) }.map { $0 + 1 }
+    }
 }
 
 /// The pinned top of a train's sheet: what train, which day, where to where.
@@ -113,7 +134,8 @@ struct TrainDetailPanel: View {
     // MARK: Status
 
     private var statusCard: some View {
-        Button { onOpen(trip.isLive ? .timeline : .punctuality) } label: {
+        // Moving or arrived: the journey itself. Before that: how this train usually runs.
+        Button { onOpen(trip.isLive || trip.hasArrived ? .timeline : .punctuality) } label: {
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(trip.headline).font(.title3.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.8)
@@ -155,7 +177,10 @@ struct TrainDetailPanel: View {
     }
 
     private var statusNote: String {
-        if trip.isLive { return "\(trip.liveText) · \(trip.nextText)" }
+        if trip.isLive {
+            let parts = [trip.liveText, trip.nextText].filter { !$0.isEmpty }
+            return parts.isEmpty ? "On its way. See the journey" : parts.joined(separator: " · ")
+        }
         if trip.hasArrived { return "Arrived. See how the journey went" }
         if let p = punctuality {
             return p.averageDelay <= 5 ? "This train is usually on time" : "Usually \(Format.span(minutes: p.averageDelay)) late at \(trip.toCity)"
@@ -280,10 +305,10 @@ struct TrainDetailPanel: View {
     // MARK: Where to stand
 
     private var coachPlace: String? {
-        guard let coach = trip.seat?.coach, let index = trip.formation.firstIndex(of: coach), trip.formation.count > 1 else { return nil }
-        let share = Double(index) / Double(trip.formation.count - 1)
+        guard let coach = trip.seat?.coach, let position = trip.coachPosition, trip.coaches.count > 1 else { return nil }
+        let share = Double(position - 1) / Double(trip.coaches.count - 1)
         let place = share < 0.34 ? "near the engine" : (share < 0.67 ? "in the middle" : "towards the rear")
-        return "Coach \(coach) stops \(place), \(index) coaches from the engine"
+        return "Coach \(coach) stops \(place): coach \(position) of \(trip.coaches.count) from the engine"
     }
 
     private var standCard: some View {
@@ -690,7 +715,12 @@ struct TrainActionBar: View {
 
                 Menu {
                     Button { onOpen(.timeline) } label: { Label("Journey Timeline", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
-                    Button { onOpen(.boarding) } label: { Label("Platform & Coach", systemImage: "figure.walk") }
+                    // Where to Stand is Pro, here as in the sheet's own card.
+                    Button {
+                        if store.hasPro(tripID: trip.id) { onOpen(.boarding) } else { onPro() }
+                    } label: {
+                        Label("Platform & Coach", systemImage: "figure.walk")
+                    }
                     if trip.hasTicket {
                         Button { onOpen(.ticket) } label: { Label("Ticket", systemImage: "ticket.fill") }
                     } else {
@@ -739,10 +769,16 @@ struct ShareTripView: View {
     @State private var code: String?
     @State private var message: String?
     @State private var working = false
+    /// Typed here and kept until the code is created: binding the field to
+    /// the store would make it disappear after the first letter.
+    @State private var draftName = ""
 
     private var summary: String {
         "\(trip.number) \(trip.name), \(trip.fromCity) to \(trip.toCity). \(trip.headline)."
     }
+
+    private var storedName: String { store.userName.trimmingCharacters(in: .whitespaces) }
+    private var name: String { storedName.isEmpty ? draftName.trimmingCharacters(in: .whitespaces) : storedName }
 
     var body: some View {
         SheetScaffold(title: "Share Trip", subtitle: "\(trip.number) \(trip.name) · \(trip.fromCode) → \(trip.toCode)") {
@@ -759,7 +795,6 @@ struct ShareTripView: View {
             }
 
             Card {
-                @Bindable var store = store
                 Text("Let friends follow live").font(.headline)
                 Text("Friends type your code in their Friends tab and see this train, and the rest of My Trains, move on their map.")
                     .font(.subheadline)
@@ -780,10 +815,11 @@ struct ShareTripView: View {
                     }
                     .buttonStyle(.glassProminent)
                 } else {
-                    if store.userName.trimmingCharacters(in: .whitespaces).isEmpty {
-                        TextField("Your first name", text: $store.userName)
+                    if storedName.isEmpty || !draftName.isEmpty {
+                        TextField("Your first name", text: $draftName)
                             .textContentType(.givenName)
                             .submitLabel(.done)
+                            .onSubmit { Task { await create() } }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
                             .background(Color.white.opacity(0.1), in: Capsule())
@@ -799,7 +835,7 @@ struct ShareTripView: View {
                         .padding(.vertical, 6)
                     }
                     .buttonStyle(.glassProminent)
-                    .disabled(working || store.userName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(working || name.isEmpty)
                 }
                 if let message {
                     Text(message).font(.footnote).foregroundStyle(Color.orange)
@@ -809,9 +845,11 @@ struct ShareTripView: View {
     }
 
     private func create() async {
+        guard !working, !name.isEmpty else { return }
         working = true
         message = nil
         defer { working = false }
+        if storedName.isEmpty { store.userName = name }
         do {
             code = try await store.myShareCode()
         } catch {

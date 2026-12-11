@@ -117,7 +117,8 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var list: some View {
-        if !store.hasLoaded {
+        // Cached readings show straight away; the spinner is only for a first launch with nothing to show.
+        if !store.hasLoaded && trips.isEmpty {
             HStack(spacing: 10) {
                 ProgressView()
                 Text("Loading your trains…").foregroundStyle(Color.secondary)
@@ -196,7 +197,7 @@ struct TripRow: View {
                 if trip.isLive {
                     ProgressBar(value: trip.progress).padding(.top, 4)
                     HStack {
-                        Text("LIVE · \(trip.liveText)")
+                        Text(trip.liveText.isEmpty ? "LIVE" : "LIVE · \(trip.liveText)")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Color.green)
                             .lineLimit(1)

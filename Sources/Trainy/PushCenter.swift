@@ -245,6 +245,10 @@ final class PushCenter {
 
     private func syncOnce() async {
         guard let store else { return }
+        // While some train in My Trains has no reading, `trips` is short of
+        // it: sending now would drop it from the server's watch list, or
+        // delete the registration outright. The next load tries again.
+        guard !store.tripsIncomplete else { return }
         let body = registration(store)
         if let suppressed {
             guard body != suppressed else { return }
