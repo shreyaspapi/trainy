@@ -65,9 +65,20 @@ struct StationsPanel: View {
     }
 
     var body: some View {
-        @Bindable var center = center
         PanelScaffold(startExpanded: false) {
-            VStack(alignment: .leading, spacing: 12) {
+            // Pinned, so the region chips can scroll sideways at half height
+            // (the content area's drag owns every touch there).
+            header
+        } panel: {
+            content
+                .padding(.top, 4)
+        }
+        .task(id: "\(center.window.rawValue)|\(center.region.rawValue)") { await center.load() }
+    }
+
+    private var header: some View {
+        @Bindable var center = center
+        return VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
                     Text("Stations").font(.largeTitle.bold())
                     Spacer()
@@ -111,11 +122,7 @@ struct StationsPanel: View {
                     }
                     .scrollIndicators(.hidden)
                 }
-
-                content
-            }
         }
-        .task(id: "\(center.window.rawValue)|\(center.region.rawValue)") { await center.load() }
     }
 
     @ViewBuilder private var content: some View {
@@ -130,7 +137,7 @@ struct StationsPanel: View {
                 EmptyState(
                     systemImage: "building.columns",
                     title: "Nothing to show yet",
-                    message: "Stations fill in as Trainy follows trains through them. Try Today, or another region."
+                    message: "Trainy reads the live boards of India's busiest stations through the day, so this fills in soon. Try Today, or another region."
                 )
             }
         } else {
@@ -159,7 +166,7 @@ struct StationsPanel: View {
                     if station.id != group.stations.last?.id { Divider().padding(.leading, 68) }
                 }
             }
-            Text("From trains Trainy follows, so smaller stations may be missing. On time means within 15 minutes.")
+            Text("From the live boards of India's busiest stations and the trains Trainy follows, so smaller stations may be missing. On time means within 15 minutes.")
                 .font(.footnote)
                 .foregroundStyle(Color.secondary)
                 .padding(.top, 8)

@@ -14,6 +14,7 @@
  * 3. Without coordinates either, the region is unknown (`null`).
  */
 import type { StationRegion } from '../domain/contract.js';
+import { directoryStation } from './directory.js';
 
 const TABLE: Record<StationRegion, readonly string[]> = {
   north: [
@@ -76,7 +77,14 @@ export function regionFromCoordinates(lat: number, lon: number): StationRegion {
   return 'central';
 }
 
-/** The table first, then the coordinates; `null` when neither places the station. */
+/**
+ * The table first, then the coordinates given, then the station directory's;
+ * `null` when none of them places the station.
+ */
 export function regionOf(code: string, lat: number | null, lon: number | null): StationRegion | null {
-  return knownRegion(code) ?? (lat !== null && lon !== null ? regionFromCoordinates(lat, lon) : null);
+  const known = knownRegion(code);
+  if (known) return known;
+  if (lat !== null && lon !== null) return regionFromCoordinates(lat, lon);
+  const station = directoryStation(code);
+  return station && station.lat !== null && station.lon !== null ? regionFromCoordinates(station.lat, station.lon) : null;
 }

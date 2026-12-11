@@ -34,7 +34,7 @@ const EnvSchema = z.object({
   PORT: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(65535).default(8787)),
   RAILRADAR_API_KEY: z.preprocess(blankAsUnset, z.string().trim().optional()),
   RAILRADAR_BASE_URL: z.preprocess(blankAsUnset, z.url().default('https://api.railradar.in/v1')),
-  RAILRADAR_MONTHLY_BUDGET: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(100)),
+  RAILRADAR_MONTHLY_BUDGET: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(30_000)),
   RAILRADAR_TIMEOUT_MS: z.preprocess(blankAsUnset, z.coerce.number().int().min(100).max(60_000).default(8000)),
   RAILRADAR_PER_MINUTE: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(10)),
   RAILRADAR_PACE_BURST: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).optional()),
@@ -48,6 +48,10 @@ const EnvSchema = z.object({
   ...Object.fromEntries(
     Object.keys(ORDER_OVERRIDES).map((name) => [`PROVIDER_ORDER_${name}`, z.preprocess(blankAsUnset, providerList.optional())]),
   ),
+  /** How often each hub station board is read for the station delay board, in minutes; 0 turns it off. */
+  STATION_POLL_CYCLE_MINUTES: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).max(10_080).default(180)),
+  /** Comma-separated station codes to poll instead of the built-in hubs. */
+  STATION_POLL_STATIONS: z.preprocess(blankAsUnset, z.string().trim().optional()),
   PROVIDER_ENRICH: z.preprocess(blankAsUnset, z.enum(['true', 'false', '1', '0']).default('true')),
   CIRCUIT_FAILURES: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(100).default(3)),
   CIRCUIT_COOLDOWN_SECONDS: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(86_400).default(60)),
@@ -119,6 +123,8 @@ export interface Config {
   providerOrderOverrides: Partial<Record<Capability, ProviderName[]>>;
   /** Fill missing optional fields from a later provider that has budget. */
   enrich: boolean;
+  /** Hub station boards read on a schedule for the station delay board. */
+  stationPoll: { cycleMinutes: number; stations: string[] | undefined };
   /** Failures in a row that open a provider's circuit. */
   circuitFailures: number;
   /** How long an open circuit keeps a provider out before one trial request. */
@@ -189,6 +195,10 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     providerOrder: values.PROVIDER_ORDER,
     providerOrderOverrides,
     enrich: values.PROVIDER_ENRICH === 'true' || values.PROVIDER_ENRICH === '1',
+    stationPoll: {
+      cycleMinutes: values.STATION_POLL_CYCLE_MINUTES,
+      stations: values.STATION_POLL_STATIONS?.split(',').map((code) => code.trim().toUpperCase()).filter(Boolean),
+    },
     circuitFailures: values.CIRCUIT_FAILURES,
     circuitCooldownMs: values.CIRCUIT_COOLDOWN_SECONDS * 1000,
     production: values.NODE_ENV === 'production',

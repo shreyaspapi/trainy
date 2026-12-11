@@ -36,6 +36,7 @@ import { ApnsSender, DisabledPushSender, type PushSender } from './push/ApnsSend
 import { filePushRepository, type PushRepository } from './push/PushRepository.js';
 import { PushService } from './push/PushService.js';
 import { PushWatcher } from './push/PushWatcher.js';
+import { StationBoardPoller } from './stats/StationBoardPoller.js';
 import { MemoryCache } from './services/cache.js';
 import { RailService } from './services/RailService.js';
 import { JsonFileStationStatsRepository, type StationStatsRepository } from './stats/StationStatsRepository.js';
@@ -195,6 +196,7 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     topic: config.push.topic,
   });
   const watcher = new PushWatcher({ rail, push, sender, clock, logger, topic: config.push.topic, maxRuns: config.push.maxRuns });
+  const stationPoller = new StationBoardPoller({ rail, logger, stations: config.stationPoll.stations, cycleMinutes: config.stationPoll.cycleMinutes });
 
   return {
     rail,
@@ -202,6 +204,7 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     accounts,
     push,
     watcher,
+    stationPoller,
     stationStats,
     providerName: router.name,
     budget: () => primaryBudget.snapshot(),

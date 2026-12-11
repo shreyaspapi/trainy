@@ -19,6 +19,7 @@ async function main(): Promise<void> {
 
   await app.listen({ host: config.host, port: config.port });
   deps.watcher?.start();
+  deps.stationPoller?.start();
   const providers = (deps.providers?.() ?? []).map(({ name, budget }) => `${name} ${budget ? `${budget.used}/${budget.limit}` : 'no quota'}`);
   logger.info({ providers }, 'trainy backend ready');
 }

@@ -39,8 +39,8 @@ describe('RailRadar provider end to end', () => {
     expect((await get('/health')).body).toEqual({
       status: 'ok',
       provider: 'railradar',
-      budget: { used: 0, limit: 100 },
-      providers: [{ name: 'railradar', budget: { used: 0, limit: 100 }, circuit: 'closed' }],
+      budget: { used: 0, limit: 30_000 },
+      providers: [{ name: 'railradar', budget: { used: 0, limit: 30_000 }, circuit: 'closed' }],
     });
     expect(calls).toHaveLength(0);
   });
@@ -151,7 +151,7 @@ describe('RailRadar provider end to end', () => {
       '/v1/trains/12919/live?date=2026-11-02&haltsOnly=true&includeCoordinates=true',
       '/v1/trains/12919/route?format=geojson',
     ]);
-    expect((await get('/health')).body.budget).toEqual({ used: 3, limit: 100 });
+    expect((await get('/health')).body.budget).toEqual({ used: 3, limit: 30_000 });
   });
 
   it('maps every other endpoint into the contract', async () => {
@@ -247,7 +247,7 @@ describe('RailRadar provider end to end', () => {
       const { fetch } = fakeFetch(() => jsonResponse(loadFixture('search-trains'), 200, { 'X-RateLimit-Remaining-Month': '1' }));
       const { get } = start({}, fetch);
       await get('/v1/trains/search?q=raj');
-      expect((await get('/health')).body.budget).toEqual({ used: 99, limit: 100 });
+      expect((await get('/health')).body.budget).toEqual({ used: 29_999, limit: 30_000 });
     });
   });
 
