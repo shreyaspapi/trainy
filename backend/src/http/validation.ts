@@ -4,9 +4,20 @@
  * plain sentence the app can show.
  */
 import { z } from 'zod';
-import { BoardTypeSchema, SHARE_MAX_TRIPS, ShareCodeSchema, ShareKeySchema } from '../domain/contract.js';
+import {
+  BoardTypeSchema,
+  PASSPORT_MAX_PERIODS,
+  PASSPORT_MAX_RECENT,
+  PASSPORT_MAX_STATIONS,
+  SHARE_MAX_TRIPS,
+  ShareCodeSchema,
+  ShareKeySchema,
+  StatsRegionSchema,
+  StatsWindowSchema,
+} from '../domain/contract.js';
 import { BadRequestError } from '../domain/errors.js';
-import { isValidDate } from '../domain/time.js';
+import { isValidDate, parseIsoToMs, toIstIso } from '../domain/time.js';
+import { MAX_FRIEND_TRIPS } from '../push/model.js';
 
 /** A required string with a readable message for "missing" and "wrong type". */
 const requiredString = (message: string) => z.string({ error: message });
@@ -53,6 +64,12 @@ export const BoardQuery = z.object({
     .transform((hours) => Number(hours) as 2 | 4 | 8),
 });
 
+/** `GET /v1/stations/stats`: defaults `3h` and `all`. */
+export const StationStatsQuery = z.object({
+  window: StatsWindowSchema.default('3h'),
+  region: StatsRegionSchema.default('all'),
+});
+
 export const BetweenQuery = z
   .object({
     from: stationCode('The from station'),
@@ -71,6 +88,59 @@ const SharedTripBody = z.object(
   { error: 'Each trip must be an object.' },
 );
 
+/** Upper-case station code inside the passport; any case is accepted. */
+const passportStation = z
+  .string()
+  .regex(/^[A-Za-z0-9]{1,10}$/)
+  .transform((code) => code.toUpperCase());
+
+const passportCount = z.number().int().min(0);
+
+/**
+ * The owner's passport summary, as `SharePassportSchema` in the contract but
+ * accepting station codes in any case and ignoring unknown fields (like every
+ * other body). Every problem in it reads "The passport is not valid."
+ */
+const PassportBody = z.object({
+  /** Any ISO 8601 timestamp with an offset; stored with `+05:30`. */
+  updatedAt: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/)
+    .refine((value) => parseIsoToMs(value) !== null)
+    .transform((value) => toIstIso(parseIsoToMs(value) ?? 0)),
+  firstTrip: z.string().refine(isValidDate).nullable(),
+  periods: z
+    .array(
+      z.object({
+        key: z.string().regex(/^(all|\d{4})$/),
+        trips: passportCount,
+        distanceKm: z.number().min(0),
+        minutes: passportCount,
+        stations: passportCount,
+        states: passportCount,
+        overnight: passportCount,
+        delayedTrips: passportCount,
+        delayMinutes: passportCount,
+        knownDelays: passportCount,
+      }),
+    )
+    .max(PASSPORT_MAX_PERIODS),
+  stationCodes: z.array(passportStation).max(PASSPORT_MAX_STATIONS),
+  recent: z
+    .array(
+      z.object({
+        month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+        trainNumber: z.string().regex(/^\d{5}$/),
+        trainName: z.string().trim().min(1).max(60),
+        fromCode: passportStation,
+        toCode: passportStation,
+        delayMinutes: passportCount.nullable(),
+        cancelled: z.boolean(),
+      }),
+    )
+    .max(PASSPORT_MAX_RECENT),
+});
+
 export const ShareBody = z.object({
   name: requiredString('A name is required.')
     .trim()
@@ -80,6 +150,8 @@ export const ShareBody = z.object({
   trips: z
     .array(SharedTripBody, { error: 'The trips must be a list.' })
     .max(SHARE_MAX_TRIPS, `At most ${SHARE_MAX_TRIPS} trains can be shared.`),
+  /** Left out: an update keeps the stored passport. `null`: it is removed. */
+  passport: PassportBody.nullable().optional(),
 });
 
 /** The key returned when the share was created, required to change or delete it. */
@@ -94,6 +166,20 @@ const shareCodeParam = () =>
     .pipe(ShareCodeSchema);
 
 export const ShareParams = z.object({ code: shareCodeParam() });
+
+/**
+ * Optional `X-Viewer-Code` and `X-Viewer-Key` on `GET /v1/shares/:code`: the
+ * reader's own share code and key. Both present and well formed gives the
+ * viewer; anything else is an anonymous reader, never an error.
+ */
+export function shareViewer(headers: Record<string, unknown>): { code: string; key: string } | undefined {
+  const code = headers['x-viewer-code'];
+  const key = headers['x-viewer-key'];
+  if (typeof code !== 'string' || typeof key !== 'string') return undefined;
+  const parsedCode = ShareCodeSchema.safeParse(code.trim().toUpperCase());
+  const parsedKey = ShareKeySchema.safeParse(key.trim());
+  return parsedCode.success && parsedKey.success ? { code: parsedCode.data, key: parsedKey.data } : undefined;
+}
 
 /** `/v1/shares/:code/follows/:friend`: the caller's own code, then the code they added. */
 export const FollowParams = z.object({ code: shareCodeParam(), friend: shareCodeParam() });
@@ -129,6 +215,20 @@ const PushTripBody = SharedTripBody.extend({
   platform: z.boolean({ error: 'The trip platform setting must be true or false.' }).optional(),
 });
 
+/** A friend's train to alert about. */
+const FriendTripBody = SharedTripBody.extend({
+  name: requiredString("The friend's name is required.")
+    .trim()
+    .min(1, "The friend's name is required.")
+    .max(40, "The friend's name must be at most 40 characters.")
+    .regex(/^[^\p{Cc}]+$/u, "The friend's name contains characters that are not allowed."),
+  friendID: requiredString('The friendID is required.')
+    .min(1, 'The friendID is required.')
+    .max(64, 'The friendID must be at most 64 characters.')
+    .regex(/^[^\p{Cc}]+$/u, 'The friendID contains characters that are not allowed.'),
+  level: z.enum(['arrived', 'basics', 'everything'], { error: 'The friend alert level must be arrived, basics or everything.' }),
+});
+
 export const DeviceBody = z.object({
   environment: apnsEnvironment,
   prefs: z.object(
@@ -137,12 +237,19 @@ export const DeviceBody = z.object({
       delays: preference('delays'),
       chart: preference('chart'),
       arrival: preference('arrival'),
+      /** Added December 2026; older app versions leave it out. */
+      journey: preference('journey').default(false),
     },
     { error: 'The prefs must be an object.' },
   ),
   trips: z
     .array(PushTripBody, { error: 'The trips must be a list.' })
     .max(SHARE_MAX_TRIPS, `At most ${SHARE_MAX_TRIPS} trips can be registered.`),
+  /** Added December 2026; older app versions leave it out. */
+  friendTrips: z
+    .array(FriendTripBody, { error: 'The friendTrips must be a list.' })
+    .max(MAX_FRIEND_TRIPS, `At most ${MAX_FRIEND_TRIPS} friend trips can be registered.`)
+    .default([]),
 });
 
 /** The phone's own device token, registered with `PUT /v1/devices/:token`. */
@@ -169,6 +276,9 @@ const FIELD_MESSAGES: Record<string, string> = {
   hours: 'The hours must be 2, 4 or 8.',
   code: 'The share code must be 6 characters.',
   'x-share-key': 'The share key is not valid.',
+  passport: 'The passport is not valid.',
+  window: 'The window must be 3h or today.',
+  region: 'The region must be all, north, west, south, east, central or northeast.',
 };
 
 /** Parses `input` with `schema` or throws `BadRequestError` carrying the first problem as a sentence. */

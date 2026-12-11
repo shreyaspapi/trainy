@@ -78,6 +78,17 @@ export interface ServiceResult<T> {
   source: ProviderName;
 }
 
+/**
+ * Told about every train the service assembles with a live reading and every
+ * station board it reads, cached or not (the station delay stats feed on
+ * them, so they cost no upstream request). Must not throw; if it does, the
+ * answer goes out regardless.
+ */
+export interface RailObserver {
+  recordTrain(train: Train): void;
+  recordBoard(board: StationBoardData): void;
+}
+
 export interface RailServiceOptions {
   provider: RailProvider;
   cache: Cache;
@@ -89,6 +100,8 @@ export interface RailServiceOptions {
   liveRefresh?: Partial<LiveRefreshPolicy>;
   /** Ask for PNR confirmation chances (default false: they are per user and costly). */
   pnrPrediction?: boolean;
+  /** Sees assembled trains and station boards (station delay stats). */
+  observer?: RailObserver;
 }
 
 const result = <T, U>(fetched: Fetched<Sourced<T>>, data: U): ServiceResult<U> => ({
@@ -111,8 +124,10 @@ export class RailService {
   private readonly ttl: Record<keyof typeof TTL, number>;
   private readonly liveRefresh: LiveRefreshPolicy;
   private readonly pnrPrediction: boolean;
+  private readonly observer: RailObserver | undefined;
 
   constructor(options: RailServiceOptions) {
+    this.observer = options.observer;
     this.ttl = { ...TTL, ...options.ttl };
     this.liveRefresh = { ...DEFAULT_LIVE_REFRESH, ...options.liveRefresh };
     this.pnrPrediction = options.pnrPrediction ?? false;
@@ -207,6 +222,8 @@ export class RailService {
       liveFetchedAtMs: live?.fetchedAt ?? now,
     });
 
+    if (snapshot) this.observe((observer) => observer.recordTrain(data));
+
     const parts: Fetched<unknown>[] = [timetableFetch, geometry, live, formation].filter((part) => part !== null);
     // The live part is what changes; when there is none, the timetable dates the response.
     const dating = snapshot && live ? live : timetableFetch;
@@ -272,6 +289,7 @@ export class RailService {
       this.load('getStationBoard', stationCode, BOARD_READ_HOURS),
     );
     const board = fetched.value.value;
+    this.observe((observer) => observer.recordBoard(board));
     const entries = withinHours(board.entries, this.clock.now(), hours);
     return result(fetched, { station: board.station, rows: toBoardRows(entries, type) });
   }
@@ -308,6 +326,16 @@ export class RailService {
       stale: stats.stale || (disruptions?.stale ?? false),
       source: stats.value.source,
     };
+  }
+
+  /** Hands data to the observer; its failure never fails the request. */
+  private observe(tell: (observer: RailObserver) => void): void {
+    if (!this.observer) return;
+    try {
+      tell(this.observer);
+    } catch (error) {
+      this.logger.warn({ err: (error as Error).message }, 'rail observer failed');
+    }
   }
 
   /** A cached provider call whose failure is tolerated: expected errors become `null`. */

@@ -2,10 +2,12 @@
  * Push notifications and Live Activity updates: what is stored per device and
  * per Live Activity, and the content state sent to the Lock Screen.
  *
- * A device registration holds the APNs token, the user's alert preferences
- * and their upcoming trips (with a PNR when they gave one). Each trip carries
- * what has already been sent for it, so an alert is never sent twice, also
- * across restarts.
+ * A device registration holds the APNs token, the user's alert preferences,
+ * their upcoming trips (with a PNR when they gave one) and their friends'
+ * trains they want alerts about. Each trip carries what has already been sent
+ * for it, so an alert is never sent twice, also across restarts.
+ *
+ * Fields added later have defaults, so records written before them still load.
  */
 import { z } from 'zod';
 
@@ -20,8 +22,12 @@ export const PushPrefsSchema = z.strictObject({
   delays: z.boolean(),
   chart: z.boolean(),
   arrival: z.boolean(),
+  /** "Along the way": leaving the boarding station, and the destination being the next stop. Added December 2026. */
+  journey: z.boolean().default(false),
 });
 export type PushPrefs = z.infer<typeof PushPrefsSchema>;
+/** Preferences as the app sends them; `journey` may be left out by older versions. */
+export type PushPrefsInput = z.input<typeof PushPrefsSchema>;
 
 /** One journey: a train run (`date` is the start date at the train's origin) and the user's own stations. */
 export const PushTripSchema = z.strictObject({
@@ -32,7 +38,11 @@ export const PushTripSchema = z.strictObject({
 });
 export type PushTrip = z.infer<typeof PushTripSchema>;
 
-/** What has been sent for one trip of one device. */
+/**
+ * What has been sent for one trip of one device. A friend's trip uses the
+ * same record: `arrival` is then the "has arrived" alert and `approaching`
+ * the one about an hour before.
+ */
 export const NotifiedSchema = z.strictObject({
   /** Platform last announced at `fromCode` / `toCode`. */
   platformFrom: z.string().nullable(),
@@ -44,6 +54,12 @@ export const NotifiedSchema = z.strictObject({
   arrival: z.boolean(),
   /** The journey reached `toCode` or the train was cancelled: nothing more to watch. */
   done: z.boolean(),
+  /** The "approaching" alert went out (own trips: about 30 min before arrival; friends: about 60). Added December 2026. */
+  approaching: z.boolean().default(false),
+  /** The train left `fromCode` and that was announced (or was too long ago to announce). Added December 2026. */
+  departed: z.boolean().default(false),
+  /** "Next stop" for `toCode` was announced (or is not worth announcing). Added December 2026. */
+  nextStop: z.boolean().default(false),
 });
 export type Notified = z.infer<typeof NotifiedSchema>;
 
@@ -55,6 +71,9 @@ export const freshNotified = (): Notified => ({
   chart: false,
   arrival: false,
   done: false,
+  approaching: false,
+  departed: false,
+  nextStop: false,
 });
 
 export const StoredDeviceTripSchema = PushTripSchema.extend({
@@ -69,6 +88,31 @@ export const StoredDeviceTripSchema = PushTripSchema.extend({
 });
 export type StoredDeviceTrip = z.infer<typeof StoredDeviceTripSchema>;
 
+/**
+ * How much a user hears about a friend's train:
+ * - `arrived`: only that it reached the friend's `toCode`;
+ * - `basics`: also a cancellation, a delay of 30 min (and each further 30),
+ *   leaving the friend's `fromCode` and about an hour before arrival;
+ * - `everything`: also every delay change an own trip's delay alert would
+ *   announce, and the platform at the friend's `toCode` (for a pickup).
+ */
+export const FriendAlertLevelSchema = z.enum(['arrived', 'basics', 'everything']);
+export type FriendAlertLevel = z.infer<typeof FriendAlertLevelSchema>;
+
+/** At most this many friends' trips per device. */
+export const MAX_FRIEND_TRIPS = 20;
+
+/** A friend's journey the device wants alerts about. Tracked apart from the user's own trips, even on the same train. */
+export const StoredFriendTripSchema = PushTripSchema.extend({
+  /** The friend's first name, as shown in the alert. */
+  name: z.string().min(1).max(40),
+  /** The app's own identifier of the friend (sent back in the alert payload). */
+  friendID: z.string().min(1).max(64),
+  level: FriendAlertLevelSchema,
+  notified: NotifiedSchema,
+});
+export type StoredFriendTrip = z.infer<typeof StoredFriendTripSchema>;
+
 const hexToken = z.string().regex(/^[0-9a-f]{64,200}$/);
 
 export const StoredDeviceSchema = z.strictObject({
@@ -76,6 +120,8 @@ export const StoredDeviceSchema = z.strictObject({
   environment: ApnsEnvironmentSchema,
   prefs: PushPrefsSchema,
   trips: z.array(StoredDeviceTripSchema),
+  /** Friends' trains to alert about. Added December 2026. */
+  friendTrips: z.array(StoredFriendTripSchema).default([]),
   /**
    * APNs accepted a silent push to this token in this environment. Only
    * validated devices (and the Live Activities tied to them) are watched.
@@ -149,6 +195,9 @@ export const ACTIVITY_ATTRIBUTES_TYPE = 'TrainActivityAttributes';
 
 /** Identity of a trip within a registration. */
 export const tripKey = (trip: PushTrip): string => `${trip.trainNumber}|${trip.date}|${trip.fromCode}|${trip.toCode}`;
+
+/** Identity of a friend's trip within a registration: the same journey for two friends is two trips. */
+export const friendTripKey = (trip: PushTrip & { friendID: string }): string => `${trip.friendID}|${tripKey(trip)}`;
 
 /** Identity of a train run, the unit of work shared by every device on it. */
 export const runKey = (trip: Pick<PushTrip, 'trainNumber' | 'date'>): string => `${trip.trainNumber}|${trip.date}`;

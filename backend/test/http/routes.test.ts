@@ -3,11 +3,20 @@ import { pino } from 'pino';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryAccountRepository } from '../../src/accounts/AccountRepository.js';
 import { AccountService } from '../../src/accounts/AccountService.js';
-import { ErrorEnvelopeSchema, HealthSchema, MetaSchema } from '../../src/domain/contract.js';
+import {
+  CreatedShareSchema,
+  ErrorEnvelopeSchema,
+  HealthSchema,
+  MetaSchema,
+  ShareSchema,
+  StationStatsSchema,
+  envelopeOf,
+} from '../../src/domain/contract.js';
 import { buildApp } from '../../src/http/app.js';
 import type { RailService } from '../../src/services/RailService.js';
 import { MemoryShareRepository } from '../../src/shares/ShareRepository.js';
 import { ShareService } from '../../src/shares/ShareService.js';
+import { MemoryStationStatsRepository } from '../../src/stats/StationStatsRepository.js';
 import { SECOND, TestClock } from '../helpers.js';
 import { NOW, createTestApp, type TestApp } from './testApp.js';
 
@@ -275,6 +284,74 @@ describe('GET /v1/stations/:code/board', () => {
   });
 });
 
+describe('GET /v1/stations/stats', () => {
+  const seededRepository = () => {
+    const repository = new MemoryStationStatsRepository();
+    const at = Date.parse(NOW) - 30 * 60 * SECOND;
+    repository.save({
+      observations: ['12001', '12002', '12003'].map((trainNumber, index) => ({
+        station: 'NDLS',
+        trainNumber,
+        date: '2026-12-09',
+        kind: 'dep' as const,
+        delayMinutes: index * 30,
+        cancelled: false,
+        at,
+      })),
+      stations: { NDLS: { name: 'New Delhi', lat: 28.64, lon: 77.22 } },
+    });
+    return repository;
+  };
+
+  it('defaults to the last 3 hours in every region', async () => {
+    const { get } = start({}, { stationStatsRepository: seededRepository() });
+    const response = await get('/v1/stations/stats');
+    expect(response.status).toBe(200);
+    expect(envelopeOf(StationStatsSchema).parse(response.body)).toEqual(response.body);
+    expect(response.body).toEqual({
+      data: {
+        window: '3h',
+        region: 'all',
+        generatedAt: NOW,
+        stations: [
+          {
+            code: 'NDLS',
+            name: 'New Delhi',
+            region: 'north',
+            lat: 28.64,
+            lon: 77.22,
+            departures: { count: 3, onTimePercent: 33, averageDelayMinutes: 30, cancelledPercent: 0 },
+            arrivals: null,
+            severity: 'major',
+          },
+        ],
+      },
+      meta: freshMeta,
+    });
+  });
+
+  it('takes a window and a region', async () => {
+    const { get } = start({}, { stationStatsRepository: seededRepository() });
+    expect((await get('/v1/stations/stats?window=today&region=north')).body.data).toMatchObject({ window: 'today', region: 'north', stations: [{ code: 'NDLS' }] });
+    expect((await get('/v1/stations/stats?region=south')).body.data.stations).toEqual([]);
+  });
+
+  it('makes no upstream request and starts empty', async () => {
+    const { get } = start();
+    const response = await get('/v1/stations/stats');
+    expect(response.body.data.stations).toEqual([]);
+    expect(response.body.meta.cached).toBe(false);
+  });
+
+  it.each([
+    ['/v1/stations/stats?window=1h', 'The window must be 3h or today.'],
+    ['/v1/stations/stats?region=everywhere', 'The region must be all, north, west, south, east, central or northeast.'],
+  ])('rejects %s', async (path, message) => {
+    const { get } = start();
+    expect(expectError(await get(path), 400, 'bad_request')).toBe(message);
+  });
+});
+
 describe('GET /v1/trains/between', () => {
   it('lists trains between two stations on a date', async () => {
     const { get } = start();
@@ -334,8 +411,8 @@ describe('shares', () => {
     const body = created.json();
     expect(body.meta).toEqual(freshMeta);
     const { key, ...data } = body.data;
-    expect(data).toEqual({ code: data.code, ...share, createdAt: NOW, updatedAt: NOW });
-    expect(Object.keys(body.data)).toEqual(['code', 'name', 'trips', 'createdAt', 'updatedAt', 'key']);
+    expect(data).toEqual({ code: data.code, ...share, createdAt: NOW, updatedAt: NOW, passport: null });
+    expect(Object.keys(body.data)).toEqual(['code', 'name', 'trips', 'createdAt', 'updatedAt', 'passport', 'key']);
     expect(data.code).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
     expect(key).toMatch(/^[A-Za-z0-9_-]{43}$/);
 
@@ -402,6 +479,119 @@ describe('shares', () => {
     expect((await followers(aarav.code, aarav.key)).json().data).toEqual({ followers: [] });
   });
 
+  describe('passports and hidden friends', () => {
+    const passport = {
+      updatedAt: '2026-12-09T16:30:00Z',
+      firstTrip: '2024-03-02',
+      periods: [{ key: 'all', trips: 3, distanceKm: 2772, minutes: 1864, stations: 4, states: 3, overnight: 2, delayedTrips: 1, delayMinutes: 6, knownDelays: 3 }],
+      stationCodes: ['mmct', 'NDLS'],
+      recent: [{ month: '2026-11', trainNumber: '12951', trainName: 'Mumbai Rajdhani', fromCode: 'MMCT', toCode: 'ndls', delayMinutes: 6, cancelled: false, extra: 1 }],
+    };
+    const stored = {
+      ...passport,
+      updatedAt: '2026-12-09T22:00:00+05:30',
+      stationCodes: ['MMCT', 'NDLS'],
+      recent: [{ month: '2026-11', trainNumber: '12951', trainName: 'Mumbai Rajdhani', fromCode: 'MMCT', toCode: 'NDLS', delayMinutes: 6, cancelled: false }],
+    };
+    const read = (app: TestApp['app'], code: string, viewer?: { code: string; key: string }) =>
+      app.inject({ method: 'GET', url: `/v1/shares/${code}`, headers: viewer ? { 'x-viewer-code': viewer.code, 'x-viewer-key': viewer.key } : {} });
+    const hiddenRoute = (app: TestApp['app'], method: 'PUT' | 'DELETE' | 'GET', code: string, friend: string | null, key?: string) =>
+      app.inject({ method, url: `/v1/shares/${code}/hidden${friend ? `/${friend}` : ''}`, headers: key ? { 'x-share-key': key } : {} });
+
+    it('uploads a passport, keeps it when an update leaves it out and clears it with null', async () => {
+      const { app } = start();
+      const created = await post(app, { ...share, passport });
+      expect(created.statusCode).toBe(201);
+      const { code, key } = created.json().data;
+      expect(created.json().data.passport).toEqual(stored);
+      expect(CreatedShareSchema.parse(created.json().data)).toBeDefined();
+
+      const kept = await put(app, code, key, share);
+      expect(kept.json().data.passport).toEqual(stored);
+      const cleared = await put(app, code, key, { ...share, passport: null });
+      expect(cleared.statusCode).toBe(200);
+      expect(cleared.json().data.passport).toBeNull();
+      expect((await read(app, code, { code, key })).json().data.passport).toBeNull();
+    });
+
+    it('shows the passport only to a reader who proves their own share', async () => {
+      const { app } = start();
+      const aarav = (await post(app, { ...share, passport })).json().data;
+      const priya = (await post(app, { name: 'Priya', trips: [] })).json().data;
+
+      const asFriend = await read(app, aarav.code, { code: priya.code.toLowerCase(), key: priya.key });
+      expect(asFriend.statusCode).toBe(200);
+      expect(asFriend.json().data).toMatchObject({ trips: share.trips, passport: stored });
+      expect(asFriend.json().meta).toEqual(freshMeta);
+      expect(envelopeOf(ShareSchema).parse(asFriend.json())).toEqual(asFriend.json());
+
+      const anonymous = await read(app, aarav.code);
+      expect(anonymous.json().data).toMatchObject({ trips: share.trips, passport: null });
+      // A bad or malformed viewer key is treated as anonymous, never refused.
+      for (const viewer of [{ code: priya.code, key: aarav.key }, { code: priya.code, key: 'short' }, { code: 'nope', key: priya.key }]) {
+        const response = await read(app, aarav.code, viewer);
+        expect(response.statusCode).toBe(200);
+        expect(response.json().data).toMatchObject({ trips: share.trips, passport: null });
+      }
+      // Only one of the two headers: anonymous.
+      const half = await app.inject({ method: 'GET', url: `/v1/shares/${aarav.code}`, headers: { 'x-viewer-code': priya.code } });
+      expect(half.json().data.passport).toBeNull();
+    });
+
+    it('hides trips and passport from one friend, with routes only the owner can use', async () => {
+      const { app } = start();
+      const aarav = (await post(app, { ...share, passport })).json().data;
+      const priya = (await post(app, { name: 'Priya', trips: [] })).json().data;
+
+      error(await hiddenRoute(app, 'PUT', aarav.code, priya.code), 400, 'bad_request');
+      error(await hiddenRoute(app, 'PUT', aarav.code, priya.code, priya.key), 404, 'not_found');
+      error(await hiddenRoute(app, 'GET', aarav.code, null, priya.key), 404, 'not_found');
+      error(await hiddenRoute(app, 'DELETE', aarav.code, priya.code, priya.key), 404, 'not_found');
+      error(await hiddenRoute(app, 'PUT', aarav.code, aarav.code, aarav.key), 400, 'bad_request');
+      error(await hiddenRoute(app, 'PUT', aarav.code, 'ABC', aarav.key), 400, 'bad_request');
+
+      const hide = await hiddenRoute(app, 'PUT', aarav.code, priya.code.toLowerCase(), aarav.key);
+      expect(hide.statusCode).toBe(204);
+      expect(hide.body).toBe('');
+      expect((await hiddenRoute(app, 'PUT', aarav.code, priya.code, aarav.key)).statusCode).toBe(204);
+      const listed = await hiddenRoute(app, 'GET', aarav.code, null, aarav.key);
+      expect(listed.json()).toEqual({ data: { hidden: [priya.code] }, meta: freshMeta });
+
+      const asPriya = (await read(app, aarav.code, { code: priya.code, key: priya.key })).json().data;
+      expect(asPriya).toEqual({ code: aarav.code, name: 'Aarav', trips: [], createdAt: NOW, updatedAt: NOW, passport: null });
+      expect((await read(app, aarav.code)).json().data.trips).toEqual(share.trips);
+
+      expect((await hiddenRoute(app, 'DELETE', aarav.code, priya.code, aarav.key)).statusCode).toBe(204);
+      expect((await hiddenRoute(app, 'DELETE', aarav.code, priya.code, aarav.key)).statusCode).toBe(204);
+      expect((await hiddenRoute(app, 'GET', aarav.code, null, aarav.key)).json().data).toEqual({ hidden: [] });
+      expect((await read(app, aarav.code, { code: priya.code, key: priya.key })).json().data.passport).toEqual(stored);
+    });
+
+    it.each([
+      ['a passport that is not an object', 'yes'],
+      ['a negative count', { ...passport, periods: [{ ...passport.periods[0], trips: -1 }] }],
+      ['a bad period key', { ...passport, periods: [{ ...passport.periods[0], key: 'last-year' }] }],
+      ['31 periods', { ...passport, periods: Array(31).fill(passport.periods[0]) }],
+      ['13 recent journeys', { ...passport, recent: Array(13).fill(passport.recent[0]) }],
+      ['a bad month', { ...passport, recent: [{ ...passport.recent[0], month: '2026-13' }] }],
+      ['a bad station code', { ...passport, stationCodes: ['NEW DELHI'] }],
+      ['a missing timestamp', { ...passport, updatedAt: undefined }],
+      ['an impossible first trip', { ...passport, firstTrip: '2026-02-30' }],
+    ])('rejects %s', async (_name, value) => {
+      const { app } = start();
+      expect(error(await post(app, { ...share, passport: value }), 400, 'bad_request')).toBe('The passport is not valid.');
+    });
+
+    it('accepts a full passport within the body limit', async () => {
+      const { app } = start();
+      const codes = Array.from({ length: 1000 }, (_, index) => `ST${String(index).padStart(8, '0')}`);
+      const full = { ...passport, stationCodes: codes, periods: Array(30).fill(passport.periods[0]), recent: Array(12).fill(passport.recent[0]) };
+      const created = await post(app, { ...share, passport: full });
+      expect(created.statusCode).toBe(201);
+      expect(created.json().data.passport.stationCodes).toHaveLength(1000);
+    });
+  });
+
   it('normalises the input', async () => {
     const { app } = start();
     const created = await post(app, { name: '  Aarav  ', trips: [{ ...rajdhani, fromCode: 'ndls', toCode: 'mmct', extra: 'ignored' }], extra: 1 });
@@ -456,7 +646,7 @@ describe('shares', () => {
     const form = await app.inject({ method: 'POST', url: '/v1/shares', payload: '<name>Aarav</name>', headers: { 'content-type': 'application/xml' } });
     error(form, 415, 'bad_request');
 
-    error(await post(app, { ...share, name: 'A'.repeat(20_000) }), 413, 'bad_request');
+    error(await post(app, { ...share, name: 'A'.repeat(40_000) }), 413, 'bad_request');
   });
 
   it('validates share codes and answers not found for unknown or expired ones', async () => {
