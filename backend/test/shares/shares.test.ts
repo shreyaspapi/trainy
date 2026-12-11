@@ -277,7 +277,7 @@ describe('ShareService', () => {
       for (const code of codes.slice(0, SHARE_MAX_FOLLOWERS)) await service.hide(aarav.code, aarav.key, code);
       await expect(service.hide(aarav.code, aarav.key, codes.at(-1)!)).rejects.toBeInstanceOf(BadRequestError);
       // Hiding someone already hidden is still fine when full.
-      await expect(service.hide(aarav.code, aarav.key, codes[0])).resolves.toBeUndefined();
+      await expect(service.hide(aarav.code, aarav.key, codes[0]!)).resolves.toBeUndefined();
       const hidden = await service.hidden(aarav.code, aarav.key);
       expect(hidden).toHaveLength(SHARE_MAX_FOLLOWERS);
       expect(hidden).toContain(codes[0]);
