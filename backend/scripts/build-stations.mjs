@@ -1,83 +1,76 @@
 #!/usr/bin/env node
 /**
- * Builds `src/data/stations.generated.ts`, Trainy's station directory.
+ * Builds `src/data/stations.generated.ts`, Trainy's station directory, from
+ * RailRadar's data as downloaded by `fetch-railradar-stations.mjs`:
  *
- *   node scripts/build-stations.mjs <railradar-compressed.json> <datameet-stations.json>
+ *   node scripts/fetch-railradar-stations.mjs <dir> --env .env --all
+ *   node scripts/build-stations.mjs <dir>
  *
- * - Stations and names: RailRadar's current list,
- *   `GET /v1/lookup/stations/compressed` (one request, with our API key), saved
- *   as JSON. Its `data` is `CODE|Name` lines, active stations first
- *   (`meta.activeStationCount`); only the active ones are kept, which leaves
- *   out closed stations and private goods sidings.
- * - Coordinates: datameet's Indian Railways station list (CC0,
- *   https://github.com/datameet/railways, stations.json), matched by code, or
- *   by the old code for stations renamed since (BCT is now MMCT and so on).
- *   Stations it doesn't place keep blank coordinates; the server learns those
- *   from live train data as it sees them.
+ * - Stations and names: `<dir>/compressed.json` (GET /v1/lookup/stations/compressed),
+ *   every code RailRadar knows, `CODE|Name` lines with the active stations
+ *   first (`meta.activeStationCount`). All are kept: active stations, halts and
+ *   closed stations, and goods sidings, so any code a provider sends gets a
+ *   name. The last column says which are active.
+ * - `<dir>/ntes.json` (GET /v1/lookup/stations/ntes, optional): codes on NTES
+ *   that the list lacks are added, as active.
+ * - Coordinates: `<dir>/coordinates.json` (code → { lat, lon }, from RailRadar's
+ *   station search). A station without them keeps blank coordinates; the
+ *   server learns those from live train data as it sees them.
  *
- * Each row is `CODE|Name|lat|lon`. Run again to refresh, e.g. every few months.
+ * Each row is `CODE|Name|lat|lon|A` (A = 1 active, 0 not). Run both again to refresh.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Current code → the code datameet still lists the station under. */
-const OLD_CODES = {
-  MMCT: 'BCT',
-  CSMT: 'CSTM',
-  PRYJ: 'ALD',
-  VGLJ: 'JHS',
-  RKMP: 'HBJ',
-  DDU: 'MGS',
-  AYC: 'FD',
-};
-
-const [railradarPath, datameetPath] = process.argv.slice(2);
-if (!railradarPath || !datameetPath) {
-  console.error('usage: node scripts/build-stations.mjs <railradar-compressed.json> <datameet-stations.json>');
+const dir = process.argv[2];
+if (!dir) {
+  console.error('usage: node scripts/build-stations.mjs <dir with compressed.json and coordinates.json>');
   process.exit(1);
 }
 
-// RailRadar: the current, active stations.
-const railradar = JSON.parse(readFileSync(railradarPath, 'utf8'));
-const active = Number(railradar?.meta?.activeStationCount);
-const lines = String(railradar?.data ?? '').split('\n').filter(Boolean);
+const compressed = JSON.parse(readFileSync(join(dir, 'compressed.json'), 'utf8'));
+const active = Number(compressed?.meta?.activeStationCount);
+const lines = String(compressed?.data ?? '').split('\n').filter(Boolean);
 if (!Number.isInteger(active) || active <= 0 || active > lines.length) {
-  console.error('the RailRadar file has no usable meta.activeStationCount');
+  console.error('compressed.json has no usable meta.activeStationCount');
   process.exit(1);
 }
+const coordinates = JSON.parse(readFileSync(join(dir, 'coordinates.json'), 'utf8'));
+const ntesPath = join(dir, 'ntes.json');
+const ntes = existsSync(ntesPath) ? (JSON.parse(readFileSync(ntesPath, 'utf8')).data ?? {}) : {};
 
-// datameet: positions by code, inside India's bounding box only.
-const round = (value) => Math.round(value * 1e5) / 1e5;
-const positions = new Map();
-for (const feature of JSON.parse(readFileSync(datameetPath, 'utf8')).features ?? []) {
-  const code = String(feature?.properties?.code ?? '').trim().toUpperCase();
-  const coords = feature?.geometry?.type === 'Point' ? feature.geometry.coordinates : null;
-  if (!code || !Array.isArray(coords) || coords.length < 2) continue;
-  const [lon, lat] = coords;
-  if (typeof lat !== 'number' || typeof lon !== 'number' || lon < 68 || lon > 98 || lat < 6 || lat > 37.5) continue;
-  if (!positions.has(code)) positions.set(code, { lat: round(lat), lon: round(lon) });
-}
+// India's bounding box; anything outside is a bad position.
+const inIndia = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && lon >= 68 && lon <= 98 && lat >= 6 && lat <= 37.5;
+const clean = (name) => String(name).replace(/\s+/g, ' ').trim();
 
 const rows = new Map();
-for (const line of lines.slice(0, active)) {
-  const bar = line.indexOf('|');
-  const code = line.slice(0, bar).trim().toUpperCase();
-  const name = line.slice(bar + 1).replace(/\s+/g, ' ').trim();
-  if (bar <= 0 || !/^[A-Z0-9]{1,8}$/.test(code) || !name || rows.has(code)) continue;
-  const position = positions.get(code) ?? (OLD_CODES[code] ? positions.get(OLD_CODES[code]) : undefined) ?? null;
-  rows.set(code, { code, name, lat: position?.lat ?? null, lon: position?.lon ?? null });
+function add(code, name, isActive) {
+  if (!/^[A-Z0-9]{1,8}$/.test(code) || !name || rows.has(code)) return;
+  const position = coordinates[code];
+  const located = position && inIndia(Number(position.lat), Number(position.lon));
+  rows.set(code, { code, name, lat: located ? Number(position.lat) : null, lon: located ? Number(position.lon) : null, active: isActive });
 }
+lines.forEach((line, index) => {
+  const bar = line.indexOf('|');
+  if (bar > 0) add(line.slice(0, bar).trim().toUpperCase(), clean(line.slice(bar + 1)), index < active);
+});
+for (const [code, name] of Object.entries(ntes)) add(code.trim().toUpperCase(), clean(name), true);
 
 const sorted = [...rows.values()].sort((a, b) => a.code.localeCompare(b.code));
-const located = sorted.filter((row) => row.lat !== null).length;
-const body = sorted.map((row) => `${row.code}|${row.name.replace(/[|`\\$]/g, ' ')}|${row.lat ?? ''}|${row.lon ?? ''}`).join('\n');
-const out = `// Generated by scripts/build-stations.mjs. Do not edit by hand; run the script again.
-// Stations and names: RailRadar's active station list, read ${new Date().toISOString().slice(0, 10)}.
-// Coordinates: datameet/railways stations.json (CC0, https://github.com/datameet/railways).
-// ${sorted.length} stations, ${located} with coordinates. Each row: CODE|Name|lat|lon.
+const count = (test) => sorted.filter(test).length;
+const body = sorted
+  .map((row) => `${row.code}|${row.name.replace(/[|`\\$]/g, ' ')}|${row.lat ?? ''}|${row.lon ?? ''}|${row.active ? 1 : 0}`)
+  .join('\n');
+const out = `// Generated by scripts/build-stations.mjs from RailRadar's station list, NTES
+// list and station search, read ${new Date().toISOString().slice(0, 10)}. Do not edit by hand; run the scripts again.
+// ${sorted.length} station codes (${count((row) => row.active)} active), ${count((row) => row.lat !== null)} with coordinates.
+// Each row: CODE|Name|lat|lon|active (1 or 0).
 export const STATION_ROWS = \`${body}\`;
 `;
 const target = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'stations.generated.ts');
 writeFileSync(target, out);
-console.log(`wrote ${sorted.length} stations (${located} with coordinates) to ${target}`);
+console.log(
+  `wrote ${sorted.length} station codes (${count((row) => row.active)} active), ${count((row) => row.lat !== null)} with coordinates ` +
+    `(${count((row) => row.active && row.lat !== null)} of the active ones) to ${target}`,
+);

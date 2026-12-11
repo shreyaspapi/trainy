@@ -94,6 +94,8 @@ export interface DirectoryStation {
   name: string;
   lat: number | null;
   lon: number | null;
+  /** A station trains stop at today; false for closed stations, old codes and goods sidings. */
+  active: boolean;
 }
 
 let directory: ReadonlyMap<string, DirectoryStation> | null = null;
@@ -103,7 +105,7 @@ function fullDirectory(): ReadonlyMap<string, DirectoryStation> {
   if (directory) return directory;
   const map = new Map<string, DirectoryStation>();
   for (const line of STATION_ROWS.split('\n')) {
-    const [code, name, lat, lon] = line.split('|');
+    const [code, name, lat, lon, active] = line.split('|');
     if (!code || !name) continue;
     const latitude = lat ? Number(lat) : Number.NaN;
     const longitude = lon ? Number(lon) : Number.NaN;
@@ -113,6 +115,8 @@ function fullDirectory(): ReadonlyMap<string, DirectoryStation> {
       name: STATION_NAMES.get(code) ?? name,
       lat: located ? latitude : null,
       lon: located ? longitude : null,
+      // Rows without the column (older files) count as active.
+      active: active !== '0',
     });
   }
   directory = map;

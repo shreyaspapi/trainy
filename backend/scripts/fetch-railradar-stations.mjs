@@ -4,7 +4,11 @@
  * `build-stations.mjs`. Needs RAILRADAR_API_KEY in the environment (or
  * `--env path/to/.env`); the key is never printed.
  *
- *   node scripts/fetch-railradar-stations.mjs <out-dir> [--env ../.env]
+ *   node scripts/fetch-railradar-stations.mjs <out-dir> [--env ../.env] [--all]
+ *
+ * Without `--all` only active stations are searched; with it, every code
+ * RailRadar lists (closed stations, halts and goods sidings too) plus the
+ * NTES list (`ntes.json`, GET /v1/lookup/stations/ntes).
  *
  * Writes `<out-dir>/compressed.json` (GET /v1/lookup/stations/compressed:
  * every station, active first) and `<out-dir>/coordinates.json` (code →
@@ -69,11 +73,18 @@ if (!existsSync(compressedPath)) {
 }
 const compressed = JSON.parse(readFileSync(compressedPath, 'utf8'));
 const active = Number(compressed.meta?.activeStationCount);
-const codes = String(compressed.data)
-  .split('\n')
-  .slice(0, active)
+const all = args.includes('--all');
+const listed = String(compressed.data).split('\n');
+let codes = (all ? listed : listed.slice(0, active))
   .map((line) => line.slice(0, line.indexOf('|')).trim().toUpperCase())
   .filter(Boolean);
+if (all) {
+  // NTES (Indian Railways' own tracking) knows a few codes the list doesn't.
+  const ntesPath = join(outDir, 'ntes.json');
+  if (!existsSync(ntesPath)) writeFileSync(ntesPath, JSON.stringify(await get('/lookup/stations/ntes')));
+  const ntes = JSON.parse(readFileSync(ntesPath, 'utf8')).data ?? {};
+  codes = [...new Set([...codes, ...Object.keys(ntes).map((code) => code.trim().toUpperCase())])];
+}
 
 const coordsPath = join(outDir, 'coordinates.json');
 const progressPath = join(outDir, 'searched.json');
@@ -85,7 +96,7 @@ const save = () => {
 };
 
 const queue = codes.filter((code) => !coordinates[code] && !searched.has(code));
-console.log(`${codes.length} active stations, ${Object.keys(coordinates).length} already placed, ${queue.length} to search`);
+console.log(`${codes.length} ${all ? '' : 'active '}stations, ${Object.keys(coordinates).length} already placed, ${queue.length} to search`);
 
 let done = 0;
 async function worker() {
