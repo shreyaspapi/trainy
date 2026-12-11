@@ -218,6 +218,8 @@ export default function RootLayout({
         <link rel="alternate" type="text/markdown" href="/llms.txt" title="Trainy LLM Summary" />
         <link rel="alternate" type="text/markdown" href="/llms-full.txt" title="Trainy Full AI Documentation" />
         <link rel="alternate" type="application/json" href="/product.json" title="Trainy Structured Product Data" />
+        {/* Rybbit analytics (cookieless) */}
+        <script src="https://rybbit.cogwheel.app/api/script.js?siteId=02fbde7d298e" defer />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
