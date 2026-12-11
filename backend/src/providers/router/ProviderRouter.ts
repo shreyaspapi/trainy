@@ -46,6 +46,8 @@ import type {
 } from '../RailProvider.js';
 import type { CircuitBreaker, CircuitState } from './CircuitBreaker.js';
 import { ENRICHERS, type Enricher } from './enrich.js';
+import type { Cache } from '../../services/cache.js';
+import type { Clock } from '../../domain/time.js';
 
 export interface RoutedProvider {
   provider: RailProvider;
@@ -61,6 +63,13 @@ export interface ProviderRouterOptions {
   order?: { [K in Capability]?: ProviderName[] };
   /** Fill missing optional fields from a later provider (default true). */
   enrich?: boolean;
+  /**
+   * Keeps the later provider's answer used for enrichment (a timetable's
+   * stations without a stop, platforms, coach order), which changes far less
+   * often than the first provider's answer. Without it every enrichment asks
+   * the later provider again.
+   */
+  enrichCache?: { cache: Cache; clock: Clock; ttlMs: number };
   logger?: Logger;
 }
 
@@ -78,6 +87,7 @@ export class ProviderRouter implements SourcedRailProvider {
   private readonly providers: RoutedProvider[];
   private readonly chains = new Map<Capability, RoutedProvider[]>();
   private readonly enrichEnabled: boolean;
+  private readonly enrichCache: ProviderRouterOptions['enrichCache'];
   private readonly logger: Logger;
 
   constructor(options: ProviderRouterOptions) {
@@ -87,6 +97,7 @@ export class ProviderRouter implements SourcedRailProvider {
     const caps = options.providers.map((entry) => entry.provider.maxCacheTtlMs).filter((ttl): ttl is number => ttl !== undefined);
     if (caps.length > 0) this.maxCacheTtlMs = Math.min(...caps);
     this.enrichEnabled = options.enrich ?? true;
+    this.enrichCache = options.enrichCache;
     this.logger = options.logger ?? silentLogger;
     for (const [capability, names] of Object.entries(options.order ?? {}) as [Capability, ProviderName[]][]) {
       const chain = names.map((name) => this.providers.find((entry) => entry.provider.name === name)).filter((e) => e !== undefined);
@@ -189,12 +200,21 @@ export class ProviderRouter implements SourcedRailProvider {
   ): Promise<CapabilityResult<K>> {
     const enricher = ENRICHERS[capability] as Enricher<K> | undefined;
     if (!this.enrichEnabled || !enricher || !enricher.needs(value)) return value;
+    const store = this.enrichCache;
+    const key = `enrich:${capability}:${JSON.stringify(args)}`;
+    const kept = store?.cache.get<CapabilityResult<K>>(key);
+    // A kept answer still fresh: no provider is asked.
+    if (store && kept && store.clock.now() < kept.expiresAt) return enricher.merge(value, kept.value);
     for (const entry of later) {
       if (!this.usable(entry, capability, [])) continue;
       const attempt = await this.attempt(entry, capability, args);
-      if (attempt.ok) return enricher.merge(value, attempt.value);
+      if (attempt.ok) {
+        store?.cache.set(key, attempt.value, store.ttlMs);
+        return enricher.merge(value, attempt.value);
+      }
     }
-    return value;
+    // No later provider could answer: an older kept answer beats none.
+    return kept ? enricher.merge(value, kept.value) : value;
   }
 
   // ---- RailProvider: each capability through the chain.

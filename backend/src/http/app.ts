@@ -13,6 +13,7 @@ import type { PushService } from '../push/PushService.js';
 import type { PushWatcher } from '../push/PushWatcher.js';
 import type { RailService } from '../services/RailService.js';
 import type { ShareService } from '../shares/ShareService.js';
+import type { CacheSnapshot } from '../services/CacheSnapshot.js';
 import type { StationBoardPoller } from '../stats/StationBoardPoller.js';
 import type { StationStatsService } from '../stats/StationStatsService.js';
 import { registerRateLimit } from './rateLimit.js';
@@ -28,6 +29,8 @@ export interface AppDeps {
   watcher?: PushWatcher;
   /** Reads hub station boards on a schedule; started by the server, stopped when the app closes. */
   stationPoller?: StationBoardPoller;
+  /** Saves the long-lived provider cache; started by the server, saved once more when the app closes. */
+  cacheSnapshot?: CacheSnapshot;
   /** Station delay stats; without it `GET /v1/stations/stats` is absent. Saved when the app closes. */
   stationStats?: StationStatsService;
   /** Reported as `meta.source` and by `/health`. */
@@ -112,6 +115,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.addHook('onClose', async () => {
     deps.watcher?.stop();
     deps.stationPoller?.stop();
+    deps.cacheSnapshot?.stop();
     deps.stationStats?.close();
   });
 
