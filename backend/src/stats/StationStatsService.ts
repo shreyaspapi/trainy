@@ -28,7 +28,7 @@ import type {
 } from '../domain/contract.js';
 import type { StationBoardData } from '../domain/model.js';
 import { HOUR_MS, MINUTE_MS, istDateOf, istMidnightMs, parseIsoToMs, toIstIso, type Clock } from '../domain/time.js';
-import { knownStationName } from '../data/directory.js';
+import { directoryStation, knownStationName } from '../data/directory.js';
 import { regionOf } from '../data/regions.js';
 import { silentLogger, type Logger } from '../logger.js';
 import type { RailObserver } from '../services/RailService.js';
@@ -166,8 +166,10 @@ export class StationStatsService implements RailObserver {
     for (const [code, list] of byStation) {
       if (list.length < MIN_OBSERVATIONS) continue;
       const info = this.stations.get(code);
-      const lat = info?.lat ?? null;
-      const lon = info?.lon ?? null;
+      // Boards carry no coordinates; the station directory fills them in.
+      const listed = info?.lat != null && info.lon != null ? null : directoryStation(code);
+      const lat = info?.lat ?? listed?.lat ?? null;
+      const lon = info?.lon ?? listed?.lon ?? null;
       const stationRegion: StationRegion | null = regionOf(code, lat, lon);
       if (region !== 'all' && stationRegion !== region) continue;
       const departures = summarise(list.filter((o) => o.kind === 'dep'));

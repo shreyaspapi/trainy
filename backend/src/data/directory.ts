@@ -1,9 +1,11 @@
 /**
- * A small built-in directory of well-known stations and trains. The sample
- * provider searches it, and mappers use it to put a name on a bare station
- * code when an upstream payload carries codes only.
+ * The station and train directory. `STATIONS` and `TRAINS` are a short
+ * curated list that the sample provider searches. The full station directory
+ * (about 8,700 active stations, most with coordinates, from `stations.generated.ts`) puts
+ * a name and a position on a bare station code without asking a provider.
  */
 import type { StationRef, TrainSummary } from '../domain/contract.js';
+import { STATION_ROWS } from './stations.generated.js';
 
 export const STATIONS: readonly StationRef[] = [
   { code: 'NDLS', name: 'New Delhi' },
@@ -50,6 +52,7 @@ export const STATIONS: readonly StationRef[] = [
   { code: 'CDG', name: 'Chandigarh' },
   { code: 'ASR', name: 'Amritsar Jn' },
   { code: 'JAT', name: 'Jammu Tawi' },
+  { code: 'SVDK', name: 'Shri Mata Vaishno Devi Katra' },
 ];
 
 export const TRAINS: readonly TrainSummary[] = [
@@ -85,13 +88,50 @@ export const TRAINS: readonly TrainSummary[] = [
 
 const STATION_NAMES = new Map(STATIONS.map((station) => [station.code, station.name]));
 
-/** Name of a well-known station, or `null` when the code is not in the directory. */
+/** A station from the full directory (`stations.generated.ts`). */
+export interface DirectoryStation {
+  code: string;
+  name: string;
+  lat: number | null;
+  lon: number | null;
+}
+
+let directory: ReadonlyMap<string, DirectoryStation> | null = null;
+
+/** Parsed on first use; the curated names above win over the generated ones. */
+function fullDirectory(): ReadonlyMap<string, DirectoryStation> {
+  if (directory) return directory;
+  const map = new Map<string, DirectoryStation>();
+  for (const line of STATION_ROWS.split('\n')) {
+    const [code, name, lat, lon] = line.split('|');
+    if (!code || !name) continue;
+    const latitude = lat ? Number(lat) : Number.NaN;
+    const longitude = lon ? Number(lon) : Number.NaN;
+    const located = Number.isFinite(latitude) && Number.isFinite(longitude);
+    map.set(code, {
+      code,
+      name: STATION_NAMES.get(code) ?? name,
+      lat: located ? latitude : null,
+      lon: located ? longitude : null,
+    });
+  }
+  directory = map;
+  return map;
+}
+
+/** A station from the full directory, or `null` when the code is unknown. */
+export function directoryStation(code: string): DirectoryStation | null {
+  return fullDirectory().get(code.trim().toUpperCase()) ?? null;
+}
+
+/** Name of a known station, or `null` when the code is not in the directory. */
 export function knownStationName(code: string): string | null {
-  return STATION_NAMES.get(code.toUpperCase()) ?? null;
+  const upper = code.toUpperCase();
+  return STATION_NAMES.get(upper) ?? fullDirectory().get(upper)?.name ?? null;
 }
 
 /** A station reference for a bare code: the directory name when known, otherwise the code itself. */
 export function stationRefFor(code: string): StationRef {
   const upper = code.toUpperCase();
-  return { code: upper, name: STATION_NAMES.get(upper) ?? upper };
+  return { code: upper, name: knownStationName(upper) ?? upper };
 }

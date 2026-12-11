@@ -31,6 +31,8 @@ curl http://localhost:8787/v1/trains/12951
 | `PROVIDER_ORDER` | `irctcdev,railradar` | Order in which providers are asked. Only providers whose key is set are used. With no key at all the sample provider is used. |
 | `PROVIDER_ORDER_<NAME>` | not set | Order for one kind of request; `<NAME>` is `SEARCH`, `TIMETABLE`, `ROUTE`, `LIVE`, `FORMATION`, `PNR`, `PNR_PREDICTION`, `BOARD`, `BETWEEN`, `PUNCTUALITY` or `DISRUPTIONS`. Naming only providers that cannot answer turns that part off (e.g. `PROVIDER_ORDER_ROUTE=irctcdev`). |
 | `PROVIDER_ENRICH` | `true` | Fill a timetable's missing platforms, coach order and coordinates from the next provider, when it has budget. |
+| `STATION_POLL_CYCLE_MINUTES` | `180` | How often each hub station's live board is read for the station delay board (`GET /v1/stations/stats`); `0` turns polling off. 60 hubs every 3 hours is about 480 requests a day. |
+| `STATION_POLL_STATIONS` | built-in hubs | Comma-separated station codes to poll instead of the 60 built-in hubs. |
 | `CIRCUIT_FAILURES` | `3` | Failures in a row after which a provider is skipped. |
 | `CIRCUIT_COOLDOWN_SECONDS` | `60` | How long a failing provider is skipped before one trial request. |
 | `NODE_ENV` | not set | `production` refuses to start without a provider key instead of serving sample data. |
@@ -42,7 +44,7 @@ curl http://localhost:8787/v1/trains/12951
 | `IRCTCDEV_PACE_BURST` | 3% of the budget, at least 20 | Pacing head start, as for RailRadar. |
 | `RAILRADAR_API_KEY` | not set | RailRadar key. |
 | `RAILRADAR_BASE_URL` | `https://api.railradar.in/v1` | Upstream base URL. |
-| `RAILRADAR_MONTHLY_BUDGET` | `100` | Most upstream requests allowed per calendar month (IST). |
+| `RAILRADAR_MONTHLY_BUDGET` | `30000` | Most upstream requests allowed per calendar month (IST). Match the RailRadar plan bought. |
 | `RAILRADAR_TIMEOUT_MS` | `8000` | Timeout of one upstream request. |
 | `RAILRADAR_PER_MINUTE` | `10` | Upstream requests allowed in any minute. Set it to the plan's rate limit (free 10, Developer 30, Growth 60). `0` = no cap. |
 | `RAILRADAR_PACE_BURST` | 3% of the budget, at least 20 | Head start over an even spread of the monthly budget (see below). |
@@ -642,7 +644,7 @@ The sample provider is used only when no key is set, and never alongside real pr
 
 What is left after the change, a month at 1k users: irctc.dev live 1.63M (was 11.97M), PNR status 0.75M (was 2.26M), boards 0.15M; RailRadar punctuality 74k, timetable enrichment 21k, route 3k (was 1.15M chances, 160k punctuality, 21k route). At 10k: live 7.2M, PNR 7.6M, boards 0.7M; RailRadar punctuality 90k, enrichment 71k, route 10k.
 
-The uncapped rows are demand. With the default budgets (`IRCTCDEV_MONTHLY_BUDGET=10000`, `IRCTCDEV_PER_MINUTE=10`, `RAILRADAR_MONTHLY_BUDGET=100`) spending stops at ₹13 a month, and in the simulation 43% (1k) and 69% (10k) of app requests get `rate_limited`, mostly from irctc.dev's 10 requests a minute: 1k users need about 60 a minute. Raise those two irctc.dev settings to the plan bought. RailRadar at 100 a month covers almost nothing at either size; what it does get goes first to whoever asks first (punctuality, route, coach order, timetable enrichment), never to confirmation chances unless `PNR_PREDICTION=on`.
+The uncapped rows are demand. With the default budgets (`IRCTCDEV_MONTHLY_BUDGET=10000`, `IRCTCDEV_PER_MINUTE=10`, `RAILRADAR_MONTHLY_BUDGET=100`, the free plan) spending stops at ₹13 a month, and in the simulation 43% (1k) and 69% (10k) of app requests get `rate_limited`, mostly from irctc.dev's 10 requests a minute: 1k users need about 60 a minute. Raise those two irctc.dev settings to the plan bought. RailRadar at 100 a month covers almost nothing at either size; what it does get goes first to whoever asks first (punctuality, route, coach order, timetable enrichment), never to confirmation chances unless `PNR_PREDICTION=on`.
 
 ## Adding another provider
 

@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import { loadConfig } from '../src/config.js';
 
 describe('loadConfig', () => {
-  it('has working defaults: sample provider, port 8787, budget 100', () => {
+  it('has working defaults: sample provider, port 8787, budget 30,000', () => {
     expect(loadConfig({})).toEqual({
       port: 8787,
       host: '0.0.0.0',
       railradarApiKey: undefined,
       railradarBaseUrl: 'https://api.railradar.in/v1',
-      monthlyBudget: 100,
+      monthlyBudget: 30_000,
       upstreamTimeoutMs: 8000,
       upstreamPerMinute: 10,
       paceBurst: undefined,
@@ -24,6 +24,7 @@ describe('loadConfig', () => {
       providerOrder: ['irctcdev', 'railradar'],
       providerOrderOverrides: {},
       enrich: true,
+      stationPoll: { cycleMinutes: 180, stations: undefined },
       circuitFailures: 3,
       circuitCooldownMs: 60_000,
       production: false,
@@ -59,6 +60,8 @@ describe('loadConfig', () => {
         PROVIDER_ORDER_LIVE: 'irctcdev',
         PROVIDER_ORDER_SEARCH: 'railradar,irctcdev',
         PROVIDER_ENRICH: 'false',
+        STATION_POLL_CYCLE_MINUTES: '240',
+        STATION_POLL_STATIONS: ' ndls, MMCT ,,',
         CIRCUIT_FAILURES: '5',
         CIRCUIT_COOLDOWN_SECONDS: '120',
         NODE_ENV: 'production',
@@ -106,6 +109,7 @@ describe('loadConfig', () => {
         searchStations: ['railradar', 'irctcdev'],
       },
       enrich: false,
+      stationPoll: { cycleMinutes: 240, stations: ['NDLS', 'MMCT'] },
       circuitFailures: 5,
       circuitCooldownMs: 120_000,
       production: true,
@@ -138,7 +142,7 @@ describe('loadConfig', () => {
     const config = loadConfig({ PORT: '', RAILRADAR_API_KEY: '', RAILRADAR_MONTHLY_BUDGET: ' ', LOG_LEVEL: '' });
     expect(config.port).toBe(8787);
     expect(config.railradarApiKey).toBeUndefined();
-    expect(config.monthlyBudget).toBe(100);
+    expect(config.monthlyBudget).toBe(30_000);
     expect(config.logLevel).toBe('info');
   });
 

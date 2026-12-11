@@ -290,7 +290,7 @@ describe('mapLiveStatus (GET /v1/trains/{number}/live)', () => {
     data.route[0].lat = 22.55514;
     data.route[0].lng = 75.77084;
     const live = mapLiveStatus(LiveData.parse(data));
-    expect(live).toMatchObject({ lat: 22.55514, lon: 75.77084, description: 'Departed DADN', speedKmh: null });
+    expect(live).toMatchObject({ lat: 22.55514, lon: 75.77084, description: 'Departed Dr. Ambedkar Nagar', speedKmh: null });
   });
 
   it('predicts times from scheduled plus delay when there is no actual time', () => {
@@ -382,7 +382,7 @@ describe('mapCoachPosition (GET /v1/trains/{number}/coaches/{station})', () => {
 
   it('reports no platform for a pass-through station', () => {
     const data = StationCoachPositionData.parse({ station: { code: 'gda', platform: null }, rake: [{ position: 1, code: 'ENG' }] });
-    expect(mapCoachPosition(data)).toEqual({ station: { code: 'GDA', name: 'GDA' }, platform: null, formation: ['ENG'] });
+    expect(mapCoachPosition(data)).toEqual({ station: { code: 'GDA', name: 'Godhra Jn' }, platform: null, formation: ['ENG'] });
   });
 });
 
@@ -484,8 +484,8 @@ describe('mapStationBoard (GET /v1/stations/{code}/live)', () => {
         trainNumber: '12920',
         trainName: 'Malwa SF Express',
         // The board has codes only; neither is in the built-in directory.
-        origin: { code: 'SVDK', name: 'SVDK' },
-        destination: { code: 'DADN', name: 'DADN' },
+        origin: { code: 'SVDK', name: 'Shri Mata Vaishno Devi Katra' },
+        destination: { code: 'DADN', name: 'Dr. Ambedkar Nagar' },
         platform: '4',
         state: 'at_station',
         // Run started 1 November, this is day 2 of it.
@@ -498,7 +498,7 @@ describe('mapStationBoard (GET /v1/stations/{code}/live)', () => {
       {
         trainNumber: '19313',
         trainName: 'Indore - Patna Express',
-        origin: { code: 'INDB', name: 'INDB' },
+        origin: { code: 'INDB', name: 'Indore Jn' },
         destination: { code: 'PNBE', name: 'Patna Jn' },
         platform: '3',
         state: 'upcoming',
@@ -511,8 +511,8 @@ describe('mapStationBoard (GET /v1/stations/{code}/live)', () => {
       {
         trainNumber: '11703',
         trainName: 'Dr. Ambedkar Nagar Express',
-        origin: { code: 'REWA', name: 'REWA' },
-        destination: { code: 'DADN', name: 'DADN' },
+        origin: { code: 'REWA', name: 'Rewa' },
+        destination: { code: 'DADN', name: 'Dr. Ambedkar Nagar' },
         platform: '1',
         state: 'upcoming',
         scheduledArrival: '2026-11-02T14:15:00+05:30',

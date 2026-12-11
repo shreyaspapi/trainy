@@ -200,7 +200,9 @@ private struct BottomSheet<Header: View, Content: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                     // The pinned header moves the sheet like the grabber does.
-                    .gesture(grabberDrag)
+                    // Simultaneous, so a chip row in the header still scrolls
+                    // sideways; the drag itself ignores sideways swipes.
+                    .simultaneousGesture(grabberDrag)
                     .overlay(alignment: .bottom) {
                         Divider().opacity(atTop ? 0 : 1)
                     }
@@ -305,17 +307,22 @@ private struct BottomSheet<Header: View, Content: View>: View {
             }
     }
 
-    /// Drag on the grabber always moves the sheet, wherever the content is.
+    /// Drag on the grabber or the pinned header always moves the sheet,
+    /// wherever the content is. A swipe that starts sideways is left to the
+    /// chip rows and never moves the sheet.
     private var grabberDrag: some Gesture {
         DragGesture(minimumDistance: 4, coordinateSpace: .global)
             .updating($touching) { _, state, _ in state = true }
             .onChanged { value in
+                if dragOffset == 0, Self.isSideways(value) { return }
                 dragOffset = value.translation.height
             }
             .onEnded { value in
                 let move = value.translation.height
                 let predicted = value.predictedEndTranslation.height
-                if expanded {
+                if dragOffset == 0, Self.isSideways(value) {
+                    settle(expand: expanded)
+                } else if expanded {
                     settle(expand: !(move > 60 || predicted > 220))
                 } else {
                     settle(expand: move < -60 || predicted < -220)
