@@ -124,6 +124,7 @@ async function versionSteps({ api, log, warn }, app, listing, versionString, env
     supportUrl: VERSION_INFO.supportUrl,
     marketingUrl: VERSION_INFO.marketingUrl,
   };
+  if (listing.whatsNew) desired.whatsNew = listing.whatsNew;
   const locs = await api.getAll(`/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations`, { "filter[locale]": LOCALE });
   const loc = locs.data.find((l) => l.attributes?.locale === LOCALE);
   if (!loc) {

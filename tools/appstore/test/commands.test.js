@@ -73,7 +73,7 @@ async function metadataRoutes(overrides = {}) {
     infoLoc: { subtitle: "Live train status and PNR", privacyPolicyUrl: "https://trainy.co.in/privacy" },
     age: { ...AGE_RATING_NONE },
     version: { versionString: "1.0", appVersionState: "PREPARE_FOR_SUBMISSION", copyright: "2026 Shreyas Papinwar", releaseType: "MANUAL" },
-    versionLoc: { locale: "en-US", description: listing.description, keywords: listing.keywords, promotionalText: listing.promotionalText, supportUrl: "https://trainy.co.in/support", marketingUrl: "https://trainy.co.in" },
+    versionLoc: { locale: "en-US", description: listing.description, keywords: listing.keywords, promotionalText: listing.promotionalText, supportUrl: "https://trainy.co.in/support", marketingUrl: "https://trainy.co.in", whatsNew: listing.whatsNew },
     review: { contactFirstName: "Shreyas", contactLastName: "Papinwar", contactEmail: "shreyas@trainy.co.in", contactPhone: "+91 00000 00000", demoAccountRequired: false, notes: listing.reviewNotes },
     priceSchedule: true,
     availability: true,
