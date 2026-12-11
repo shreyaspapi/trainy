@@ -172,7 +172,15 @@ public struct PushTripRef: Hashable, Sendable {
     }
 
     /// `trainy://train/12951/2026-12-09`, opened from the Live Activity and widget.
-    public var url: URL { URL(string: "trainy://train/\(trainNumber)/\(date)")! }
+    /// Anything odd in the number or date is percent-encoded rather than
+    /// making a link that cannot be built.
+    public var url: URL {
+        var components = URLComponents()
+        components.scheme = "trainy"
+        components.host = "train"
+        components.path = "/\(trainNumber)/\(date)"
+        return components.url ?? URL(string: "trainy://train")!
+    }
 
     public init?(url: URL) {
         guard url.scheme == "trainy", url.host == "train" else { return nil }

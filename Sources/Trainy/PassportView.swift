@@ -453,7 +453,8 @@ struct PassportDetailView: View {
         let trips = periodTrips
         let stats = Passport.stats(allTrips, year: year)
         let insights = Passport.insights(trips)
-        let routes = MapScenes.passport(pastTrips: store.pastTrips).routes.map(\.points)
+        // The chosen year's routes, like the figures above them.
+        let routes = MapScenes.passport(pastTrips: trips).routes.map(\.points)
         VStack(spacing: 0) {
             topBar(stats: stats)
             ScrollView {

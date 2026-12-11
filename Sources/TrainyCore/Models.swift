@@ -188,6 +188,10 @@ public struct FriendTrip: Identifiable {
     public let travelling: Bool
     public let route: [Coordinate]
     public let position: Coordinate?
+    /// Where the friend boards and gets off, when the server knows the stops'
+    /// coordinates. `route` is the whole train's line, which can run further.
+    public var fromCoordinate: Coordinate? = nil
+    public var toCoordinate: Coordinate? = nil
     /// Share code this friend's trip was added with; nil for sample friends.
     public var shareCode: String? = nil
     /// Other trains this friend has coming up besides the one shown.
@@ -207,6 +211,9 @@ public struct BoardRow: Identifiable {
     public let platform: String
     public var hot = false
     public var cancelled = false
+    /// When the train is due, so boards that cross midnight sort in order
+    /// (`time` alone would put 00:15 before 22:45). Missing on sample rows.
+    public var scheduledTime: Date? = nil
 }
 
 public struct ClassAvailability: Identifiable {

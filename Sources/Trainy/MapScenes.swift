@@ -37,10 +37,11 @@ enum MapScenes {
         if let trip = selected {
             pins = trip.stopPins
         } else {
-            // One named dot per city where a trip starts or ends.
+            // One named dot per city where a trip starts or ends: the
+            // traveller's own stops, which can be mid-way along the train's line.
             var seen = Set<String>()
             for trip in trips {
-                for (code, city, point) in [(trip.fromCode, trip.fromCity, trip.route.first), (trip.toCode, trip.toCity, trip.route.last)] {
+                for (code, city, point) in [(trip.fromCode, trip.fromCity, trip.fromCoordinate), (trip.toCode, trip.toCity, trip.toCoordinate)] {
                     if let point, seen.insert(code).inserted {
                         pins.append(MapPin(id: "city-\(code)", title: city, coordinate: point, kind: .stop))
                     }
@@ -71,10 +72,11 @@ enum MapScenes {
         }
         var pins: [MapPin] = []
         for friend in friends where focused == nil || focused?.id == friend.id {
-            if let first = friend.route.first {
+            // The friend's own stops; the ends of the line only when the server has no coordinates for them.
+            if let first = friend.fromCoordinate ?? friend.route.first {
                 pins.append(MapPin(id: "\(friend.id)-from", title: focused == nil ? "" : friend.fromCode, coordinate: first, kind: .stop))
             }
-            if let last = friend.route.last {
+            if let last = friend.toCoordinate ?? friend.route.last {
                 pins.append(MapPin(id: "\(friend.id)-to", title: focused == nil ? "" : friend.toCode, coordinate: last, kind: .stop))
             }
             if let position = friend.position {

@@ -58,9 +58,16 @@ struct TrainLiveActivityWidget: Widget {
             } compactLeading: {
                 Image(systemName: "tram.fill").foregroundStyle(TrainyPalette.yellow)
             } compactTrailing: {
-                Text(IST.time(state.status == .upcoming ? (state.nextStopDate ?? state.destinationDate) : state.destinationDate))
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(TrainyPalette.color(for: state))
+                if state.status == .cancelled {
+                    // No arrival to count down to.
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(TrainyPalette.color(for: state))
+                } else {
+                    Text(IST.time(state.status == .upcoming ? (state.nextStopDate ?? state.destinationDate) : state.destinationDate))
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(TrainyPalette.color(for: state))
+                }
             } minimal: {
                 Image(systemName: "tram.fill").foregroundStyle(TrainyPalette.yellow)
             }

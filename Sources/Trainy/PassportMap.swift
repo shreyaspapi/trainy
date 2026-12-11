@@ -42,6 +42,8 @@ struct PassportMap: View {
             .task(id: "\(Int(geo.size.width))x\(Int(geo.size.height))-\(routes.count)") {
                 guard geo.size.width > 0, geo.size.height > 0 else { return }
                 let made = await PassportMapArt.make(size: geo.size, routes: routes)
+                // A resize meanwhile started a newer snapshot; this one is for the old size.
+                guard !Task.isCancelled, let made else { return }
                 withAnimation(.easeOut(duration: 0.35)) { art = made }
             }
         }
@@ -66,19 +68,25 @@ enum PassportMapArt {
         options.scale = 2
         options.preferredConfiguration = MKImageryMapConfiguration()
         let snapshotter = MKMapSnapshotter(options: options)
-        let shot: Result? = await withCheckedContinuation { continuation in
-            snapshotter.start { snapshot, _ in
-                guard let snapshot, let image = snapshot.image.cgImage else {
-                    continuation.resume(returning: nil)
-                    return
+        // Cancelling the task (a resize, or the page going away) stops the
+        // snapshot too, instead of letting it finish for nothing.
+        let shot: Result? = await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                snapshotter.start { snapshot, _ in
+                    guard let snapshot, let image = snapshot.image.cgImage else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    let lines = routes.map { route in
+                        route.map { snapshot.point(for: CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)) }
+                    }
+                    continuation.resume(returning: Result(image: image, scale: snapshot.image.scale, size: size, lines: lines))
                 }
-                let lines = routes.map { route in
-                    route.map { snapshot.point(for: CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)) }
-                }
-                continuation.resume(returning: Result(image: image, scale: snapshot.image.scale, size: size, lines: lines))
             }
+        } onCancel: {
+            snapshotter.cancel()
         }
-        guard let shot else { return nil }
+        guard let shot, !Task.isCancelled else { return nil }
         let mask = await Task.detached(priority: .userInitiated) { landMask(shot.image) }.value
         guard let mask else { return nil }
         return Result(image: mask, scale: shot.scale, size: shot.size, lines: shot.lines)

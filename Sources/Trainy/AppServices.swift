@@ -21,7 +21,7 @@ enum AppServices {
     private static func observe(_ store: AppStore) {
         // Only reads here, so the work below can't set off its own re-run.
         withObservationTracking {
-            _ = store.hasLoaded
+            _ = (store.hasLoaded, store.refreshFailed)
             _ = (store.notifyPlatform, store.notifyDelays, store.notifyChart, store.notifyArrival)
             for trip in store.trips { _ = store.hasPro(tripID: trip.id) }
         } onChange: {
@@ -40,6 +40,9 @@ enum WidgetBridge {
     private static var lastWrite = Date.distantPast
 
     static func storeChanged(_ store: AppStore) {
+        // A train without a reading yet would be missing from the snapshot,
+        // and the widget would say "No trains coming up". Keep the last one.
+        guard !store.tripsIncomplete else { return }
         let now = Date()
         let trains = store.trips.compactMap { trip in
             store.train(for: trip.id).map { WidgetTrain.make(train: $0, fromCode: trip.fromCode, toCode: trip.toCode, now: now) }
@@ -76,14 +79,26 @@ private struct TrainyServices: ViewModifier {
         content
             .task { await AppServices.start(store) }
             .onOpenURL { PushCenter.shared.open($0) }
-            .onChange(of: PushCenter.shared.openTripID, initial: true) { _, id in
-                guard let id else { return }
-                PushCenter.shared.openTripID = nil
-                if store.trips.contains(where: { $0.id == id }) { open(id) }
-            }
+            .onChange(of: PushCenter.shared.openTripID, initial: true) { _, _ in openPending() }
+            // On a cold launch the tap arrives before the trains have loaded; try again as they do.
+            .onChange(of: store.trips.map(\.id)) { _, _ in openPending() }
+            .onChange(of: store.hasLoaded) { _, _ in openPending() }
             .onChange(of: scenePhase) { _, phase in
                 // Notifications may have been turned on or off in Settings.
                 if phase == .active { Task { await PushCenter.shared.refreshAuthorization() } }
             }
+    }
+
+    /// Opens the asked-for train once it is there. The request is kept while
+    /// its train is still loading, and dropped once it is clear the train is
+    /// not in My Trains.
+    private func openPending() {
+        guard let id = PushCenter.shared.openTripID else { return }
+        if store.trips.contains(where: { $0.id == id }) {
+            PushCenter.shared.openTripID = nil
+            open(id)
+        } else if store.hasLoaded, !store.savedTripIDs.contains(id) {
+            PushCenter.shared.openTripID = nil
+        }
     }
 }

@@ -502,7 +502,10 @@ struct TrainStatsView: View {
                 }
             }
             .padding(.vertical, 6)
-            let values = s.kinds.map { (kind: $0.kind, value: value(of: $0)) }
+            // Biggest bar first for the chosen metric; ties keep the journeys order.
+            let values = s.kinds.enumerated()
+                .map { (kind: $1.kind, value: value(of: $1), order: $0) }
+                .sorted { $0.value != $1.value ? $0.value > $1.value : $0.order < $1.order }
             let top = Double(max(values.map(\.value).max() ?? 1, 1))
             VStack(spacing: 10) {
                 ForEach(values, id: \.kind) { item in

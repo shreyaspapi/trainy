@@ -637,6 +637,9 @@ struct AddTrainContent: View {
 
             if !byPNR {
                 DatePicker("Journey starts", selection: $date, displayedComponents: .date)
+                    // Train days are Indian days: picking 10 Dec must ask for
+                    // 2026-12-10, not the next day for someone west of India in the evening.
+                    .environment(\.timeZone, IST.zone)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
                     .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -699,6 +702,10 @@ struct AddTrainContent: View {
         .onChange(of: byPNR) { _, _ in
             text = ""
             suggestions = []
+            // The field may already have been empty, so clear the rest here too.
+            pending = nil
+            added = false
+            message = nil
         }
         .task {
             if autoSearch { await search() }
