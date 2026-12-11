@@ -3,6 +3,7 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://trainy.co.i
 export const APP_STORE_ID = "6845614058";
 /** Opens the visitor's own App Store country. */
 export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
+export const RAILRADAR_URL = "https://railradar.in/";
 
 export type JourneyPhaseId = "before" | "station" | "onboard" | "after";
 
@@ -10,10 +11,8 @@ export interface JourneyPhase {
   id: JourneyPhaseId;
   label: string;
   shortLabel: string;
-  leftTop: { eyebrow: string; badge?: string; value: string; sub: string };
-  leftBot: { eyebrow: string; value: string; sub: string; bars: [number, number, number] };
-  rightTop: { eyebrow: string; value: string; sub: string };
-  rightBot: { eyebrow: string; value: string; sub: string; accent?: "blue" | "green" | "white" };
+  leftPhase: JourneyPhaseId;
+  rightPhase: JourneyPhaseId;
 }
 
 export const JOURNEY_PHASES: JourneyPhase[] = [
@@ -21,121 +20,37 @@ export const JOURNEY_PHASES: JourneyPhase[] = [
     id: "before",
     label: "Before you leave",
     shortLabel: "Live Map",
-    leftTop: {
-      eyebrow: "MUMBAI CENTRAL · 12951",
-      badge: "PF 5",
-      value: "17:00",
-      sub: "Tejas Rajdhani · On time departure",
-    },
-    leftBot: {
-      eyebrow: "ARRIVAL FORECAST",
-      value: "57% on time",
-      sub: "Avg +14 min over last 14 runs",
-      bars: [54, 30, 16],
-    },
-    rightTop: {
-      eyebrow: "YOUR COACH SPOT",
-      value: "B4 · Berth 23",
-      sub: "Coach 11 of 22 · Lower berth · 3A",
-    },
-    rightBot: {
-      eyebrow: "NEW DELHI · LIVE ETA",
-      value: "08:44",
-      sub: "Platform 3 · Live on Lock Screen",
-      accent: "blue",
-    },
+    leftPhase: "station",
+    rightPhase: "onboard",
   },
   {
     id: "station",
     label: "At the station",
     shortLabel: "Station",
-    leftTop: {
-      eyebrow: "PLATFORM CONFIRMED",
-      badge: "PF 5",
-      value: "18m to go",
-      sub: "12951 Tejas Rajdhani · Entry Gate 2",
-    },
-    leftBot: {
-      eyebrow: "WHERE TO STAND",
-      value: "Coach 11 / 22",
-      sub: "Mid-platform · Beside footbridge B",
-      bars: [72, 18, 10],
-    },
-    rightTop: {
-      eyebrow: "CHART PREPARED",
-      value: "CNF · B4 23",
-      sub: "PNR 852 463 1907 · Lower berth",
-    },
-    rightBot: {
-      eyebrow: "INBOUND RAKE",
-      value: "At platform",
-      sub: "Boarding open · Doors on left",
-      accent: "green",
-    },
+    leftPhase: "before",
+    rightPhase: "onboard",
   },
   {
     id: "onboard",
     label: "On board",
     shortLabel: "On Board",
-    leftTop: {
-      eyebrow: "LIVE POSITION",
-      badge: "128 km/h",
-      value: "Near Godhra",
-      sub: "Next halt Ratlam Jn · 00:25",
-    },
-    leftBot: {
-      eyebrow: "ROUTE PROGRESS",
-      value: "64% complete",
-      sub: "886 km covered · 498 km to NDLS",
-      bars: [64, 24, 12],
-    },
-    rightTop: {
-      eyebrow: "FAMILY SHARED",
-      value: "Maa watching",
-      sub: "Auto-alert set for Kota Jn & NDLS",
-    },
-    rightBot: {
-      eyebrow: "NEW DELHI · PF 3",
-      value: "08:32",
-      sub: "Running on time · 10h 22m left",
-      accent: "blue",
-    },
+    leftPhase: "station",
+    rightPhase: "after",
   },
   {
     id: "after",
     label: "After arrival",
     shortLabel: "Passport",
-    leftTop: {
-      eyebrow: "JOURNEY STAMPED",
-      badge: "26th",
-      value: "MMCT → NDLS",
-      sub: "Arrived 4 min early · Platform 3",
-    },
-    leftBot: {
-      eyebrow: "2026 PASSPORT",
-      value: "18,420 km",
-      sub: "11d 4h on Indian Railways",
-      bars: [76, 16, 8],
-    },
-    rightTop: {
-      eyebrow: "MOST RIDDEN",
-      value: "Tejas Rajdhani",
-      sub: "14 journeys · Favourite coach B4",
-    },
-    rightBot: {
-      eyebrow: "TIME SAVED",
-      value: "04 hrs",
-      sub: "Beat 7 platform changes this year",
-      accent: "green",
-    },
+    leftPhase: "onboard",
+    rightPhase: "before",
   },
 ];
 
 export const CREDIBILITY_ITEMS = [
-  { stat: "7,300+", desc: "Indian Railways stations tracked" },
-  { stat: "10-Digit PNR", desc: "Instant coach, berth & chart sync" },
-  { stat: "Platform First", desc: "Real numbers, not guesswork" },
-  { stat: "Zero Account", desc: "Your trips stay on your iPhone" },
+  { stat: "8,600+", desc: "Indian Railways stations" },
+  { stat: "10-Digit PNR", desc: "Coach, berth & chart sync" },
+  { stat: "Live Activities", desc: "Lock Screen & Dynamic Island", short: "Lock Screen & Island" },
+  { stat: "Zero Ads", desc: "No account required" },
 ];
 
 export const STATION_ROWS: Array<Array<{ code: string; status: "good" | "warn" | "bad" }>> = [

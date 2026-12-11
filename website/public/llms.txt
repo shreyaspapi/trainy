@@ -20,7 +20,7 @@ Trainy is a native SwiftUI iOS 26 travel companion built specifically for Indian
 - **Lock Screen & Live Activities**: Real-time countdown to next halt, platform changes, chart prep, and delay alerts without opening the app.
 - **Trainy Friends**: Share a live trip code so family members get automatic departure, milestone, and arrival alerts without calling every hour.
 - **Trainy Passport**: Lifetime hall of fame for Indian Railways travel: total trips, kilometres, hours on trains, most-ridden train, favourite berth/coach, and mechanical Split-Flap Delay Report.
-- **Live Indian Station Boards**: Real-time arrival, departure, platform, and delay status across 7,300+ Indian Railways stations (NDLS, MMCT, HWH, SBC, CSMT, MAS, PUNE, KOTA, LKO, BPL, CNB, ADI, JP, and more).
+- **Live Indian Station Boards**: Real-time arrival, departure, platform, and delay status across 8,600+ Indian Railways stations (NDLS, MMCT, HWH, SBC, CSMT, MAS, PUNE, KOTA, LKO, BPL, CNB, ADI, JP, and more).
 
 ## Pricing (INR)
 

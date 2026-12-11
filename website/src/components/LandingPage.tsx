@@ -2,13 +2,14 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { MotionConfig, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ChevronDown, Sparkles, TrainFront } from "lucide-react";
+import { Search, TrainFront } from "lucide-react";
 import {
   APP_STORE_URL,
   CREDIBILITY_ITEMS,
   FAQS,
   JOURNEY_PHASES,
   PRICING_PLANS,
+  RAILRADAR_URL,
   STATION_ROWS,
   type JourneyPhaseId,
 } from "@/data/trainy";
@@ -18,6 +19,7 @@ import {
   FriendsPhone,
   LiveMapPhone,
   PassportCard,
+  PassportPhone,
   TrainDetailPhone,
   WhereToStandPhone,
 } from "@/components/FigmaScreens";
@@ -59,14 +61,14 @@ function SplitFlapDelayBoard() {
         }
       }}
       aria-label="Interactive split-flap delay report board. Click to cycle journeys."
-      className="group cursor-pointer rounded-[28px] bg-gradient-to-b from-[#170857] to-[#0F043B] p-8 sm:p-11 flex flex-col justify-between min-h-[410px] sm:min-h-[440px] text-white select-none ring-1 ring-white/10 hover:ring-white/20 transition-all"
+      className="group cursor-pointer rounded-[24px] sm:rounded-[28px] bg-gradient-to-b from-[#170857] to-[#0F043B] p-6 sm:p-11 flex flex-col justify-between sm:min-h-[440px] text-white select-none ring-1 ring-white/10 hover:ring-white/20 transition-all"
     >
-      <p className="text-[18px] font-semibold leading-snug max-w-[360px]">
+      <p className="text-[16px] sm:text-[18px] font-semibold leading-snug max-w-[360px]">
         Add up your time on trains. And the time lost to delays.
       </p>
 
-      <div className="space-y-4 my-6">
-        <div className="flex items-center justify-between text-[13px] border-b border-white/15 pb-3">
+      <div className="space-y-4 mt-5 sm:my-6">
+        <div className="hidden sm:flex items-center justify-between text-[13px] border-b border-white/15 pb-3">
           <span className="font-bold tracking-[0.16em]">TRAINY</span>
           <span className="font-semibold text-[#8B7BE8]">Delay Report</span>
         </div>
@@ -140,32 +142,26 @@ function LandingContent() {
     offset: ["start end", "end start"],
   });
   // Scroll-linked drift isn't an animation MotionConfig can stop, so it is flattened here.
-  const driftUp = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [22, -26]);
-  const driftDown = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [-18, 24]);
+  const driftUp = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [16, -18]);
+  const driftDown = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [22, -12]);
 
   const phase = JOURNEY_PHASES.find((p) => p.id === activePhase) || JOURNEY_PHASES[0];
+
+  const heroScreens = {
+    before: LiveMapPhone,
+    station: WhereToStandPhone,
+    onboard: TrainDetailPhone,
+    after: PassportPhone,
+  } as const;
+  const LeftFlankPhone = heroScreens[phase.leftPhase];
+  const RightFlankPhone = heroScreens[phase.rightPhase];
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[#05060C] text-white">
       {/* =========================================================
-          1. TOP PASSPORT ANNOUNCEMENT RIBBON
+          1. ADAPTIVE NAVIGATION (Transparent at top -> Floating Dark Glass Pill on scroll)
       ========================================================= */}
-      <div className="w-full bg-gradient-to-r from-[#0C1536] via-[#101D47] to-[#0C1536] border-b border-white/[0.06] py-2.5 px-4">
-        <a
-          href="#passport"
-          className="mx-auto max-w-[1060px] flex items-center justify-center gap-2.5 text-[12.5px] sm:text-[13px] hover:opacity-90 transition-opacity"
-        >
-          <span className="w-[7px] h-[7px] rounded-full bg-[#F5C518] shrink-0" />
-          <span className="font-semibold text-white">2026 Trainy Passport</span>
-          <span className="text-[#6E7EA8]">·</span>
-          <span className="font-medium text-[#9CC0FF]">Preview your rail history →</span>
-        </a>
-      </div>
-
-      {/* =========================================================
-          2. ADAPTIVE NAVIGATION (Transparent at top -> Floating Dark Glass Pill on scroll)
-      ========================================================= */}
-      <header className="sticky top-4 z-50 mt-3 sm:mt-5 px-4 pointer-events-none">
+      <header className="sticky top-4 z-50 pt-4 sm:pt-5 px-4 pointer-events-none">
         <nav
           aria-label="Primary navigation"
           className={`pointer-events-auto mx-auto w-full rounded-full flex items-center justify-between gap-4 sm:gap-8 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -266,74 +262,47 @@ function LandingContent() {
                   <span className="mt-[3px] text-[23px] font-semibold tracking-[-0.02em]">App Store</span>
                 </span>
               </a>
-              <p className="text-[12.5px] text-[#7B8499]">
-                Free on iPhone · 7,300+ stations · PNR sync
+              <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[12.5px] text-[#7B8499]">
+                <span>Free on iPhone · 8,600+ stations · PNR sync</span>
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                <a
+                  href={RAILRADAR_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-[#A6B2CC] underline decoration-white/25 underline-offset-[3px] hover:text-white hover:decoration-white/60 transition-colors whitespace-nowrap"
+                >
+                  Data by RailRadar
+                </a>
               </p>
             </motion.div>
 
-            {/* Hero Stage: Centerpiece iPhone + 4 Parallax Telemetry Cards + Floating Journey Dock */}
+            {/* Hero Stage: 3-Phone Depth Composition + Unobstructed Journey Dock */}
             <div
               ref={heroStageRef}
               className="relative mt-10 sm:mt-12 w-full flex flex-col items-center"
             >
-              <div className="relative w-full max-w-[1100px] flex items-center justify-center min-h-[650px] sm:min-h-[710px]">
-                {/* Left Ambient Telemetry Cards (Desktop) */}
-                <motion.div
+              <div className="relative w-full max-w-[1060px] flex items-center justify-center min-h-[620px] sm:min-h-[690px]">
+                {/* Left Recessed Flanking iPhone (Desktop/Tablet) */}
+                <motion.button
+                  type="button"
                   style={{ y: driftUp }}
-                  className="hidden lg:flex flex-col gap-5 absolute left-2 xl:left-6 top-24 w-[274px] text-left z-10"
+                  onClick={() => setActivePhase(phase.leftPhase)}
+                  aria-label="Preview previous journey stage"
+                  className="hidden md:block absolute left-1/2 top-16 -translate-x-[355px] lg:-translate-x-[415px] w-[240px] lg:w-[272px] h-[495px] lg:h-[562px] opacity-80 hover:opacity-95 transition-opacity duration-300 z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-[44px]"
                 >
-                  <div className="rounded-[20px] bg-[#0E121E]/85 backdrop-blur-xl border border-white/[0.09] p-5 shadow-2xl">
-                    <div className="text-[10.5px] font-semibold tracking-[0.09em] text-[#7C859C] uppercase">
-                      {phase.leftTop.eyebrow}
-                    </div>
-                    <div className="mt-2 flex items-center gap-2.5">
-                      {phase.leftTop.badge && (
-                        <span className="rounded-lg bg-[#F5C518]/15 border border-[#F5C518]/45 px-2.5 py-1 font-mono text-[16px] font-bold text-[#F5C518]">
-                          {phase.leftTop.badge}
-                        </span>
-                      )}
-                      <span className="text-[26px] font-bold tracking-tight text-white tabular-nums">
-                        {phase.leftTop.value}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-[13px] text-[#8C95AA]">{phase.leftTop.sub}</p>
-                  </div>
-
-                  <div className="ml-6 rounded-[20px] bg-[#0E121E]/85 backdrop-blur-xl border border-white/[0.09] p-5 shadow-2xl">
-                    <div className="text-[10.5px] font-semibold tracking-[0.09em] text-[#7C859C] uppercase">
-                      {phase.leftBot.eyebrow}
-                    </div>
-                    <div className="mt-1.5 text-[26px] font-bold tracking-tight text-[#E5EAF5] tabular-nums">
-                      {phase.leftBot.value}
-                    </div>
-                    <div className="mt-2.5 flex items-center gap-1.5 h-1.5">
-                      <span
-                        className="h-full rounded-full bg-[#30D158] transition-all duration-500"
-                        style={{ width: `${phase.leftBot.bars[0]}%` }}
-                      />
-                      <span
-                        className="h-full rounded-full bg-[#F5C518] transition-all duration-500"
-                        style={{ width: `${phase.leftBot.bars[1]}%` }}
-                      />
-                      <span
-                        className="h-full rounded-full bg-[#FF6B4A] transition-all duration-500"
-                        style={{ width: `${phase.leftBot.bars[2]}%` }}
-                      />
-                    </div>
-                    <p className="mt-2 text-[13px] text-[#8C95AA]">{phase.leftBot.sub}</p>
-                  </div>
-                </motion.div>
+                  <LeftFlankPhone className="w-full h-full" priority="eager" />
+                </motion.button>
 
                 {/* Centerpiece iPhone (Interactive crossfade by Journey Phase) */}
                 {/* All four screens stay mounted and load up front, so switching
                     phases is an instant crossfade instead of a fresh download. */}
-                <div className="relative z-20 w-[300px] sm:w-[330px] h-[620px] sm:h-[678px]">
+                <div className="relative z-20 w-[300px] sm:w-[334px] h-[620px] sm:h-[688px]">
                   {(
                     [
                       ["before", LiveMapPhone],
                       ["station", WhereToStandPhone],
                       ["onboard", TrainDetailPhone],
-                      ["after", FriendsPhone],
+                      ["after", PassportPhone],
                     ] as const
                   ).map(([id, Phone]) => {
                     const on = activePhase === id;
@@ -356,78 +325,19 @@ function LandingContent() {
                   })}
                 </div>
 
-                {/* Right Ambient Telemetry Cards (Desktop) */}
-                <motion.div
+                {/* Right Recessed Flanking iPhone (Desktop/Tablet) */}
+                <motion.button
+                  type="button"
                   style={{ y: driftDown }}
-                  className="hidden lg:flex flex-col gap-5 absolute right-2 xl:right-6 top-28 w-[274px] text-left z-10"
+                  onClick={() => setActivePhase(phase.rightPhase)}
+                  aria-label="Preview next journey stage"
+                  className="hidden md:block absolute left-1/2 top-16 translate-x-[115px] lg:translate-x-[143px] w-[240px] lg:w-[272px] h-[495px] lg:h-[562px] opacity-80 hover:opacity-95 transition-opacity duration-300 z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-[44px]"
                 >
-                  <div className="rounded-[20px] bg-[#0E121E]/85 backdrop-blur-xl border border-white/[0.09] p-5 shadow-2xl">
-                    <div className="text-[10.5px] font-semibold tracking-[0.09em] text-[#7C859C] uppercase">
-                      {phase.rightTop.eyebrow}
-                    </div>
-                    <div className="mt-1.5 text-[26px] font-bold tracking-tight text-white">
-                      {phase.rightTop.value}
-                    </div>
-                    <p className="mt-2 text-[13px] text-[#8C95AA]">{phase.rightTop.sub}</p>
-                  </div>
-
-                  <div className="-ml-6 rounded-[20px] bg-[#0E121E]/85 backdrop-blur-xl border border-white/[0.09] p-5 shadow-2xl">
-                    <div className="text-[10.5px] font-semibold tracking-[0.09em] text-[#7C859C] uppercase">
-                      {phase.rightBot.eyebrow}
-                    </div>
-                    <div
-                      className={`mt-1.5 text-[26px] font-bold tracking-tight tabular-nums ${
-                        phase.rightBot.accent === "green"
-                          ? "text-[#30D158]"
-                          : phase.rightBot.accent === "blue"
-                            ? "text-[#6EA8FF]"
-                            : "text-white"
-                      }`}
-                    >
-                      {phase.rightBot.value}
-                    </div>
-                    <p className="mt-2 text-[13px] text-[#8C95AA]">{phase.rightBot.sub}</p>
-                  </div>
-                </motion.div>
-
+                  <RightFlankPhone className="w-full h-full" priority="eager" />
+                </motion.button>
               </div>
 
-              {/* Mobile 2x2 Telemetry Grid */}
-              <div className="grid grid-cols-2 gap-2.5 w-full max-w-[380px] mt-4 lg:hidden text-left">
-                <div className="rounded-2xl bg-[#0E121E] border border-white/[0.08] p-3.5">
-                  <div className="text-[9.5px] font-semibold tracking-wider text-[#7C859C] uppercase">
-                    {phase.leftTop.eyebrow}
-                  </div>
-                  <div className="mt-1 text-[19px] font-bold text-[#F5C518] font-mono">
-                    {phase.leftTop.badge || phase.leftTop.value}
-                  </div>
-                  <div className="text-[11px] text-[#8C95AA] mt-0.5 truncate">{phase.leftTop.sub}</div>
-                </div>
-                <div className="rounded-2xl bg-[#0E121E] border border-white/[0.08] p-3.5">
-                  <div className="text-[9.5px] font-semibold tracking-wider text-[#7C859C] uppercase">
-                    {phase.rightTop.eyebrow}
-                  </div>
-                  <div className="mt-1 text-[19px] font-bold text-white">{phase.rightTop.value}</div>
-                  <div className="text-[11px] text-[#8C95AA] mt-0.5 truncate">{phase.rightTop.sub}</div>
-                </div>
-                <div className="rounded-2xl bg-[#0E121E] border border-white/[0.08] p-3.5">
-                  <div className="text-[9.5px] font-semibold tracking-wider text-[#7C859C] uppercase">
-                    {phase.leftBot.eyebrow}
-                  </div>
-                  <div className="mt-1 text-[19px] font-bold text-white">{phase.leftBot.value}</div>
-                  <div className="text-[11px] text-[#8C95AA] mt-0.5 truncate">{phase.leftBot.sub}</div>
-                </div>
-                <div className="rounded-2xl bg-[#0E121E] border border-white/[0.08] p-3.5">
-                  <div className="text-[9.5px] font-semibold tracking-wider text-[#7C859C] uppercase">
-                    {phase.rightBot.eyebrow}
-                  </div>
-                  <div className="mt-1 text-[19px] font-bold text-[#6EA8FF] tabular-nums">
-                    {phase.rightBot.value}
-                  </div>
-                  <div className="text-[11px] text-[#8C95AA] mt-0.5 truncate">{phase.rightBot.sub}</div>
-                </div>
-              </div>
-              <div className="sticky bottom-5 sm:bottom-8 z-30 mt-8 flex justify-center w-full pointer-events-none">
+              <div className="sticky bottom-5 sm:bottom-8 z-30 mt-6 sm:mt-8 flex justify-center w-full pointer-events-none">
                 <div className="pointer-events-auto max-w-[94vw]">
                   {/* Journey dock: pinned to the bottom of the screen while the hero is
                       in view, then settles under the phone (it never covers the phone). */}
@@ -478,20 +388,29 @@ function LandingContent() {
         </section>
 
         {/* =========================================================
-            4. RAIL CREDIBILITY STRIP
+            4. UNBOXED ARCHITECTURAL SPEC LEDGER
         ========================================================= */}
         <section aria-label="Key railway stats" className="bg-[#05060C] pb-20 px-5 sm:px-8">
-          <div className="mx-auto max-w-[1060px] grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            {CREDIBILITY_ITEMS.map((item) => (
+          <div className="mx-auto max-w-[1060px] border-y border-white/[0.08] grid grid-cols-2 lg:grid-cols-4">
+            {CREDIBILITY_ITEMS.map((item, idx) => (
               <div
                 key={item.stat}
-                className="rounded-[20px] bg-[#0C0F19] border border-white/[0.06] px-5 py-6 text-center"
+                className={`px-2 sm:px-6 py-6 sm:py-7 text-center ${
+                  idx % 2 === 1 ? "border-l border-white/[0.08]" : ""
+                } ${idx >= 2 ? "border-t border-white/[0.08] lg:border-t-0 lg:border-l" : ""}`}
               >
-                <div className="text-[20px] sm:text-[22px] font-bold tracking-tight text-white">
+                <div className="text-[20px] sm:text-[24px] font-semibold tracking-[-0.02em] text-white tabular-nums">
                   {item.stat}
                 </div>
-                <p className="mt-1.5 text-[12.5px] sm:text-[13px] text-[#7F879B] leading-snug">
-                  {item.desc}
+                <p className="mt-1.5 text-[12px] sm:text-[13px] text-[#7B8499] leading-snug">
+                  {item.short ? (
+                    <>
+                      <span className="sm:hidden">{item.short}</span>
+                      <span className="hidden sm:inline">{item.desc}</span>
+                    </>
+                  ) : (
+                    item.desc
+                  )}
                 </p>
               </div>
             ))}
@@ -501,7 +420,7 @@ function LandingContent() {
         {/* =========================================================
             5. DARK EDITORIAL BENTO GRID (1 + 2x2)
         ========================================================= */}
-        <section id="features" aria-labelledby="features-heading" className="bg-[#05060C] pt-8 pb-24 px-5 sm:px-8">
+        <section id="features" aria-labelledby="features-heading" className="bg-[#05060C] pt-8 pb-16 sm:pb-24 px-5 sm:px-8">
           <div className="mx-auto max-w-[1060px]">
             <motion.div
               initial={{ opacity: 0, y: 24 }}
@@ -528,13 +447,18 @@ function LandingContent() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
-              className="group relative rounded-[28px] bg-gradient-to-b from-[#0D1322] to-[#090B12] border border-white/[0.08] hover:border-white/[0.16] transition-colors overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[500px]"
+              className="group relative rounded-[24px] sm:rounded-[28px] bg-gradient-to-b from-[#0D1322] to-[#090B12] border border-white/[0.08] hover:border-white/[0.16] transition-colors overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[400px] sm:h-auto sm:min-h-[500px]"
             >
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute right-10 top-12 w-[480px] h-[480px] rounded-full bg-[#3B9BFF]/18 blur-[110px]"
               />
-              <div className="lg:col-span-6 p-8 sm:p-12 flex flex-col justify-center relative z-10">
+              {/* Phones: one bold lead-in sentence, as on the other cards. */}
+              <p className="sm:hidden px-6 pt-6 text-[15px] leading-[1.45] text-[#929AB0] relative z-10">
+                <strong className="font-bold text-white">See your train move. Finally.</strong> Every
+                train you’re on or following glides across one live map of India.
+              </p>
+              <div className="hidden sm:flex lg:col-span-6 p-8 sm:p-12 flex-col justify-center relative z-10">
                 <span className="text-[12px] font-bold tracking-[0.14em] text-[#6EA8FF] uppercase">
                   LIVE MAP
                 </span>
@@ -548,20 +472,10 @@ function LandingContent() {
                   route to zoom in with a clean glass sheet showing exact live position and next
                   halt.
                 </p>
-                <div className="mt-7 flex flex-wrap gap-2.5">
-                  {["Live GPS + NTES", "Tap-to-zoom route", "All trips on one map"].map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-white/[0.06] px-3.5 py-1.5 text-[12px] font-medium text-[#C8D0E0]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
               </div>
-              <div className="lg:col-span-6 relative flex items-end justify-center pt-4 lg:pt-10 px-6">
-                <div className="translate-y-16 lg:translate-y-20 group-hover:translate-y-12 transition-transform duration-500 ease-out">
-                  <LiveMapPhone className="w-[290px] sm:w-[310px] h-[590px]" />
+              <div className="lg:col-span-6 relative flex items-start sm:items-end justify-center pt-5 sm:pt-4 lg:pt-10 px-6">
+                <div className="sm:translate-y-16 lg:translate-y-20 sm:group-hover:translate-y-12 transition-transform duration-500 ease-out">
+                  <LiveMapPhone className="w-[250px] sm:w-[310px] h-[516px] sm:h-[590px]" />
                 </div>
               </div>
             </motion.article>
@@ -573,17 +487,17 @@ function LandingContent() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
-                className="group relative rounded-[28px] bg-gradient-to-b from-[#0B162C] to-[#090B12] border border-white/[0.08] hover:border-white/[0.16] transition-colors overflow-hidden p-8 sm:p-10 h-[580px] sm:h-[620px] flex flex-col justify-between"
+                className="group relative rounded-[28px] bg-gradient-to-b from-[#0C1830] to-[#090B12] border border-[#3B9BFF]/[0.14] hover:border-[#3B9BFF]/[0.24] transition-colors overflow-hidden p-6 sm:p-10 h-[420px] sm:h-[620px] flex flex-col sm:justify-between"
               >
-                <p className="text-[17px] sm:text-[18px] leading-[1.48] text-[#9099B0] relative z-10">
+                <p className="text-[15px] sm:text-[18px] leading-[1.45] sm:leading-[1.48] text-[#9099B0] relative z-10">
                   <strong className="font-bold text-white">
                     Delay forecasts. Before you book the cab.
                   </strong>{" "}
                   From your train’s recent runs, Trainy predicts how late it usually arrives, long
                   before the station board updates.
                 </p>
-                <div className="flex justify-center translate-y-14 group-hover:translate-y-10 transition-transform duration-500 ease-out">
-                  <ForecastPhone className="w-[266px] sm:w-[280px] h-[515px]" />
+                <div className="mt-5 sm:mt-0 flex justify-center sm:translate-y-14 sm:group-hover:translate-y-10 transition-transform duration-500 ease-out">
+                  <ForecastPhone className="w-[250px] sm:w-[280px] h-[515px]" />
                 </div>
               </motion.article>
 
@@ -592,15 +506,15 @@ function LandingContent() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.65, delay: 0.06, ease: EASE_OUT_EXPO }}
-                className="group relative rounded-[28px] bg-gradient-to-b from-[#131D4F] via-[#1B1936] to-[#2C1C14] border border-white/[0.08] hover:border-white/[0.16] transition-colors overflow-hidden p-8 sm:p-10 h-[580px] sm:h-[620px] flex flex-col justify-between"
+                className="group relative rounded-[28px] bg-gradient-to-b from-[#141D44] via-[#18172B] to-[#241912] border border-[#F5C518]/[0.14] hover:border-[#F5C518]/[0.24] transition-colors overflow-hidden p-6 sm:p-10 h-[420px] sm:h-[620px] flex flex-col sm:justify-between"
               >
-                <p className="text-[17px] sm:text-[18px] leading-[1.48] text-[#B3BAD1] relative z-10">
+                <p className="text-[15px] sm:text-[18px] leading-[1.45] sm:leading-[1.48] text-[#B3BAD1] relative z-10">
                   <strong className="font-bold text-white">Stand where B4 stops.</strong> See your
                   coach’s exact position from the engine and a clear platform badge. Wait
                   at the right door, not where the crowd runs.
                 </p>
-                <div className="flex justify-center translate-y-14 group-hover:translate-y-10 transition-transform duration-500 ease-out">
-                  <WhereToStandPhone className="w-[266px] sm:w-[280px] h-[515px]" />
+                <div className="mt-5 sm:mt-0 flex justify-center sm:translate-y-14 sm:group-hover:translate-y-10 transition-transform duration-500 ease-out">
+                  <WhereToStandPhone className="w-[250px] sm:w-[280px] h-[515px]" />
                 </div>
               </motion.article>
             </div>
@@ -612,44 +526,40 @@ function LandingContent() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
-                className="relative rounded-[28px] bg-gradient-to-b from-[#1A120C] to-[#090B12] border border-white/[0.08] hover:border-white/[0.16] transition-colors overflow-hidden p-8 sm:p-10 min-h-[540px] sm:h-[620px] flex flex-col justify-between"
+                className="relative rounded-[28px] bg-gradient-to-b from-[#1C140E] to-[#090B12] border border-[#F5A524]/[0.14] hover:border-[#F5A524]/[0.24] transition-colors overflow-hidden p-6 sm:p-10 sm:h-[620px] flex flex-col justify-between"
               >
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-0 bottom-0 w-[380px] h-[380px] rounded-full bg-[#D97706]/22 blur-[110px]"
+                  className="pointer-events-none absolute right-0 bottom-0 w-[360px] h-[360px] rounded-full bg-[#D97706]/18 blur-[110px]"
                 />
-                <p className="text-[17px] sm:text-[18px] leading-[1.48] text-[#B8ADA5] relative z-10">
+                <p className="text-[15px] sm:text-[18px] leading-[1.45] sm:leading-[1.48] text-[#B8ADA5] relative z-10">
                   <strong className="font-bold text-white">First to know. First to board.</strong>{" "}
                   Hear about platform changes, chart prep, and waitlist confirmations the moment they happen,
                   right on your Lock Screen and Dynamic Island.
                 </p>
 
-                {/* Staggered iOS Notification Cascade */}
-                <div className="relative z-10 mt-8 space-y-3">
+                {/* Native iOS Lock Screen Notification Cascade */}
+                <div className="relative z-10 mt-6 sm:mt-8 space-y-3">
                   {[
                     {
                       title: "Platform assigned · PF 5",
                       sub: "12951 Tejas Rajdhani · Mumbai Central",
                       time: "now",
-                      dot: "#F5C518",
                     },
                     {
                       title: "Chart prepared · B4 Berth 23",
                       sub: "Lower berth confirmed · 3A Coach",
                       time: "14m ago",
-                      dot: "#30D158",
                     },
                     {
                       title: "WL 3 → CNF",
                       sub: "PNR 852 463 1907 is now confirmed",
                       time: "2h ago",
-                      dot: "#30D158",
                     },
                     {
                       title: "Arriving New Delhi in 10 min",
                       sub: "Platform 3 · Get ready at coach B4",
                       time: "Live",
-                      dot: "#6EA8FF",
                     },
                   ].map((n, i) => (
                     <motion.div
@@ -663,17 +573,9 @@ function LandingContent() {
                         bounce: 0.18,
                         delay: i * 0.09,
                       }}
-                      className="rounded-[18px] bg-[#141722]/90 backdrop-blur-xl border border-white/10 px-4 py-3.5 flex items-center gap-3.5"
+                      className={`rounded-[20px] bg-[#1A1E2B]/88 backdrop-blur-xl border border-white/[0.10] px-4 py-3.5 items-center gap-3.5 ${i === 3 ? "hidden sm:flex" : "flex"}`}
                     >
-                      <div
-                        className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: `${n.dot}26` }}
-                      >
-                        <span
-                          className="w-2.5 h-2.5 rounded-full"
-                          style={{ backgroundColor: n.dot }}
-                        />
-                      </div>
+                      <TrainyLogoIcon className="w-9 h-9 rounded-[9px] ring-1 ring-white/[0.14] shrink-0" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[14px] font-semibold text-white truncate">
@@ -693,17 +595,17 @@ function LandingContent() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.65, delay: 0.06, ease: EASE_OUT_EXPO }}
-                className="group relative rounded-[28px] bg-gradient-to-b from-[#0B1A16] to-[#090B12] border border-white/[0.08] hover:border-white/[0.16] transition-colors overflow-hidden p-8 sm:p-10 h-[580px] sm:h-[620px] flex flex-col justify-between"
+                className="group relative rounded-[28px] bg-gradient-to-b from-[#0B1D18] to-[#090B12] border border-[#30D158]/[0.14] hover:border-[#30D158]/[0.24] transition-colors overflow-hidden p-6 sm:p-10 h-[420px] sm:h-[620px] flex flex-col sm:justify-between"
               >
-                <p className="text-[17px] sm:text-[18px] leading-[1.48] text-[#91A39E] relative z-10">
+                <p className="text-[15px] sm:text-[18px] leading-[1.45] sm:leading-[1.48] text-[#91A39E] relative z-10">
                   <strong className="font-bold text-white">
                     Big times. Bigger platform numbers.
                   </strong>{" "}
                   Departure, arrival, delay and coach details you can read at a glance. No more
                   squinting at a flickering station monitor.
                 </p>
-                <div className="flex justify-center translate-y-14 group-hover:translate-y-10 transition-transform duration-500 ease-out">
-                  <TrainDetailPhone className="w-[266px] sm:w-[280px] h-[515px]" />
+                <div className="mt-5 sm:mt-0 flex justify-center sm:translate-y-14 sm:group-hover:translate-y-10 transition-transform duration-500 ease-out">
+                  <TrainDetailPhone className="w-[250px] sm:w-[280px] h-[515px]" />
                 </div>
               </motion.article>
             </div>
@@ -715,22 +617,26 @@ function LandingContent() {
         ========================================================= */}
         <section
           aria-labelledby="import-heading"
-          className="bg-[#05060C] pt-12 pb-28 px-5 sm:px-8 text-center"
+          className="bg-[#05060C] pt-4 sm:pt-12 pb-20 sm:pb-28 px-5 sm:px-8 text-center"
         >
           <div className="mx-auto max-w-[680px] flex flex-col items-center">
-            <div className="flex items-center justify-center gap-3.5 sm:gap-4 mb-6">
-              <div className="w-[72px] h-[72px] sm:w-[78px] sm:h-[78px] rounded-[20px] bg-[#0E111C] border border-white/[0.08] flex flex-col items-center justify-center">
-                <span className="font-mono text-[14px] font-bold text-[#8F98AD]">12951</span>
-                <span className="text-[10.5px] font-medium text-[#697288] mt-0.5">Train No.</span>
+            <div
+              aria-hidden="true"
+              className="mb-7 w-full max-w-[520px] rounded-[18px] bg-[#0E121E] border border-white/[0.13] pl-4 pr-2.5 py-2.5 flex items-center justify-between gap-3 shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Search className="w-[18px] h-[18px] text-[#7B8499] shrink-0" />
+                <span className="font-mono text-[14px] sm:text-[15px] font-medium text-white whitespace-nowrap">
+                  852 463 1907
+                </span>
+                <span className="hidden sm:inline text-[13px] text-[#5E677D] truncate">
+                  · 12951 · MMCT → NDLS
+                </span>
               </div>
-              <div className="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-[24px] bg-gradient-to-b from-[#1A2238] to-[#101422] border border-white/[0.18] shadow-2xl flex flex-col items-center justify-center">
-                <span className="font-mono text-[20px] font-bold text-white">PNR</span>
-                <span className="text-[11px] font-medium text-[#8B95B0] mt-0.5">10-Digit</span>
-              </div>
-              <div className="w-[72px] h-[72px] sm:w-[78px] sm:h-[78px] rounded-[20px] bg-[#0E111C] border border-white/[0.08] flex flex-col items-center justify-center">
-                <span className="font-mono text-[14px] font-bold text-[#8F98AD]">A → B</span>
-                <span className="text-[10.5px] font-medium text-[#697288] mt-0.5">Stations</span>
-              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-[11px] bg-[#30D158]/14 border border-[#30D158]/28 px-3 py-1.5 font-mono text-[11.5px] sm:text-[12px] font-bold text-[#30D158] shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#30D158]" />
+                CNF · B4 23
+              </span>
             </div>
 
             <h2
@@ -758,7 +664,7 @@ function LandingContent() {
         <section
           id="friends"
           aria-labelledby="friends-heading"
-          className="bg-white text-[#0B0D14] pt-24 sm:pt-28 pb-16 px-5 sm:px-8"
+          className="bg-white text-[#0B0D14] pt-16 sm:pt-28 pb-12 sm:pb-16 px-5 sm:px-8"
         >
           <div className="mx-auto max-w-[1060px]">
             <div className="max-w-[740px] mb-11">
@@ -775,27 +681,27 @@ function LandingContent() {
             </div>
 
             {/* Full-Width Light Bento Card */}
-            <div className="group rounded-[28px] bg-[#F5F6FA] border border-[#0B0D14]/[0.05] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[460px]">
-              <div className="lg:col-span-6 p-8 sm:p-12 flex flex-col justify-center">
-                <h3 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.15]">
-                  Never hear “where has your train reached?” ever again.
+            <div className="group rounded-[24px] sm:rounded-[28px] bg-[#F5F6FA] border border-[#0B0D14]/[0.05] overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[460px] sm:h-auto sm:min-h-[460px]">
+              <div className="lg:col-span-6 p-6 sm:p-12 flex flex-col justify-center">
+                <h3 className="text-[21px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.2] sm:leading-[1.15]">
+                  Never hear “where has your train reached?” <span className="hidden sm:inline">ever </span>again.
                 </h3>
-                <p className="mt-4 text-[16px] text-[#5C6475] leading-[1.58] max-w-[400px]">
+                <p className="hidden sm:block mt-4 text-[16px] text-[#5C6475] leading-[1.58] max-w-[400px]">
                   Share a single trip code once. Family can watch your train glide across the map
                   and customize alerts for departure, delays, and arrival.
                 </p>
               </div>
-              <div className="lg:col-span-6 flex items-end justify-center pt-4 lg:pt-10 px-6">
-                <div className="translate-y-14 group-hover:translate-y-10 transition-transform duration-500 ease-out">
-                  <FriendsPhone className="w-[274px] sm:w-[292px] h-[535px]" />
+              <div className="lg:col-span-6 flex items-start sm:items-end justify-center sm:pt-4 lg:pt-10 px-6">
+                <div className="sm:translate-y-14 sm:group-hover:translate-y-10 transition-transform duration-500 ease-out">
+                  <FriendsPhone className="w-[260px] sm:w-[292px] h-[535px]" />
                 </div>
               </div>
             </div>
 
             {/* 2-Column Light Row: Family Notifications + Shareable Card */}
             <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="rounded-[28px] bg-[#F5F6FA] border border-[#0B0D14]/[0.05] p-8 sm:p-10 flex flex-col justify-between min-h-[420px]">
-                <h3 className="text-[18px] font-bold text-[#0A8748] leading-snug max-w-[360px]">
+              <div className="rounded-[24px] sm:rounded-[28px] bg-[#F5F6FA] border border-[#0B0D14]/[0.05] p-6 sm:p-10 flex flex-col justify-between sm:min-h-[420px]">
+                <h3 className="text-[17px] sm:text-[18px] font-bold text-[#0A8748] leading-snug max-w-[360px]">
                   Get notified about your loved ones’ trains at the moments that matter.
                 </h3>
                 <div className="mt-7 space-y-3">
@@ -803,14 +709,17 @@ function LandingContent() {
                     {
                       title: "Maa is travelling today",
                       sub: "12951 Tejas Rajdhani departs MMCT at 17:00",
+                      short: "12951 Rajdhani departs MMCT 17:00",
                     },
                     {
                       title: "Maa’s train reached Kota Jn",
                       sub: "On time · Next major halt Sawai Madhopur",
+                      short: "On time · Next halt Sawai Madhopur",
                     },
                     {
                       title: "Arriving New Delhi in 10 min",
                       sub: "Platform 3 · Coach B4 · Leave for pickup",
+                      short: "Platform 3 · Coach B4",
                     },
                   ].map((item, i) => (
                     <motion.div
@@ -828,14 +737,17 @@ function LandingContent() {
                         <div className="text-[14.5px] font-semibold text-[#0B0D14]">
                           {item.title}
                         </div>
-                        <div className="text-[12.5px] text-[#646D80] truncate">{item.sub}</div>
+                        <div className="text-[12.5px] text-[#646D80] truncate">
+                          <span className="sm:hidden">{item.short}</span>
+                          <span className="hidden sm:inline">{item.sub}</span>
+                        </div>
                       </div>
                     </motion.div>
                   ))}
                 </div>
               </div>
 
-              <div className="rounded-[28px] bg-[#F5F6FA] border border-[#0B0D14]/[0.05] p-8 sm:p-10 flex flex-col justify-between min-h-[420px]">
+              <div className="hidden sm:flex rounded-[28px] bg-[#F5F6FA] border border-[#0B0D14]/[0.05] p-8 sm:p-10 flex-col justify-between min-h-[420px]">
                 <h3 className="text-[18px] font-bold text-[#0070F3] leading-snug max-w-[360px]">
                   Share live rail cards to WhatsApp or Stories that actually look good.
                 </h3>
@@ -907,8 +819,8 @@ function LandingContent() {
             </div>
 
             {/* Full-Width Passport Card */}
-            <div className="rounded-[28px] bg-[#F5F6FA] border border-[#0B0D14]/[0.05] p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-5">
+            <div className="rounded-[24px] sm:rounded-[28px] bg-[#F5F6FA] border border-[#0B0D14]/[0.05] p-4 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="hidden sm:block lg:col-span-5">
                 <h3 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.15]">
                   Your Indian Railways history, on one card.
                 </h3>
@@ -924,7 +836,7 @@ function LandingContent() {
 
             {/* 2-Column Passport Row: Most-Ridden Train + Mechanical Split-Flap Delay Board */}
             <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="rounded-[28px] bg-[#F5F6FA] border border-[#0B0D14]/[0.05] p-8 sm:p-11 flex flex-col justify-between min-h-[410px] sm:min-h-[440px]">
+              <div className="hidden sm:flex rounded-[28px] bg-[#F5F6FA] border border-[#0B0D14]/[0.05] p-8 sm:p-11 flex-col justify-between min-h-[440px]">
                 <p className="text-[18px] leading-[1.45] text-[#5C6475]">
                   <strong className="font-bold text-[#3B24C6]">
                     Marvel at your most-ridden train.
@@ -977,7 +889,7 @@ function LandingContent() {
         ========================================================= */}
         <section
           aria-labelledby="stations-heading"
-          className="bg-white text-[#0B0D14] pt-14 pb-24 px-5 sm:px-8 text-center"
+          className="bg-white text-[#0B0D14] pt-6 sm:pt-14 pb-16 sm:pb-24 px-5 sm:px-8 text-center"
         >
           <div className="mx-auto max-w-[1060px] flex flex-col items-center">
             <div className="relative w-full overflow-hidden marquee-mask py-3">
@@ -1017,24 +929,27 @@ function LandingContent() {
               </div>
 
               {/* Centered Floating Trainy Emblem Medallion */}
-              <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[78px] h-[78px] sm:w-[86px] sm:h-[86px] rounded-[24px] bg-gradient-to-b from-[#131726] to-[#070912] border border-white/15 shadow-[0_18px_40px_rgba(11,13,20,0.28)] flex items-center justify-center">
+              <div className="hidden sm:flex pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[78px] h-[78px] sm:w-[86px] sm:h-[86px] rounded-[24px] bg-gradient-to-b from-[#131726] to-[#070912] border border-white/15 shadow-[0_18px_40px_rgba(11,13,20,0.28)] items-center justify-center">
                 <TrainyLogoIcon className="w-[44px] h-[44px]" />
               </div>
             </div>
 
             <h2
               id="stations-heading"
-              className="mt-7 text-[32px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] max-w-[680px]"
+              className="mt-7 text-[28px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.15] sm:leading-[1.12] max-w-[680px]"
             >
-              Know what’s happening at any station. Right now.
+              Know what’s happening at any station.<span className="hidden sm:inline"> Right now.</span>
             </h2>
             <p className="mt-3 text-[16px] sm:text-[17px] text-[#5C6475] max-w-[560px] leading-[1.55]">
-              Live arrivals, departures, platform assignments, and junction delays across 7,300+
-              Indian Railways stations.
+              <span className="sm:hidden">Live arrivals, platforms, and delays across 8,600+ Indian Railways stations.</span>
+              <span className="hidden sm:inline">
+                Live arrivals, departures, platform assignments, and junction delays across 8,600+
+                Indian Railways stations.
+              </span>
             </p>
-            <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#0070F3] px-5 py-2.5 text-[14px] font-semibold text-white">
-              <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-              Live station boards
+            <div className="hidden sm:inline-flex mt-5 items-center gap-2 text-[13.5px] font-medium text-[#5C6475]">
+              <span className="w-2 h-2 rounded-full bg-[#30D158]" />
+              Live station boards · Updated in real time
             </div>
           </div>
         </section>
@@ -1048,10 +963,9 @@ function LandingContent() {
           className="bg-[#070912] text-white py-24 sm:py-28 px-5 sm:px-8"
         >
           <div className="mx-auto max-w-[1060px] flex flex-col items-center">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#E5C158]/10 border border-[#E5C158]/30 px-3.5 py-1.5 text-[11px] font-bold tracking-[0.14em] text-[#E5C158] uppercase">
-              <Sparkles className="w-3 h-3" />
+            <span className="text-[12px] font-bold tracking-[0.16em] text-[#E5C158] uppercase">
               Trainy Pro
-            </div>
+            </span>
 
             <h2
               id="pro-heading"
@@ -1064,11 +978,11 @@ function LandingContent() {
               forecasts, Lock Screen Live Activities, and unlimited Friends.
             </p>
 
-            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
+            <div className="mt-8 sm:mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 w-full">
               {PRICING_PLANS.map((plan) => (
                 <div
                   key={plan.id}
-                  className={`relative overflow-hidden rounded-[24px] p-7 sm:p-8 flex flex-col justify-between min-h-[324px] ${
+                  className={`relative overflow-hidden rounded-[24px] p-5 sm:p-8 flex flex-col justify-between md:min-h-[324px] ${
                     plan.featured
                       ? "bg-gradient-to-b from-[#141929] to-[#0E121E] border-[1.5px] border-[#E5C158]/65 shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
                       : "bg-[#0D101A] border border-white/[0.08]"
@@ -1092,19 +1006,19 @@ function LandingContent() {
                       )}
                     </div>
 
-                    <div className="mt-5 flex items-baseline gap-1.5">
-                      <span className="text-[44px] font-bold tracking-[-0.035em] leading-none tabular-nums">
+                    <div className="mt-3 sm:mt-5 flex items-baseline gap-1.5">
+                      <span className="text-[38px] sm:text-[44px] font-bold tracking-[-0.035em] leading-none tabular-nums">
                         {plan.price}
                       </span>
                       <span className="text-[15px] text-[#7E879E]">{plan.per}</span>
                     </div>
 
-                    <p className="mt-4 text-[14px] text-[#929BB2] leading-[1.55]">{plan.desc}</p>
+                    <p className="mt-3 sm:mt-4 text-[14px] text-[#929BB2] leading-[1.55]">{plan.desc}</p>
                   </div>
 
                   <a
                     href={APP_STORE_URL}
-                    className={`mt-7 w-full inline-flex items-center justify-center rounded-full py-3.5 text-[14px] font-semibold transition-colors ${
+                    className={`mt-4 sm:mt-7 w-full inline-flex items-center justify-center rounded-full py-3 text-[14px] font-semibold transition-colors ${
                       plan.featured
                         ? "bg-[#F5C518] hover:bg-[#FFD60A] text-[#141000]"
                         : "bg-white/[0.08] hover:bg-white/[0.14] text-white"
@@ -1121,7 +1035,7 @@ function LandingContent() {
         {/* =========================================================
             11. CLEAN EDITORIAL FAQ (Semantic <details> for 100% SEO/AI Indexing)
         ========================================================= */}
-        <section id="faq" aria-labelledby="faq-heading" className="bg-white text-[#0B0D14] py-24 px-5 sm:px-8">
+        <section id="faq" aria-labelledby="faq-heading" className="bg-white text-[#0B0D14] py-16 sm:py-24 px-5 sm:px-8">
           <div className="mx-auto max-w-[1060px] grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
             <div className="lg:col-span-4">
               <span className="text-[12px] font-bold tracking-[0.14em] text-[#0070F3] uppercase">
@@ -1129,11 +1043,10 @@ function LandingContent() {
               </span>
               <h2
                 id="faq-heading"
-                className="mt-2.5 text-[36px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12]"
+                className="mt-2.5 text-[32px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12]"
               >
                 Questions,
-                <br />
-                answered.
+                <br className="hidden lg:block" /> answered.
               </h2>
             </div>
 
@@ -1142,7 +1055,10 @@ function LandingContent() {
                 <details key={item.q} open={idx === 0} className="group py-5">
                   <summary className="flex items-center justify-between gap-4 cursor-pointer list-none text-[17px] font-semibold text-[#0B0D14] [&::-webkit-details-marker]:hidden">
                     <span>{item.q}</span>
-                    <ChevronDown className="w-5 h-5 text-[#7B849B] shrink-0 transition-transform duration-200 group-open:rotate-180" />
+                    <span aria-hidden="true" className="w-5 text-center text-[20px] font-light leading-none text-[#7B849B] shrink-0">
+                      <span className="group-open:hidden">+</span>
+                      <span className="hidden group-open:inline">−</span>
+                    </span>
                   </summary>
                   <p className="mt-3 text-[15px] text-[#5C6475] leading-[1.6] pr-6">{item.a}</p>
                 </details>
@@ -1215,6 +1131,17 @@ function LandingContent() {
                   className="font-medium text-[#0B0D14] underline decoration-[#0B0D14]/20 underline-offset-4 hover:decoration-[#0B0D14]"
                 >
                   shreyas@trainy.co.in
+                </a>
+              </p>
+              <p className="mt-2 text-[13.5px] text-[#687085]">
+                Data by{" "}
+                <a
+                  href={RAILRADAR_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-[#0B0D14] underline decoration-[#0B0D14]/20 underline-offset-4 hover:decoration-[#0B0D14]"
+                >
+                  RailRadar
                 </a>
               </p>
             </div>
