@@ -44,7 +44,7 @@ export const BUNDLE_IDS = [
 ];
 
 export const IAP_REVIEW_NOTE =
-  "Trainy Pro unlocks platform alerts, the Lock Screen Live Activity, delay forecasts, where to stand, following friends and the full Passport. Open any train and tap Pro, or Profile > Trainy Pro.";
+  "Trainy Pro unlocks platform alerts, the Lock Screen Live Activity, delay forecasts, where to stand and the full Passport. Following friends is free. Open any train and tap Pro, or Profile > Trainy Pro.";
 
 /** One-time purchases. Prices are in INR in the base territory (India). */
 export const IN_APP_PURCHASES = [
