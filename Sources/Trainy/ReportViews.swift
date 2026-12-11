@@ -939,23 +939,25 @@ struct RakeView: View {
         }
 
         if l.nose {
+            // The train runs to the left, like the engine below: the sloped
+            // nose is at the left end and the flat end meets the first coach.
             var p = Path()
-            p.move(to: CGPoint(x: x, y: bodyH))
-            p.addLine(to: CGPoint(x: x, y: 8))
-            p.addQuadCurve(to: CGPoint(x: x + 6, y: 3), control: CGPoint(x: x, y: 3))
-            p.addLine(to: CGPoint(x: x + 70, y: 3))
-            p.addCurve(to: CGPoint(x: x + 110, y: bodyH), control1: CGPoint(x: x + 96, y: 3), control2: CGPoint(x: x + 104, y: bodyH - 6))
+            p.move(to: CGPoint(x: x + 110, y: bodyH))
+            p.addLine(to: CGPoint(x: x + 110, y: 8))
+            p.addQuadCurve(to: CGPoint(x: x + 104, y: 3), control: CGPoint(x: x + 110, y: 3))
+            p.addLine(to: CGPoint(x: x + 40, y: 3))
+            p.addCurve(to: CGPoint(x: x, y: bodyH), control1: CGPoint(x: x + 14, y: 3), control2: CGPoint(x: x + 6, y: bodyH - 6))
             p.closeSubpath()
             c.fill(p, with: .color(l.body))
             var glass = Path()
-            glass.move(to: CGPoint(x: x + 60, y: 6))
-            glass.addCurve(to: CGPoint(x: x + 98, y: 18), control1: CGPoint(x: x + 80, y: 6), control2: CGPoint(x: x + 92, y: 12))
-            glass.addLine(to: CGPoint(x: x + 62, y: 18))
+            glass.move(to: CGPoint(x: x + 50, y: 6))
+            glass.addCurve(to: CGPoint(x: x + 12, y: 18), control1: CGPoint(x: x + 30, y: 6), control2: CGPoint(x: x + 18, y: 12))
+            glass.addLine(to: CGPoint(x: x + 48, y: 18))
             glass.closeSubpath()
             c.fill(glass, with: .color(Color(hex: 0x20242E)))
-            c.fill(Path(CGRect(x: x, y: bodyH - 8, width: 104, height: 4)), with: .color(l.band))
-            windows(x, 60, 12, 4)
-            bogie(x, 104)
+            c.fill(Path(CGRect(x: x + 6, y: bodyH - 8, width: 104, height: 4)), with: .color(l.band))
+            windows(x + 50, 60, 12, 4)
+            bogie(x + 6, 104)
             x += 114
         } else if let loco = l.loco {
             let lw: CGFloat = 84

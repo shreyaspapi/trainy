@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { MotionConfig, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ChevronDown, Sparkles, TrainFront } from "lucide-react";
 import {
+  APP_STORE_URL,
   CREDIBILITY_ITEMS,
   FAQS,
   JOURNEY_PHASES,
@@ -197,7 +198,7 @@ function LandingContent() {
           </div>
 
           <a
-            href="#waitlist"
+            href={APP_STORE_URL}
             className={`rounded-full text-[13px] font-semibold px-4 py-2 transition-all duration-300 shrink-0 ${
               navScrolled
                 ? "bg-white text-[#0B0D14] hover:bg-[#E7ECF5]"
@@ -464,11 +465,11 @@ function LandingContent() {
 
                     {/* Single iconic subtle signal-yellow CTA pill in Hero */}
                     <a
-                      href="#waitlist"
+                      href={APP_STORE_URL}
                       className="rounded-full bg-[#F5C518] hover:bg-[#FFD60A] text-[#141000] text-[11.5px] sm:text-[13px] font-bold px-3.5 sm:px-4 py-2 whitespace-nowrap transition-colors"
                     >
-                      <span className="hidden sm:inline">Coming soon</span>
-                      <span className="sm:hidden">Soon</span>
+                      <span className="hidden sm:inline">Download</span>
+                      <span className="sm:hidden">Get</span>
                     </a>
                   </div>
                 </div>
@@ -744,10 +745,10 @@ function LandingContent() {
               berth, and live route show up right away. No account needed.
             </p>
             <a
-              href="#waitlist"
+              href={APP_STORE_URL}
               className="mt-7 inline-flex items-center rounded-full bg-white text-[#05060C] text-[15px] font-semibold px-7 py-3.5 hover:bg-[#E7ECF5] transition-colors"
             >
-              Coming soon on iPhone
+              Download on the App Store
             </a>
           </div>
         </section>
@@ -1103,14 +1104,14 @@ function LandingContent() {
                   </div>
 
                   <a
-                    href="#waitlist"
+                    href={APP_STORE_URL}
                     className={`mt-7 w-full inline-flex items-center justify-center rounded-full py-3.5 text-[14px] font-semibold transition-colors ${
                       plan.featured
                         ? "bg-[#F5C518] hover:bg-[#FFD60A] text-[#141000]"
                         : "bg-white/[0.08] hover:bg-white/[0.14] text-white"
                     }`}
                   >
-                    Coming soon
+                    Get Trainy
                   </a>
                 </div>
               ))}
@@ -1155,7 +1156,7 @@ function LandingContent() {
             12. CLOSING CTA (as in the Figma design, recoloured blue)
         ========================================================= */}
         <section
-          id="waitlist"
+          id="download"
           aria-labelledby="closing-heading"
           className="relative overflow-hidden bg-gradient-to-b from-[#070A14] to-[#0B1530] text-white py-[88px] sm:py-[160px] px-5 sm:px-8 text-center"
         >
@@ -1180,13 +1181,16 @@ function LandingContent() {
               Have a good journey.
             </p>
             <p className="text-[17px] sm:text-[19px] text-white/60">
-              Trainy is coming to iPhone soon.
+              Trainy is on the App Store for iPhone.
             </p>
 
-            <span className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#3B9BFF] px-7 py-4 sm:py-[18px] text-[17px] font-semibold text-white shadow-[0_8px_28px_rgba(59,155,255,0.35)]">
+            <a
+              href={APP_STORE_URL}
+              className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#3B9BFF] hover:bg-[#5AACFF] transition-colors px-7 py-4 sm:py-[18px] text-[17px] font-semibold text-white shadow-[0_8px_28px_rgba(59,155,255,0.35)]"
+            >
               <TrainFront className="w-[18px] h-[18px]" aria-hidden="true" />
-              Coming soon on the App Store
-            </span>
+              Download on the App Store
+            </a>
           </div>
         </section>
       </main>

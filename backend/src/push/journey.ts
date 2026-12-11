@@ -213,3 +213,84 @@ export function chartText(passengers: ReadonlyArray<{ coach: string | null; bert
   }
   return seats.length > 0 ? `Chart prepared. ${seats.join(', ')}.` : 'Chart prepared.';
 }
+
+/** `25 min`, `1 h`, `2 h 10 min` until `ms`; at least a minute. */
+function timeUntil(ms: number, nowMs: number): string {
+  const minutes = Math.max(1, Math.round((ms - nowMs) / MINUTE_MS));
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
+}
+
+/** `6 min late` or `on time`. */
+const lateness = (delayMinutes: number): string => (delayMinutes > 0 ? `${Math.round(delayMinutes)} min late` : 'on time');
+
+/** About 30 minutes before the arrival at `toCode` (the `arrival` preference). */
+export function approachingText(view: JourneyView, nowMs: number): string {
+  return `About ${timeUntil(view.arrivalMs, nowMs)} to ${view.to.name}. Due at ${clockTime(view.arrivalMs)}.`;
+}
+
+/** The train left the user's boarding station (the `journey` preference). */
+export function departedText(view: JourneyView): string {
+  return `Left ${view.from.name} at ${clockTime(view.departureMs)}, ${lateness(view.from.delayMinutes)}. Arrives ${view.to.name} at ${clockTime(view.arrivalMs)}.`;
+}
+
+/** The user's station is the next stop (the `journey` preference). */
+export function nextStopText(view: JourneyView, nowMs: number): string {
+  const platform = view.to.platform ? ` Platform ${view.to.platform}.` : '';
+  return `Next stop: ${view.to.name}, about ${timeUntil(view.arrivalMs, nowMs)}.${platform}`;
+}
+
+// ---- Friends' trains. The title names the friend; the body names the train.
+
+/** `Aarav's train`. */
+const friendsTrain = (name: string): string => `${name}'s train`;
+
+export interface FriendAlertText {
+  title: string;
+  body: string;
+}
+
+export function friendArrivedText(friend: string, train: Pick<Train, 'number' | 'name'>, view: JourneyView): FriendAlertText {
+  return {
+    title: `${friendsTrain(friend)} has arrived`,
+    body: `${alertTitle(train)} reached ${view.to.name} at ${clockTime(view.arrivalMs)}, ${lateness(view.to.delayMinutes)}.`,
+  };
+}
+
+export function friendDepartedText(friend: string, train: Pick<Train, 'number' | 'name'>, view: JourneyView): FriendAlertText {
+  return {
+    title: `${friendsTrain(friend)} has left`,
+    body: `${alertTitle(train)} left ${view.from.name} at ${clockTime(view.departureMs)}, ${lateness(view.from.delayMinutes)}. Due in ${view.to.name} at ${clockTime(view.arrivalMs)}.`,
+  };
+}
+
+export function friendApproachingText(friend: string, train: Pick<Train, 'number' | 'name'>, view: JourneyView, nowMs: number): FriendAlertText {
+  return {
+    title: `${friendsTrain(friend)} is nearly there`,
+    body: `${alertTitle(train)} is due in ${view.to.name} at ${clockTime(view.arrivalMs)}, in about ${timeUntil(view.arrivalMs, nowMs)}.`,
+  };
+}
+
+export function friendDelayText(friend: string, train: Pick<Train, 'number' | 'name'>, view: JourneyView): FriendAlertText {
+  const late = Math.max(0, view.delayMinutes);
+  const when =
+    view.status === 'upcoming'
+      ? `Leaves ${view.from.name} at ${clockTime(view.departureMs)}.`
+      : `Due in ${view.to.name} at ${clockTime(view.arrivalMs)}.`;
+  return late === 0
+    ? { title: `${friendsTrain(friend)} is on time`, body: `${alertTitle(train)} is back on time. ${when}` }
+    : { title: `${friendsTrain(friend)} is running late`, body: `${alertTitle(train)} is running ${late} min late. ${when}` };
+}
+
+export function friendCancelledText(friend: string, train: Pick<Train, 'number' | 'name'>, date: string): FriendAlertText {
+  return { title: `${friendsTrain(friend)} is cancelled`, body: `${alertTitle(train)} on ${shortDate(date)} is cancelled.` };
+}
+
+export function friendPlatformText(friend: string, train: Pick<Train, 'number' | 'name'>, view: JourneyView, changed: boolean): FriendAlertText {
+  const platform = view.to.platform ?? '';
+  return {
+    title: `Platform for ${friendsTrain(friend)}`,
+    body: `${changed ? 'Platform changed to' : 'Platform'} ${platform} at ${view.to.name} for ${alertTitle(train)}.`,
+  };
+}

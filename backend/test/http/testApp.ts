@@ -6,6 +6,7 @@ import { createContainer, type ContainerOverrides } from '../../src/container.js
 import { buildApp } from '../../src/http/app.js';
 import { memoryPushRepository } from '../../src/push/PushRepository.js';
 import { MemoryShareRepository } from '../../src/shares/ShareRepository.js';
+import { MemoryStationStatsRepository } from '../../src/stats/StationStatsRepository.js';
 import { TestClock } from '../helpers.js';
 
 export const NOW = '2026-12-09T22:10:00+05:30';
@@ -31,6 +32,7 @@ export function createTestApp(env: Record<string, string> = {}, overrides: Conta
     shareRepository: new MemoryShareRepository(),
     accountRepository: new MemoryAccountRepository(),
     pushRepository: memoryPushRepository(),
+    stationStatsRepository: new MemoryStationStatsRepository(),
     retryDelayMs: 0,
     ...overrides,
   });

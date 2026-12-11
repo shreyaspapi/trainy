@@ -54,7 +54,7 @@ curl http://localhost:8787/v1/trains/12951
 | `CACHE_MAX_ENTRIES` | `20000` | Cached answers kept in memory. |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Requests per client IP per minute; `0` = off. Generous because mobile carriers share IPs. |
 | `TRUST_PROXY` | `false` | `true` behind a reverse proxy you control, so the rate limit sees real client IPs. |
-| `DATA_DIR` | `./data` | Where `budget.json`, `shares.json`, `accounts/`, `devices/`, `live-activities/` and `live-activity-starts/` are kept. Git-ignored. |
+| `DATA_DIR` | `./data` | Where `budget.json`, `shares.json`, `station-stats.json`, `accounts/`, `devices/`, `live-activities/` and `live-activity-starts/` are kept. Git-ignored. |
 | `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. |
 | `APPLE_AUDIENCES` | `in.co.trainy.app,XTL-FYS9RNAGTV.in.co.trainy.app` | Bundle IDs whose Sign in with Apple tokens are accepted. The `XTL-` one is xtool's development signing. |
 | `APPLE_TEAM_ID`, `APPLE_SIGNIN_KEY_ID`, `APPLE_SIGNIN_PRIVATE_KEY` | not set | A Sign in with Apple key (developer portal → Keys). With all three, Apple's grant is revoked when a user deletes their account, as App Review expects. The private key is the `.p8` contents, line breaks written as `\n`. Never commit it. |
@@ -289,13 +289,45 @@ curl -X POST http://localhost:8787/v1/shares -H 'content-type: application/json'
 ```
 
 - `name` is 1 to 40 characters; `trips` is a list of at most 20, each with `trainNumber` 5 digits, `date` a real date at most 366 days ahead, and station codes of 1 to 10 letters or digits. Trips already over and repeats are dropped. Unknown body fields are ignored.
+- `passport` (optional, added in December 2026) is the owner's travel passport summary, worked out by their phone (see [Friend passports](#friend-passports) below). Every share answer has a `passport` field: the stored one in the answers to `POST` and `PUT`, `null` when none was uploaded. The body may be up to 32 KB.
 - `code` is 6 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (no `0`, `O`, `1` or `I`).
 - `key` is returned only here. The server keeps just its SHA-256; the app stores the key and sends it as `X-Share-Key` to change or delete the share.
-- `GET /v1/shares/:code` answers the share without `key`, leaving out trips more than three days past their date, or `404` when it does not exist or has expired.
-- `PUT /v1/shares/:code` with `X-Share-Key` and the same body as `POST` replaces the name and trips and answers the share. A wrong key answers `404`, like an unknown code.
+- `GET /v1/shares/:code` answers the share without `key`, leaving out trips more than three days past their date, or `404` when it does not exist or has expired. Who is reading decides what else is in it (see [Friend passports](#friend-passports)).
+- `PUT /v1/shares/:code` with `X-Share-Key` and the same body as `POST` replaces the name and trips and answers the share. A body without `passport` (older app versions) keeps the stored passport; `"passport": null` removes it. A wrong key answers `404`, like an unknown code.
 - `DELETE /v1/shares/:code` with `X-Share-Key` answers `204` with no body, also when the code does not exist.
 - Friends go both ways. `PUT /v1/shares/:code/follows/:friend` with the `X-Share-Key` of `:code` records on `:friend`'s share that its owner added that code, and answers `204` (repeating it is harmless). `DELETE` on the same path takes it back, and the owner can take someone off with `DELETE /v1/shares/:code/followers/:friend` and their own key, so another phone on their account doesn't add that person back. `GET /v1/shares/:code/followers` with `X-Share-Key` answers `{ "followers": ["K7Q2MX"] }`, oldest first, leaving out codes that have lapsed; the app adds those people back. Only the owner can read the list, `GET /v1/shares/:code` never shows it, and a share keeps at most 200 followers.
 - A share is removed 45 days after its last update or its last trip, whichever is later.
+
+#### Friend passports
+
+Added in December 2026. The owner's phone uploads a summary of their passport with the share; friends see it.
+
+```json
+{
+  "name": "Aarav",
+  "trips": [],
+  "passport": {
+    "updatedAt": "2026-12-09T22:00:00+05:30",
+    "firstTrip": "2024-03-02",
+    "periods": [
+      { "key": "all", "trips": 14, "distanceKm": 18250.5, "minutes": 14400, "stations": 31, "states": 9,
+        "overnight": 6, "delayedTrips": 5, "delayMinutes": 212, "knownDelays": 12 },
+      { "key": "2026", "trips": 6, "distanceKm": 7300, "minutes": 5900, "stations": 14, "states": 5,
+        "overnight": 2, "delayedTrips": 2, "delayMinutes": 75, "knownDelays": 6 }
+    ],
+    "stationCodes": ["MMCT", "NDLS", "BRC"],
+    "recent": [ { "month": "2026-11", "trainNumber": "12951", "trainName": "Mumbai Rajdhani", "fromCode": "MMCT",
+                  "toCode": "NDLS", "delayMinutes": 6, "cancelled": false } ]
+  }
+}
+```
+
+- `updatedAt` is any ISO 8601 timestamp with an offset (stored and answered with `+05:30`); `firstTrip` a date or `null`. `periods`: at most 30, `key` is `all` or a year (`2026`); every figure is a whole number of at least 0 except `distanceKm`, any number of at least 0. `stationCodes`: at most 1,000. `recent`: at most 12, `month` is `YYYY-MM`, `trainName` 1 to 60 characters, `delayMinutes` a whole number of at least 0 or `null`. Station codes are accepted in any case. Anything wrong answers `400` "The passport is not valid."
+- **Who sees it.** `GET /v1/shares/:code` takes two optional headers, `X-Viewer-Code` and `X-Viewer-Key`: the reader's own share code and key. When both are there and the key is right for that code (a share that has not expired), the reader is a friend: they get `trips` and `passport` (`null` if none was uploaded). The owner (their own code with their key) gets the passport too. Without the headers, with only one, or with a wrong key, the reader is anonymous and gets `trips` with `"passport": null`; a bad viewer key is never refused.
+- **Hiding from one friend.** The owner can hide their trains and passport from a friend. A hidden friend who proves their code gets `"trips": []` and `"passport": null`, the same as a share with nothing in it, so they cannot tell they are hidden. Anonymous readers are not affected. All three routes take the owner's `X-Share-Key` (`400` without it, `404` with a wrong one):
+  - `PUT /v1/shares/:code/hidden/:friend` answers `204`. Repeating it is harmless; `:friend` need not exist; your own code answers `400`. At most 200 are kept, the oldest go first.
+  - `DELETE /v1/shares/:code/hidden/:friend` answers `204`, also for a code that was not hidden.
+  - `GET /v1/shares/:code/hidden` answers `{ "hidden": ["K7Q2MY"] }`, oldest first, so the owner's other phones can show the setting. `GET /v1/shares/:code` never shows it.
 
 ### 10. Accounts (Sign in with Apple)
 
@@ -316,15 +348,19 @@ Alerts about a saved trip, and Lock Screen Live Activity updates and starts, sen
 ```json
 {
   "environment": "production",
-  "prefs": { "platform": true, "delays": true, "chart": true, "arrival": true },
-  "trips": [ { "trainNumber": "12951", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS", "pnr": "8524631907", "platform": true } ]
+  "prefs": { "platform": true, "delays": true, "chart": true, "arrival": true, "journey": true },
+  "trips": [ { "trainNumber": "12951", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS", "pnr": "8524631907", "platform": true } ],
+  "friendTrips": [ { "trainNumber": "12952", "date": "2026-12-09", "fromCode": "NDLS", "toCode": "MMCT",
+                     "name": "Aarav", "friendID": "K7Q2MX", "level": "basics" } ]
 }
 ```
 
 - `environment` is `sandbox` (development builds) or `production` (TestFlight and the App Store); it picks the APNs host.
 - `trips`: at most 20; `trainNumber` 5 digits; `date` a real date, the run's start date at the train's origin (as for `GET /v1/trains/:number?date=`); station codes 1 to 10 letters or digits, the user's own boarding and destination stations; `pnr` 10 digits or `null` (may be left out). Repeats are dropped; unknown fields are ignored.
-- `platform` per trip (optional): platform alerts are a Pro feature, unlocked per trip (a Journey Pass covers one train). A trip gets them only when both its `platform` and `prefs.platform` are `true`. Left out, it follows `prefs.platform` (so it is `false` when the device preference is off). The other three preferences hold for every trip.
-- Send the whole list each time the trips or preferences change. What was already sent for a trip that stays in the list is remembered, so re-registering never repeats an alert. A registration not updated for 30 days is removed.
+- `platform` per trip (optional): platform alerts are a Pro feature, unlocked per trip (a Journey Pass covers one train). A trip gets them only when both its `platform` and `prefs.platform` are `true`. Left out, it follows `prefs.platform` (so it is `false` when the device preference is off). The other preferences hold for every trip.
+- `prefs.journey` (optional, added in December 2026, `false` when left out): "Along the way" alerts (see the table below).
+- `friendTrips` (optional, added in December 2026, `[]` when left out): friends' trains to alert about, at most 20, besides the user's own `trips` (they do not count against them). Each has `trainNumber`, `date` and the friend's own `fromCode`/`toCode` as for `trips`, `name` (1 to 40 characters, shown in the alert), `friendID` (1 to 64 characters, the app's own identifier for the friend, sent back in the payload) and `level`: `arrived`, `basics` or `everything` (see [Friends' trains](#friends-trains) below). Repeats (same `friendID` and journey) are dropped. A friend's trip is tracked apart from the user's own, even on the same journey, and a registration with only `friendTrips` is watched like any other.
+- Send the whole list each time the trips, friends' trips or preferences change. What was already sent for a trip (or a friend's trip, by `friendID` and journey) that stays in the list is remembered, so re-registering never repeats an alert, also when a friend's `level` changes. A registration not updated for 30 days is removed. Registrations stored before `journey` and `friendTrips` existed load with `false` and `[]`.
 - A token new to the server (or moving to the other environment) is checked with Apple first: the server sends it a silent push (`apns-push-type: background`, priority 5, `{ "aps": { "content-available": 1 } }`). If APNs answers `BadDeviceToken`, `Unregistered`, `ExpiredToken` or `DeviceTokenNotForTopic` (or 410), the request is refused with `400 bad_request` ("This push token is not valid for Trainy.") and any old registration of the token removed. If APNs accepts it, the device is validated. Without the APNs settings, or when APNs could not be reached, the registration is stored but not watched; the watcher checks it again (at most every 15 minutes, 20 per minute). Only validated devices are watched, so an invented token never causes a rail lookup or a PNR check.
 - `DELETE /v1/devices/:token` removes it, also when unknown, together with the push-to-start tokens tied to it.
 
@@ -357,9 +393,33 @@ Alerts about a saved trip, and Lock Screen Live Activity updates and starts, sen
 | `platform` | Trips whose `platform` is `true` too. Once there is a live reading: the platform at `fromCode` is first known or changes before departure from it; after departure, the platform at `toCode` likewise. | `Platform 5 at Mumbai Central`, `Platform changed to 6 at Mumbai Central` |
 | `delays` | The delay at the next relevant stop (`fromCode` before departure, then the next stop) reaches 15 min, or moves by 15 min or more since the last delay alert, either way. Also a cancellation: the trip stops being watched only once that notice went out (or APNs refused it for good), so a timeout, 429 or 5xx is tried again next minute. | `Running 25 min late. Departs Mumbai Central at 17:25.`, `Now running on time. Arrives New Delhi at 08:32.`, `Cancelled for the journey on 9 Dec.` |
 | `chart` | Trips with a `pnr`: the chart is prepared. Looked up at most every 30 min per PNR, from 6 h before departure until departure. A PNR replaced while its lookup or notice is under way does not mark the new booking as announced. | `Chart prepared. Coach B4, berth 23.` |
-| `arrival` | About 15 min before the expected arrival at `toCode`. | `Arriving at New Delhi in about 15 min. Platform 3.` |
+| `arrival` | About 30 min before the expected arrival at `toCode` ("approaching", left out when the journey is first seen in its last 15 min), and about 15 min before it. | `About 28 min to New Delhi. Due at 08:32.`, `Arriving at New Delhi in about 15 min. Platform 3.` |
+| `journey` | "Along the way", once there is a live reading: the train left `fromCode` (only within 30 min of it; a departure seen later is passed over), and `toCode` is the next stop (not on a one-stop journey, nor when an `arrival` alert goes out at the same time). | `Left Mumbai Central at 17:05, 5 min late. Arrives New Delhi at 08:37.`, `Next stop: New Delhi, about 25 min. Platform 3.` |
 
 Times in alert text are IST.
+
+#### Friends' trains
+
+Alerts about a friend's journey (their `fromCode` and `toCode`), whatever the device's own `prefs`, by `level`:
+
+| Alert | `arrived` | `basics` | `everything` | Example title and body |
+|---|---|---|---|---|
+| Arrived at `toCode` (live reading only, within an hour of it) | yes | yes | yes | `Aarav's train has arrived`, `12951 Mumbai Rajdhani reached New Delhi at 08:41, 6 min late.` |
+| Cancelled | | yes | yes | `Aarav's train is cancelled`, `12951 Mumbai Rajdhani on 9 Dec is cancelled.` |
+| Left `fromCode` (live reading only, within 30 min of it) | | yes | yes | `Aarav's train has left`, `12951 Mumbai Rajdhani left Mumbai Central at 17:00, on time. Due in New Delhi at 08:42.` |
+| Delay: from 30 min, then each time it grows by 30 more | | yes | | `Aarav's train is running late`, `12951 Mumbai Rajdhani is running 35 min late. Due in New Delhi at 09:07.` |
+| Delay: every change an own `delays` alert would announce (15 min either way) | | | yes | `Aarav's train is on time`, `12951 Mumbai Rajdhani is back on time. Due in New Delhi at 08:32.` |
+| About 60 min before arrival at `toCode` (left out within the last 10 min) | | yes | yes | `Aarav's train is nearly there`, `12951 Mumbai Rajdhani is due in New Delhi at 08:52, in about 57 min.` |
+| Platform at `toCode` first known or changed (for a pickup) | | | yes | `Platform for Aarav's train`, `Platform 3 at New Delhi for 12951 Mumbai Rajdhani.` |
+
+The payload has the same `trip` as an own alert plus the friend; its own thread:
+
+```json
+{ "aps": { "alert": { "title": "Aarav's train has arrived", "body": "12951 Mumbai Rajdhani reached New Delhi at 08:41, 6 min late." },
+           "sound": "default", "thread-id": "friend-K7Q2MX-12951-2026-12-09" },
+  "trip": { "trainNumber": "12951", "date": "2026-12-09" },
+  "friend": { "name": "Aarav", "friendID": "K7Q2MX" } }
+```
 
 **Live Activity updates** (`apns-push-type: liveactivity`, topic `<APNS_TOPIC>.push-type.liveactivity`). Times are unix seconds:
 
@@ -391,9 +451,39 @@ Times in alert text are IST.
 - `attributes-type` is the Swift type's name and `attributes` has exactly its `Codable` keys (`Sources/TrainyCore/LiveActivity.swift`); `content-state` is the same as for updates. Apple requires the `alert` with a start. `input-push-token: 1` asks iOS 18 and later for an update token for the new activity; the app receives it through `Activity.activityUpdates` and registers it with `PUT /v1/live-activities/:token` as usual.
 - Not sent when the device already registered a Live Activity for that trip (the app started one itself), nor once the trip arrived or was cancelled. A failure on the network or with a 5xx or 429 is tried again next minute; a token APNs reports as gone is removed.
 
-How the server watches (`src/push/PushWatcher.ts`): once a minute it looks at every trip with a validated device registration, a Live Activity or a start token of a validated device, groups them by train run, and reads each run whose watch window is open (from 6 h before the scheduled departure at `fromCode` until an hour after the arrival at `toCode`, plus the known delay) once, through `RailService`, so the cache and the live refresh rules apply: one live reading per run per `LIVE_REFRESH_SECONDS` to `LIVE_REFRESH_MAX_SECONDS` however many devices follow it, shared with app users. While every trip of a run is more than 2 h from departure (3 h for a Live Activity due to start), the run is read at most every 15 min. Track geometry and coach order are never fetched for it. Trips far from today cost nothing. At most `PUSH_MAX_RUNS` runs are looked at per minute, nearest dates first. A token APNs reports as gone (410, `BadDeviceToken`, `Unregistered`) is removed; a push that failed on the network or with a 5xx or 429 is tried again next minute. Without the APNs settings the watcher makes no upstream requests and sends nothing.
+How the server watches (`src/push/PushWatcher.ts`): once a minute it looks at every trip (own or a friend's) with a validated device registration, a Live Activity or a start token of a validated device, groups them by train run, and reads each run whose watch window is open (from 6 h before the scheduled departure at `fromCode` until an hour after the arrival at `toCode`, plus the known delay) once, through `RailService`, so the cache and the live refresh rules apply: one live reading per run per `LIVE_REFRESH_SECONDS` to `LIVE_REFRESH_MAX_SECONDS` however many devices follow it, shared with app users. While every trip of a run is more than 2 h from departure (3 h for a Live Activity due to start), the run is read at most every 15 min. Track geometry and coach order are never fetched for it. Trips far from today cost nothing. At most `PUSH_MAX_RUNS` runs are looked at per minute, nearest dates first. A token APNs reports as gone (410, `BadDeviceToken`, `Unregistered`) is removed; a push that failed on the network or with a 5xx or 429 is tried again next minute. Without the APNs settings the watcher makes no upstream requests and sends nothing.
+
+A friend's trip on a run someone already watches costs nothing more: a run is read once per minute however many own and friend trips are on it.
 
 Expiry runs on its own timer every 10 minutes (and at start-up), with or without the APNs settings, so registrations never outlive the limits above.
+
+### 12. `GET /v1/stations/stats?window=3h|today&region=all|north|west|south|east|central|northeast`
+
+Added in December 2026. A delay board of stations, like an airport delay map. Defaults: `3h`, `all`. Wrapped in the envelope like shares (`meta.source` is the provider name, `cached: false`).
+
+```json
+{
+  "data": {
+    "window": "3h", "region": "all", "generatedAt": "2026-12-09T22:10:00+05:30",
+    "stations": [
+      { "code": "NDLS", "name": "New Delhi", "region": "north", "lat": 28.64, "lon": 77.22,
+        "departures": { "count": 12, "onTimePercent": 58, "averageDelayMinutes": 24, "cancelledPercent": 0 },
+        "arrivals": { "count": 9, "onTimePercent": 44, "averageDelayMinutes": 51, "cancelledPercent": 11 },
+        "severity": "major" }
+    ]
+  },
+  "meta": {}
+}
+```
+
+- **No upstream request, ever.** The quotas are monthly and small, so the figures come only from data the server fetches anyway: every train it assembles with a live reading (for the app or the push watcher) and every station board. So they cover the trains and stations Trainy's users look at, not the whole network.
+- Each arrival or departure seen there is one observation (station, train, IST date of the scheduled time, arrival or departure, minutes late with early as 0, cancelled, and when it happened or is now expected). Only events whose scheduled or expected time has come are recorded, so a prediction hours ahead never counts; a train already past its scheduled time counts with its expected delay. A later sighting of the same event replaces it. A train run or a board is recorded at most once a minute.
+- `window`: `3h` is events in the last three hours (by when they happened or are now expected, so a train running late right now is included), `today` since 00:00 IST. A station is listed only with at least 3 observations in the window.
+- `departures` and `arrivals` are `null` when there are none. `count` includes cancelled trains; `onTimePercent` (within 15 min) and `averageDelayMinutes` are over trains that ran (0 when none ran); percentages are whole numbers.
+- `severity` is the worse of the two: `major` when the average delay is 45 min or more, under 50% are on time or 10% or more are cancelled; `minor` when the average is 20 min or more or under 75% are on time; else `good`. Stations are sorted `major` first, then by number of observations.
+- `region` comes from a built-in table of about 260 major stations by state (`src/data/regions.ts`: north = Delhi, Punjab, Haryana, Himachal, J&K, Uttarakhand, Uttar Pradesh, Chandigarh, Rajasthan; west = Gujarat, Maharashtra, Goa; central = Madhya Pradesh, Chhattisgarh and Nagpur; east = Bihar, Jharkhand, West Bengal, Odisha; northeast = Assam and beyond; south = Telangana, Andhra Pradesh, Karnataka, Tamil Nadu, Kerala, Puducherry), else from the station's coordinates by a rough rule documented there, else `null` (such stations appear only under `all`). `name`, `lat` and `lon` are what the trains and boards said about the station (`lat`/`lon` `null` when no timetable gave coordinates).
+- Observations are kept 36 hours, at most 50,000 (oldest dropped first), in memory, and written to `DATA_DIR/station-stats.json` at most once a minute and when the server stops, so a restart keeps them.
+- A wrong `window` or `region` answers `400 bad_request`. The usual per-IP limit (`RATE_LIMIT_PER_MINUTE`) applies.
 
 ## Sample provider
 
@@ -431,11 +521,14 @@ src/
   services/       cache.ts (Cache port + in-memory TTL), CachedFetcher.ts, RailService.ts, assembleTrain.ts
   budget/         RequestBudget.ts and its stores (JSON file, memory)
   shares/         ShareRepository.ts (JSON file, memory), ShareService.ts
+  stats/          StationStatsRepository.ts (JSON file, memory), StationStatsService.ts (station delay board,
+                  fed by RailService through its `observer`)
   push/           model.ts, PushRepository.ts (file per token, memory), PushService.ts (registrations),
                   journey.ts (one user's journey, content state, alert texts), PushWatcher.ts (the scheduler),
                   ApnsSender.ts (HTTP/2 to APNs with a provider JWT)
   http/           app.ts (buildApp(deps)), routes.ts, validation.ts
   data/           directory.ts   well-known stations and trains
+                  regions.ts     station regions for the delay board
   config.ts       environment parsing
   container.ts    composition root: Config to the object graph buildApp needs
   server.ts       entry point
@@ -503,8 +596,9 @@ Worst-case cost of one request, in upstream calls: train 3 with RailRadar alone,
 
 - Outbound requests carry the lookup itself (train number, station code, date, search text, PNR) and the API key (`Authorization` for RailRadar, `x-api-key` for irctc.dev). Nothing about the app user or their device is forwarded. Tests assert both header sets.
 - A PNR is never logged in full: URLs and error text are masked to the last three digits (`*******907`) before logging, and Fastify's own request logging is switched off because it prints raw URLs.
-- Share records (a first name and trains) stay in `DATA_DIR/shares.json` and are never sent upstream.
-- Push registrations (for the privacy policy). A device registration (`DATA_DIR/devices/`, one file per device, named by a hash of the token) stores: the APNs device token, the APNs environment, whether Apple accepted the token, the four alert preferences, and the trips the user saved (train number, date, boarding and destination station, the PNR when they entered one, and whether platform alerts are unlocked for it), with what has been sent for each. It is replaced on every registration and removed by `DELETE`, or 30 days after its last update. A Live Activity registration (`DATA_DIR/live-activities/`) stores the Live Activity push token, the device token it belongs to, the environment, one trip (no PNR) and the last content sent; it is removed when the journey ends, by `DELETE`, or 2 days after its last update. A push-to-start registration (`DATA_DIR/live-activity-starts/`) stores the push-to-start token, the device token, the environment and up to 20 trips (no PNR) with whether each was started; it is removed with its device, by `DELETE`, or 30 days after its last update. No name, account or device identifier other than the push token is stored, and nothing is linked to an account. Tokens are sent only to Apple (APNs); the train and PNR lookups the watcher makes carry only the train, date or PNR, like any other lookup. Tokens, PNRs, the APNs key and its JWT are never logged (request logs show `/v1/devices/:token`); the watcher logs counts only. In memory only: the last PNR status per PNR (30 min) and the last delay per run.
+- Share records (a first name, trains, the passport summary the owner's phone uploaded, the codes of friends who added them and of friends hidden from) stay in `DATA_DIR/shares.json` and are never sent upstream. The passport is shown only to readers who prove their own share code.
+- Station delay stats (`DATA_DIR/station-stats.json`) hold station codes, names and coordinates, train numbers, dates and delays only: nothing about who looked at them.
+- Push registrations (for the privacy policy). A device registration (`DATA_DIR/devices/`, one file per device, named by a hash of the token) stores: the APNs device token, the APNs environment, whether Apple accepted the token, the five alert preferences, the trips the user saved (train number, date, boarding and destination station, the PNR when they entered one, and whether platform alerts are unlocked for it) and the friends' trains they asked alerts for (train number, date, stations, the friend's first name, the app's identifier for the friend and the alert level), with what has been sent for each. It is replaced on every registration and removed by `DELETE`, or 30 days after its last update. A Live Activity registration (`DATA_DIR/live-activities/`) stores the Live Activity push token, the device token it belongs to, the environment, one trip (no PNR) and the last content sent; it is removed when the journey ends, by `DELETE`, or 2 days after its last update. A push-to-start registration (`DATA_DIR/live-activity-starts/`) stores the push-to-start token, the device token, the environment and up to 20 trips (no PNR) with whether each was started; it is removed with its device, by `DELETE`, or 30 days after its last update. No account or device identifier other than the push token is stored, the only names are the first names of friends the user asked alerts for, and nothing is linked to an account. Tokens are sent only to Apple (APNs); the train and PNR lookups the watcher makes carry only the train, date or PNR, like any other lookup. Tokens, PNRs, the APNs key and its JWT are never logged (request logs show `/v1/devices/:token`); the watcher logs counts only. In memory only: the last PNR status per PNR (30 min) and the last delay per run.
 - Accounts store Apple's per-app user ID, hashed session tokens and the synced data, one file each in `DATA_DIR/accounts/`. No email address or name is taken from Apple. Request bodies and the `Authorization` header are never logged. Deleting an account removes its file and its share.
 
 ## Providers and routing

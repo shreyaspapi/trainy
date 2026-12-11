@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Inter, JetBrains_Mono, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
-import { FAQS, PRICING_PLANS, SITE_URL } from "@/data/trainy";
+import { APP_STORE_ID, APP_STORE_URL, FAQS, PRICING_PLANS, SITE_URL } from "@/data/trainy";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -32,6 +32,8 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  // Safari on iPhone shows its "Open in the App Store" banner.
+  itunes: { appId: APP_STORE_ID },
   title: {
     default: "Trainy · Know Your Train Before the Platform Board | Indian Railways App for iPhone",
     template: "%s | Trainy",
@@ -143,6 +145,9 @@ function buildJsonLd() {
         description:
           "A native iPhone app for Indian Railways: follow a train by 10-digit PNR or train number, watch it move on a live map of India, know your platform number and coach stop position, forecast arrival delays, and share live trips with family.",
         url: SITE_URL,
+        installUrl: APP_STORE_URL,
+        downloadUrl: APP_STORE_URL,
+        sameAs: [APP_STORE_URL],
         screenshot: `${SITE_URL}/og-image.png`,
         softwareVersion: "1.0",
         countriesSupported: "IN",

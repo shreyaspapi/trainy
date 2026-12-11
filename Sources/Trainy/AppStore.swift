@@ -130,6 +130,20 @@ final class AppStore {
     var notifyDelays: Bool { didSet { defaults.set(notifyDelays, forKey: Keys.notifyDelays) } }
     var notifyChart: Bool { didSet { defaults.set(notifyChart, forKey: Keys.notifyChart) } }
     var notifyArrival: Bool { didSet { defaults.set(notifyArrival, forKey: Keys.notifyArrival) } }
+    /// Along the way: leaving the boarding station and the user's stop being next.
+    var notifyJourney: Bool { didSet { defaults.set(notifyJourney, forKey: Keys.notifyJourney) } }
+    /// An alarm before the user's stop on overnight trains (see `WakeAlarmCenter`).
+    var wakeAlarm: Bool { didSet { defaults.set(wakeAlarm, forKey: Keys.wakeAlarm) } }
+    /// Alerts about friends' trains, unless a friend has their own setting.
+    var friendAlertDefault: FriendAlertLevel { didSet { defaults.set(friendAlertDefault.rawValue, forKey: Keys.friendAlertDefault) } }
+    /// Per friend row (share code, or a train added for a friend): their own alert level.
+    private(set) var friendAlertLevels: [String: FriendAlertLevel] {
+        didSet { if let data = try? JSONEncoder().encode(friendAlertLevels) { defaults.set(data, forKey: Keys.friendAlertLevels) } }
+    }
+    /// Friends this phone's trains and Passport are hidden from.
+    private(set) var hiddenFriends: Set<String> { didSet { defaults.set(Array(hiddenFriends), forKey: Keys.hiddenFriends) } }
+    /// Friends who added this phone's code (so sharing goes both ways).
+    private(set) var followerCodes: Set<String> { didSet { defaults.set(Array(followerCodes), forKey: Keys.followerCodes) } }
 
     // MARK: What the screens read
 
@@ -227,6 +241,9 @@ final class AppStore {
         static let name = "userName"
         static let notifyPlatform = "notifyPlatform", notifyDelays = "notifyDelays"
         static let notifyChart = "notifyChart", notifyArrival = "notifyArrival"
+        static let notifyJourney = "notifyJourney", wakeAlarm = "wakeAlarm"
+        static let friendAlertDefault = "friendAlertDefault", friendAlertLevels = "friendAlertLevels"
+        static let hiddenFriends = "hiddenFriendCodes", followerCodes = "followerCodes"
         static let saved = "savedTrips", shares = "friendShareCodes", myShare = "myShare", friendTrains = "friendTrains"
         static let toldFriends = "toldFriendCodes", removedFriends = "removedFriendCodes", seenDelays = "seenDelays"
         static let history = "pastTrips", alerts = "alerts"
@@ -241,6 +258,7 @@ final class AppStore {
         defaults.register(defaults: [
             Keys.name: "",
             Keys.notifyPlatform: true, Keys.notifyDelays: true, Keys.notifyChart: true, Keys.notifyArrival: true,
+            Keys.notifyJourney: false, Keys.wakeAlarm: false, Keys.friendAlertDefault: FriendAlertLevel.arrived.rawValue,
         ])
         // Builds before 1.0 seeded demo trains, friends and journeys from a
         // development server. Clear them once so the app starts empty.
@@ -259,6 +277,12 @@ final class AppStore {
         notifyDelays = defaults.bool(forKey: Keys.notifyDelays)
         notifyChart = defaults.bool(forKey: Keys.notifyChart)
         notifyArrival = defaults.bool(forKey: Keys.notifyArrival)
+        notifyJourney = defaults.bool(forKey: Keys.notifyJourney)
+        wakeAlarm = defaults.bool(forKey: Keys.wakeAlarm)
+        friendAlertDefault = FriendAlertLevel(rawValue: defaults.string(forKey: Keys.friendAlertDefault) ?? "") ?? .arrived
+        friendAlertLevels = Self.read([String: FriendAlertLevel].self, Keys.friendAlertLevels, defaults) ?? [:]
+        hiddenFriends = Set(defaults.stringArray(forKey: Keys.hiddenFriends) ?? [])
+        followerCodes = Set(defaults.stringArray(forKey: Keys.followerCodes) ?? [])
         saved = Self.read([SavedTrip].self, Keys.saved, defaults) ?? []
         shareCodes = defaults.stringArray(forKey: Keys.shares) ?? []
         toldFriends = Set(defaults.stringArray(forKey: Keys.toldFriends) ?? [])
@@ -276,7 +300,15 @@ final class AppStore {
         friendTrains = Self.read([FriendTrain].self, Keys.friendTrains, defaults) ?? []
         history = Self.read([PastTrip].self, Keys.history, defaults) ?? []
         ownAlerts = Self.read([AppAlert].self, Keys.alerts, defaults) ?? []
+        // 24 or 12-hour times, km or miles, before any row is built.
+        UnitsSettings.shared.apply()
         restoreReadings()
+        rebuild()
+    }
+
+    /// Builds every row again from the data already loaded, for example after
+    /// Units and Time changed.
+    func reformat() {
         rebuild()
     }
 
@@ -418,7 +450,11 @@ final class AppStore {
             let result = await fetchTrain(api, number: item.trainNumber, date: item.date)
             guard let index = saved.firstIndex(where: { $0.id == item.id }) else { continue }
             guard let train = result.train else {
-                if case .notRunning = result { unfetchable.insert(item.id) }
+                // Trains that will never load don't hold up the share, push or widget.
+                switch result {
+                case .notRunning, .notFound: unfetchable.insert(item.id)
+                case .found, .failed: break
+                }
                 continue
             }
             unfetchable.remove(item.id)
@@ -448,6 +484,9 @@ final class AppStore {
         case found(TrainDTO)
         /// The train doesn't leave on that date; asking again won't help.
         case notRunning
+        /// The server doesn't know this train or date (a renumbered train,
+        /// a date it no longer serves); asking again won't help either.
+        case notFound
         case failed
 
         var train: TrainDTO? {
@@ -458,11 +497,11 @@ final class AppStore {
 
     /// The run starting on `date`. A saved date is never moved to another
     /// run: a train the server can't find under it is a failed refresh, and
-    /// one that doesn't leave that day is `notRunning`. With `from`, `date`
-    /// is the day the train leaves that station (a booking's boarding date)
-    /// and the server finds the run's start date from the timetable; only
-    /// when it can't (`anyRun`) is the run on the way now, or the next one,
-    /// used instead.
+    /// one that doesn't leave that day is `notRunning`. With `from`, `date` is
+    /// the day the train leaves that station (a booking's boarding date) and
+    /// the server finds the run's start date from the timetable. Only with
+    /// `anyRun` does a miss fall back to the run that is on its way now, or
+    /// the next one.
     private func fetchTrain(_ api: TrainyAPI, number: String, date: String, from: String? = nil, anyRun: Bool = false) async -> TrainFetch {
         let train: TrainDTO?
         do {
@@ -473,6 +512,9 @@ final class AppStore {
         } catch let error as APIError where error.kind == .notRunning {
             // A date the train never leaves on: retrying won't help, so it is not a failed refresh.
             return .notRunning
+        } catch let error as APIError where error.kind == .notFound || error.kind == .badRequest {
+            // Not a network problem either, so it mustn't hold up syncing forever.
+            return .notFound
         } catch {
             train = nil
         }
@@ -492,6 +534,11 @@ final class AppStore {
             await tellFriend(code, api)
         }
         guard let share = myShare, let followers = try? await api.followers(code: share.code, key: share.key) else { return }
+        if Set(followers) != followerCodes { followerCodes = Set(followers) }
+        // Another phone on the account may have hidden or shown someone.
+        if let hidden = try? await api.hidden(code: share.code, key: share.key), Set(hidden) != hiddenFriends {
+            hiddenFriends = Set(hidden)
+        }
         var added = false
         for code in followers where !shareCodes.contains(code) && !removedFriends.contains(code) && code != share.code {
             shareCodes.append(code)
@@ -525,7 +572,7 @@ final class AppStore {
         for code in shareCodes {
             guard shareCodes.contains(code) else { continue }
             do {
-                let share = try await api.share(code: code)
+                let share = try await api.share(code: code, viewerCode: myShare?.code, viewerKey: myShare?.key)
                 let failed = failedFetches
                 let shown = await shownTrip(of: share, api)
                 if failedFetches == failed {
@@ -582,9 +629,6 @@ final class AppStore {
         for item in saved {
             guard let data = fetched[item.id] else { continue }
             let trip = TripBuilder.trip(train: data.train, pnr: data.pnr, now: now)
-            // The traveller's own two stops, not the train's: a ticket for
-            // part of the route is over at its own destination.
-            let ends = TripBuilder.ends(of: data.train, fromCode: trip.fromCode, toCode: trip.toCode)
             // Once a run is over the provider may answer with the bare
             // timetable (no live part, every delay 0), so remember the last
             // delay a live reading showed for the Passport.
@@ -592,6 +636,7 @@ final class AppStore {
                 seenDelays[item.id] = delay
                 defaults.set(seenDelays, forKey: Keys.seenDelays)
             }
+            let ends = TripBuilder.ends(of: data.train, fromCode: trip.fromCode, toCode: trip.toCode)
             if Self.belongsInPassport(trip, train: data.train, now: now) {
                 archive(TripBuilder.pastTrip(train: data.train, pnr: data.pnr, now: now, seenDelay: seenDelays[item.id]), savedID: item.id)
                 forgetSeenDelay(item.id)
@@ -727,12 +772,13 @@ final class AppStore {
         trips.contains { $0.id == pending.trip.id }
     }
 
-    /// A train that arrived more than three hours ago leaves My Trains for the
-    /// Passport. "Arrived" means at the traveller's own stop: a ticket for
-    /// part of the route is over there, while the train runs on.
+    /// A train that arrived more than three hours ago leaves My Trains for the Passport.
     static func belongsInPassport(_ trip: Trip, train: TrainDTO, now: Date) -> Bool {
-        let last = TripBuilder.ends(of: train, fromCode: trip.fromCode, toCode: trip.toCode).dest
-        guard trip.hasArrived, let end = last?.expectedArrival ?? last?.scheduledArrival ?? last?.expectedDeparture ?? last?.scheduledDeparture else { return false }
+        // The traveller's own two stops, not the train's: a ticket for part
+        // of the route is over at its own destination.
+        let dest = TripBuilder.ends(of: train, fromCode: trip.fromCode, toCode: trip.toCode).dest
+        let end = dest?.expectedArrival ?? dest?.scheduledArrival ?? dest?.expectedDeparture ?? dest?.scheduledDeparture
+        guard trip.hasArrived, let end else { return false }
         return now.timeIntervalSince(end) > 3 * 3600
     }
 
@@ -828,7 +874,7 @@ final class AppStore {
             throw APIError(kind: .badRequest, message: "That's your own code. Send it to a friend instead.")
         }
         let api = api()
-        let share = try await api.share(code: code)
+        let share = try await api.share(code: code, viewerCode: myShare?.code, viewerKey: myShare?.key)
         friendData[code] = (share, await shownTrip(of: share, api))
         fetchedAt[code] = Date()
         if !shareCodes.contains(code) { shareCodes.append(code) }
@@ -860,6 +906,7 @@ final class AppStore {
         }
         shareCodes.removeAll { $0 == id }
         friendData[id] = nil
+        friendAlertLevels[id] = nil
         saveShareCodes()
         if let item = friendTrains.first(where: { $0.rowID == id }) {
             friendTrains.removeAll { $0.id == item.id }
@@ -875,7 +922,7 @@ final class AppStore {
     func addForFriend(_ pending: PendingTrip, name: String) -> Bool {
         guard isSignedIn, let train = pending.train else { return false }
         let item = FriendTrain(
-            name: String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)),
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(utf16: 40),
             trainNumber: pending.saved.trainNumber,
             date: pending.saved.date,
             fromCode: pending.trip.fromCode,
@@ -897,7 +944,72 @@ final class AppStore {
         let shared = trips.filter { !$0.hasArrived }.prefix(20).map {
             SharedTripDTO(trainNumber: $0.number, date: $0.journeyDate, fromCode: $0.fromCode, toCode: $0.toCode)
         }
-        return ShareRequest(name: String(userName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)), trips: Array(shared))
+        return ShareRequest(
+            name: userName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(utf16: 40),
+            trips: Array(shared),
+            passport: Passport.summary(history)
+        )
+    }
+
+    // MARK: Friends' Passports, hiding and alerts
+
+    /// A friend's Passport as their share last showed it to this phone.
+    func friendPassport(code: String) -> SharePassportDTO? { friendData[code]?.share.passport }
+
+    /// This phone's own Passport in the same form, for "You vs Aarav".
+    var myPassport: SharePassportDTO { Passport.summary(history) }
+
+    /// True when `code` also added this phone's code.
+    func sharesBothWays(_ code: String) -> Bool { followerCodes.contains(code) }
+
+    /// Hides (or shows again) this phone's trains and Passport from one friend.
+    func setHidden(_ hidden: Bool, friend code: String) async throws {
+        if myShare == nil { _ = try await myShareCode() }
+        guard let share = myShare else { return }
+        if hidden {
+            try await api().hide(code: share.code, key: share.key, friend: code)
+            hiddenFriends.insert(code)
+        } else {
+            try await api().unhide(code: share.code, key: share.key, friend: code)
+            hiddenFriends.remove(code)
+        }
+    }
+
+    /// A friend's own alert level, or nil when they follow the default.
+    func ownAlertLevel(for id: String) -> FriendAlertLevel? { friendAlertLevels[id] }
+
+    /// What alerts this phone gets about one friend's trains.
+    func alertLevel(for id: String) -> FriendAlertLevel {
+        let level = friendAlertLevels[id] ?? friendAlertDefault
+        // Everything is part of Pro; without it a friend gets the basics.
+        return level.needsPro && !isProMember ? .basics : level
+    }
+
+    func setAlertLevel(_ level: FriendAlertLevel?, for id: String) {
+        friendAlertLevels[id] = level
+    }
+
+    /// Friends' trains the server should send alerts about, each at its level.
+    var deviceFriendTrips: [DeviceFriendTrip] {
+        // `date` is the day the run starts, and the longest runs take about
+        // four days, so a friend boarding mid-way is still on it by then.
+        let earliest = IST.isoDay(Date().addingTimeInterval(-4 * 24 * 3600))
+        var list: [DeviceFriendTrip] = []
+        for code in shareCodes {
+            guard let share = friendData[code]?.share else { continue }
+            let level = alertLevel(for: code)
+            guard level != .none else { continue }
+            for trip in share.trips where trip.date >= earliest {
+                list.append(DeviceFriendTrip(trainNumber: trip.trainNumber, date: trip.date, fromCode: trip.fromCode, toCode: trip.toCode, name: share.name, friendID: code, level: level))
+            }
+        }
+        for item in friendTrains where item.date >= earliest {
+            let level = alertLevel(for: item.rowID)
+            guard level != .none else { continue }
+            list.append(DeviceFriendTrip(trainNumber: item.trainNumber, date: item.date, fromCode: item.fromCode, toCode: item.toCode, name: item.name, friendID: item.rowID, level: level))
+        }
+        // Soonest first, so the cap drops trains far in the future, not the ones running now.
+        return Array(list.sorted { $0.date < $1.date }.prefix(DeviceFriendTrip.maxTrips))
     }
 
     /// The code friends enter to follow all of this phone's trains. Created
@@ -911,8 +1023,14 @@ final class AppStore {
         guard !request.name.isEmpty else {
             throw APIError(kind: .badRequest, message: "Add your name first, so friends know whose trains these are.")
         }
-        let created = try await api().createShare(request)
+        let api = api()
+        let created = try await api.createShare(request)
         myShare = MyShare(code: created.code, key: created.key, sent: request, sentAt: Date())
+        // A new code starts with no one hidden on the server; carry over who
+        // this phone hides from, so a lapsed or restarted share doesn't undo it.
+        for friend in hiddenFriends where friend != created.code {
+            try? await api.hide(code: created.code, key: created.key, friend: friend)
+        }
         return created.code
     }
 
@@ -1040,7 +1158,7 @@ final class AppStore {
     /// Everything that follows the account to a new phone.
     private var syncData: SyncDataDTO {
         SyncDataDTO(
-            name: String(userName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)),
+            name: userName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(utf16: 40),
             savedTrips: saved.map { SyncTripDTO(trainNumber: $0.trainNumber, date: $0.date, pnr: $0.pnr) },
             friendCodes: shareCodes,
             friendTrains: friendTrains.filter { !$0.name.isEmpty }.map {
@@ -1181,6 +1299,9 @@ final class AppStore {
         toldFriends = []
         removedFriends = []
         seenDelays = [:]
+        hiddenFriends = []
+        followerCodes = []
+        friendAlertLevels = [:]
         myShare = nil
         friendTrains = []
         history = []

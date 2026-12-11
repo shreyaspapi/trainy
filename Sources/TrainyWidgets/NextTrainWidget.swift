@@ -36,6 +36,8 @@ struct NextTrainProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NextTrainEntry>) -> Void) {
+        // The app reloads timelines when Units and Time changes; pick it up.
+        SharedContainer.loadDisplayUnits()
         let now = Date()
         let snapshot = SharedContainer.readSnapshot()
         // Redraw when the shown train should leave and arrive, so the widget

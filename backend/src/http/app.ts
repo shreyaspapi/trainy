@@ -13,6 +13,7 @@ import type { PushService } from '../push/PushService.js';
 import type { PushWatcher } from '../push/PushWatcher.js';
 import type { RailService } from '../services/RailService.js';
 import type { ShareService } from '../shares/ShareService.js';
+import type { StationStatsService } from '../stats/StationStatsService.js';
 import { registerRateLimit } from './rateLimit.js';
 import { registerRoutes } from './routes.js';
 
@@ -24,6 +25,8 @@ export interface AppDeps {
   push?: PushService;
   /** Started by the server (not by `buildApp`), stopped when the app closes. */
   watcher?: PushWatcher;
+  /** Station delay stats; without it `GET /v1/stations/stats` is absent. Saved when the app closes. */
+  stationStats?: StationStatsService;
   /** Reported as `meta.source` and by `/health`. */
   providerName: ProviderName;
   /** Upstream requests used this month and the monthly cap, of the first provider. */
@@ -103,7 +106,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     return reply.status(httpStatusFor('internal')).send(errorBody('internal', 'Something went wrong on our side.'));
   });
 
-  app.addHook('onClose', async () => deps.watcher?.stop());
+  app.addHook('onClose', async () => {
+    deps.watcher?.stop();
+    deps.stationStats?.close();
+  });
 
   registerRoutes(app, deps);
   return app;

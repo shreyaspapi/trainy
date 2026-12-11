@@ -102,7 +102,9 @@ struct StopRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .trailing, spacing: 1) {
+                // "12:25 am" when 12-hour times are picked: shrink rather than cut.
                 Text(stop.time).font(.callout.monospacedDigit()).foregroundStyle(done ? Color.secondary : Color.primary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                 Text(stop.delay).font(.caption).foregroundStyle(stop.delayKind.color).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(width: 62, alignment: .trailing)
@@ -111,7 +113,7 @@ struct StopRow: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(stop.name).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                Text("\(stop.code) · Platform \(stop.platform) · \(stop.km) km")
+                Text("\(stop.code) · Platform \(stop.platform) · \(Format.km(stop.km))")
                     .font(.footnote)
                     .foregroundStyle(Color.secondary)
                     .lineLimit(1)

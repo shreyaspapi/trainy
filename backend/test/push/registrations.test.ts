@@ -60,7 +60,7 @@ describe('push registration endpoints', () => {
     expect(repository.devices.get(token)).toEqual({
       token,
       environment: 'production',
-      prefs: body.prefs,
+      prefs: { ...body.prefs, journey: false },
       trips: [
         {
           trainNumber: '12951',
@@ -69,9 +69,21 @@ describe('push registration endpoints', () => {
           toCode: 'NDLS',
           pnr: '8524631907',
           platform: true,
-          notified: { platformFrom: null, platformTo: null, delay: 0, cancelled: false, chart: false, arrival: false, done: false },
+          notified: {
+            platformFrom: null,
+            platformTo: null,
+            delay: 0,
+            cancelled: false,
+            chart: false,
+            arrival: false,
+            done: false,
+            approaching: false,
+            departed: false,
+            nextStop: false,
+          },
         },
       ],
+      friendTrips: [],
       validated: false,
       createdAt: '2026-12-10T12:00:00+05:30',
       updatedAt: '2026-12-10T12:00:00+05:30',
@@ -111,6 +123,40 @@ describe('push registration endpoints', () => {
     expect(repository.devices.get(token)?.trips.map((stored) => stored.pnr)).toEqual([null]);
   });
 
+  it('stores the journey preference and friends\' trips, also for a device with no trips of its own', async () => {
+    const friendTrip = { trainNumber: '12952', date: '2026-12-10', fromCode: 'ndls', toCode: 'MMCT', name: ' Aarav ', friendID: 'F-1', level: 'basics', extra: 1 };
+    const response = await send('PUT', `/v1/devices/${TOKEN}`, {
+      ...body,
+      prefs: { ...body.prefs, journey: true },
+      trips: [],
+      friendTrips: [friendTrip, friendTrip, { ...friendTrip, friendID: 'F-2', level: 'everything' }],
+    });
+    expect(response.status).toBe(204);
+    const stored = repository.devices.get(token)!;
+    expect(stored.prefs.journey).toBe(true);
+    expect(stored.trips).toEqual([]);
+    expect(stored.friendTrips).toEqual([
+      { trainNumber: '12952', date: '2026-12-10', fromCode: 'NDLS', toCode: 'MMCT', name: 'Aarav', friendID: 'F-1', level: 'basics', notified: expect.objectContaining({ done: false }) },
+      { trainNumber: '12952', date: '2026-12-10', fromCode: 'NDLS', toCode: 'MMCT', name: 'Aarav', friendID: 'F-2', level: 'everything', notified: expect.objectContaining({ done: false }) },
+    ]);
+
+    // Older app versions send neither: no journey alerts, no friends' trips.
+    await send('PUT', `/v1/devices/${TOKEN}`, body);
+    expect(repository.devices.get(token)).toMatchObject({ prefs: { journey: false }, friendTrips: [] });
+  });
+
+  it('keeps what was sent for a friend\'s trip that stays, apart from own trips', async () => {
+    const friendTrip = { ...journey, name: 'Aarav', friendID: 'F-1', level: 'arrived' };
+    await send('PUT', `/v1/devices/${TOKEN}`, { ...body, friendTrips: [friendTrip] });
+    const stored = repository.devices.get(token)!;
+    stored.friendTrips[0]!.notified = { ...stored.friendTrips[0]!.notified, delay: 30, departed: true };
+    repository.devices.put(stored);
+    await send('PUT', `/v1/devices/${TOKEN}`, { ...body, friendTrips: [{ ...friendTrip, level: 'everything' }] });
+    const after = repository.devices.get(token)!;
+    expect(after.friendTrips[0]).toMatchObject({ level: 'everything', notified: { delay: 30, departed: true } });
+    expect(after.trips[0]?.notified).toMatchObject({ delay: 0, departed: false });
+  });
+
   it('deletes a registration, also an unknown one, with 204', async () => {
     await send('PUT', `/v1/devices/${TOKEN}`, body);
     expect(await send('DELETE', `/v1/devices/${TOKEN}`)).toEqual({ status: 204, body: null });
@@ -130,6 +176,15 @@ describe('push registration endpoints', () => {
     ['an impossible date', `/v1/devices/${TOKEN}`, { ...body, trips: [{ ...trip, date: '2026-02-30' }] }, 'The date must be a real calendar date written as YYYY-MM-DD.'],
     ['a bad station code', `/v1/devices/${TOKEN}`, { ...body, trips: [{ ...trip, toCode: 'NEW DELHI' }] }, 'The toCode station must be 1 to 10 letters or digits.'],
     ['a bad PNR', `/v1/devices/${TOKEN}`, { ...body, trips: [{ ...trip, pnr: '12345' }] }, 'The PNR must be 10 digits or null.'],
+    ['a journey preference that is not a boolean', `/v1/devices/${TOKEN}`, { ...body, prefs: { ...body.prefs, journey: 1 } }, 'The journey preference must be true or false.'],
+    ['friendTrips that are not a list', `/v1/devices/${TOKEN}`, { ...body, friendTrips: {} }, 'The friendTrips must be a list.'],
+    ['21 friend trips', `/v1/devices/${TOKEN}`, { ...body, friendTrips: Array.from({ length: 21 }, () => ({ ...journey, name: 'Aarav', friendID: 'F', level: 'basics' })) }, 'At most 20 friend trips can be registered.'],
+    ['an unknown friend level', `/v1/devices/${TOKEN}`, { ...body, friendTrips: [{ ...journey, name: 'Aarav', friendID: 'F', level: 'all' }] }, 'The friend alert level must be arrived, basics or everything.'],
+    ['a friend without a name', `/v1/devices/${TOKEN}`, { ...body, friendTrips: [{ ...journey, friendID: 'F', level: 'basics' }] }, "The friend's name is required."],
+    ['a friend name over 40 characters', `/v1/devices/${TOKEN}`, { ...body, friendTrips: [{ ...journey, name: 'A'.repeat(41), friendID: 'F', level: 'basics' }] }, "The friend's name must be at most 40 characters."],
+    ['a friendID over 64 characters', `/v1/devices/${TOKEN}`, { ...body, friendTrips: [{ ...journey, name: 'Aarav', friendID: 'F'.repeat(65), level: 'basics' }] }, 'The friendID must be at most 64 characters.'],
+    ['an empty friendID', `/v1/devices/${TOKEN}`, { ...body, friendTrips: [{ ...journey, name: 'Aarav', friendID: '', level: 'basics' }] }, 'The friendID is required.'],
+    ['a friend trip with a bad train', `/v1/devices/${TOKEN}`, { ...body, friendTrips: [{ ...journey, trainNumber: '1', name: 'Aarav', friendID: 'F', level: 'basics' }] }, 'The train number must be exactly 5 digits.'],
   ])('refuses %s with 400', async (_name, url, payload, message) => {
     const response = await send('PUT', url, payload);
     expect(response).toEqual({ status: 400, body: { error: { code: 'bad_request', message } } });
@@ -348,7 +403,12 @@ describe('filePushRepository', () => {
 
   it('keeps one file per record, named without the token, and loads them again', async () => {
     const service = new PushService({ repository: filePushRepository(dir), clock: new TestClock('2026-12-10T12:00:00+05:30') });
-    await service.registerDevice(token, { environment: 'production', prefs: { platform: true, delays: true, chart: true, arrival: true }, trips: [{ ...trip, fromCode: 'MMCT' }] });
+    await service.registerDevice(token, {
+      environment: 'production',
+      prefs: { platform: true, delays: true, chart: true, arrival: true, journey: true },
+      trips: [{ ...trip, fromCode: 'MMCT' }],
+      friendTrips: [{ ...journey, name: 'Aarav', friendID: 'F-1', level: 'everything' }],
+    });
     service.registerLiveActivity('e'.repeat(64), { ...journey, environment: 'production', deviceToken: token });
     service.registerStartToken(START, { environment: 'production', deviceToken: token, trips: [journey] });
 
@@ -385,6 +445,12 @@ describe('filePushRepository', () => {
     );
     const loaded = filePushRepository(dir);
     expect(loaded.devices.get(token)).toMatchObject({ validated: false, trips: [{ platform: true }] });
+    // Written before journey alerts and friends' trips existed.
+    expect(loaded.devices.get(token)).toMatchObject({
+      prefs: { ...body.prefs, journey: false },
+      friendTrips: [],
+      trips: [{ notified: { ...notified, approaching: false, departed: false, nextStop: false } }],
+    });
     expect(loaded.liveActivities.get(activity)).toMatchObject({ deviceToken: null });
   });
 });

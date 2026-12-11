@@ -711,7 +711,7 @@ struct PassportBooklet: View {
                 HStack(alignment: .top, spacing: 0) {
                     figure("TRIPS", stats.trips, size: 40)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    figure("DISTANCE", Format.grouped(insights.distanceKm), unit: "km", size: 40)
+                    figure("DISTANCE", Format.kmParts(insights.distanceKm).number, unit: Format.kmParts(insights.distanceKm).unit, size: 40)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack(alignment: .top, spacing: 0) {
@@ -910,8 +910,8 @@ struct PassportSections: View {
             share: "I travelled \(Format.km(insights.distanceKm)) by train (\(period)), \(Passport.ratio(insights.aroundEarth))× around the Earth. Tracked with Trainy."
         ) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(Format.grouped(insights.distanceKm)).font(.system(size: 56, weight: .bold).monospacedDigit())
-                Text("km").font(.system(size: 34)).foregroundStyle(Color.secondary)
+                Text(Format.kmParts(insights.distanceKm).number).font(.system(size: 56, weight: .bold).monospacedDigit())
+                Text(Format.kmParts(insights.distanceKm).unit).font(.system(size: 34)).foregroundStyle(Color.secondary)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.5)
@@ -986,8 +986,8 @@ struct PassportSections: View {
                 }
                 Spacer(minLength: 4)
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(Format.grouped(trip.distanceKm)).font(.title3.weight(.semibold).monospacedDigit())
-                    Text("km").font(.subheadline).foregroundStyle(Color.secondary)
+                    Text(Format.kmParts(trip.distanceKm).number).font(.title3.weight(.semibold).monospacedDigit())
+                    Text(Format.kmParts(trip.distanceKm).unit).font(.subheadline).foregroundStyle(Color.secondary)
                 }
             }
         }

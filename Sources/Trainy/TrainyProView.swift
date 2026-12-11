@@ -92,7 +92,6 @@ struct TrainyProView: View {
         Perk(symbol: "chart.bar.xaxis", title: "Delay forecasts", detail: "How late your train is likely to be, from how it ran on its recent journeys."),
         Perk(symbol: "figure.walk", title: "Where to stand", detail: "Your coach's spot on the platform, so you wait at the right door."),
         Perk(symbol: "lock.iphone", title: "Live on your Lock Screen", detail: "A countdown to your next stop without opening the app."),
-        Perk(symbol: "person.2.fill", title: "Friends, live", detail: "Follow family on their train and leave for the station on time.", membersOnly: true),
         Perk(symbol: "book.closed.fill", title: "The full Passport", detail: "Stats by year, the Delay Report and Train Stats.", membersOnly: true),
     ]
 

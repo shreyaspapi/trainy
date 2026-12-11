@@ -1,0 +1,315 @@
+import SwiftUI
+import TrainyCore
+
+// The Help Centre pages and About in Settings.
+
+// MARK: - FAQ
+
+struct FAQPage: View {
+    @State private var open: Set<Int> = []
+
+    private struct Entry {
+        let question: String
+        let answer: String
+    }
+
+    private let entries: [Entry] = [
+        Entry(
+            question: "Where does Trainy get its train data?",
+            answer: "From Indian Railways' running information, which Trainy reads through data providers that collect it from the railway's systems. Trainy's server checks it often and sends it to your phone. Trainy is not an official Indian Railways app."
+        ),
+        Entry(
+            question: "How accurate are the delays?",
+            answer: "As accurate as the railway's reports. A train reports at stations, so between two stations Trainy estimates where it is. A delay can jump when a new report comes in."
+        ),
+        Entry(
+            question: "Why is my platform missing or different?",
+            answer: "Stations announce platforms, often only a short while before the train comes in, and they can change. Trainy shows a platform once the railway publishes it. When it differs from the station's announcement, go by the station."
+        ),
+        Entry(
+            question: "How do friends and share codes work?",
+            answer: "Sign in with Apple and you get a 6-letter share code. Enter a friend's code and you become friends both ways: each of you sees the other's upcoming trains. Remove a friend at any time and they stop seeing yours. Friends are free."
+        ),
+        Entry(
+            question: "What does Trainy keep about me?",
+            answer: "Your first name, the trains you follow, your friends and your past trips. They stay on this iPhone, and if you sign in with Apple they're backed up so you get them back on a new phone. Trainy gets no email from Apple, and your location never leaves your iPhone. You can export or erase everything in Account Data."
+        ),
+        Entry(
+            question: "What's in Trainy Pro?",
+            answer: "Platform alerts, delay forecasts, where to stand for your coach, the Lock Screen Live Activity and the full Passport. A Journey Pass unlocks Pro for one train, a Season Ticket for every train for a year, and Lifetime for good. Following trains, friends and the Passport's basics stay free."
+        ),
+        Entry(
+            question: "Why isn't my train on the Lock Screen?",
+            answer: "Check that Live Activities are on for Trainy in the Settings app and that the train has Pro. Trainy starts one by itself about 3 hours before departure, or straight away from the train's page with Live on Lock Screen."
+        ),
+        Entry(
+            question: "What is the Passport?",
+            answer: "Every journey you finish is kept in your Passport: the distance, time on trains, stations and states, and a map of the lines you've travelled. Add older journeys from Import Past Trips."
+        ),
+        Entry(
+            question: "Does Trainy work without internet?",
+            answer: "It shows the last update it loaded and says how old it is. Once you're back online it catches up by itself."
+        ),
+    ]
+
+    var body: some View {
+        SettingsPageScaffold(title: "FAQ", intro: "How Trainy works, in short.") {
+            Card(padding: 0, spacing: 0) {
+                ForEach(entries.indices, id: \.self) { index in
+                    row(index)
+                    if index != entries.count - 1 { Divider().padding(.leading, 16) }
+                }
+            }
+            SettingsFootnote("Something else? Write to us from Contact Us.")
+        }
+    }
+
+    private func row(_ index: Int) -> some View {
+        let expanded = open.contains(index)
+        return VStack(alignment: .leading, spacing: 8) {
+            Button {
+                withAnimation(.snappy(duration: 0.25)) {
+                    if expanded { open.remove(index) } else { open.insert(index) }
+                }
+            } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    Text(entries[index].question)
+                        .font(.body.weight(.semibold))
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.secondary)
+                        .rotationEffect(.degrees(expanded ? 180 : 0))
+                        .padding(.top, 4)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+            if expanded {
+                Text(entries[index].answer)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+    }
+}
+
+// MARK: - Contact Us
+
+struct ContactPage: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        SettingsPageScaffold(
+            title: "Contact Us",
+            intro: "A question, an idea, or a train that looks wrong? Write or call Shreyas, who builds Trainy."
+        ) {
+            Card(padding: 0, spacing: 0) {
+                contact(symbol: "envelope", label: "Email", value: TrainyLinks.email, url: TrainyLinks.emailURL)
+                Divider().padding(.leading, SettingsRowLabel.textInset + 16)
+                contact(symbol: "message", label: "WhatsApp", value: TrainyLinks.phone, url: TrainyLinks.whatsAppURL)
+                Divider().padding(.leading, SettingsRowLabel.textInset + 16)
+                contact(symbol: "phone", label: "Call", value: TrainyLinks.phone, url: TrainyLinks.callURL)
+            }
+            SettingsFootnote("Include the train number and date when something looks wrong.")
+
+            CoffeeCard()
+                .padding(.top, 10)
+        }
+    }
+
+    private func contact(symbol: String, label: String, value: String, url: URL) -> some View {
+        Button { openURL(url) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: symbol)
+                    .font(.system(size: 17, weight: .medium))
+                    .frame(width: 30)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(label).font(.footnote).foregroundStyle(Color.secondary)
+                    Text(value).font(.body).foregroundStyle(Color.accentBlue)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(label) \(value)")
+    }
+}
+
+/// "Enjoying Trainy?" with the Buy Me a Coffee button.
+struct CoffeeCard: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: "cup.and.saucer.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Color.coffee)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Enjoying Trainy?").font(.headline)
+                    Text("Trainy is built by one person. A coffee keeps the trains running.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Button { openURL(TrainyLinks.coffee) } label: {
+                Text("Buy Me a Coffee")
+                    .font(.headline)
+                    .foregroundStyle(Color.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(Color.coffee, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.coffee.opacity(0.1), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.coffee.opacity(0.3), lineWidth: 1))
+    }
+}
+
+// MARK: - What's New
+
+struct WhatsNewPage: View {
+    private struct Item: Identifiable {
+        let symbol: String
+        let title: String
+        let detail: String
+        var id: String { title }
+    }
+
+    private let items: [Item] = [
+        Item(symbol: "person.2.fill", title: "Friends are free", detail: "Anyone signed in can add friends, no Pro needed."),
+        Item(symbol: "arrow.left.arrow.right", title: "Friends both ways", detail: "Add a friend's code and you're friends with each other."),
+        Item(symbol: "book.closed.fill", title: "Friends' Passports", detail: "See where your friends have travelled."),
+        Item(symbol: "bell.badge.fill", title: "Manage friends", detail: "Remove friends and choose alerts for each one."),
+        Item(symbol: "cloud.sun.fill", title: "Weather at both ends", detail: "Good to Know shows the weather where you leave and arrive."),
+        Item(symbol: "gearshape.fill", title: "Settings", detail: "Everything in one place, with help and ways to reach us."),
+        Item(symbol: "calendar.badge.plus", title: "Calendar Sync", detail: "Your upcoming trains in your calendar."),
+        Item(symbol: "ticket.fill", title: "Add from a Ticket", detail: "Paste an IRCTC SMS or email to add its trains."),
+        Item(symbol: "clock.fill", title: "Units and Time", detail: "12 or 24-hour times, kilometres or miles."),
+        Item(symbol: "alarm.fill", title: "Wake-up alarm", detail: "An alarm before your stop, so you don't sleep past it."),
+        Item(symbol: "list.bullet.rectangle.fill", title: "Stations delay board", detail: "How late trains are running at a station."),
+        Item(symbol: "cup.and.saucer.fill", title: "Contact and Buy Me a Coffee", detail: "Write, call or send a coffee to the person who builds Trainy."),
+    ]
+
+    var body: some View {
+        SettingsPageScaffold(title: "What's New", intro: "Version 1.1") {
+            Card(spacing: 16) {
+                ForEach(items) { item in
+                    HStack(alignment: .top, spacing: 14) {
+                        Image(systemName: item.symbol)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Color.trainYellow)
+                            .frame(width: 28)
+                            .padding(.top, 2)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title).font(.headline)
+                            Text(item.detail)
+                                .font(.subheadline)
+                                .foregroundStyle(Color.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - About
+
+struct AboutPage: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        SettingsPageScaffold(title: "About") {
+            Card(spacing: 6) {
+                Text("Trainy").font(.title2.bold())
+                Text("Version \(AppVersion.version) (\(AppVersion.build))")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+                Text("Follow Indian trains live, with your platform, your coach and your friends' journeys.")
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+            }
+
+            SectionLabel(text: "Where the data comes from")
+            Card(spacing: 12) {
+                source(
+                    symbol: "tram.fill", title: "Train running",
+                    detail: "Indian Railways' running information, through data providers. Times are Indian Standard Time."
+                )
+                Divider()
+                source(symbol: "cloud.sun.fill", title: "Weather", detail: "Apple Weather.")
+                Button { openURL(TrainyLinks.weatherAttribution) } label: {
+                    Text("Weather data sources")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.accentBlue)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 42)
+            }
+
+            Card(padding: 0, spacing: 0) {
+                link("Website", TrainyLinks.website)
+                Divider().padding(.leading, 16)
+                link("Privacy Policy", TrainyLinks.privacy)
+                Divider().padding(.leading, 16)
+                link("Support", TrainyLinks.support)
+                if let review = TrainyLinks.writeReview {
+                    Divider().padding(.leading, 16)
+                    link("Write a Review", review)
+                }
+            }
+
+            SettingsFootnote("Trainy is not affiliated with Indian Railways or IRCTC.")
+        }
+    }
+
+    private func source(symbol: String, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Color.secondary)
+                .frame(width: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(detail)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func link(_ title: String, _ url: URL) -> some View {
+        Button { openURL(url) } label: {
+            HStack {
+                Text(title)
+                Spacer()
+                Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

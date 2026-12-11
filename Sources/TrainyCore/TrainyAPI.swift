@@ -129,6 +129,12 @@ public struct TrainyAPI: Sendable {
         try await get("v1/stations/search", query: ["q": text])
     }
 
+    /// How stations are doing: on-time share, delays and cancellations, from
+    /// trains the server already follows.
+    public func stationStats(window: StatsWindow, region: StatsRegion) async throws -> StationStatsDTO {
+        try await get("v1/stations/stats", query: ["window": window.rawValue, "region": region.rawValue])
+    }
+
     public func createShare(_ request: ShareRequest) async throws -> CreatedShareDTO {
         let body = try JSONEncoder().encode(request)
         let (data, status) = try await raw("POST", "v1/shares", body: body)
@@ -238,6 +244,11 @@ public struct TrainyAPI: Sendable {
         }
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         return request
+    }
+
+    /// For requests defined in other files of this module.
+    func rawRequest(_ method: String, _ path: String, query: [String: String?] = [:], body: Data? = nil, headers: [String: String] = [:]) async throws -> (Data, Int) {
+        try await raw(method, path, query: query, body: body, headers: headers)
     }
 
     private func raw(_ method: String, _ path: String, query: [String: String?] = [:], body: Data? = nil, headers: [String: String] = [:]) async throws -> (Data, Int) {

@@ -255,6 +255,52 @@ export const PunctualitySchema = z.strictObject({
 });
 export type Punctuality = z.infer<typeof PunctualitySchema>;
 
+// 8b. GET /v1/stations/stats, added in December 2026
+
+/** `3h`: the last three hours; `today`: since 00:00 IST. */
+export const StatsWindowSchema = z.enum(['3h', 'today']);
+export type StatsWindow = z.infer<typeof StatsWindowSchema>;
+
+export const StationRegionSchema = z.enum(['north', 'west', 'south', 'east', 'central', 'northeast']);
+export type StationRegion = z.infer<typeof StationRegionSchema>;
+export const StatsRegionSchema = z.enum(['all', ...StationRegionSchema.options]);
+export type StatsRegion = z.infer<typeof StatsRegionSchema>;
+
+export const StationSeveritySchema = z.enum(['good', 'minor', 'major']);
+export type StationSeverity = z.infer<typeof StationSeveritySchema>;
+
+/** Departures or arrivals at one station in the window. Delays and on-time share count trains that ran; cancelled ones only count in `cancelledPercent`. */
+export const DelaySummarySchema = z.strictObject({
+  count: z.number().int().min(1),
+  /** Share of trains that ran within 15 min of time, 0 to 100 (0 when none ran). */
+  onTimePercent: z.number().int().min(0).max(100),
+  /** Average delay of trains that ran; early counts as 0 (0 when none ran). */
+  averageDelayMinutes: z.number().int().min(0),
+  cancelledPercent: z.number().int().min(0).max(100),
+});
+export type DelaySummary = z.infer<typeof DelaySummarySchema>;
+
+export const StationDelaySchema = z.strictObject({
+  code: stationCode,
+  name: z.string().min(1),
+  /** `null` when neither the built-in table nor the station's coordinates place it. */
+  region: StationRegionSchema.nullable(),
+  lat: z.number().nullable(),
+  lon: z.number().nullable(),
+  departures: DelaySummarySchema.nullable(),
+  arrivals: DelaySummarySchema.nullable(),
+  severity: StationSeveritySchema,
+});
+export type StationDelay = z.infer<typeof StationDelaySchema>;
+
+export const StationStatsSchema = z.strictObject({
+  window: StatsWindowSchema,
+  region: StatsRegionSchema,
+  generatedAt: isoTimestamp,
+  stations: z.array(StationDelaySchema),
+});
+export type StationStats = z.infer<typeof StationStatsSchema>;
+
 // 9. Shares
 export const SHARE_CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const SHARE_CODE_LENGTH = 6;
@@ -273,12 +319,65 @@ export const SharedTripSchema = z.strictObject({
 });
 export type SharedTrip = z.infer<typeof SharedTripSchema>;
 
+/** At most this many periods (all-time plus calendar years) in a passport. */
+export const PASSPORT_MAX_PERIODS = 30;
+/** At most this many station codes in a passport. */
+export const PASSPORT_MAX_STATIONS = 1000;
+/** At most this many recent journeys in a passport. */
+export const PASSPORT_MAX_RECENT = 12;
+
+const count = z.number().int().min(0);
+
+/** Travel totals for one period: `all` (all time) or a calendar year such as `2026`. */
+export const PassportPeriodSchema = z.strictObject({
+  key: z.string().regex(/^(all|\d{4})$/, 'must be all or a year'),
+  trips: count,
+  distanceKm: z.number().min(0),
+  minutes: count,
+  stations: count,
+  states: count,
+  overnight: count,
+  delayedTrips: count,
+  delayMinutes: count,
+  knownDelays: count,
+});
+export type PassportPeriod = z.infer<typeof PassportPeriodSchema>;
+
+/** One finished journey, to the month. */
+export const PassportJourneySchema = z.strictObject({
+  month: z.string().regex(/^\d{4}-\d{2}$/, 'must be YYYY-MM'),
+  trainNumber,
+  trainName: z.string().min(1).max(60),
+  fromCode: stationCode,
+  toCode: stationCode,
+  delayMinutes: count.nullable(),
+  cancelled: z.boolean(),
+});
+export type PassportJourney = z.infer<typeof PassportJourneySchema>;
+
+/**
+ * A summary of the owner's travel passport, worked out and uploaded by their
+ * phone. The server only stores it and shows it to friends who prove who they
+ * are (see `GET /v1/shares/:code`). Added in December 2026.
+ */
+export const SharePassportSchema = z.strictObject({
+  updatedAt: isoTimestamp,
+  firstTrip: isoDate.nullable(),
+  periods: z.array(PassportPeriodSchema).max(PASSPORT_MAX_PERIODS),
+  stationCodes: z.array(stationCode).max(PASSPORT_MAX_STATIONS),
+  recent: z.array(PassportJourneySchema).max(PASSPORT_MAX_RECENT),
+});
+export type SharePassport = z.infer<typeof SharePassportSchema>;
+
 /**
  * One traveller's share: a first name and the trains they show their friends
  * (in the app, every saved train that has a PNR). A friend keeps the code and
  * sees new trains as the owner adds them. Trips more than three days past
  * their date are left out. Changed in December 2026: a share used to hold a
  * single train.
+ *
+ * `passport` (added in December 2026) is `null` unless the reader proved they
+ * are a friend the owner has not hidden, or the owner (see `ShareService.get`).
  */
 export const ShareSchema = z.strictObject({
   code: ShareCodeSchema,
@@ -286,6 +385,7 @@ export const ShareSchema = z.strictObject({
   trips: z.array(SharedTripSchema).max(SHARE_MAX_TRIPS),
   createdAt: isoTimestamp,
   updatedAt: isoTimestamp,
+  passport: SharePassportSchema.nullable(),
 });
 export type Share = z.infer<typeof ShareSchema>;
 
@@ -300,17 +400,25 @@ export const SHARE_MAX_FOLLOWERS = 200;
  * What is kept on disk: the key itself is never stored, only its SHA-256.
  * `followers` holds the codes of people who added this code, so the owner's
  * phone can add them back (friendship goes both ways). Only the owner reads it.
+ * `passport` is left out until the owner's phone uploads one. `hidden` holds
+ * the codes of friends the owner hides their trains and passport from.
  */
 export const StoredShareSchema = z.strictObject({
   ...ShareSchema.shape,
   keyHash: z.string().regex(/^[0-9a-f]{64}$/),
   followers: z.array(ShareCodeSchema).max(SHARE_MAX_FOLLOWERS).optional(),
+  passport: SharePassportSchema.optional(),
+  hidden: z.array(ShareCodeSchema).max(SHARE_MAX_FOLLOWERS).optional(),
 });
 export type StoredShare = z.infer<typeof StoredShareSchema>;
 
 /** The answer to an owner asking who added their code. */
 export const ShareFollowersSchema = z.strictObject({ followers: z.array(ShareCodeSchema) });
 export type ShareFollowers = z.infer<typeof ShareFollowersSchema>;
+
+/** The answer to an owner asking which friends they hide from. Added in December 2026. */
+export const ShareHiddenSchema = z.strictObject({ hidden: z.array(ShareCodeSchema) });
+export type ShareHidden = z.infer<typeof ShareHiddenSchema>;
 
 // 10. Accounts (Sign in with Apple), added in December 2026.
 

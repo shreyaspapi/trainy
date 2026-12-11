@@ -3,9 +3,9 @@ import type { PnrStatus } from '../../src/domain/contract.js';
 import type { LiveSnapshot, LiveStopUpdate, Timetable } from '../../src/domain/model.js';
 import type { RailProvider } from '../../src/providers/RailProvider.js';
 import { DisabledPushSender, type Push, type PushResult, type PushSender } from '../../src/push/ApnsSender.js';
-import { ContentStateSchema, type ApnsEnvironment, type PushPrefs } from '../../src/push/model.js';
+import { ContentStateSchema, type ApnsEnvironment, type PushPrefsInput } from '../../src/push/model.js';
 import { memoryPushRepository, type PushRepository } from '../../src/push/PushRepository.js';
-import { PushService, type DeviceInput, type LiveActivityInput } from '../../src/push/PushService.js';
+import { PushService, type DeviceInput, type FriendTripInput, type LiveActivityInput } from '../../src/push/PushService.js';
 import { EXPIRY_MS, PushWatcher } from '../../src/push/PushWatcher.js';
 import { MemoryCache } from '../../src/services/cache.js';
 import { RailService } from '../../src/services/RailService.js';
@@ -35,7 +35,7 @@ const TOKEN_B = 'b'.repeat(64);
 const TOKEN_C = 'c'.repeat(64);
 const ACTIVITY = 'd'.repeat(80);
 const trip = { trainNumber: '12951', date: DATE, fromCode: 'MMCT', toCode: 'NDLS' };
-const ALL: PushPrefs = { platform: true, delays: true, chart: true, arrival: true };
+const ALL: PushPrefsInput = { platform: true, delays: true, chart: true, arrival: true };
 
 const stop = (code: string, state: LiveStopUpdate['state'], fields: Partial<LiveStopUpdate> = {}): LiveStopUpdate => ({
   code,
@@ -133,7 +133,7 @@ interface Setup {
 
 /** Quiet device registrations (no alerts) that Live Activities in these tests belong to. */
 const QUIET_DEVICE: Record<ApnsEnvironment, string> = { production: 'e'.repeat(64), sandbox: 'f'.repeat(64) };
-const NONE: PushPrefs = { platform: false, delays: false, chart: false, arrival: false };
+const NONE: PushPrefsInput = { platform: false, delays: false, chart: false, arrival: false };
 
 function setup(options: Setup = {}) {
   const clock = new TestClock(at(options.now ?? '2026-12-09T16:00:00'));
@@ -585,7 +585,7 @@ describe('PushWatcher review fixes', () => {
 
   it('sends platform alerts only for trips with platform unlocked, and only with the device preference on', async () => {
     const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
-    const platformOnly: PushPrefs = { ...NONE, platform: true };
+    const platformOnly: PushPrefsInput = { ...NONE, platform: true };
     await s.register(TOKEN_A, { prefs: platformOnly, trips: [{ ...trip, pnr: null, platform: false }] });
     await s.register(TOKEN_B, { prefs: platformOnly, trips: [{ ...trip, pnr: null, platform: true }] });
     await s.register(TOKEN_C, { prefs: NONE, trips: [{ ...trip, pnr: null, platform: true }] });
@@ -629,7 +629,7 @@ describe('PushWatcher review fixes', () => {
   it('does not announce a chart for a booking replaced while its PNR was being looked up', async () => {
     const s = setup({ now: '2026-12-09T12:00:00' });
     s.state.pnr = pnrStatus(true);
-    const chartOnly: PushPrefs = { ...NONE, chart: true };
+    const chartOnly: PushPrefsInput = { ...NONE, chart: true };
     await s.register(TOKEN_A, { prefs: chartOnly, trips: [{ ...trip, pnr: '8524631907' }] });
     let release: (status: PnrStatus) => void = () => {};
     s.provider.getPnrStatus.mockImplementationOnce(() => new Promise<PnrStatus>((resolve) => (release = resolve)));
@@ -647,7 +647,7 @@ describe('PushWatcher review fixes', () => {
   it('keeps the chart notice of a booking that replaced another while the old notice was being sent', async () => {
     const s = setup({ now: '2026-12-09T12:00:00' });
     s.state.pnr = pnrStatus(true);
-    const chartOnly: PushPrefs = { ...NONE, chart: true };
+    const chartOnly: PushPrefsInput = { ...NONE, chart: true };
     await s.register(TOKEN_A, { prefs: chartOnly, trips: [{ ...trip, pnr: '8524631907' }] });
     let release: (result: PushResult) => void = () => {};
     s.sender.respond = () => new Promise<PushResult>((resolve) => (release = resolve));
@@ -892,5 +892,265 @@ describe('PushWatcher push-to-start', () => {
     expect(s.sender.sent).toEqual([]);
     expect(s.provider.getTimetable).not.toHaveBeenCalled();
     expect(() => s.push.registerStartToken(START, { environment: 'production', deviceToken: TOKEN_B, trips: [trip] })).toThrow(/not registered/);
+  });
+});
+
+/** Kota left at 03:25 (on time), heading for New Delhi `delayMinutes` late. */
+const pastKota = (delayMinutes = 0, overrides: Partial<LiveSnapshot> = {}): LiveSnapshot =>
+  running(delayMinutes, {
+    lastStationCode: 'KOTA',
+    nextStationCode: 'NDLS',
+    stops: [
+      stop('MMCT', 'departed', { expectedDeparture: at('2026-12-09T17:00:00'), delayMinutes: 0 }),
+      stop('KOTA', 'departed', { expectedDeparture: at('2026-12-10T03:25:00'), delayMinutes: 0 }),
+      stop('NDLS', 'upcoming', { delayMinutes }),
+    ],
+    ...overrides,
+  });
+
+/** Arrived at New Delhi at 08:41, 9 min late. */
+const arrived = (): LiveSnapshot =>
+  pastKota(9, {
+    status: 'arrived',
+    lastStationCode: 'NDLS',
+    nextStationCode: 'NDLS',
+    stops: [
+      stop('MMCT', 'departed', { expectedDeparture: at('2026-12-09T17:00:00'), delayMinutes: 0 }),
+      stop('KOTA', 'departed', { expectedDeparture: at('2026-12-10T03:25:00'), delayMinutes: 0 }),
+      stop('NDLS', 'departed', { expectedArrival: at('2026-12-10T08:41:00'), delayMinutes: 9 }),
+    ],
+  });
+
+const ONLY_ARRIVAL: PushPrefsInput = { ...NONE, arrival: true };
+const ONLY_JOURNEY: PushPrefsInput = { ...NONE, journey: true };
+const friend = (level: 'arrived' | 'basics' | 'everything', fields: Partial<FriendTripInput> = {}): FriendTripInput => ({
+  ...trip,
+  name: 'Aarav',
+  friendID: 'friend-1',
+  level,
+  ...fields,
+});
+const titles = (sender: FakeSender): string[] =>
+  sender.sent.filter((push) => push.pushType === 'alert').map((push) => (push.payload as any).aps.alert.title);
+
+describe('PushWatcher approaching and along the way', () => {
+  it('sends an approaching alert about 30 minutes before arrival, then the arrival alert', async () => {
+    const s = setup({ now: '2026-12-10T07:55:00', live: pastKota() });
+    await s.register(TOKEN_A, { prefs: ONLY_ARRIVAL });
+    await s.watcher.tick();
+    expect(s.sender.sent).toEqual([]);
+
+    s.clock.set(at('2026-12-10T08:04:00'));
+    await s.watcher.tick();
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.bodies()).toEqual(['About 28 min to New Delhi. Due at 08:32.']);
+    expect(s.repository.devices.get(TOKEN_A)?.trips[0]?.notified).toMatchObject({ approaching: true, arrival: false });
+
+    s.clock.set(at('2026-12-10T08:17:00'));
+    await s.watcher.tick();
+    expect(s.sender.bodies()).toEqual(['About 28 min to New Delhi. Due at 08:32.', 'Arriving at New Delhi in about 15 min. Platform 3.']);
+  });
+
+  it('leaves the approaching alert out when it is already in the last 15 minutes', async () => {
+    const s = setup({ now: '2026-12-10T08:20:00', live: pastKota() });
+    await s.register(TOKEN_A, { prefs: ONLY_ARRIVAL });
+    await s.watcher.tick();
+    expect(s.sender.bodies()).toEqual(['Arriving at New Delhi in about 12 min. Platform 3.']);
+    expect(s.repository.devices.get(TOKEN_A)?.trips[0]?.notified).toMatchObject({ approaching: true, arrival: true });
+  });
+
+  it('announces leaving the boarding station and the destination being the next stop, once each', async () => {
+    const s = setup({ now: '2026-12-09T17:05:00', live: running(0) });
+    await s.register(TOKEN_A, { prefs: ONLY_JOURNEY });
+    await s.watcher.tick();
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.bodies()).toEqual(['Left Mumbai Central at 17:00, on time. Arrives New Delhi at 08:32.']);
+
+    s.state.live = pastKota(25);
+    s.clock.set(at('2026-12-10T03:30:00'));
+    await s.watcher.tick();
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.bodies()).toEqual([
+      'Left Mumbai Central at 17:00, on time. Arrives New Delhi at 08:32.',
+      'Next stop: New Delhi, about 5 h 27 min. Platform 3.',
+    ]);
+    // Nothing for a user without the preference.
+    const quiet = setup({ now: '2026-12-09T17:05:00', live: running(0) });
+    await quiet.register(TOKEN_A, { prefs: NONE });
+    await quiet.watcher.tick();
+    expect(quiet.sender.sent).toEqual([]);
+  });
+
+  it('passes over a departure seen long after it, and has no next-stop alert on a one-leg journey', async () => {
+    const late = setup({ now: '2026-12-09T22:10:00', live: running(0) });
+    await late.register(TOKEN_A, { prefs: ONLY_JOURNEY });
+    await late.watcher.tick();
+    expect(late.sender.sent).toEqual([]);
+    expect(late.repository.devices.get(TOKEN_A)?.trips[0]?.notified.departed).toBe(true);
+
+    const oneLeg = setup({ now: '2026-12-10T03:30:00', live: pastKota() });
+    await oneLeg.register(TOKEN_A, { prefs: ONLY_JOURNEY, trips: [{ ...trip, fromCode: 'KOTA', pnr: null }] });
+    await oneLeg.watcher.tick();
+    expect(oneLeg.sender.bodies()).toEqual(['Left Kota Jn at 03:25, on time. Arrives New Delhi at 08:32.']);
+    expect(oneLeg.repository.devices.get(TOKEN_A)?.trips[0]?.notified).toMatchObject({ departed: true, nextStop: true });
+  });
+});
+
+describe("PushWatcher friends' trains", () => {
+  it('sends a friend alert with the friend in the title and in the payload', async () => {
+    const s = setup({ now: '2026-12-10T08:45:00', live: arrived() });
+    await s.register(TOKEN_A, { prefs: NONE, trips: [], friendTrips: [friend('arrived')] });
+    await s.watcher.tick();
+    expect(s.sender.sent).toEqual([
+      {
+        token: TOKEN_A,
+        environment: 'production',
+        pushType: 'alert',
+        topic: 'in.co.trainy.app',
+        priority: 10,
+        payload: {
+          aps: {
+            alert: { title: "Aarav's train has arrived", body: '12951 Mumbai Rajdhani reached New Delhi at 08:41, 9 min late.' },
+            sound: 'default',
+            'thread-id': 'friend-friend-1-12951-2026-12-09',
+          },
+          trip: { trainNumber: '12951', date: '2026-12-09' },
+          friend: { name: 'Aarav', friendID: 'friend-1' },
+        },
+      },
+    ]);
+    expect(s.repository.devices.get(TOKEN_A)?.friendTrips[0]?.notified).toMatchObject({ arrival: true, done: true });
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.sent).toHaveLength(1);
+  });
+
+  it('arrived: only the arrival, nothing on the way', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5', 40) });
+    await s.register(TOKEN_A, { prefs: NONE, trips: [], friendTrips: [friend('arrived')] });
+    await s.watcher.tick();
+    s.state.live = running(60);
+    s.clock.set(at('2026-12-09T17:10:00'));
+    await s.watcher.tick();
+    s.state.live = pastKota(9);
+    s.clock.set(at('2026-12-10T08:00:00'));
+    await s.watcher.tick();
+    expect(s.sender.sent).toEqual([]);
+
+    s.state.live = arrived();
+    s.clock.set(at('2026-12-10T08:42:00'));
+    await s.watcher.tick();
+    expect(titles(s.sender)).toEqual(["Aarav's train has arrived"]);
+  });
+
+  it('arrived: a cancellation ends the watch quietly', async () => {
+    const s = setup({ now: '2026-12-09T16:40:00', live: { ...notStarted(null), status: 'cancelled' } });
+    await s.register(TOKEN_A, { prefs: NONE, trips: [], friendTrips: [friend('arrived')] });
+    await s.watcher.tick();
+    expect(s.sender.sent).toEqual([]);
+    expect(s.repository.devices.get(TOKEN_A)?.friendTrips[0]?.notified.done).toBe(true);
+  });
+
+  it('basics: departure, delays from 30 min in steps of 30, about an hour before arrival, and the arrival', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5', 20) });
+    await s.register(TOKEN_A, { prefs: NONE, trips: [], friendTrips: [friend('basics')] });
+    await s.watcher.tick();
+    expect(s.sender.sent).toEqual([]);
+
+    const step = async (live: LiveSnapshot, time: string) => {
+      s.state.live = live;
+      s.clock.set(at(time));
+      await s.watcher.tick();
+    };
+    await step(running(10), '2026-12-09T17:10:00');
+    await step(running(35), '2026-12-09T17:30:00');
+    await step(running(50), '2026-12-09T17:50:00');
+    await step(running(66), '2026-12-09T18:10:00');
+    await step(running(40), '2026-12-09T18:30:00');
+    await step(pastKota(20), '2026-12-10T07:55:00');
+    await step(arrived(), '2026-12-10T08:45:00');
+    expect(s.sender.sent.map((push) => (push.payload as any).aps.alert)).toEqual([
+      { title: "Aarav's train has left", body: '12951 Mumbai Rajdhani left Mumbai Central at 17:00, on time. Due in New Delhi at 08:42.' },
+      { title: "Aarav's train is running late", body: '12951 Mumbai Rajdhani is running 35 min late. Due in New Delhi at 09:07.' },
+      { title: "Aarav's train is running late", body: '12951 Mumbai Rajdhani is running 66 min late. Due in New Delhi at 09:38.' },
+      { title: "Aarav's train is nearly there", body: '12951 Mumbai Rajdhani is due in New Delhi at 08:52, in about 57 min.' },
+      { title: "Aarav's train has arrived", body: '12951 Mumbai Rajdhani reached New Delhi at 08:41, 9 min late.' },
+    ]);
+  });
+
+  it('basics: announces a cancellation once', async () => {
+    const s = setup({ now: '2026-12-09T16:40:00', live: { ...notStarted(null), status: 'cancelled' } });
+    await s.register(TOKEN_A, { prefs: NONE, trips: [], friendTrips: [friend('basics')] });
+    await s.watcher.tick();
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(s.sender.sent.map((push) => (push.payload as any).aps.alert)).toEqual([
+      { title: "Aarav's train is cancelled", body: '12951 Mumbai Rajdhani on 9 Dec is cancelled.' },
+    ]);
+  });
+
+  it('everything: every delay change of 15 min either way and the platform at their destination', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5', 15) });
+    await s.register(TOKEN_A, { prefs: NONE, trips: [], friendTrips: [friend('everything')] });
+    await s.watcher.tick();
+    const step = async (live: LiveSnapshot, time: string) => {
+      s.state.live = live;
+      s.clock.set(at(time));
+      await s.watcher.tick();
+    };
+    await step(running(15), '2026-12-09T17:20:00');
+    await step(running(0), '2026-12-09T17:40:00');
+    expect(s.sender.sent.map((push) => (push.payload as any).aps.alert)).toEqual([
+      { title: "Aarav's train is running late", body: '12951 Mumbai Rajdhani is running 15 min late. Leaves Mumbai Central at 17:15.' },
+      { title: "Platform for Aarav's train", body: 'Platform 3 at New Delhi for 12951 Mumbai Rajdhani.' },
+      { title: "Aarav's train has left", body: '12951 Mumbai Rajdhani left Mumbai Central at 17:00, on time. Due in New Delhi at 08:47.' },
+      { title: "Aarav's train is on time", body: '12951 Mumbai Rajdhani is back on time. Due in New Delhi at 08:32.' },
+    ]);
+  });
+
+  it("keeps a friend's trip apart from the user's own trip on the same train", async () => {
+    const s = setup({ now: '2026-12-09T22:10:00', live: running(35) });
+    await s.register(TOKEN_A, { prefs: { ...NONE, delays: true }, trips: [{ ...trip, pnr: null }], friendTrips: [friend('basics')] });
+    await s.watcher.tick();
+    expect(s.sender.sent.map((push) => [(push.payload as any).aps.alert.title, (push.payload as any).friend?.name ?? null])).toEqual([
+      ['12951 Mumbai Rajdhani', null],
+      ["Aarav's train is running late", 'Aarav'],
+    ]);
+    const device = s.repository.devices.get(TOKEN_A)!;
+    expect(device.trips[0]?.notified.delay).toBe(35);
+    expect(device.friendTrips[0]?.notified.delay).toBe(35);
+
+    // Two friends on the same journey are two trips.
+    await s.register(TOKEN_B, { prefs: NONE, trips: [], friendTrips: [friend('basics'), friend('basics', { name: 'Diya', friendID: 'friend-2' })] });
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(titles(s.sender).slice(2)).toEqual(["Aarav's train is running late", "Diya's train is running late"]);
+  });
+
+  it('reads each run once per tick however many own and friend trips are on it', async () => {
+    const s = setup({ now: '2026-12-09T22:10:00', live: running(0) });
+    await s.register(TOKEN_A, { friendTrips: [friend('everything'), friend('arrived', { friendID: 'friend-2', fromCode: 'KOTA' })] });
+    await s.register(TOKEN_B, { prefs: NONE, trips: [], friendTrips: [friend('basics')] });
+    await s.register(TOKEN_C, { prefs: NONE, trips: [], friendTrips: [friend('basics', { trainNumber: '12952' })] });
+    const stats = await s.watcher.tick();
+    expect(stats.runs).toBe(2);
+    expect(s.provider.getLiveStatus).toHaveBeenCalledTimes(2);
+    expect(s.provider.getLiveStatus.mock.calls.map((call: unknown[]) => call[0]).sort()).toEqual(['12951', '12952']);
+    for (let minute = 0; minute < 10; minute += 1) {
+      s.clock.advance(MINUTE);
+      await s.watcher.tick();
+    }
+    expect(s.provider.getLiveStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it("watches a registration that has only friends' trips once its token is validated", async () => {
+    const s = setup({ now: '2026-12-09T17:10:00', live: running(0) });
+    await s.register(TOKEN_A, { prefs: NONE, trips: [], friendTrips: [friend('basics')] });
+    expect(s.repository.devices.get(TOKEN_A)).toMatchObject({ validated: true, trips: [] });
+    await s.watcher.tick();
+    expect(titles(s.sender)).toEqual(["Aarav's train has left"]);
   });
 });

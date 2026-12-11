@@ -48,6 +48,8 @@ struct MapPin: Identifiable {
         case stop
         case train
         case friend(String, Color)
+        /// A station on the Stations map, coloured by how it's running.
+        case station(String, Color)
     }
 
     let id: String
@@ -58,7 +60,7 @@ struct MapPin: Identifiable {
     var isMoving: Bool {
         switch kind {
         case .train, .friend: return true
-        case .stop: return false
+        case .stop, .station: return false
         }
     }
 }
@@ -84,6 +86,19 @@ struct PinView: View {
         case .friend(let initials, let color):
             Avatar(initials: initials, color: color, size: 32, ring: true)
                 .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+        case .station(let name, let color):
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(color)
+                    .frame(width: 12, height: 12)
+                    .overlay(Circle().stroke(Color.white, lineWidth: 2))
+                if !name.isEmpty {
+                    Text(name)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.white)
+                        .shadow(color: .black.opacity(0.8), radius: 2)
+                }
+            }
         }
     }
 }
@@ -132,6 +147,12 @@ struct TrainMap: View {
     let showsControls: Bool
     /// Shows the phone's location as the blue dot.
     let showsUser: Bool
+    /// Weather on the Map: readings along the route, empty when the layer is off.
+    var weather: [WeatherSpot] = []
+    /// Opens the weather layer sheet; nil hides the button.
+    var onWeather: (() -> Void)? = nil
+    /// Opens Stations; nil hides the button.
+    var onStations: (() -> Void)? = nil
 
     @State private var position: MapCameraPosition
     @State private var camera: MapCamera?
@@ -148,8 +169,14 @@ struct TrainMap: View {
         bottomInset: CGFloat = 0,
         leadingInset: CGFloat = 0,
         showsControls: Bool = true,
-        showsUser: Bool = false
+        showsUser: Bool = false,
+        weather: [WeatherSpot] = [],
+        onWeather: (() -> Void)? = nil,
+        onStations: (() -> Void)? = nil
     ) {
+        self.onStations = onStations
+        self.weather = weather
+        self.onWeather = onWeather
         self.routes = routes
         self.pins = pins
         self.region = region
@@ -174,6 +201,16 @@ struct TrainMap: View {
                             dash: route.dashed ? [2, 7] : []
                         )
                     )
+            }
+            ForEach(weather) { spot in
+                if spot.level > 0 {
+                    MapCircle(center: spot.coordinate.cl, radius: 22_000 + Double(spot.level) * 8_000)
+                        .foregroundStyle(WeatherSpotLabel.fill(spot).opacity(0.35))
+                }
+                Annotation(spot.name, coordinate: spot.coordinate.cl, anchor: .bottom) {
+                    WeatherSpotLabel(spot: spot)
+                }
+                .annotationTitles(.hidden)
             }
             ForEach(pins) { pin in
                 Annotation(pin.title, coordinate: pin.coordinate.cl, anchor: .center) {
@@ -227,6 +264,19 @@ struct TrainMap: View {
 
     private var controls: some View {
         VStack(spacing: 10) {
+            // 0. Stations: how India's big stations are running.
+            if let onStations {
+                Button {
+                    taps += 1
+                    onStations()
+                } label: {
+                    controlIcon("building.columns")
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Stations")
+            }
+
             VStack(spacing: 0) {
                 // 1. Which map: opens a menu so the choice is explicit.
                 Menu {
@@ -279,6 +329,19 @@ struct TrainMap: View {
             .buttonStyle(.plain)
             .glassEffect(.regular, in: .circle)
             .accessibilityLabel(followingTrain ? "Show the whole route" : (target?.isMoving == true ? "Zoom to the train" : "Zoom to the station"))
+
+            // 4. Weather on the Map.
+            if let onWeather {
+                Button {
+                    taps += 1
+                    onWeather()
+                } label: {
+                    controlIcon(weather.isEmpty ? "cloud.sun.rain" : "cloud.sun.rain.fill", tint: weather.isEmpty ? Color.white : Color.accentBlue)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Weather on the map")
+            }
         }
     }
 

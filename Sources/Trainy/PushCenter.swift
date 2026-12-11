@@ -44,7 +44,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     ) {
         let ref = PushTripRef(userInfo: response.notification.request.content.userInfo)
         Task { @MainActor in
-            if let ref { PushCenter.shared.openTripID = ref.tripID }
+            if let friend = ref?.friendID {
+                PushCenter.shared.openFriendID = friend
+            } else if let ref {
+                PushCenter.shared.openTripID = ref.tripID
+            }
             completionHandler()
         }
     }
@@ -65,6 +69,8 @@ final class PushCenter {
 
     /// A train to open, from a tapped notification, Live Activity or widget.
     var openTripID: String?
+    /// A friend to show, from a tapped alert about their train.
+    var openFriendID: String?
     private(set) var authorization: UNAuthorizationStatus = .notDetermined
 
     var notificationsAllowed: Bool {
@@ -181,17 +187,19 @@ final class PushCenter {
     // MARK: Registration
 
     private static func prefs(of store: AppStore) -> DevicePrefs {
-        DevicePrefs(platform: store.notifyPlatform, delays: store.notifyDelays, chart: store.notifyChart, arrival: store.notifyArrival)
+        DevicePrefs(platform: store.notifyPlatform, delays: store.notifyDelays, chart: store.notifyChart, arrival: store.notifyArrival, journey: store.notifyJourney)
     }
 
     private static func switchedOn(from old: DevicePrefs, to new: DevicePrefs) -> Bool {
-        (!old.platform && new.platform) || (!old.delays && new.delays) || (!old.chart && new.chart) || (!old.arrival && new.arrival)
+        (!old.platform && new.platform) || (!old.delays && new.delays) || (!old.chart && new.chart)
+            || (!old.arrival && new.arrival) || (!old.journey && new.journey)
     }
 
     private func registration(_ store: AppStore) -> DeviceRegistration {
         var prefs = Self.prefs(of: store)
         // Alerts can't show without permission: the server is then told none are wanted.
         if !notificationsAllowed { prefs = DevicePrefs(platform: false, delays: false, chart: false, arrival: false) }
+        let friendTrips = notificationsAllowed ? store.deviceFriendTrips : []
         let trips = store.trips.filter { !$0.journeyDate.isEmpty }.map { trip in
             let pnr = trip.pnr.filter(\.isNumber)
             // Platform alerts are part of Pro, unlocked per train: a Journey Pass covers only its own.
@@ -201,12 +209,14 @@ final class PushCenter {
             )
         }
         prefs.platform = trips.contains { $0.platform == true }
-        return DeviceRegistration(environment: Self.environment, prefs: prefs, trips: trips)
+        return DeviceRegistration(environment: Self.environment, prefs: prefs, trips: trips, friendTrips: friendTrips)
     }
 
     /// Whether the server should keep a registration for this phone: alerts to
-    /// send, or Live Activities it follows or starts.
+    /// send (about the user's trains or friends'), or Live Activities it
+    /// follows or starts.
     private func isWanted(_ body: DeviceRegistration) -> Bool {
+        if !body.friendTrips.isEmpty { return true }
         guard !body.trips.isEmpty else { return false }
         return body.prefs.any || LiveActivityCenter.shared.needsServer
     }

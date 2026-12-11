@@ -11,10 +11,13 @@ export function readJsonFile(filePath: string): unknown {
   }
 }
 
-/** Writes via a temporary file and a rename, so a crash never leaves a half-written file. */
-export function writeJsonFile(filePath: string, value: unknown): void {
+/**
+ * Writes via a temporary file and a rename, so a crash never leaves a
+ * half-written file. Indented unless `compact` (for large files).
+ */
+export function writeJsonFile(filePath: string, value: unknown, options: { compact?: boolean } = {}): void {
   mkdirSync(dirname(filePath), { recursive: true });
   const temporary = `${filePath}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+  writeFileSync(temporary, `${JSON.stringify(value, null, options.compact ? undefined : 2)}\n`, 'utf8');
   renameSync(temporary, filePath);
 }

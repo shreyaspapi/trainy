@@ -38,6 +38,8 @@ import { PushService } from './push/PushService.js';
 import { PushWatcher } from './push/PushWatcher.js';
 import { MemoryCache } from './services/cache.js';
 import { RailService } from './services/RailService.js';
+import { JsonFileStationStatsRepository, type StationStatsRepository } from './stats/StationStatsRepository.js';
+import { StationStatsService } from './stats/StationStatsService.js';
 import { JsonFileShareRepository, type ShareRepository } from './shares/ShareRepository.js';
 import { ShareService } from './shares/ShareService.js';
 
@@ -56,6 +58,7 @@ export interface ContainerOverrides {
   appleRevoker?: AppleTokenRevoker;
   pushRepository?: PushRepository;
   pushSender?: PushSender;
+  stationStatsRepository?: StationStatsRepository;
   /** Pause before the single upstream retry (RailRadar). */
   retryDelayMs?: number;
 }
@@ -150,6 +153,13 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
   // The sample provider has no quota; /health keeps reporting the RailRadar budget for it, as before.
   const primaryBudget = entries[0]?.budget ?? railradarBudget;
 
+  // Fed only by trains and boards fetched anyway: no upstream request of its own.
+  const stationStats = new StationStatsService({
+    repository: overrides.stationStatsRepository ?? new JsonFileStationStatsRepository(join(config.dataDir, 'station-stats.json')),
+    clock,
+    logger,
+  });
+
   const rail = new RailService({
     provider: router,
     cache: new MemoryCache({ clock, maxEntries: config.cacheMaxEntries }),
@@ -157,6 +167,7 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     logger,
     liveRefresh: config.liveRefresh,
     pnrPrediction: config.pnrPrediction,
+    observer: stationStats,
   });
 
   const shares = new ShareService({
@@ -191,6 +202,7 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     accounts,
     push,
     watcher,
+    stationStats,
     providerName: router.name,
     budget: () => primaryBudget.snapshot(),
     providers: () => router.status(),

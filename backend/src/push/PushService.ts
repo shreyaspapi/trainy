@@ -23,9 +23,11 @@ import { DAY_MS, toIstIso, type Clock } from '../domain/time.js';
 import { isForeignToken, type PushSender } from './ApnsSender.js';
 import {
   freshNotified,
+  friendTripKey,
   tripKey,
   type ApnsEnvironment,
-  type PushPrefs,
+  type FriendAlertLevel,
+  type PushPrefsInput,
   type PushTrip,
   type StoredDevice,
   type StoredLiveActivity,
@@ -42,10 +44,20 @@ export interface DeviceTripInput extends PushTrip {
   platform?: boolean | undefined;
 }
 
+/** A friend's journey to alert about (see `FriendAlertLevelSchema`). */
+export interface FriendTripInput extends PushTrip {
+  name: string;
+  friendID: string;
+  level: FriendAlertLevel;
+}
+
 export interface DeviceInput {
   environment: ApnsEnvironment;
-  prefs: PushPrefs;
+  /** `journey` left out (older app versions) is `false`. */
+  prefs: PushPrefsInput;
   trips: DeviceTripInput[];
+  /** Left out (older app versions): none. A registration with only friends' trips is watched like any other. */
+  friendTrips?: FriendTripInput[] | undefined;
 }
 
 export interface LiveActivityInput extends PushTrip {
@@ -133,12 +145,32 @@ export class PushService {
         notified,
       });
     }
+    const friendsBefore = new Map((current?.friendTrips ?? []).map((trip) => [friendTripKey(trip), trip]));
+    const friendsSeen = new Set<string>();
+    const friendTrips: StoredDevice['friendTrips'] = [];
+    for (const trip of input.friendTrips ?? []) {
+      const key = friendTripKey(trip);
+      if (friendsSeen.has(key)) continue;
+      friendsSeen.add(key);
+      friendTrips.push({
+        trainNumber: trip.trainNumber,
+        date: trip.date,
+        fromCode: trip.fromCode,
+        toCode: trip.toCode,
+        name: trip.name,
+        friendID: trip.friendID,
+        level: trip.level,
+        notified: friendsBefore.get(key)?.notified ?? freshNotified(),
+      });
+    }
     const stamp = toIstIso(this.clock.now());
+    const { platform, delays, chart, arrival, journey } = input.prefs;
     devices.put({
       token,
       environment: input.environment,
-      prefs: { ...input.prefs },
+      prefs: { platform, delays, chart, arrival, journey: journey ?? false },
       trips,
+      friendTrips,
       validated,
       createdAt: current?.createdAt ?? stamp,
       updatedAt: stamp,

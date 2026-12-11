@@ -22,14 +22,18 @@ import {
   ShareParams,
   StartTokenBody,
   StationParams,
+  StationStatsQuery,
   TrainParams,
   TrainQuery,
   bearerToken,
   parseRequest,
+  shareViewer,
 } from './validation.js';
 
 /** Synced data holds up to 3,000 past trips; everything else stays at the 8 KB default. */
 const SYNC_BODY_LIMIT = 2 * 1024 * 1024;
+/** A share with a full passport (1,000 station codes, 30 periods, 12 journeys) stays well under this. */
+const SHARE_BODY_LIMIT = 32 * 1024;
 
 export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
   const { rail, shares, accounts, clock } = deps;
@@ -91,24 +95,35 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     return envelope(await rail.getPnr(pnr));
   });
 
+  // Station delay stats come only from data already fetched: no upstream request.
+  const { stationStats } = deps;
+  if (stationStats) {
+    app.get('/v1/stations/stats', async (request) => {
+      const { window, region } = parseRequest(StationStatsQuery, request.query);
+      return fresh(stationStats.stats(window, region));
+    });
+  }
+
   app.get('/v1/stations/:code/board', async (request) => {
     const { code } = parseRequest(StationParams, request.params);
     const { type, hours } = parseRequest(BoardQuery, request.query);
     return envelope(await rail.getStationBoard(code, type, hours));
   });
 
-  app.post('/v1/shares', async (request, reply) => {
+  app.post('/v1/shares', { bodyLimit: SHARE_BODY_LIMIT }, async (request, reply) => {
     const body = parseRequest(ShareBody, request.body);
     const share = await shares.create(body);
     return reply.status(201).send(fresh(share));
   });
 
+  // `X-Viewer-Code` and `X-Viewer-Key` (the reader's own share) are optional:
+  // without them, or when they do not check out, the reader is anonymous.
   app.get('/v1/shares/:code', async (request) => {
     const { code } = parseRequest(ShareParams, request.params);
-    return fresh(await shares.get(code));
+    return fresh(await shares.get(code, shareViewer(request.headers)));
   });
 
-  app.put('/v1/shares/:code', async (request) => {
+  app.put('/v1/shares/:code', { bodyLimit: SHARE_BODY_LIMIT }, async (request) => {
     const { code } = parseRequest(ShareParams, request.params);
     const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
     const body = parseRequest(ShareBody, request.body);
@@ -149,6 +164,27 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     const { code } = parseRequest(ShareParams, request.params);
     const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
     return fresh({ followers: await shares.followers(code, key) });
+  });
+
+  // The owner of `:code` hides their trains and passport from one friend.
+  app.put('/v1/shares/:code/hidden/:friend', async (request, reply) => {
+    const { code, friend } = parseRequest(FollowParams, request.params);
+    const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
+    await shares.hide(code, key, friend);
+    return reply.status(204).send();
+  });
+
+  app.delete('/v1/shares/:code/hidden/:friend', async (request, reply) => {
+    const { code, friend } = parseRequest(FollowParams, request.params);
+    const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
+    await shares.unhide(code, key, friend);
+    return reply.status(204).send();
+  });
+
+  app.get('/v1/shares/:code/hidden', async (request) => {
+    const { code } = parseRequest(ShareParams, request.params);
+    const { 'x-share-key': key } = parseRequest(ShareKeyHeaders, request.headers);
+    return fresh({ hidden: await shares.hidden(code, key) });
   });
 
   // Accounts. Everything under /v1/me needs `Authorization: Bearer <token>`.

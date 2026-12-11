@@ -1,5 +1,9 @@
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://trainy.co.in";
 
+export const APP_STORE_ID = "6845614058";
+/** Opens the visitor's own App Store country. */
+export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
+
 export type JourneyPhaseId = "before" | "station" | "onboard" | "after";
 
 export interface JourneyPhase {
@@ -219,7 +223,7 @@ export const FAQS = [
     a: "Live train tracking, map view, PNR lookup, and station search are free with zero ads. Optional Trainy Pro starts at ₹49 for a single Journey Pass, ₹999/year for a Season Ticket, or ₹2,999 once for Lifetime.",
   },
   {
-    q: "When can I download it?",
-    a: "Trainy is currently in final iOS 26 testing and coming soon to the Apple App Store for iPhone. Join the waitlist below to get notified the day it launches.",
+    q: "Where can I download it?",
+    a: "Trainy is on the App Store for iPhone, running iOS 26 or later. It's free to download.",
   },
 ];

@@ -197,6 +197,8 @@ public struct ShareDTO: Codable, Hashable, Sendable {
     public let code: String
     public let name: String
     public let trips: [SharedTripDTO]
+    /// The owner's Passport, when the server let this phone see it.
+    public var passport: SharePassportDTO? = nil
 }
 
 /// The answer to creating a share. `key` is needed to change or delete it later.
@@ -215,10 +217,13 @@ public struct ShareFollowersDTO: Codable, Hashable, Sendable {
 public struct ShareRequest: Codable, Hashable, Sendable {
     public let name: String
     public let trips: [SharedTripDTO]
+    /// Left out, the server keeps the Passport it has.
+    public var passport: SharePassportDTO?
 
-    public init(name: String, trips: [SharedTripDTO]) {
+    public init(name: String, trips: [SharedTripDTO], passport: SharePassportDTO? = nil) {
         self.name = name
         self.trips = trips
+        self.passport = passport
     }
 }
 

@@ -18,6 +18,8 @@ const copy = (share: StoredShare): StoredShare => ({
   ...share,
   trips: share.trips.map((trip) => ({ ...trip })),
   ...(share.followers ? { followers: [...share.followers] } : {}),
+  ...(share.passport ? { passport: structuredClone(share.passport) } : {}),
+  ...(share.hidden ? { hidden: [...share.hidden] } : {}),
 });
 
 export class MemoryShareRepository implements ShareRepository {

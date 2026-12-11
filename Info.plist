@@ -38,6 +38,13 @@
 	     location stays on the phone. -->
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Trainy uses your location to show where you are on the map and to place your train exactly while you're on board. It stays on your iPhone.</string>
+	<!-- Asked only when Calendar Sync is turned on in Settings. Write-only:
+	     Trainy adds your trains but can't read the calendar. -->
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Trainy adds your upcoming trains to your calendar. It can't see anything else in it.</string>
+	<!-- Asked when the Wake-up Alarm is switched on in My Train Alerts. -->
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Trainy rings an alarm before your stop on overnight trains, so you can sleep without missing it.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UISupportedInterfaceOrientations</key>

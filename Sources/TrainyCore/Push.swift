@@ -27,16 +27,20 @@ public struct DevicePrefs: Codable, Hashable, Sendable {
     public var platform: Bool
     public var delays: Bool
     public var chart: Bool
+    /// 30 minutes before the user's stop, and on arrival.
     public var arrival: Bool
+    /// Along the way: leaving the boarding station, and the user's stop being next.
+    public var journey: Bool
 
-    public init(platform: Bool, delays: Bool, chart: Bool, arrival: Bool) {
+    public init(platform: Bool, delays: Bool, chart: Bool, arrival: Bool, journey: Bool = false) {
         self.platform = platform
         self.delays = delays
         self.chart = chart
         self.arrival = arrival
+        self.journey = journey
     }
 
-    public var any: Bool { platform || delays || chart || arrival }
+    public var any: Bool { platform || delays || chart || arrival || journey }
 }
 
 /// One followed train, so the server knows what to watch.
@@ -82,16 +86,20 @@ public struct DeviceRegistration: Codable, Hashable, Sendable {
     public var environment: PushEnvironment
     public var prefs: DevicePrefs
     public var trips: [DeviceTrip]
+    /// Friends' trains to send alerts about, each at its own level.
+    public var friendTrips: [DeviceFriendTrip]
 
-    /// Keeps at most `maxTrips` trains, as the server allows.
-    public init(environment: PushEnvironment, prefs: DevicePrefs, trips: [DeviceTrip]) {
+    /// Keeps at most `maxTrips` trains of each kind, as the server allows.
+    /// Friends' trains with the level `none` are left out.
+    public init(environment: PushEnvironment, prefs: DevicePrefs, trips: [DeviceTrip], friendTrips: [DeviceFriendTrip] = []) {
         self.environment = environment
         self.prefs = prefs
         self.trips = Array(trips.prefix(Self.maxTrips))
+        self.friendTrips = Array(friendTrips.filter { $0.level != .none }.prefix(DeviceFriendTrip.maxTrips))
     }
 
     /// True when the server has something to tell this phone about.
-    public var isWorthSending: Bool { prefs.any && !trips.isEmpty }
+    public var isWorthSending: Bool { (prefs.any && !trips.isEmpty) || !friendTrips.isEmpty }
 }
 
 /// Body of `PUT /v1/live-activities/:token`.
@@ -154,6 +162,8 @@ public struct StartTokenRegistration: Codable, Hashable, Sendable {
 public struct PushTripRef: Hashable, Sendable {
     public let trainNumber: String
     public let date: String
+    /// Set on alerts about a friend's train: the friend's row on this phone.
+    public var friendID: String? = nil
 
     public var tripID: String { "\(trainNumber)-\(date)" }
 
@@ -164,6 +174,7 @@ public struct PushTripRef: Hashable, Sendable {
               let date = trip["date"] as? String else { return nil }
         trainNumber = number
         self.date = date
+        friendID = (userInfo["friend"] as? [String: Any])?["friendID"] as? String
     }
 
     public init(trainNumber: String, date: String) {

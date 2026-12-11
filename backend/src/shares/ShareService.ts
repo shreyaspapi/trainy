@@ -10,6 +10,11 @@
  *
  * A trip is shown until three days after its date. A record is removed 45
  * days after its last update or its last trip, whichever is later.
+ *
+ * The owner's phone may also upload a passport summary. Only readers who
+ * prove who they are (their own share code and key) see it: a friend the
+ * owner has not hidden, or the owner. A hidden friend sees no trains and no
+ * passport, and cannot tell that apart from a share with nothing to show.
  */
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import {
@@ -19,6 +24,7 @@ import {
   type CreatedShare,
   type Share,
   type SharedTrip,
+  type SharePassport,
   type StoredShare,
 } from '../domain/contract.js';
 import { AppError, BadRequestError, NotFoundError, RateLimitedError } from '../domain/errors.js';
@@ -33,6 +39,17 @@ export const SHARE_MAX_DAYS_AHEAD = 366;
 export interface ShareInput {
   name: string;
   trips: SharedTrip[];
+  /**
+   * The owner's passport summary. On update, `undefined` (left out, as older
+   * app versions do) keeps the stored one and `null` removes it.
+   */
+  passport?: SharePassport | null | undefined;
+}
+
+/** Who is reading a share: their own share code and its key. */
+export interface ShareViewer {
+  code: string;
+  key: string;
 }
 
 export interface ShareServiceOptions {
@@ -58,6 +75,9 @@ export function isShareExpired(share: Pick<StoredShare, 'updatedAt' | 'trips'>, 
   for (const trip of share.trips) if (trip.date > last) last = trip.date;
   return istDateOf(nowMs) > addDays(last, SHARE_IDLE_DAYS);
 }
+
+/** Who reads a share: its owner, a friend who proved their own code, a friend the owner hides from, or anyone. */
+type Audience = 'owner' | 'friend' | 'hidden' | 'anonymous';
 
 const hashKey = (key: string) => createHash('sha256').update(key).digest('hex');
 
@@ -98,25 +118,45 @@ export class ShareService {
       createdAt: stamp,
       updatedAt: stamp,
       keyHash: hashKey(key),
+      ...(input.passport ? { passport: input.passport } : {}),
     };
     await this.repository.save(share);
-    return { ...this.view(share, now), key };
+    return { ...this.view(share, now, 'owner'), key };
   }
 
-  /** The share for `code`, without trips that are over; `NotFoundError` when it does not exist or has expired. */
-  async get(code: string): Promise<Share> {
+  /**
+   * The share for `code`, without trips that are over; `NotFoundError` when it
+   * does not exist or has expired. `viewer` is the reader's own share code and
+   * key. When they check out, a friend the owner hides from gets no trips and
+   * no passport, any other friend (and the owner) gets the passport too. A
+   * viewer that does not check out is treated as anonymous, never refused:
+   * trips, and `passport: null`.
+   */
+  async get(code: string, viewer?: ShareViewer): Promise<Share> {
     const now = this.clock.now();
-    return this.view(await this.find(code, now), now);
+    const share = await this.find(code, now);
+    return this.view(share, now, await this.audience(share, viewer, now));
   }
 
-  /** Replaces the name and trains. A wrong key is answered like an unknown code. */
+  /**
+   * Replaces the name and trains, and the passport when one is sent (`null`
+   * removes it). A wrong key is answered like an unknown code.
+   */
   async update(code: string, key: string, input: ShareInput): Promise<Share> {
     const now = this.clock.now();
     const share = await this.find(code, now);
     if (!keyMatches(share, key)) throw new NotFoundError(NOT_FOUND);
-    const updated: StoredShare = { ...share, name: input.name, trips: this.cleanTrips(input.trips, now), updatedAt: toIstIso(now) };
+    const { passport: _old, ...rest } = share;
+    const passport = input.passport === undefined ? share.passport : (input.passport ?? undefined);
+    const updated: StoredShare = {
+      ...rest,
+      name: input.name,
+      trips: this.cleanTrips(input.trips, now),
+      updatedAt: toIstIso(now),
+      ...(passport ? { passport } : {}),
+    };
     await this.repository.save(updated);
-    return this.view(updated, now);
+    return this.view(updated, now, 'owner');
   }
 
   /** Removes the share. Deleting a code that does not exist is not an error; a wrong key is. */
@@ -180,6 +220,49 @@ export class ShareService {
     return live;
   }
 
+  /**
+   * Hides the owner's trains and passport from `friendCode`. Repeating it is
+   * harmless; the friend's share need not exist. A wrong key is answered like
+   * an unknown code.
+   */
+  async hide(code: string, key: string, friendCode: string): Promise<void> {
+    const now = this.clock.now();
+    const share = await this.find(code, now);
+    if (!keyMatches(share, key)) throw new NotFoundError(NOT_FOUND);
+    if (friendCode === code) throw new BadRequestError("That's your own share code.");
+    if (share.hidden?.includes(friendCode)) return;
+    const hidden = [...(share.hidden ?? []), friendCode];
+    // Dropping the oldest would quietly show that friend everything again.
+    if (hidden.length > SHARE_MAX_FOLLOWERS) throw new BadRequestError('You already hide your trains from as many friends as Trainy allows.');
+    await this.repository.save({ ...share, hidden });
+  }
+
+  /** Shows the owner's trains and passport to `friendCode` again. Unknown codes are not an error; a wrong key is. */
+  async unhide(code: string, key: string, friendCode: string): Promise<void> {
+    const now = this.clock.now();
+    const share = await this.find(code, now);
+    if (!keyMatches(share, key)) throw new NotFoundError(NOT_FOUND);
+    if (!share.hidden?.includes(friendCode)) return;
+    await this.repository.save({ ...share, hidden: share.hidden.filter((hiddenCode) => hiddenCode !== friendCode) });
+  }
+
+  /** The friends `code` hides from, for its owner only (so their other phones can show the setting), oldest first. */
+  async hidden(code: string, key: string): Promise<string[]> {
+    const now = this.clock.now();
+    const share = await this.find(code, now);
+    if (!keyMatches(share, key)) throw new NotFoundError(NOT_FOUND);
+    return [...(share.hidden ?? [])];
+  }
+
+  /** What a reader may see of `share`: everything, all but the passport, or nothing. */
+  private async audience(share: StoredShare, viewer: ShareViewer | undefined, now: number): Promise<Audience> {
+    if (!viewer) return 'anonymous';
+    if (viewer.code === share.code) return keyMatches(share, viewer.key) ? 'owner' : 'anonymous';
+    const own = await this.repository.get(viewer.code);
+    if (!own || isShareExpired(own, now) || !keyMatches(own, viewer.key)) return 'anonymous';
+    return share.hidden?.includes(viewer.code) ? 'hidden' : 'friend';
+  }
+
   private async find(code: string, now: number): Promise<StoredShare> {
     const share = await this.repository.get(code);
     if (share && isShareExpired(share, now)) {
@@ -190,14 +273,17 @@ export class ShareService {
     return share;
   }
 
-  /** What a friend sees: no key hash, no finished trips. */
-  private view(share: StoredShare, now: number): Share {
+  /** What a reader sees: no key hash, no finished trips, and the passport only for the owner and friends. */
+  private view(share: StoredShare, now: number, audience: Audience): Share {
+    const hidden = audience === 'hidden';
+    const passport = audience === 'owner' || audience === 'friend' ? (share.passport ?? null) : null;
     return {
       code: share.code,
       name: share.name,
-      trips: share.trips.filter((trip) => !isTripOver(trip, now)),
+      trips: hidden ? [] : share.trips.filter((trip) => !isTripOver(trip, now)),
       createdAt: share.createdAt,
       updatedAt: share.updatedAt,
+      passport,
     };
   }
 

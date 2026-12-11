@@ -20,14 +20,28 @@ public enum IST {
     }
 
     private static let timeFormatter = formatter("HH:mm")
+    private static let time12Formatter: DateFormatter = {
+        let made = formatter("h:mm a")
+        made.amSymbol = "am"
+        made.pmSymbol = "pm"
+        return made
+    }()
     private static let weekdayFormatter = formatter("EEE")
     private static let longDateFormatter = formatter("EEE, d MMM yyyy")
     private static let shortDateFormatter = formatter("EEE d MMM")
     private static let monthDayYearFormatter = formatter("MMM d, yyyy")
     private static let isoDayFormatter = formatter("yyyy-MM-dd")
 
-    /// `17:00`
-    public static func time(_ date: Date) -> String { timeFormatter.string(from: date) }
+    /// `17:00`, or `5:00 pm` when the user picked 12-hour times
+    /// (`DisplayUnits.current`).
+    public static func time(_ date: Date) -> String { time(date, clock: DisplayUnits.current.clock) }
+    /// `17:00` or `5:00 pm`.
+    public static func time(_ date: Date, clock: ClockStyle) -> String {
+        switch clock {
+        case .twentyFour: return timeFormatter.string(from: date)
+        case .twelve: return time12Formatter.string(from: date)
+        }
+    }
     /// `Wed`
     public static func weekday(_ date: Date) -> String { weekdayFormatter.string(from: date) }
     /// `Wed, 9 Dec 2026`
@@ -79,7 +93,36 @@ public enum Format {
         return (value < 0 ? "-" : "") + String(out.reversed())
     }
 
-    public static func km(_ value: Int) -> String { "\(grouped(value)) km" }
+    /// A distance measured in kilometres, shown in the unit the user picked
+    /// (`DisplayUnits.current`): `1,386 km` or `861 mi`.
+    public static func km(_ value: Int) -> String { distance(km: value, unit: DisplayUnits.current.distance) }
+
+    /// The number and the unit apart, for big figures with a smaller unit:
+    /// `("1,386", "km")` or `("861", "mi")`.
+    public static func kmParts(_ value: Int) -> (number: String, unit: String) {
+        switch DisplayUnits.current.distance {
+        case .km: return (grouped(value), "km")
+        case .miles: return (grouped(Int((Double(value) * DistanceUnit.milesPerKm).rounded())), "mi")
+        }
+    }
+
+    /// `1,386 km` or `861 mi`.
+    public static func distance(km value: Int, unit: DistanceUnit) -> String {
+        switch unit {
+        case .km: return "\(grouped(value)) km"
+        case .miles: return "\(grouped(Int((Double(value) * DistanceUnit.milesPerKm).rounded()))) mi"
+        }
+    }
+
+    /// A speed measured in km/h, in the unit the user picked: `118 km/h` or `73 mph`.
+    public static func speed(kmh: Double) -> String { speed(kmh: kmh, unit: DisplayUnits.current.distance) }
+
+    public static func speed(kmh: Double, unit: DistanceUnit) -> String {
+        switch unit {
+        case .km: return "\(Int(kmh.rounded())) km/h"
+        case .miles: return "\(Int((kmh * DistanceUnit.milesPerKm).rounded())) mph"
+        }
+    }
 
     public static func rupees(_ value: Int) -> String { "₹\(grouped(value))" }
 
