@@ -144,6 +144,15 @@ final class AppStore {
     private(set) var hiddenFriends: Set<String> { didSet { defaults.set(Array(hiddenFriends), forKey: Keys.hiddenFriends) } }
     /// Friends who added this phone's code (so sharing goes both ways).
     private(set) var followerCodes: Set<String> { didSet { defaults.set(Array(followerCodes), forKey: Keys.followerCodes) } }
+    /// Who can open this phone's Passport, and which parts friends see.
+    /// Kept on this phone; the share sends only what it allows.
+    var passportSharing: PassportSharing {
+        didSet {
+            guard passportSharing != oldValue else { return }
+            if let data = try? JSONEncoder().encode(passportSharing) { defaults.set(data, forKey: Keys.passportSharing) }
+            Task { await syncShare() }
+        }
+    }
 
     // MARK: What the screens read
 
@@ -243,7 +252,7 @@ final class AppStore {
         static let notifyChart = "notifyChart", notifyArrival = "notifyArrival"
         static let notifyJourney = "notifyJourney", wakeAlarm = "wakeAlarm"
         static let friendAlertDefault = "friendAlertDefault", friendAlertLevels = "friendAlertLevels"
-        static let hiddenFriends = "hiddenFriendCodes", followerCodes = "followerCodes"
+        static let hiddenFriends = "hiddenFriendCodes", followerCodes = "followerCodes", passportSharing = "passportSharing"
         static let saved = "savedTrips", shares = "friendShareCodes", myShare = "myShare", friendTrains = "friendTrains"
         static let toldFriends = "toldFriendCodes", removedFriends = "removedFriendCodes", seenDelays = "seenDelays"
         static let history = "pastTrips", alerts = "alerts"
@@ -283,6 +292,7 @@ final class AppStore {
         friendAlertLevels = Self.read([String: FriendAlertLevel].self, Keys.friendAlertLevels, defaults) ?? [:]
         hiddenFriends = Set(defaults.stringArray(forKey: Keys.hiddenFriends) ?? [])
         followerCodes = Set(defaults.stringArray(forKey: Keys.followerCodes) ?? [])
+        passportSharing = Self.read(PassportSharing.self, Keys.passportSharing, defaults) ?? .standard
         saved = Self.read([SavedTrip].self, Keys.saved, defaults) ?? []
         shareCodes = defaults.stringArray(forKey: Keys.shares) ?? []
         toldFriends = Set(defaults.stringArray(forKey: Keys.toldFriends) ?? [])
@@ -944,10 +954,13 @@ final class AppStore {
         let shared = trips.filter { !$0.hasArrived }.prefix(20).map {
             SharedTripDTO(trainNumber: $0.number, date: $0.journeyDate, fromCode: $0.fromCode, toCode: $0.toCode)
         }
+        // Only what Passport Sharing allows; with Only me, the server's copy is removed.
+        let passport = passportSharing.applied(to: Passport.summary(history))
         return ShareRequest(
             name: userName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(utf16: 40),
             trips: Array(shared),
-            passport: Passport.summary(history)
+            passport: passport,
+            removesPassport: passport == nil
         )
     }
 
@@ -961,6 +974,28 @@ final class AppStore {
 
     /// True when `code` also added this phone's code.
     func sharesBothWays(_ code: String) -> Bool { followerCodes.contains(code) }
+
+    /// Friends followed with a code, one per code.
+    var friendsWithCodes: [FriendTrip] {
+        var seen: Set<String> = []
+        return friends.filter { friend in
+            guard let code = friend.shareCode else { return false }
+            return seen.insert(code).inserted
+        }
+    }
+
+    /// "Friends this year" on the Passport tab: everyone's distance this
+    /// year, this phone included. Empty until a friend's Passport has come in.
+    var leaderboard: [LeaderboardEntry] {
+        let year = IST.year(Date())
+        return PassportLeaderboard.rows(
+            me: myPassport.period(year),
+            friends: friendsWithCodes.compactMap { friend in
+                friend.shareCode.map { .init(id: $0, name: friend.name, passport: friendPassport(code: $0)) }
+            },
+            year: year
+        )
+    }
 
     /// Hides (or shows again) this phone's trains and Passport from one friend.
     func setHidden(_ hidden: Bool, friend code: String) async throws {
@@ -1303,6 +1338,7 @@ final class AppStore {
         followerCodes = []
         friendAlertLevels = [:]
         myShare = nil
+        passportSharing = .standard
         friendTrains = []
         history = []
         ownAlerts = []

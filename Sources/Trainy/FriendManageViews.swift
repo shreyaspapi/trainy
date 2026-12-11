@@ -12,6 +12,8 @@ extension FriendTrip {
 struct ManageFriendsView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var showAdd = false
+    @State private var showSharing = false
 
     private var friends: [FriendTrip] { store.friends.filter(\.isReal) }
 
@@ -19,6 +21,10 @@ struct ManageFriendsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    Text("Choose who sees your trains, set alerts for each friend and open their Passport.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     if friends.isEmpty {
                         EmptyState(
                             systemImage: "person.2.fill",
@@ -46,32 +52,46 @@ struct ManageFriendsView: View {
                             }
                         }
                     }
+                    SettingsSection(title: "Your Passport") {
+                        Button { showSharing = true } label: {
+                            SettingsRowLabel(symbol: "book.closed", title: "Passport Sharing", value: store.passportSharing.summary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.top, 10)
                     SettingsFootnote("Friends see your trains once they add your code. You can hide your trains and Passport from anyone.")
-                        .padding(.top, 6)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
-            .navigationTitle("Manage Friends")
+            .navigationTitle("Trainy Friends")
             .navigationBarTitleDisplayMode(.large)
             .toolbarRole(.editor)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Add Friend") { showAdd = true }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
                         .accessibilityLabel("Close")
                 }
             }
         }
+        .sheet(isPresented: $showAdd) { AddFriendView() }
+        .sheet(isPresented: $showSharing) { PassportSharingView() }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .formSheetOnPad()
     }
 
     private func subtitle(_ friend: FriendTrip) -> String {
-        guard let code = friend.shareCode else { return "Trains you added for them" }
-        if store.hiddenFriends.contains(code) { return "Your trains are hidden from them" }
-        return store.sharesBothWays(code) ? "Sees your trains and Passport" : "Doesn't follow you"
+        guard let code = friend.shareCode else {
+            let count = 1 + friend.moreTrips
+            return "Added by you · \(count == 1 ? "1 train" : "\(count) trains")"
+        }
+        if store.hiddenFriends.contains(code) { return "Shares with you · Your trains are hidden" }
+        return store.sharesBothWays(code) ? "Sharing both ways" : "Shares with you · Can't see yours"
     }
 }
 
@@ -105,17 +125,34 @@ struct ManageFriendView: View {
     }
 
     private func content(_ friend: FriendTrip) -> some View {
-        SettingsPageScaffold(title: friend.name) {
+        SettingsPageScaffold(title: "Manage Friend") {
+            VStack(spacing: 6) {
+                Avatar(initials: friend.initials, color: Color(hex: friend.colorHex), size: 72)
+                Text(friend.name).font(.title2.bold()).multilineTextAlignment(.center)
+                Text(friend.shareCode == nil ? "Trains you added for them" : "Sharing their trains with you")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 6)
+
             if let code = friend.shareCode {
                 let hidden = store.hiddenFriends.contains(code)
-                SectionLabel(text: "What \(friend.firstName) Sees")
-                Button { Task { await setHidden(false, code) } } label: {
-                    LevelCard(symbol: "tram.fill", title: "Trains and Passport", detail: "Your upcoming trains, where they are, and your Passport.", selected: !hidden)
+                SectionLabel(text: "Your Trains")
+                Button { Task { await setHidden(true, code) } } label: {
+                    LevelCard(symbol: "eye.slash.fill", title: "None", detail: "\(friend.firstName) can't see your trains or Passport", selected: hidden)
                 }
                 .buttonStyle(.plain)
                 .disabled(working)
-                Button { Task { await setHidden(true, code) } } label: {
-                    LevelCard(symbol: "eye.slash.fill", title: "Nothing", detail: "\(friend.firstName)'s Trainy stops showing your trains and Passport.", selected: hidden)
+                Button { Task { await setHidden(false, code) } } label: {
+                    LevelCard(
+                        symbol: "tram.fill",
+                        title: store.passportSharing.isShared ? "Trains and Passport" : "Trains",
+                        detail: store.passportSharing.isShared
+                            ? "\(friend.firstName) sees your trains and your Passport"
+                            : "\(friend.firstName) sees your trains. Your Passport is set to Only me.",
+                        selected: !hidden
+                    )
                 }
                 .buttonStyle(.plain)
                 .disabled(working)
@@ -123,20 +160,21 @@ struct ManageFriendView: View {
                 if let message { Text(message).font(.footnote).foregroundStyle(Color.orange) }
                 if hidden {
                     SettingsFootnote("Older versions of Trainy, and anyone who only follows without a code of their own, can still see your trains (never your Passport). To stop everyone, use Stop Sharing and send a new code to the friends you want.")
-                }
-                if !store.sharesBothWays(code) {
+                } else if store.sharesBothWays(code) {
+                    SettingsFootnote("New trains you add show up for \(friend.firstName) too.")
+                } else {
                     SettingsFootnote("\(friend.firstName) hasn't added your code, so they can't see your trains yet.")
                 }
             }
 
-            SettingsSection(title: "\(friend.firstName)'s Trains") {
+            SettingsSection(title: "For \(friend.firstName)") {
                 NavigationLink { FriendAlertLevelView(friendID: friend.id, name: friend.name) } label: {
                     SettingsRowLabel(symbol: "bell", title: "Alerts", value: store.alertLevel(for: friend.id).title)
                 }
                 .buttonStyle(.plain)
                 if friend.shareCode != nil {
                     Button { showPassport = true } label: {
-                        SettingsRowLabel(symbol: "book.closed", title: "Passport")
+                        SettingsRowLabel(symbol: "book.closed", title: "Passport", value: "Open")
                     }
                     .buttonStyle(.plain)
                 }
@@ -189,7 +227,7 @@ struct FriendPassportView: View {
 
     private static let ink = PassportDetailView.ink
     private static let lilac = Color(hex: 0xB9A6FF)
-    private static let page = Color(hex: 0xF2F2F7)
+    private static let page = Color.white.opacity(0.08)
 
     private var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
     private var passport: SharePassportDTO? { store.friendPassport(code: code) }
@@ -199,6 +237,21 @@ struct FriendPassportView: View {
             topBar
             if let passport, let period = passport.period(year) ?? passport.period(nil) {
                 content(passport, period)
+            } else if let passport, !passport.recent.isEmpty {
+                // Their stats are private (Passport Sharing), their trips aren't.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        Text("\(firstName) keeps their stats private.")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.secondary)
+                        recent(passport.recent)
+                    }
+                    .padding(16)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: 640, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                }
+                .safeAreaInset(edge: .bottom) { closeBar(compare: nil) }
             } else {
                 Spacer()
                 EmptyState(
@@ -253,28 +306,20 @@ struct FriendPassportView: View {
                         flatBottom: true
                     )
                     VStack(alignment: .leading, spacing: 22) {
-                        delays(period)
+                        // Left out when they don't share their delays.
+                        if period.knownDelays > 0 { delays(period) }
                         comparison(mine: mine, theirs: period).id("compare")
                         recent(passport.recent.filter { period.year == nil || $0.month.hasPrefix("\(period.year!)-") })
                     }
                     .padding(16)
                     .padding(.bottom, 24)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white)
-                    .environment(\.colorScheme, .light)
-                    .foregroundStyle(Color.black)
                 }
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
-            .background {
-                VStack(spacing: 0) {
-                    Self.ink
-                    Color.white
-                }
-                .ignoresSafeArea(edges: .bottom)
-            }
+            .background(Self.ink.ignoresSafeArea(edges: .bottom))
             .safeAreaInset(edge: .bottom) {
                 closeBar { withAnimation(.snappy) { reader.scrollTo("compare", anchor: .top) } }
             }
@@ -283,22 +328,26 @@ struct FriendPassportView: View {
 
     // MARK: Sections
 
+    /// The red delays card, as on your own Passport tab.
     private func delays(_ period: PassportPeriodDTO) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            heading("Delays")
-            HStack(spacing: 10) {
-                tile(value: Format.span(minutes: period.delayMinutes), label: "Lost to delays")
-                tile(
-                    value: period.knownDelays == 0 ? "–" : "\(Int((Double(period.knownDelays - period.delayedTrips) / Double(period.knownDelays) * 100).rounded()))%",
-                    label: "Arrived on time"
-                )
+        let stats = Passport.stats(period, recent: [])
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(stats.delayHours).font(.system(size: 60, weight: .bold))
+                Text(Passport.delayIsInHours(stats) ? "hours lost to delays" : "lost to delays").font(.title3.weight(.semibold))
+                Text(stats.delayNote).font(.subheadline).opacity(0.72)
             }
-            Text(period.delayedTrips == 0
-                 ? "None of \(firstName)'s trains ran late."
-                 : "\(period.delayedTrips == 1 ? "1 train" : "\(period.delayedTrips) trains") ran late, \(Format.span(minutes: period.delayMinutes / period.delayedTrips)) on average.")
-                .font(.subheadline)
-                .foregroundStyle(Color.secondary)
+            Text("Arrived on time: \(Int((Double(period.knownDelays - period.delayedTrips) / Double(period.knownDelays) * 100).rounded()))%")
+                .font(.subheadline.weight(.semibold))
+                .opacity(0.85)
         }
+        .foregroundStyle(Color.white)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: [Color(hex: 0xB01519), Color(hex: 0x7A0E12), Color(hex: 0x4A0A0D)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+        )
     }
 
     private func comparison(mine: PassportPeriodDTO, theirs: PassportPeriodDTO) -> some View {
@@ -307,7 +356,7 @@ struct FriendPassportView: View {
             if let headline = PassportComparison.headline(mine: mine, theirs: theirs, name: firstName) {
                 Text(headline).font(.title3.bold())
             }
-            ForEach(PassportComparison.rows(mine: mine, theirs: theirs), id: \.label) { row in
+            ForEach(PassportComparison.rows(mine: mine, theirs: theirs).filter { $0.label != "Lost to delays" || theirs.knownDelays > 0 }, id: \.label) { row in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text(row.mine).font(.subheadline.weight(.semibold))
