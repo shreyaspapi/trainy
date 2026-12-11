@@ -12,15 +12,15 @@ struct MyTrainAlertsView: View {
 
     var body: some View {
         @Bindable var store = store
-        SettingsPageScaffold(title: "My Trains", intro: "Trainy sends these as notifications, even when the app is closed.") {
+        SettingsPageScaffold(title: "My Train Alerts", intro: "Pick the alerts you get for your trains.") {
             if !store.isProMember {
-                ProBanner(text: "Platform and coach alerts come with Trainy Pro.") { showPro = true }
+                ProBanner(text: "Know your platform the moment it's announced, and more…") { showPro = true }
             }
 
             AlertToggleCard(
                 symbol: "bell.fill",
                 title: "Basics",
-                detail: "Delays, cancellations, chart prepared and waitlist moves.",
+                detail: "Delays, cancellations and the chart being prepared.",
                 isOn: Binding(
                     get: { store.notifyDelays || store.notifyChart },
                     set: { store.notifyDelays = $0; store.notifyChart = $0 }
@@ -29,7 +29,7 @@ struct MyTrainAlertsView: View {
             AlertToggleCard(
                 symbol: "signpost.right.fill",
                 title: "Platform and Coach",
-                detail: "Your platform as soon as it's known, any change to it, and where your coach stops.",
+                detail: "Your platform as soon as it's announced or changed, and where your coach stops.",
                 isOn: $store.notifyPlatform,
                 locked: !store.isProMember
             ) { showPro = true }
@@ -42,13 +42,13 @@ struct MyTrainAlertsView: View {
             AlertToggleCard(
                 symbol: "mappin.and.ellipse",
                 title: "Arrival",
-                detail: "About 30 minutes before your stop, and again when you arrive.",
+                detail: "30 minutes before your stop, and when you arrive.",
                 isOn: $store.notifyArrival
             )
             AlertToggleCard(
                 symbol: "alarm.fill",
                 title: "Wake-up Alarm",
-                detail: "On overnight trains, an alarm rings 45 minutes before your stop, even in Silent mode. It moves if the train runs late.",
+                detail: "An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode and moves if the train runs late.",
                 isOn: Binding(
                     get: { store.wakeAlarm },
                     set: { on in
@@ -89,12 +89,14 @@ struct FriendAlertsView: View {
     @Environment(AppStore.self) private var store
     @State private var showPro = false
 
-    /// Sample friends can't get alerts, so only real ones are listed.
-    private var friends: [FriendTrip] { store.friends.filter { $0.shareCode != nil || $0.addedByMe } }
-
     var body: some View {
-        SettingsPageScaffold(title: "Friends' Trains", intro: "What Trainy tells you about the trains of friends you follow. Each friend can have their own.") {
-            SectionLabel(text: "Default")
+        SettingsPageScaffold(
+            title: "Friends' Train Alerts",
+            intro: "Pick the alerts you get about friends' trains.\nChange it for one friend in Manage Friends."
+        ) {
+            if !store.isProMember {
+                ProBanner(text: "The platform where they arrive, every delay, and more…") { showPro = true }
+            }
             FriendLevelPicker(
                 selected: store.friendAlertDefault,
                 isPro: store.isProMember,
@@ -102,30 +104,6 @@ struct FriendAlertsView: View {
             ) { level in
                 store.friendAlertDefault = level
                 if level != .none { PushCenter.shared.askPermission() }
-            }
-
-            if !friends.isEmpty {
-                SectionLabel(text: "Friends").padding(.top, 8)
-                VStack(spacing: 0) {
-                    ForEach(friends) { friend in
-                        NavigationLink {
-                            FriendAlertLevelView(friendID: friend.id, name: friend.name)
-                        } label: {
-                            HStack(spacing: 12) {
-                                Avatar(initials: friend.initials, color: Color(hex: friend.colorHex), size: 34)
-                                Text(friend.name).font(.body).lineLimit(1)
-                                Spacer(minLength: 8)
-                                Text(store.ownAlertLevel(for: friend.id).map(\.title) ?? "Default")
-                                    .foregroundStyle(Color.secondary)
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary)
-                            }
-                            .padding(.vertical, 10)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        if friend.id != friends.last?.id { Divider().padding(.leading, 46) }
-                    }
-                }
             }
 
             SettingsFootnote("Everything is part of Trainy Pro. Without it, friends set to Everything get the basics.")
