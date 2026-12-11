@@ -137,12 +137,15 @@ extension Passport {
     /// journeys change, so an unchanged Passport isn't sent again.
     public static func summary(_ trips: [PastTrip]) -> SharePassportDTO {
         let sorted = trips.sorted { $0.date < $1.date }
-        var periods = [period(sorted, key: "all")]
-        for year in years(sorted).prefix(SharePassportDTO.maxPeriods - 1) {
-            periods.append(period(sorted.filter { $0.date.hasPrefix("\(year)-") }, key: String(year)))
+        // The figures count journeys made, as the owner's own card does; a
+        // cancelled one still shows in `recent`, marked cancelled.
+        let made = travelled(sorted)
+        var periods = [period(made, key: "all")]
+        for year in years(made).prefix(SharePassportDTO.maxPeriods - 1) {
+            periods.append(period(made.filter { $0.date.hasPrefix("\(year)-") }, key: String(year)))
         }
         var codes: [String] = []
-        for trip in sorted {
+        for trip in made {
             for code in [trip.fromCode, trip.toCode] where codes.last != code && isStationCode(code) {
                 codes.append(code)
             }
@@ -154,7 +157,7 @@ extension Passport {
                 PassportRecentDTO(
                     month: String(trip.date.prefix(7)),
                     trainNumber: trip.number,
-                    trainName: String((trip.name.isEmpty ? trip.number : trip.name).prefix(60)),
+                    trainName: (trip.name.isEmpty ? trip.number : trip.name).prefix(utf16: 60),
                     fromCode: trip.fromCode,
                     toCode: trip.toCode,
                     delayMinutes: trip.delayUnknown == true ? nil : max(0, trip.delayMinutes),
@@ -165,7 +168,7 @@ extension Passport {
         let last = sorted.last?.date ?? "2026-01-01"
         return SharePassportDTO(
             updatedAt: "\(last)T00:00:00+05:30",
-            firstTrip: sorted.first?.date,
+            firstTrip: made.first?.date,
             periods: periods,
             stationCodes: Array(codes.suffix(SharePassportDTO.maxStations)),
             recent: Array(recent)
@@ -173,6 +176,7 @@ extension Passport {
     }
 
     public static func period(_ trips: [PastTrip], key: String) -> PassportPeriodDTO {
+        let trips = travelled(trips)
         let codes = Set(trips.flatMap { [$0.fromCode, $0.toCode] })
         let known = trips.filter { $0.delayUnknown != true }
         let delayed = known.filter { $0.delayMinutes > 0 }
@@ -339,8 +343,8 @@ public struct DeviceFriendTrip: Codable, Hashable, Sendable {
         self.date = date
         self.fromCode = fromCode
         self.toCode = toCode
-        self.name = String(name.prefix(40))
-        self.friendID = String(friendID.prefix(64))
+        self.name = name.prefix(utf16: 40)
+        self.friendID = friendID.prefix(utf16: 64)
         self.level = level
     }
 }
@@ -378,5 +382,23 @@ extension TrainyAPI {
         let (data, status) = try await rawRequest("GET", "v1/shares/\(code.uppercased())/hidden", headers: [Self.shareKeyHeader: key])
         guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
         return try Self.unwrap(ShareHiddenDTO.self, from: data).hidden
+    }
+}
+
+extension String {
+    /// At most `limit` UTF-16 units, cut between characters. The server
+    /// counts string length in UTF-16 units, not in characters, so a name in
+    /// Devanagari with combining marks would otherwise run over its limit.
+    public func prefix(utf16 limit: Int) -> String {
+        guard utf16.count > limit else { return self }
+        var result = ""
+        var used = 0
+        for character in self {
+            let size = character.utf16.count
+            if used + size > limit { break }
+            result.append(character)
+            used += size
+        }
+        return result
     }
 }

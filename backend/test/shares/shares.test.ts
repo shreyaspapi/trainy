@@ -266,19 +266,22 @@ describe('ShareService', () => {
       expect(await service.hidden(aarav.code, aarav.key)).toEqual([priya.code]);
     });
 
-    it('are capped like followers, the oldest going first', async () => {
+    it('are capped like followers, refusing more rather than showing the oldest again', async () => {
       const { service } = setup();
       const aarav = await service.create(input);
-      const codes = Array.from({ length: SHARE_MAX_FOLLOWERS + 1 }, (_, index) => {
+      const codes = Array.from({ length: SHARE_MAX_FOLLOWERS + 2 }, (_, index) => {
         let code = '';
         for (let rest = index, digit = 0; digit < 6; digit += 1, rest = Math.floor(rest / 32)) code += SHARE_CODE_ALPHABET[rest % 32];
         return code;
-      });
-      for (const code of codes) if (code !== aarav.code) await service.hide(aarav.code, aarav.key, code);
+      }).filter((code) => code !== aarav.code).slice(0, SHARE_MAX_FOLLOWERS + 1);
+      for (const code of codes.slice(0, SHARE_MAX_FOLLOWERS)) await service.hide(aarav.code, aarav.key, code);
+      await expect(service.hide(aarav.code, aarav.key, codes.at(-1)!)).rejects.toBeInstanceOf(BadRequestError);
+      // Hiding someone already hidden is still fine when full.
+      await expect(service.hide(aarav.code, aarav.key, codes[0])).resolves.toBeUndefined();
       const hidden = await service.hidden(aarav.code, aarav.key);
       expect(hidden).toHaveLength(SHARE_MAX_FOLLOWERS);
-      expect(hidden.at(-1)).toBe(codes.at(-1));
-      expect(hidden).not.toContain(codes[0]);
+      expect(hidden).toContain(codes[0]);
+      expect(hidden).not.toContain(codes.at(-1));
     });
   });
 

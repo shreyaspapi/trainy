@@ -134,7 +134,7 @@ public struct SyncDataDTO: Codable, Hashable, Sendable {
 
     public func trimmed() -> SyncDataDTO {
         var copy = self
-        copy.name = String(name.prefix(40))
+        copy.name = name.prefix(utf16: 40)
         copy.savedTrips = Array(savedTrips.suffix(Self.maxTrips))
         copy.friendCodes = Array(friendCodes.suffix(Self.maxFriends))
         copy.friendTrains = Array(friendTrains.suffix(Self.maxFriends))

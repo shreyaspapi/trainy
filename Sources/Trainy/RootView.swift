@@ -20,6 +20,8 @@ struct RootView: View {
     @State private var focusedFriendID: String?
     @State private var showWeather = false
     @State private var stationsOpen = false
+    /// A tapped friend alert whose friend hasn't loaded yet (a cold launch).
+    @State private var pendingFriendID: String?
     @AppStorage("weatherLayer") private var weatherLayerRaw = WeatherLayer.none.rawValue
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -94,8 +96,18 @@ struct RootView: View {
             withAnimation(.snappy(duration: 0.35)) {
                 tab = .friends
                 mapTab = .friends
-                focusedFriendID = store.friends.contains { $0.id == id } ? id : nil
+                if store.friends.contains(where: { $0.id == id }) {
+                    focusedFriendID = id
+                } else {
+                    focusedFriendID = nil
+                    pendingFriendID = id
+                }
             }
+        }
+        .onChange(of: store.friends.map(\.id)) { _, ids in
+            guard let id = pendingFriendID, ids.contains(id) else { return }
+            pendingFriendID = nil
+            withAnimation(.snappy(duration: 0.35)) { focusedFriendID = id }
         }
         .sheet(isPresented: $showWeather) { WeatherLayerSheet(trip: weatherTrip).environment(store) }
         // Reloads when the train, the layer or Pro changes, and every 20 minutes.

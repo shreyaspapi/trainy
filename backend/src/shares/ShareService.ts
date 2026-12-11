@@ -230,9 +230,11 @@ export class ShareService {
     const share = await this.find(code, now);
     if (!keyMatches(share, key)) throw new NotFoundError(NOT_FOUND);
     if (friendCode === code) throw new BadRequestError("That's your own share code.");
-    const hidden = (share.hidden ?? []).filter((hiddenCode) => hiddenCode !== friendCode);
-    hidden.push(friendCode);
-    await this.repository.save({ ...share, hidden: hidden.slice(-SHARE_MAX_FOLLOWERS) });
+    if (share.hidden?.includes(friendCode)) return;
+    const hidden = [...(share.hidden ?? []), friendCode];
+    // Dropping the oldest would quietly show that friend everything again.
+    if (hidden.length > SHARE_MAX_FOLLOWERS) throw new BadRequestError('You already hide your trains from as many friends as Trainy allows.');
+    await this.repository.save({ ...share, hidden });
   }
 
   /** Shows the owner's trains and passport to `friendCode` again. Unknown codes are not an error; a wrong key is. */

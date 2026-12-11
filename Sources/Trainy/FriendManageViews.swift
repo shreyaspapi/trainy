@@ -115,12 +115,15 @@ struct ManageFriendView: View {
                 .buttonStyle(.plain)
                 .disabled(working)
                 Button { Task { await setHidden(true, code) } } label: {
-                    LevelCard(symbol: "eye.slash.fill", title: "Nothing", detail: "\(friend.firstName) can't see your trains or Passport, even with your code.", selected: hidden)
+                    LevelCard(symbol: "eye.slash.fill", title: "Nothing", detail: "\(friend.firstName)'s Trainy stops showing your trains and Passport.", selected: hidden)
                 }
                 .buttonStyle(.plain)
                 .disabled(working)
                 if working { ProgressView().frame(maxWidth: .infinity) }
                 if let message { Text(message).font(.footnote).foregroundStyle(Color.orange) }
+                if hidden {
+                    SettingsFootnote("Older versions of Trainy, and anyone who only follows without a code of their own, can still see your trains (never your Passport). To stop everyone, use Stop Sharing and send a new code to the friends you want.")
+                }
                 if !store.sharesBothWays(code) {
                     SettingsFootnote("\(friend.firstName) hasn't added your code, so they can't see your trains yet.")
                 }

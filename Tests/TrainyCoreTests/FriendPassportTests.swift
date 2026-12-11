@@ -68,6 +68,29 @@ import Testing
         #expect(summary.recent.isEmpty)
     }
 
+    @Test func cancelledTripsCountForNothingButStayInRecent() {
+        let summary = Passport.summary([past("2026-01-10"), past("2026-02-01", cancelled: true)])
+        #expect(summary.period(nil)?.trips == 1)
+        #expect(summary.period(nil)?.distanceKm == 1384)
+        #expect(summary.recent.count == 2)
+        #expect(summary.recent.first?.cancelled == true)
+        // The same figures the owner's own card shows.
+        #expect(Passport.stats(summary.period(nil)!, recent: summary.recent).trips == Passport.stats([past("2026-01-10"), past("2026-02-01", cancelled: true)], year: nil).trips)
+    }
+
+    @Test func namesAreCutByWhatTheServerCounts() {
+        // Devanagari with combining marks: fewer characters than UTF-16 units.
+        let long = String(repeating: "क्षि", count: 30)
+        let cut = long.prefix(utf16: 60)
+        #expect(cut.utf16.count <= 60)
+        #expect(long.hasPrefix(cut))
+        #expect("Rajdhani".prefix(utf16: 60) == "Rajdhani")
+        let trip = PastTrip(number: "12951", name: long, fromCode: "MMCT", toCode: "NDLS", fromCity: "Mumbai", toCity: "Delhi",
+                            date: "2026-01-10", distanceKm: 1384, durationMinutes: 960, delayMinutes: 0, classCode: "3A")
+        #expect(Passport.summary([trip]).recent.first!.trainName.utf16.count <= 60)
+        #expect(DeviceFriendTrip(trainNumber: "12951", date: "2026-12-11", fromCode: "MMCT", toCode: "NDLS", name: long, friendID: "ABC123", level: .basics).name.utf16.count <= 40)
+    }
+
     // MARK: Showing it
 
     @Test func statsForAFriendsPeriod() throws {

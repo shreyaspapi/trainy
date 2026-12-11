@@ -216,6 +216,13 @@ enum DataExport {
             let delayAlerts: Bool
             let chartAlerts: Bool
             let arrivalAlerts: Bool
+            let alongTheWayAlerts: Bool
+            let wakeUpAlarm: Bool
+            let friendAlertsDefault: String
+            /// Friends with their own alert level, by name.
+            let friendAlerts: [String: String]
+            /// Friends this phone hides its trains and Passport from, by name.
+            let hiddenFrom: [String]
             let liveActivitiesStartByThemselves: Bool
             let calendarSync: Bool
             let timeFormat: String
@@ -237,6 +244,12 @@ enum DataExport {
     static func write(_ store: AppStore) throws -> URL {
         let units = UnitsSettings.shared.units
         var seenFriends = Set<String>()
+        // Friends by name only: share codes stay out of the file.
+        let names = Dictionary(store.friends.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        var friendAlerts: [String: String] = [:]
+        for friend in store.friends {
+            if let level = store.ownAlertLevel(for: friend.id) { friendAlerts[friend.name] = level.title }
+        }
         let file = File(
             exportedAt: Date(),
             app: "Trainy \(AppVersion.text)",
@@ -256,6 +269,11 @@ enum DataExport {
                 delayAlerts: store.notifyDelays,
                 chartAlerts: store.notifyChart,
                 arrivalAlerts: store.notifyArrival,
+                alongTheWayAlerts: store.notifyJourney,
+                wakeUpAlarm: store.wakeAlarm,
+                friendAlertsDefault: store.friendAlertDefault.title,
+                friendAlerts: friendAlerts,
+                hiddenFrom: store.hiddenFriends.compactMap { names[$0] }.sorted(),
                 liveActivitiesStartByThemselves: LiveActivityCenter.shared.autoStart,
                 calendarSync: CalendarSync.shared.isOn,
                 timeFormat: units.clock.title,

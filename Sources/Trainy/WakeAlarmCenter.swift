@@ -20,6 +20,8 @@ final class WakeAlarmCenter {
     /// Per trip id: the alarm set for it.
     private var planned: [String: Planned]
     private var applying = false
+    /// The Wake-up Alarm switch, as last seen.
+    private var switchedOn = false
     private var pending: [String: (fire: Date, title: String)]?
     private static let key = "wakeAlarms"
 
@@ -43,6 +45,7 @@ final class WakeAlarmCenter {
     /// The alarms the trains need right now; nothing when switched off.
     func storeChanged(_ store: AppStore) {
         var wanted: [String: (fire: Date, title: String)] = [:]
+        switchedOn = store.wakeAlarm
         if store.wakeAlarm, isAuthorized {
             let now = Date()
             for trip in store.trips where !trip.hasArrived && !trip.isSample {
@@ -66,8 +69,18 @@ final class WakeAlarmCenter {
     }
 
     private func apply(_ wanted: [String: (fire: Date, title: String)]) async {
+        let now = Date()
         for (tripID, alarm) in planned {
             if let next = wanted[tripID], abs(next.fire.timeIntervalSince(alarm.fire)) < WakeAlarm.tolerance { continue }
+            if alarm.fire < now.addingTimeInterval(-3600) {
+                // Rang long ago: just forget it.
+                planned[tripID] = nil
+                continue
+            }
+            // About to ring or ringing now: a trip drops out of `wanted` at
+            // that point, which must not silence the alarm. Switching the
+            // alarm off in Settings still cancels it.
+            if switchedOn, alarm.fire < now.addingTimeInterval(10 * 60) { continue }
             try? AlarmManager.shared.cancel(id: alarm.id)
             planned[tripID] = nil
         }
