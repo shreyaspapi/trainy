@@ -122,7 +122,8 @@ export default function PrivacyPage() {
           Our server runs on Microsoft Azure, which keeps standard request logs (such as IP address and time) for a
           limited period for security and to fix problems. Train and PNR information comes from third-party rail data
           providers, which receive the train number, date or PNR being looked up, but nothing that identifies you. This
-          website uses Cloudflare Web Analytics, which does not use cookies.
+          website uses Cloudflare Web Analytics and Rybbit to count visits. Neither uses cookies, and neither is in
+          the app.
         </p>
       </section>
 
