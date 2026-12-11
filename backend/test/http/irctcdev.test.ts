@@ -183,7 +183,7 @@ describe('irctc.dev ahead of RailRadar', () => {
       budget: { used: 0, limit: 10_000 },
       providers: [
         { name: 'irctcdev', budget: { used: 0, limit: 10_000 }, circuit: 'closed' },
-        { name: 'railradar', budget: { used: 0, limit: 30_000 }, circuit: 'closed' },
+        { name: 'railradar', budget: { used: 0, limit: 100_000 }, circuit: 'closed' },
       ],
     });
   });

@@ -53,7 +53,7 @@ describe('GET /health', () => {
     expect(response.body).toEqual({
       status: 'ok',
       provider: 'sample',
-      budget: { used: 0, limit: 30_000 },
+      budget: { used: 0, limit: 100_000 },
       providers: [{ name: 'sample', budget: null, circuit: 'closed' }],
     });
     expect(HealthSchema.parse(response.body)).toEqual(response.body);

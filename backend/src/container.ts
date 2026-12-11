@@ -101,7 +101,10 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
   const railradarBudget = budgetFor({
     limit: config.monthlyBudget,
     perMinute: config.upstreamPerMinute,
-    paceBurst: config.paceBurst,
+    // No rationing over the month unless RAILRADAR_PACE_BURST asks for it: the
+    // limit mirrors the plan, and RailRadar's own remaining count (read from
+    // every answer) keeps it honest.
+    paceBurst: config.paceBurst ?? config.monthlyBudget,
     store: overrides.budgetStore ?? overrides.budgetStores?.railradar ?? new JsonFileBudgetStore(join(config.dataDir, 'budget.json')),
   });
 

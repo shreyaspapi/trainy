@@ -44,10 +44,10 @@ curl http://localhost:8787/v1/trains/12951
 | `IRCTCDEV_PACE_BURST` | 3% of the budget, at least 20 | Pacing head start, as for RailRadar. |
 | `RAILRADAR_API_KEY` | not set | RailRadar key. |
 | `RAILRADAR_BASE_URL` | `https://api.railradar.in/v1` | Upstream base URL. |
-| `RAILRADAR_MONTHLY_BUDGET` | `30000` | Most upstream requests allowed per calendar month (IST). Match the RailRadar plan bought. |
+| `RAILRADAR_MONTHLY_BUDGET` | `100000` | Most upstream requests allowed per calendar month (IST): the plan's own limit. RailRadar's remaining count, read from every answer, also moves it, so it follows the real plan. |
 | `RAILRADAR_TIMEOUT_MS` | `8000` | Timeout of one upstream request. |
-| `RAILRADAR_PER_MINUTE` | `10` | Upstream requests allowed in any minute. Set it to the plan's rate limit (free 10, Developer 30, Growth 60). `0` = no cap. |
-| `RAILRADAR_PACE_BURST` | 3% of the budget, at least 20 | Head start over an even spread of the monthly budget (see below). |
+| `RAILRADAR_PER_MINUTE` | `300` | Upstream requests allowed in any minute: the plan's rate limit. `0` = no cap. |
+| `RAILRADAR_PACE_BURST` | not set (no rationing) | Set it to ration RailRadar over the month: at most `budget × share of the month gone + this` may be used (see below). |
 | `LIVE_REFRESH_SECONDS` | `300` | Shortest time between two live readings of one run, however many people watch it. Between readings the position is projected (see [Live readings and projection](#live-readings-and-projection)). The old name `LIVE_TTL_SECONDS` is still read. |
 | `LIVE_REFRESH_MAX_SECONDS` | `900` | Longest time between two readings of a running train, used while the next stop is far away. Never below `LIVE_REFRESH_SECONDS`. |
 | `LIVE_LONG_STRETCH_MINUTES` | `45` | A next stop expected further away than this allows `LIVE_REFRESH_MAX_SECONDS`. |
@@ -587,7 +587,7 @@ Each provider has its own budget (`src/budget`). It counts every upstream reques
 Two more limits sit in front of every upstream request. Both refuse with `rate_limited`, which callers turn into stale data where there is some:
 
 - **Per minute** (`RAILRADAR_PER_MINUTE`, `IRCTCDEV_PER_MINUTE`): RailRadar's plans limit requests per minute and still count the refused ones, so the server never goes over. irctc.dev also sends `RateLimit-*` headers per endpoint group; when a window is used up (or a 429 arrives) that group is not asked again until it resets.
-- **Pacing**: by any moment at most `budget × share of the month gone + RAILRADAR_PACE_BURST` may be used. A spike on day one cannot spend the whole month.
+- **Pacing** (off for RailRadar unless `RAILRADAR_PACE_BURST` is set; on for irctc.dev): by any moment at most `budget × share of the month gone + RAILRADAR_PACE_BURST` may be used. A spike on day one cannot spend the whole month.
 
 Each client IP is also limited to `RATE_LIMIT_PER_MINUTE` requests (429 with `Retry-After`; `/health` is exempt).
 
