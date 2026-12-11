@@ -160,7 +160,7 @@ function buildJsonLd() {
           "iOS Lock Screen and Dynamic Island Live Activities",
           "Trainy Friends automatic family arrival and milestone alerts",
           "Trainy Passport lifetime Indian Railways travel log and Split-Flap Delay Report",
-          "Live station boards across 7,300+ Indian Railways stations",
+          "Live station boards across 8,600+ Indian Railways stations",
         ],
         offers: [
           {

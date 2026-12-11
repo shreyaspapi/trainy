@@ -1,9 +1,9 @@
 /* eslint-disable @next/next/no-img-element -- static export, images are pre-sized WebP */
 
 /**
- * The app screens from the approved Figma design ("Website" page, Landing –
- * Desktop), exported as WebP with the iPhone 17 bezel. These replace the
- * code-drawn phone mockups so the site shows exactly what the app looks like.
+ * The app screens exported directly from the Figma "Trainy" page with the
+ * iPhone 17 bezel, converted to crisp 2x WebP so the landing page matches the
+ * latest app design pixel-for-pixel.
  */
 
 type PhoneProps = {
@@ -30,8 +30,8 @@ function Screen({
     <img
       src={src}
       alt={alt}
-      width={608}
-      height={1258}
+      width={623}
+      height={1284}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority === "high" ? "high" : "auto"}
       decoding="async"
@@ -67,7 +67,7 @@ export function WhereToStandPhone({ className = "w-[276px] h-[540px]", priority 
   return (
     <Screen
       src="/screens/where-to-stand.webp"
-      alt="Trainy's Where to Stand card: platform 5 at Mumbai Central with coach B4 highlighted in the coach strip."
+      alt="Trainy's Where to Stand screen with live route map on top, Platform 5 at Mumbai Central, and coach B4 highlighted in yellow."
       className={className}
       priority={priority}
     />
@@ -78,7 +78,7 @@ export function ForecastPhone({ className = "w-[276px] h-[540px]", priority }: P
   return (
     <Screen
       src="/screens/arrival-forecast.webp"
-      alt="Trainy's Arrival Forecast: 57% of recent runs arrived late, 19 minutes late on average, with bars for each delay range."
+      alt="Trainy's Arrival Forecast screen with live route map on top, 57% late rate, 19 min average delay, and color-coded delay bars."
       className={className}
       priority={priority}
     />
@@ -96,11 +96,22 @@ export function FriendsPhone({ className = "w-[282px] h-[540px]", priority }: Ph
   );
 }
 
+export function PassportPhone({ className = "w-[282px] h-[540px]", priority }: PhoneProps) {
+  return (
+    <Screen
+      src="/screens/passport-phone.webp"
+      alt="Trainy's Passport screen: All-Time Trainy Passport with 24 trips, 18,420 km, 13d 6h on trains, 41 stations, 14 states, and the Friends this year leaderboard."
+      className={className}
+      priority={priority}
+    />
+  );
+}
+
 export function NotificationsPhone({ className = "w-[310px] h-[640px]", priority }: PhoneProps) {
   return (
     <Screen
       src="/screens/hero-notifications.webp"
-      alt="Trainy notifications on the iPhone Lock Screen: platform changed, running late, chart prepared, waitlist confirmed."
+      alt="Trainy Lock Screen Live Activity showing 12951 Mumbai Rajdhani arriving at New Delhi Platform 3 in 14 minutes, plus platform change notifications."
       className={className}
       priority={priority}
     />

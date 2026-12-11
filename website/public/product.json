@@ -14,7 +14,7 @@
   },
   "coverage": {
     "network": "Indian Railways",
-    "stationsCount": 7300,
+    "stationsCount": 8600,
     "majorJunctions": [
       "NDLS", "MMCT", "CSMT", "HWH", "SBC", "MAS", "ADI", "JP",
       "PUNE", "LKO", "BPL", "KOTA", "CNB", "NGP", "PNBE", "RTM",

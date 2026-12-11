@@ -24,7 +24,7 @@ Passengers can follow any Indian Railways train by 10-digit PNR number, 5-digit 
 6. **Lock Screen & Dynamic Island Live Activities**: Glanceable countdowns to arrival, next halt, platform number, and coach/berth without unlocking or opening the app.
 7. **Trainy Friends**: Share a trip code once so family (like parents waiting for pickup) receive automatic notifications for boarding, milestone junctions, delays, and 10-minute arrival countdowns.
 8. **Trainy Passport**: Automatically builds a shareable lifetime travel record: total trips, kilometres travelled, hours on trains, India route map, most-ridden train, favourite coach/berth class, and a Split-Flap Delay Report.
-9. **7,300+ Indian Railways Stations**: Live station boards covering major junctions including New Delhi (NDLS), Mumbai Central (MMCT), Chhatrapati Shivaji Maharaj Terminus (CSMT), Howrah (HWH), KSR Bengaluru (SBC), Chennai Central (MAS), Pune (PUNE), Kota (KOTA), Lucknow (LKO), Bhopal (BPL), Kanpur (CNB), Ahmedabad (ADI), Jaipur (JP), Patna (PNBE), Secunderabad (SC), Ernakulam (ERS), and Guwahati (GHY).
+9. **8,600+ Indian Railways Stations**: Live station boards covering major junctions including New Delhi (NDLS), Mumbai Central (MMCT), Chhatrapati Shivaji Maharaj Terminus (CSMT), Howrah (HWH), KSR Bengaluru (SBC), Chennai Central (MAS), Pune (PUNE), Kota (KOTA), Lucknow (LKO), Bhopal (BPL), Kanpur (CNB), Ahmedabad (ADI), Jaipur (JP), Patna (PNBE), Secunderabad (SC), Ernakulam (ERS), and Guwahati (GHY).
 
 ---
 
