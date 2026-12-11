@@ -9,7 +9,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>Trainy</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.0</string>
+	<string>1.1.0</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key>
