@@ -405,8 +405,10 @@ final class LiveActivityCenter {
             guard !ending.contains(activity.id) else { continue }
             let info = activity.attributes
             guard let train = store.train(for: info.tripID) else {
-                if store.hasLoaded, !store.trips.contains(where: { $0.id == info.tripID }) {
-                    // Removed from My Trains.
+                // No reading right now. Only a train that is no longer in My
+                // Trains ends the activity; one whose request failed, or whose
+                // cached reading was evicted, keeps it until the next load.
+                if store.hasLoaded, !store.savedTripIDs.contains(info.tripID) {
                     Task { await end(activity, final: nil, policy: .immediate) }
                 }
                 continue
@@ -436,8 +438,8 @@ final class LiveActivityCenter {
             guard moving, item.departure - now.timeIntervalSince1970 < Self.lead else { continue }
             start(trip: trip, train: train)
         }
-        // Forget plans for trains no longer followed.
-        let followed = Set(store.trips.map(\.id))
+        // Forget plans for trains no longer followed (not ones merely without a reading yet).
+        let followed = store.savedTripIDs
         if store.hasLoaded, scheduled.contains(where: { !followed.contains($0) }) {
             scheduled.removeAll { !followed.contains($0) }
         }
@@ -451,7 +453,19 @@ struct LiveActivityControl: View {
     @Environment(AppStore.self) private var store
     let trip: Trip
     @State private var showPro = false
-    @State private var couldNotStart = false
+    @State private var startProblem: StartProblem?
+
+    /// Why the activity did not start, with the right advice for each.
+    private enum StartProblem: Identifiable {
+        case disabled, failed
+        var id: Self { self }
+        var title: String { self == .disabled ? "Live Activities are off" : "Couldn't go live" }
+        var message: String {
+            self == .disabled
+                ? "Turn on Live Activities for Trainy in Settings, then try again."
+                : "The Lock Screen card could not be started just now. Try again in a moment."
+        }
+    }
 
     private var center: LiveActivityCenter { .shared }
 
@@ -518,10 +532,14 @@ struct LiveActivityControl: View {
             .accessibilityElement(children: .combine)
             .accessibilityValue(locked ? "Trainy Pro" : (on ? "On" : "Off"))
             .fullScreenCover(isPresented: $showPro) { TrainyProView(tripID: trip.id) }
-            .alert("Live Activities are off", isPresented: $couldNotStart) {
+            .alert(
+                startProblem?.title ?? "",
+                isPresented: Binding(get: { startProblem != nil }, set: { if !$0 { startProblem = nil } }),
+                presenting: startProblem
+            ) { _ in
                 Button("OK", role: .cancel) {}
-            } message: {
-                Text("Turn on Live Activities for Trainy in Settings, then try again.")
+            } message: { problem in
+                Text(problem.message)
             }
         }
     }
@@ -539,7 +557,7 @@ struct LiveActivityControl: View {
         } else if let train = store.train(for: trip.id), center.start(trip: trip, train: train) {
             return
         } else {
-            couldNotStart = true
+            startProblem = center.isEnabled ? .failed : .disabled
         }
     }
 }

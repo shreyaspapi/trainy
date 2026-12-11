@@ -23,9 +23,10 @@ public enum PastTripSort: String, CaseIterable, Sendable {
 public enum Passport {
     public static let earthCircumferenceKm = 40_075.0
 
-    /// Stats for every trip, or only the trips of one year.
+    /// Stats for every trip, or only the trips of one year. A cancelled train
+    /// was never travelled, so it counts towards nothing here.
     public static func stats(_ all: [PastTrip], year: Int?) -> PassportStats {
-        let trips = year.map { year in all.filter { $0.date.hasPrefix("\(year)-") } } ?? all
+        let trips = travelled(year.map { year in all.filter { $0.date.hasPrefix("\(year)-") } } ?? all)
         let distance = trips.reduce(0) { $0 + $1.distanceKm }
         let minutes = trips.reduce(0) { $0 + $1.durationMinutes }
         let stationCodes = Set(trips.flatMap { [$0.fromCode, $0.toCode] })
@@ -63,6 +64,9 @@ public enum Passport {
 
     /// True when the delay figure is in whole hours (the card says "hours lost"), false for minutes.
     public static func delayIsInHours(_ stats: PassportStats) -> Bool { !stats.delayHours.hasSuffix("m") }
+
+    /// The trips that actually ran.
+    public static func travelled(_ trips: [PastTrip]) -> [PastTrip] { trips.filter { $0.cancelled != true } }
 
     public static func sorted(_ trips: [PastTrip], by sort: PastTripSort) -> [PastTrip] {
         switch sort {
@@ -149,7 +153,9 @@ extension Passport {
     /// Length of the Earth's orbit around the Sun.
     public static let sunOrbitKm = 940_000_000.0
 
-    public static func insights(_ trips: [PastTrip]) -> PassportInsights {
+    /// Cancelled trips are left out, as in `stats`.
+    public static func insights(_ all: [PastTrip]) -> PassportInsights {
+        let trips = travelled(all)
         var perWeekday = Array(repeating: 0, count: 7)
         var perMonth = Array(repeating: 0, count: 12)
         for trip in trips {

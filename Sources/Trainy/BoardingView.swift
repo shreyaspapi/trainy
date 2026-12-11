@@ -28,8 +28,8 @@ struct BoardingView: View {
                 HStack {
                     Text("Where to stand").font(.headline)
                     Spacer()
-                    if let seat = trip.seat, let index = trip.formation.firstIndex(of: seat.coach) {
-                        Text("Coach \(index + 1) of \(trip.formation.count) from engine")
+                    if let position = trip.coachPosition {
+                        Text("Coach \(position) of \(trip.coaches.count) from engine")
                             .font(.subheadline)
                             .foregroundStyle(Color.secondary)
                     }
@@ -44,20 +44,31 @@ struct BoardingView: View {
             }
 
             if let seat = trip.seat {
+                let seated = BayView.isSeating(seat.classCode)
                 HStack(spacing: 8) {
                     Tile(label: "Coach", value: seat.coach)
-                    Tile(label: "Berth", value: "\(seat.berth)")
+                    Tile(label: seated ? "Seat" : "Berth", value: "\(seat.berth)")
                     Tile(label: "Class", value: seat.className)
                 }
-                Card {
-                    HStack {
-                        Text("Your bay").font(.headline)
-                        Spacer()
-                        Text("Berth \(seat.berth) · \(seat.berthType)")
+                if !seated {
+                    Card {
+                        HStack {
+                            Text("Your bay").font(.headline)
+                            Spacer()
+                            Text(seat.berthType.isEmpty ? "Berth \(seat.berth)" : "Berth \(seat.berth) · \(seat.berthType)")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.accentBlue)
+                        }
+                        BayView(seat: seat)
+                    }
+                } else if !seat.berthType.isEmpty {
+                    // Chair cars have seats in rows, not bays: nothing to draw.
+                    Card {
+                        Text("Your seat").font(.headline)
+                        Text("Seat \(seat.berth) · \(seat.berthType)")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.accentBlue)
                     }
-                    BayView(seat: seat)
                 }
             } else {
                 Card {
@@ -75,24 +86,41 @@ struct BoardingView: View {
     }
 }
 
+/// The berths around yours, laid out the way the class's bays are:
+/// three tiers with side berths (SL, 3A, 3E), two tiers with side berths
+/// (2A), or closed coupés and cabins with no side berths (1A).
 struct BayView: View {
     let seat: Seat
 
+    /// Classes with seats in rows (chair cars and sitting), which have no bays.
+    static func isSeating(_ classCode: String) -> Bool {
+        ["CC", "EC", "2S", "FC", "VC", "VS"].contains(classCode.uppercased())
+    }
+
     private var columns: [[(number: Int, type: String)]] {
-        if seat.classCode == "3A" || seat.classCode == "SL" {
+        switch seat.classCode.uppercased() {
+        case "3A", "3E", "SL":
             let base = ((seat.berth - 1) / 8) * 8
             return [
                 [(base + 3, "Upper"), (base + 2, "Middle"), (base + 1, "Lower")],
                 [(base + 6, "Upper"), (base + 5, "Middle"), (base + 4, "Lower")],
                 [(base + 8, "Side U"), (base + 7, "Side L")],
             ]
+        case "1A":
+            // Coupés of 2 and cabins of 4, numbered along the coach; no side berths.
+            let base = ((seat.berth - 1) / 4) * 4
+            return [
+                [(base + 2, "Upper"), (base + 1, "Lower")],
+                [(base + 4, "Upper"), (base + 3, "Lower")],
+            ]
+        default:
+            let base = ((seat.berth - 1) / 6) * 6
+            return [
+                [(base + 2, "Upper"), (base + 1, "Lower")],
+                [(base + 4, "Upper"), (base + 3, "Lower")],
+                [(base + 6, "Side U"), (base + 5, "Side L")],
+            ]
         }
-        let base = ((seat.berth - 1) / 6) * 6
-        return [
-            [(base + 2, "Upper"), (base + 1, "Lower")],
-            [(base + 4, "Upper"), (base + 3, "Lower")],
-            [(base + 6, "Side U"), (base + 5, "Side L")],
-        ]
     }
 
     var body: some View {

@@ -85,7 +85,11 @@ struct AlertsView: View {
             Card(spacing: 12) {
                 Toggle("Go live on the Lock Screen a few hours before my train leaves", isOn: Binding(
                     get: { live.autoStart },
-                    set: { live.autoStart = $0 }
+                    set: {
+                        live.autoStart = $0
+                        // A train leaving within the next few hours goes live now, not at the next refresh.
+                        live.storeChanged(store)
+                    }
                 ))
             }
             .tint(Color.green)

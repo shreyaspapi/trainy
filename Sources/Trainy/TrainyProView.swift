@@ -536,7 +536,8 @@ struct TrainyProView: View {
         working = true
         defer { working = false }
         guard let result = await purchases.restore() else { return }
-        notice = Notice(title: result.title, message: result.message, closes: store.isProMember)
+        // A restored Journey Pass for this train is as good as membership here.
+        notice = Notice(title: result.title, message: result.message, closes: store.hasPro(tripID: tripID))
     }
 }
 

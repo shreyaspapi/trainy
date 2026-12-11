@@ -70,7 +70,9 @@ struct StationBoardContent: View {
         }
         // Another station or tab was picked meanwhile; its own load fills the list.
         guard !Task.isCancelled else { return }
-        if mode == 2 { combined.sort { $0.time < $1.time } }
+        // By when they are due, not by the clock text: a 4-hour window can
+        // cross midnight, where "00:15" would sort before "22:45".
+        if mode == 2 { combined.sort { ($0.scheduledTime ?? .distantPast) < ($1.scheduledTime ?? .distantPast) } }
         rows = combined
         message = combined.isEmpty ? note : nil
         isSample = sample

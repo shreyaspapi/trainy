@@ -147,6 +147,18 @@ final class AppStore {
     /// Finished journeys for the Passport.
     var pastTrips: [PastTrip] { history }
 
+    /// Every train in My Trains, including ones whose data has not loaded, so
+    /// `trips` missing one does not mean it was removed.
+    var savedTripIDs: Set<String> { Set(saved.map(\.id)) }
+
+    /// True while some train in My Trains has nothing to show yet: before its
+    /// first load, or after its request failed with no earlier reading to
+    /// fall back on. `trips` is then shorter than My Trains, and must not be
+    /// taken as the whole list (by the share, push registration or widget).
+    var tripsIncomplete: Bool {
+        saved.contains { fetched[$0.id] == nil && !unfetchable.contains($0.id) }
+    }
+
     var alerts: [AppAlert] { ownAlerts }
 
     /// True when the last attempt to reach the server failed.
@@ -203,6 +215,9 @@ final class AppStore {
     @ObservationIgnored private var fetchedAt: [String: Date] = [:]
     /// Train requests that failed during the current load.
     @ObservationIgnored private var failedFetches = 0
+    /// Saved trains the server says never leave on their date. They can't be
+    /// shown, and asking again won't help, so they don't hold anything up.
+    @ObservationIgnored private var unfetchable: Set<String> = []
     @ObservationIgnored private var syncingShare = false
     @ObservationIgnored private var lastFetch = Date.distantPast
     @ObservationIgnored private var lastAttempt = Date.distantPast
@@ -249,11 +264,13 @@ final class AppStore {
         toldFriends = Set(defaults.stringArray(forKey: Keys.toldFriends) ?? [])
         removedFriends = Set(defaults.stringArray(forKey: Keys.removedFriends) ?? [])
         seenDelays = defaults.dictionary(forKey: Keys.seenDelays) as? [String: Int] ?? [:]
-        // Builds from December 2026 kept the share in UserDefaults; move it over.
+        // Builds from December 2026 kept the share in UserDefaults; move it
+        // over, unless the Keychain already has one (a reinstall's survivor).
+        let keychainShare = Keychain.value(MyShare.self, Keys.myShare)
         let oldShare = Self.read(MyShare.self, Keys.myShare, defaults)
-        myShare = Keychain.value(MyShare.self, Keys.myShare) ?? oldShare
+        myShare = keychainShare ?? oldShare
         if let oldShare {
-            Keychain.setValue(oldShare, Keys.myShare)
+            if keychainShare == nil { Keychain.setValue(oldShare, Keys.myShare) }
             defaults.removeObject(forKey: Keys.myShare)
         }
         friendTrains = Self.read([FriendTrain].self, Keys.friendTrains, defaults) ?? []
@@ -303,7 +320,7 @@ final class AppStore {
             friendData[code].map { Readings.Friend(code: code, share: $0.share, trip: $0.shown?.trip, train: $0.shown?.train) }
         }
         readings.friendTrains = friendTrainData.filter { id, _ in friendTrains.contains { $0.id == id } }
-        readings.fetchedAt = Dictionary(uniqueKeysWithValues: readingKeys.compactMap { key in fetchedAt[key].map { (key, $0) } })
+        readings.fetchedAt = Dictionary(readingKeys.compactMap { key in fetchedAt[key].map { (key, $0) } }, uniquingKeysWith: { first, _ in first })
         if let data = try? JSONEncoder().encode(readings) {
             try? data.write(to: Readings.file, options: .atomic)
         }
@@ -398,13 +415,23 @@ final class AppStore {
         for item in saved {
             var pnr = fetched[item.id]?.pnr
             if let number = item.pnr, let fresh = try? await api.pnr(number) { pnr = fresh }
-            guard let train = await fetchTrain(api, number: item.trainNumber, date: item.date) else { continue }
+            let result = await fetchTrain(api, number: item.trainNumber, date: item.date)
             guard let index = saved.firstIndex(where: { $0.id == item.id }) else { continue }
+            guard let train = result.train else {
+                if case .notRunning = result { unfetchable.insert(item.id) }
+                continue
+            }
+            unfetchable.remove(item.id)
             if train.date != item.date {
                 // The server knows this run under another start date; follow it.
                 fetched[item.id] = nil
                 fetchedAt[item.id] = nil
-                if saved.contains(where: { $0.trainNumber == item.trainNumber && $0.date == train.date }) {
+                if let other = saved.firstIndex(where: { $0.trainNumber == item.trainNumber && $0.date == train.date }) {
+                    // Already saved under that date: keep one, and whichever booking there is.
+                    if saved[other].pnr == nil, let number = item.pnr {
+                        saved[other].pnr = number
+                        if let pnr { fetched[saved[other].id] = (train, pnr) }
+                    }
                     saved.remove(at: index)
                     continue
                 }
@@ -416,27 +443,44 @@ final class AppStore {
         write(saved, Keys.saved)
     }
 
-    /// The run starting on `date`. A train that doesn't leave that day stays a
-    /// failure, so a saved date is never moved to another run, unless
-    /// `anyRun`. With `from`, `date` is the day the train leaves that station
-    /// (a booking's boarding date) and the server finds the run's start date
-    /// from the timetable; only when it can't (`anyRun`) is the run on the way
-    /// now, or the next one, used instead.
-    private func fetchTrain(_ api: TrainyAPI, number: String, date: String, from: String? = nil, anyRun: Bool = false) async -> TrainDTO? {
+    /// What asking for one run of a train came to.
+    private enum TrainFetch {
+        case found(TrainDTO)
+        /// The train doesn't leave on that date; asking again won't help.
+        case notRunning
+        case failed
+
+        var train: TrainDTO? {
+            if case .found(let train) = self { return train }
+            return nil
+        }
+    }
+
+    /// The run starting on `date`. A saved date is never moved to another
+    /// run: a train the server can't find under it is a failed refresh, and
+    /// one that doesn't leave that day is `notRunning`. With `from`, `date`
+    /// is the day the train leaves that station (a booking's boarding date)
+    /// and the server finds the run's start date from the timetable; only
+    /// when it can't (`anyRun`) is the run on the way now, or the next one,
+    /// used instead.
+    private func fetchTrain(_ api: TrainyAPI, number: String, date: String, from: String? = nil, anyRun: Bool = false) async -> TrainFetch {
         let train: TrainDTO?
         do {
             train = try await api.train(number: number, date: date, from: from)
         } catch let error as APIError
-                    where error.kind == .notFound || error.kind == .badRequest || (anyRun && error.kind == .notRunning) {
+                    where anyRun && (error.kind == .notFound || error.kind == .badRequest || error.kind == .notRunning) {
             train = try? await api.train(number: number)
         } catch let error as APIError where error.kind == .notRunning {
             // A date the train never leaves on: retrying won't help, so it is not a failed refresh.
-            return nil
+            return .notRunning
         } catch {
             train = nil
         }
-        if train == nil { failedFetches += 1 }
-        return train
+        guard let train else {
+            failedFetches += 1
+            return .failed
+        }
+        return .found(train)
     }
 
     /// Friendship goes both ways. Tells every friend's share that this phone
@@ -509,11 +553,12 @@ final class AppStore {
         let choice = TripBuilder.tripsToTry(share.trips, today: IST.isoDay(now))
         var arrived: (trip: SharedTripDTO, train: TrainDTO)?
         for trip in choice.recent {
-            guard let train = await fetchTrain(api, number: trip.trainNumber, date: trip.date) else { continue }
-            if !TripBuilder.trip(train: train, pnr: nil, now: now).hasArrived { return (trip, train) }
+            guard let train = await fetchTrain(api, number: trip.trainNumber, date: trip.date).train else { continue }
+            // Their part of the route: a friend who got off mid-way has arrived while the train runs on.
+            if !TripBuilder.trip(train: train, fromCode: trip.fromCode, toCode: trip.toCode, pnr: nil, now: now).hasArrived { return (trip, train) }
             if arrived == nil { arrived = (trip, train) }
         }
-        if let next = choice.next, let train = await fetchTrain(api, number: next.trainNumber, date: next.date) {
+        if let next = choice.next, let train = await fetchTrain(api, number: next.trainNumber, date: next.date).train {
             return (next, train)
         }
         return arrived
@@ -521,7 +566,7 @@ final class AppStore {
 
     private func loadFriendTrains(_ api: TrainyAPI) async {
         for item in friendTrains {
-            if let train = await fetchTrain(api, number: item.trainNumber, date: item.date) {
+            if let train = await fetchTrain(api, number: item.trainNumber, date: item.date).train {
                 friendTrainData[item.id] = train
                 fetchedAt[item.id] = Date()
             }
@@ -537,6 +582,9 @@ final class AppStore {
         for item in saved {
             guard let data = fetched[item.id] else { continue }
             let trip = TripBuilder.trip(train: data.train, pnr: data.pnr, now: now)
+            // The traveller's own two stops, not the train's: a ticket for
+            // part of the route is over at its own destination.
+            let ends = TripBuilder.ends(of: data.train, fromCode: trip.fromCode, toCode: trip.toCode)
             // Once a run is over the provider may answer with the bare
             // timetable (no live part, every delay 0), so remember the last
             // delay a live reading showed for the Passport.
@@ -550,7 +598,7 @@ final class AppStore {
                 continue
             }
             if let old = previous[trip.id] { noteChanges(from: old, to: trip, at: now) }
-            built.append((trip, data.train.stops.first?.scheduledDeparture ?? .distantFuture))
+            built.append((trip, ends.origin?.scheduledDeparture ?? ends.origin?.scheduledArrival ?? .distantFuture))
         }
 
         func rank(_ trip: Trip) -> Int { trip.isLive ? 0 : (trip.hasArrived ? 2 : 1) }
@@ -568,8 +616,9 @@ final class AppStore {
         var finished: [String] = []
         let added: [FriendTrip] = friendTrains.compactMap { item in
             guard let train = friendTrainData[item.id] else { return nil }
-            let last = train.stops.last
-            if let end = last?.expectedArrival ?? last?.scheduledArrival, now.timeIntervalSince(end) > 24 * 3600 {
+            let last = TripBuilder.ends(of: train, fromCode: item.fromCode, toCode: item.toCode).dest
+            if let end = last?.expectedArrival ?? last?.scheduledArrival ?? last?.expectedDeparture ?? last?.scheduledDeparture,
+               now.timeIntervalSince(end) > 24 * 3600 {
                 finished.append(item.id)
                 return nil
             }
@@ -643,7 +692,7 @@ final class AppStore {
         // The booking's date is the day of boarding, which is after the run's
         // start date for a station reached on day 2 or later.
         let boarding = (booking.boarding ?? booking.from).code
-        guard let train = await fetchTrain(api, number: booking.trainNumber, date: booking.date, from: boarding, anyRun: true) else {
+        guard let train = await fetchTrain(api, number: booking.trainNumber, date: booking.date, from: boarding, anyRun: true).train else {
             throw APIError(kind: .upstreamUnavailable, message: "The booking was found, but the train's schedule could not be loaded. Try again.")
         }
         return PendingTrip(
@@ -678,10 +727,12 @@ final class AppStore {
         trips.contains { $0.id == pending.trip.id }
     }
 
-    /// A train that arrived more than three hours ago leaves My Trains for the Passport.
+    /// A train that arrived more than three hours ago leaves My Trains for the
+    /// Passport. "Arrived" means at the traveller's own stop: a ticket for
+    /// part of the route is over there, while the train runs on.
     static func belongsInPassport(_ trip: Trip, train: TrainDTO, now: Date) -> Bool {
-        let last = train.stops.last
-        guard trip.hasArrived, let end = last?.expectedArrival ?? last?.scheduledArrival else { return false }
+        let last = TripBuilder.ends(of: train, fromCode: trip.fromCode, toCode: trip.toCode).dest
+        guard trip.hasArrived, let end = last?.expectedArrival ?? last?.scheduledArrival ?? last?.expectedDeparture ?? last?.scheduledDeparture else { return false }
         return now.timeIntervalSince(end) > 3 * 3600
     }
 
@@ -866,9 +917,10 @@ final class AppStore {
     }
 
     /// Sends My Trains to the server when they changed since the last time,
-    /// and at least once a week so the share doesn't lapse.
+    /// and at least once a week so the share doesn't lapse. Not while some
+    /// train has no reading yet: friends would see it vanish from the share.
     func syncShare() async {
-        guard var share = myShare, !syncingShare, !isOffline else { return }
+        guard var share = myShare, !syncingShare, !isOffline, !tripsIncomplete else { return }
         let request = shareRequest
         let weekOld = Date().timeIntervalSince(share.sentAt ?? .distantPast) > 7 * 24 * 3600
         guard request != share.sent || weekOld, !request.name.isEmpty else { return }
@@ -910,6 +962,16 @@ final class AppStore {
         let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
         let api = api()
         let created = try await api.signInWithApple(identityToken: identityToken, authorizationCode: code)
+        // The account's copy must be in hand before this phone is signed in:
+        // once it is, the first sync sends this phone's lists, and on a new
+        // phone those are empty. Without the copy that would wipe the backup.
+        let remote: SyncedDTO
+        do {
+            remote = try await api.syncedData(token: created.token)
+        } catch {
+            try? await api.signOut(token: created.token)
+            throw APIError(kind: .offline, message: "Signed in, but your backup could not be loaded. Check your connection and try again.")
+        }
         session = AccountSession(token: created.token, accountID: created.account.id, appleUserID: credential.user)
         accountNotice = nil
         // Apple shares the name only on the very first sign-in.
@@ -917,8 +979,7 @@ final class AppStore {
             userName = given
         }
         setSynced(at: nil, hash: nil)
-        let remote = try? await api.syncedData(token: created.token)
-        apply(SyncDataDTO.merge(local: syncData, remote: remote?.data))
+        apply(SyncDataDTO.merge(local: syncData, remote: remote.data))
         lastPull = Date()
         await pushSync()
         await refresh()
@@ -941,12 +1002,14 @@ final class AppStore {
         do {
             try await api().deleteAccount(token: session.token)
         } catch let error as APIError where error.kind == .unauthorized {}
+        // Signed out first: the token is dead, and the changes below must not
+        // try to sync with it (a 401 would say "You were signed out").
+        endSession()
         if myShare != nil {
             // The server deleted the share that was synced; make sure this one goes too.
             try? await stopSharing()
         }
         await PushCenter.shared.forgetDevice()
-        endSession()
     }
 
     private func endSession() {
@@ -1072,15 +1135,17 @@ final class AppStore {
         applyingRemote = true
         defer { applyingRemote = false }
         if !data.name.isEmpty, data.name != userName { userName = data.name }
-        saved = data.savedTrips.map { SavedTrip(trainNumber: $0.trainNumber, date: $0.date, pnr: $0.pnr) }
+        // The server's lists are taken as they come, so duplicates are dropped
+        // here: two rows with one id would trap when the readings are saved.
+        saved = Self.unique(data.savedTrips.map { SavedTrip(trainNumber: $0.trainNumber, date: $0.date, pnr: $0.pnr) }, by: \.id)
         fetched = fetched.filter { id, _ in saved.contains { $0.id == id } }
-        shareCodes = data.friendCodes
+        shareCodes = Self.unique(data.friendCodes, by: \.self)
         friendData = friendData.filter { code, _ in shareCodes.contains(code) }
-        friendTrains = data.friendTrains.map {
+        friendTrains = Self.unique(data.friendTrains.map {
             FriendTrain(id: $0.id, name: $0.name, trainNumber: $0.trainNumber, date: $0.date, fromCode: $0.fromCode, toCode: $0.toCode)
-        }
+        }, by: \.id)
         friendTrainData = friendTrainData.filter { id, _ in friendTrains.contains { $0.id == id } }
-        history = data.pastTrips
+        history = Self.unique(data.pastTrips, by: \.id)
         if data.myShare?.code != myShare?.code || data.myShare?.key != myShare?.key {
             myShare = data.myShare.map { MyShare(code: $0.code, key: $0.key) }
         }
@@ -1089,6 +1154,12 @@ final class AppStore {
         write(history, Keys.history)
         defaults.set(shareCodes, forKey: Keys.shares)
         rebuild()
+    }
+
+    /// The first of each run of items sharing a key, in order.
+    private static func unique<T, Key: Hashable>(_ items: [T], by key: KeyPath<T, Key>) -> [T] {
+        var seen = Set<Key>()
+        return items.filter { seen.insert($0[keyPath: key]).inserted }
     }
 
     // MARK: Housekeeping
@@ -1117,6 +1188,12 @@ final class AppStore {
         fetched = [:]
         friendData = [:]
         friendTrainData = [:]
+        fetchedAt = [:]
+        unfetchable = []
+        failedFetches = 0
+        // Nothing left to be old or missing, so no banner stays up.
+        staleSince = nil
+        refreshFailed = false
         for key in [Keys.saved, Keys.shares, Keys.friendTrains, Keys.history, Keys.alerts, Keys.toldFriends, Keys.removedFriends, Keys.seenDelays] {
             defaults.removeObject(forKey: key)
         }
