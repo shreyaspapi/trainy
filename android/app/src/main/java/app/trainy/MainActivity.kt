@@ -77,6 +77,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
+        // Debug builds only: `adb shell am start ... --ez debugPro true` unlocks Pro to test it before the Play products exist.
+        if (BuildConfig.DEBUG && intent?.hasExtra(EXTRA_DEBUG_PRO) == true) {
+            TrainyApplication.instance.store.purchases.debugGrant(intent.getBooleanExtra(EXTRA_DEBUG_PRO, false))
+            intent.removeExtra(EXTRA_DEBUG_PRO)
+        }
         intent?.getStringExtra(EXTRA_TRIP_ID)?.let { openRequest = OpenRequest.Train(it); intent.removeExtra(EXTRA_TRIP_ID); return }
         intent?.getStringExtra(EXTRA_FRIEND_ID)?.let { openRequest = OpenRequest.Friend(it); intent.removeExtra(EXTRA_FRIEND_ID); return }
         val uri = intent?.data ?: return
@@ -87,6 +92,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_TRIP_ID = "tripID"
         const val EXTRA_FRIEND_ID = "friendID"
+        private const val EXTRA_DEBUG_PRO = "debugPro"
 
         /** `trainy://train/12951/2026-12-09` → the trip id "12951-2026-12-09" (see `PushTripRef`). */
         fun tripID(uri: Uri): String? {

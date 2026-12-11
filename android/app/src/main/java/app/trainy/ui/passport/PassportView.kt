@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
@@ -146,7 +149,7 @@ fun PassportView(onProfile: () -> Unit) {
             Box(
                 Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onProfile).semantics { contentDescription = "Profile and settings" },
                 contentAlignment = Alignment.Center,
-            ) { Avatar(store.initials.ifEmpty { "•" }, PassportColors.Me, size = 40.dp) }
+            ) { Avatar(store.initials, PassportColors.Me, size = 40.dp) }
         }
 
         PressableCard(
@@ -195,6 +198,8 @@ fun PassportView(onProfile: () -> Unit) {
                 content()
                 BottomBarSpace()
             }
+            // The status bar is see-through; keep scrolled cards from showing under the clock.
+            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(MaterialTheme.colorScheme.surface))
         }
     }
 

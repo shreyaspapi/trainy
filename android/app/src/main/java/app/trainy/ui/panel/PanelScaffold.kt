@@ -3,6 +3,7 @@ package app.trainy.ui.panel
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -89,6 +90,9 @@ data class PanelLayout(val sideWidth: Dp?) {
 
 val LocalPanelLayout = staticCompositionLocalOf { PanelLayout.BottomSheet }
 
+/** Room a side column leaves at its top for the search bar the root draws there (Figma 67). */
+val LocalSideTopSpace = compositionLocalOf { 0.dp }
+
 /** Lets content inside a sheet ask the sheet to expand or collapse (e.g. when a search field gets focus). */
 class PanelController internal constructor(
     private val expandTo: (Boolean) -> Unit,
@@ -117,6 +121,7 @@ val LocalPanelController = compositionLocalOf<PanelController?> { null }
  *
  * @param header stays pinned at the top while the content scrolls; dragging it moves the sheet.
  * @param aboveSheet floats just above the sheet's top-right corner (the "Add train" FAB) and fades out as the sheet rises.
+ * @param topStart floats over the map's top-left corner (a back button) on a phone, and fades out as the sheet rises over it.
  */
 @Composable
 fun PanelScaffold(
@@ -129,6 +134,7 @@ fun PanelScaffold(
     footerSpace: Dp = 120.dp,
     header: (@Composable () -> Unit)? = null,
     aboveSheet: (@Composable () -> Unit)? = null,
+    topStart: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val layout = LocalPanelLayout.current
@@ -136,7 +142,7 @@ fun PanelScaffold(
     if (side != null) {
         SideColumn(side, panelHidden, header, footerSpace, modifier, content)
     } else {
-        BottomSheet(collapsed, startExpanded, panelHidden, resetKey, footerSpace, header, aboveSheet, modifier, content)
+        BottomSheet(collapsed, startExpanded, panelHidden, resetKey, footerSpace, header, aboveSheet, topStart, modifier, content)
     }
 }
 
@@ -153,6 +159,7 @@ private fun SideColumn(
     val bars = WindowInsets.systemBars.asPaddingValues()
     val scroll = rememberScrollState()
     val controller = remember { PanelController({}, { true }) }
+    val topSpace by animateDpAsState(LocalSideTopSpace.current, label = "side-top")
     Box(modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -165,12 +172,12 @@ private fun SideColumn(
                 .then(if (hidden) Modifier.semantics { contentDescription = "" } else Modifier)
         ) {
             CompositionLocalProvider(LocalPanelController provides controller) {
-                if (header != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) { header() }
+                if (header != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp + topSpace)) { header() }
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .verticalScroll(scroll)
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = footerSpace),
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp + if (header == null) topSpace else 0.dp, bottom = footerSpace),
                     content = content,
                 )
             }
@@ -189,6 +196,7 @@ private fun BottomSheet(
     footerSpace: Dp,
     header: (@Composable () -> Unit)?,
     aboveSheet: (@Composable () -> Unit)?,
+    topStart: (@Composable () -> Unit)?,
     modifier: Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -232,6 +240,18 @@ private fun BottomSheet(
                     .padding(end = 16.dp)
                     .graphicsLayer { alpha = fade * (1f - hideOffset) }
             ) { if (fade > 0.05f && !hidden) aboveSheet() }
+        }
+
+        // Something over the map's top-left corner (the back button); gone once the sheet covers it.
+        if (topStart != null) {
+            val cover = with(density) { (topInset + 72.dp).toPx() }
+            val fade = ((full - cover - height.value) / (small * 0.25f)).coerceIn(0f, 1f) * (1f - hideOffset)
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 16.dp, top = topInset + 12.dp)
+                    .graphicsLayer { alpha = fade }
+            ) { if (fade > 0.05f) topStart() }
         }
 
         Column(

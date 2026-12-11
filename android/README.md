@@ -95,6 +95,16 @@ sell. For testing, add license testers (Settings → License testing) and use a
 Play Store emulator image signed in with a tester account, installing the app
 from the internal testing track.
 
+Before the products exist, a **debug** build can unlock Pro on the emulator
+(release builds ignore this):
+
+```sh
+adb shell am start -n in.co.trainy.app/app.trainy.MainActivity --ez debugPro true   # false to lock again
+```
+
+`tools/run.sh [name]` builds, installs and starts the debug app on the running
+emulator and saves a screenshot to `design/runs/<name>.png`.
+
 ## Releasing on Google Play
 
 `.github/workflows/android.yml` builds a signed bundle and uploads it:

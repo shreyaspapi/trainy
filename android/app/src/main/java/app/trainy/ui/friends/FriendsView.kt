@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.ManageAccounts
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -232,7 +233,7 @@ private fun MoreMenu(onProfile: () -> Unit, onManage: () -> Unit, onSettings: ()
                         )
                     }
                 },
-                leadingIcon = { YellowInitials(store.initials.ifEmpty { "•" }) },
+                leadingIcon = { YellowInitials(store.initials) },
                 onClick = { open = false; onProfile() },
             )
             HorizontalDivider()
@@ -254,7 +255,8 @@ private fun MoreMenu(onProfile: () -> Unit, onManage: () -> Unit, onSettings: ()
 @Composable
 private fun YellowInitials(initials: String) {
     Box(Modifier.size(32.dp).clip(CircleShape).background(TrainyColors.Yellow), contentAlignment = Alignment.Center) {
-        Text(initials, color = TrainyColors.OnYellow, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        if (initials.isBlank() || initials == "?") Icon(Icons.Rounded.Person, null, tint = TrainyColors.OnYellow, modifier = Modifier.size(18.dp))
+        else Text(initials, color = TrainyColors.OnYellow, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

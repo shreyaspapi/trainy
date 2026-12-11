@@ -113,7 +113,8 @@ class NextTrainWidget : GlanceAppWidget() {
                 } else {
                     val lines = train.lines(now)
                     when {
-                        wide -> Box(GlanceModifier.fillMaxSize().padding(16.dp)) {
+                        // Centred, so a tall cell doesn't leave the board stuck to the top.
+                        wide -> Box(GlanceModifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.CenterStart) {
                             JourneyCard(lines, width = size.width - 32.dp, boxedCells = true, showsTimes = size.height >= 170.dp)
                         }
                         lines.phase == WidgetLines.Phase.upcoming && lines.platform != null &&

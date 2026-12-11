@@ -340,6 +340,15 @@ private fun ProContent(tripID: String?, onDismiss: () -> Unit) {
             modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { checkoutHeight = it.height },
         )
 
+        // Keeps scrolled text out from under the status bar and the close button.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(0f to Night, 0.6f to Night.copy(alpha = 0.85f), 1f to Night.copy(alpha = 0f)))
+                .statusBarsPadding()
+                .height(64.dp)
+        )
+
         IconButton(
             onClick = onDismiss,
             modifier = Modifier

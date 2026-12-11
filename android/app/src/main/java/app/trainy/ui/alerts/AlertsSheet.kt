@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.sp
 import app.trainy.core.Trip
 import app.trainy.store.AppAlert
 import app.trainy.store.LocalAppStore
-import app.trainy.store.rememberPref
 import app.trainy.services.LiveUpdateCenter
 import app.trainy.ui.components.FullScreenPage
 import app.trainy.ui.components.ListRow

@@ -1,6 +1,8 @@
 package app.trainy.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -802,4 +804,53 @@ private fun Card(onClick: (() -> Unit)? = null, padding: Dp = 16.dp, content: @C
             .padding(padding),
         content = content,
     )
+}
+
+/**
+ * The stops over the map's corner while a train is open on a wide screen
+ * (Figma 68): time, a dot for where the train is, the station, its platform and delay.
+ */
+@Composable
+internal fun StopsMapCard(trip: Trip, modifier: Modifier = Modifier) {
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp),
+    ) {
+        Text("Stops", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 6.dp).semantics { heading() })
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            trip.stops.forEach { stop ->
+                val next = stop.state == StopState.next
+                val dot = when (stop.state) {
+                    StopState.departed -> MaterialTheme.colorScheme.primary
+                    StopState.next -> TrainyColors.Yellow
+                    StopState.upcoming -> MaterialTheme.colorScheme.outline
+                }
+                val detail = listOfNotNull(
+                    stop.platform.takeIf { it.isNotEmpty() && it != "–" }?.let { "PF $it" },
+                    if (next) "Next stop" else stop.delay.ifEmpty { null },
+                ).joinToString(" · ")
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stop.time, style = MaterialTheme.typography.bodyMedium, color = secondary, modifier = Modifier.width(52.dp))
+                    Box(Modifier.padding(end = 14.dp).size(10.dp).clip(CircleShape).background(dot))
+                    Column(Modifier.weight(1f)) {
+                        Text(stop.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (detail.isNotEmpty()) {
+                            Text(
+                                detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (next) TrainyColors.Yellow else secondary,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

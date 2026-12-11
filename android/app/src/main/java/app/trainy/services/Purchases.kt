@@ -1,6 +1,7 @@
 package app.trainy.services
 
 import android.app.Activity
+import app.trainy.BuildConfig
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -157,7 +158,15 @@ class Purchases(context: Context) : PurchasesUpdatedListener {
                 }
             }
         }
+        // Debug builds only (see MainActivity): Lifetime, for testing Pro before the Play products exist.
+        if (BuildConfig.DEBUG && prefs.getBoolean(DEBUG_PRO, false)) records += PurchaseRecord(productID = ProProduct.lifetime)
         access = ProAccess(journeyRecords().let { journeys -> records.filter { it.productID != ProProduct.journey } + journeys })
+    }
+
+    fun debugGrant(on: Boolean) {
+        if (!BuildConfig.DEBUG) return
+        prefs.edit().putBoolean(DEBUG_PRO, on).apply()
+        scope.launch { refresh() }
     }
 
     /** Buys a fare. A Journey Pass needs the trip it is for. */
@@ -251,5 +260,6 @@ class Purchases(context: Context) : PurchasesUpdatedListener {
 
     private companion object {
         const val KEY_JOURNEYS = "journeyPasses"
+        const val DEBUG_PRO = "debugPro"
     }
 }

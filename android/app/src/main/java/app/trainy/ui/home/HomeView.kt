@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import app.trainy.ui.panel.MapInsets
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -212,6 +215,14 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
                 PanelScaffold(
                     collapsed = 0.56f,
                     header = { TrainDetailHeader(trip, onClose = ::close) },
+                    // Back over the map (Figma 02); in the side column the panel's ✕ does this.
+                    topStart = {
+                        FilledTonalIconButton(
+                            onClick = ::close,
+                            modifier = Modifier.size(48.dp).semantics { contentDescription = "Back to My Trains" },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) }
+                    },
                 ) {
                     TrainDetailPanel(trip, onOpen = { detailSheet = it }, onPro = { showPro = true })
                 }
@@ -220,21 +231,23 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
             }
         }
 
-        // Back over the map (Figma 02); in the side column the panel's ✕ does this.
+        // Wide screens: the open train's stops over the map's corner (Figma 68), kept clear of the side column.
         AnimatedVisibility(
-            visible = selected != null && !layout.isSide,
+            visible = selected != null && layout.isSide,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.padding(
-                start = 16.dp,
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp,
-            ),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .fillMaxWidth()
+                .padding(
+                    start = MapInsets.start(layout) + 16.dp,
+                    end = 16.dp,
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
+                ),
         ) {
-            FilledTonalIconButton(
-                onClick = ::close,
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "Back to My Trains" },
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) }
+            Box(contentAlignment = Alignment.BottomEnd) {
+                (selected ?: lastOpen.value)?.let { StopsMapCard(it, Modifier.widthIn(max = 340.dp).heightIn(max = 320.dp)) }
+            }
         }
 
         // The floating toolbar and Share FAB that replace the nav bar while a train is open.

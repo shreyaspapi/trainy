@@ -17,7 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MyLocation
@@ -249,6 +249,8 @@ fun TrainMap(
                 tiltGesturesEnabled = true,
             ),
             onMapLoaded = { mapLoaded = true },
+            // Dark water colour until the tiles arrive (and when there is no network or API key).
+            googleMapOptionsFactory = { com.google.android.gms.maps.GoogleMapOptions().backgroundColor(TrainyColors.MapWater.toArgb()) },
         ) {
             for (route in scene.routes) {
                 if (route.points.size < 2) continue
@@ -391,7 +393,7 @@ private fun MapControls(
             }
         }
         if (onStations != null) ControlButton(Icons.Rounded.AccountBalance, "Stations", onClick = onStations)
-        ControlButton(if (tilted) null else Icons.Rounded.CenterFocusStrong, if (tilted) "Switch to flat map" else "Switch to tilted map", text = if (tilted) "2D" else null, onClick = onTilt)
+        ControlButton(if (tilted) null else Icons.Rounded.ViewInAr, if (tilted) "Switch to flat map" else "Switch to tilted map", text = if (tilted) "2D" else null, onClick = onTilt)
         ControlButton(
             if (following) Icons.Rounded.MyLocation else Icons.Rounded.LocationSearching,
             if (following) "Show the whole route" else "Zoom to the train",

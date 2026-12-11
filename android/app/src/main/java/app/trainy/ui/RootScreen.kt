@@ -32,6 +32,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.rounded.Train
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -76,6 +78,7 @@ import app.trainy.ui.home.HomeView
 import app.trainy.ui.map.MapScenes
 import app.trainy.ui.map.TrainMap
 import app.trainy.ui.panel.LocalPanelLayout
+import app.trainy.ui.panel.LocalSideTopSpace
 import app.trainy.ui.panel.MapInsets
 import app.trainy.ui.panel.PanelLayout
 import app.trainy.ui.passport.PassportView
@@ -215,7 +218,11 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
         val screenHeight = maxHeight
         val showsSearchBar = !trainOpen && !stationsOpen && tab != AppTab.passport
 
-        CompositionLocalProvider(LocalPanelLayout provides layout) {
+        CompositionLocalProvider(
+            LocalPanelLayout provides layout,
+            // Wide: the search bar sits at the top of the side column, which makes room for it.
+            LocalSideTopSpace provides if (rail && showsSearchBar) 68.dp else 0.dp,
+        ) {
             Row(Modifier.fillMaxSize()) {
                 if (rail) {
                     TrainyRail(tab, onSelect = ::select, onSearch = { searchOpen = true }, onAdd = { searchOpen = true })
@@ -241,6 +248,19 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
                     if (stationsOpen) {
                         BackHandler { stationsOpen = false }
                         StationsPanel(onClose = { stationsOpen = false })
+                        // Find any station (Figma 30).
+                        FloatingActionButton(
+                            onClick = { searchOpen = true },
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier
+                                .align(if (rail) Alignment.BottomStart else Alignment.BottomEnd)
+                                .padding(
+                                    start = if (rail) PanelLayout.SideEdge + side!!.dp - 72.dp else 0.dp,
+                                    end = 16.dp,
+                                    bottom = bars.calculateBottomPadding() + 16.dp,
+                                )
+                                .semantics { contentDescription = "Search stations" },
+                        ) { Icon(Icons.Rounded.Search, null) }
                     }
 
                     TabPage(tab == AppTab.trains && !stationsOpen) {
@@ -258,8 +278,11 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
                         visible = showsSearchBar,
                         enter = fadeIn() + slideInVertically { -it / 2 },
                         exit = fadeOut() + slideOutVertically { -it / 2 },
-                        modifier = Modifier.padding(top = statusTop + 8.dp, start = if (rail) MapInsets.start(layout) + 12.dp else 16.dp, end = 16.dp)
-                            .then(if (rail) Modifier.width(side!!.dp - 0.dp) else Modifier.fillMaxWidth()),
+                        modifier = if (rail) {
+                            Modifier.padding(top = statusTop + PanelLayout.SideFoot + 12.dp, start = PanelLayout.SideEdge + 12.dp).width(side!!.dp - 24.dp)
+                        } else {
+                            Modifier.padding(top = statusTop + 8.dp, start = 16.dp, end = 16.dp).fillMaxWidth()
+                        },
                     ) {
                         MapSearchBar(
                             placeholder = if (tab == AppTab.friends) "Search friends or trains" else "Search trains, stations or PNR",
@@ -380,7 +403,13 @@ fun MapSearchBar(placeholder: String, initials: String, onSearch: () -> Unit, on
                 Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onProfile).semantics { contentDescription = "Profile and settings" },
                 contentAlignment = Alignment.Center,
             ) {
-                Avatar(initials.ifEmpty { "•" }, MaterialTheme.colorScheme.primary, size = 32.dp)
+                if (initials.isBlank() || initials == "?") {
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Person, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
+                    }
+                } else {
+                    Avatar(initials, MaterialTheme.colorScheme.primary, size = 32.dp)
+                }
             }
         }
     }
