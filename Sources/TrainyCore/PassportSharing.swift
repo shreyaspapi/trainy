@@ -7,11 +7,10 @@ import Foundation
 /// effect needs a change on the server; flip it once the server has it.
 public enum ServerFeatures {
     /// Passport Sharing › Friends leaderboard. Turning it off sets
-    /// `SharePassportDTO.hideFromLeaderboards`, but the server drops fields it
-    /// doesn't know (`PassportBody` in `backend/src/http/validation.ts`), so
-    /// friends would never get it. Until the server keeps that field, the
-    /// switch is hidden: anyone who shares their stats is on the leaderboard.
-    public static let leaderboardOptOut = false
+    /// `SharePassportDTO.hideFromLeaderboards`, which the server keeps and
+    /// passes to friends (December 2026), and their leaderboards leave this
+    /// phone out.
+    public static let leaderboardOptOut = true
 }
 
 /// Who can open this phone's Passport, and what friends see of it.

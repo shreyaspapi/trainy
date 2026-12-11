@@ -679,6 +679,9 @@ struct TrainDetailPanel: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.accentBlue)
+            Link("Data by RailRadar", destination: TrainyLinks.railRadar)
+                .font(.caption2)
+                .foregroundStyle(Color.secondary)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)

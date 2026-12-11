@@ -256,6 +256,13 @@ struct AboutPage: View {
                     symbol: "tram.fill", title: "Train running",
                     detail: "Indian Railways' running information, through data providers. Times are Indian Standard Time."
                 )
+                Button { openURL(TrainyLinks.railRadar) } label: {
+                    Text("Data by RailRadar")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.accentBlue)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 42)
                 Divider()
                 source(symbol: "cloud.sun.fill", title: "Weather", detail: "Apple Weather.")
                 Button { openURL(TrainyLinks.weatherAttribution) } label: {
