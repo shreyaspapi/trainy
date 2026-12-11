@@ -92,15 +92,12 @@ struct LockScreenLiveView: View {
 
     var body: some View {
         let lines = WidgetLines(info: info, state: state, departure: info.departure, now: Date())
-        VStack(alignment: .leading, spacing: 6) {
-            WidgetJourneyCard(lines: lines, countdown: countdown(lines), codeSize: 34, showsName: true, spacing: 9)
-            if isStale {
-                Text("Updated \(IST.time(state.updatedDate))")
-                    .font(.caption2)
-                    .foregroundStyle(Color.white.opacity(0.5))
-            }
-        }
-        .padding(16)
+        // The Lock Screen gives a Live Activity at most 160 points of height.
+        WidgetJourneyCard(
+            lines: lines, countdown: countdown(lines), codeSize: 32, showsName: true, spacing: 8,
+            note: isStale ? "Updated \(IST.time(state.updatedDate))" : nil
+        )
+        .padding(14)
     }
 
     /// ARRIVES IN as a live timer, so it stays right between pushes.

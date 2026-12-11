@@ -59,7 +59,7 @@ struct MyTrainsEntryView: View {
         if let snapshot = entry.snapshot, !snapshot.remaining(at: entry.date).isEmpty {
             MyTrainsWidgetView(
                 current: snapshot.current(at: entry.date),
-                later: snapshot.later(at: entry.date, limit: 3),
+                later: snapshot.later(at: entry.date, limit: 2),
                 count: snapshot.remaining(at: entry.date).count,
                 updated: Date(timeIntervalSince1970: snapshot.writtenAt),
                 now: entry.date

@@ -177,14 +177,17 @@ public struct WidgetJourneyCard: View {
     var codeSize: CGFloat
     var showsName: Bool
     var spacing: CGFloat
+    var note: String?
 
     /// `countdown` fills ARRIVES IN; the Live Activity passes a live timer.
-    public init(lines: WidgetLines, countdown: Text? = nil, codeSize: CGFloat = 34, showsName: Bool = true, spacing: CGFloat = 10) {
+    /// `note` (such as "Updated 22:10") takes the departure time's place.
+    public init(lines: WidgetLines, countdown: Text? = nil, codeSize: CGFloat = 34, showsName: Bool = true, spacing: CGFloat = 10, note: String? = nil) {
         self.lines = lines
         self.countdown = countdown ?? Text(lines.countdown)
         self.codeSize = codeSize
         self.showsName = showsName
         self.spacing = spacing
+        self.note = note
     }
 
     public var body: some View {
@@ -201,7 +204,11 @@ public struct WidgetJourneyCard: View {
             VStack(spacing: 2) {
                 WidgetRouteTrack(from: lines.info.fromCode, to: lines.info.toCode, progress: lines.progress, codeSize: codeSize)
                 HStack {
-                    if !lines.departureLine.isEmpty { widgetLabelled(lines.departureLine) }
+                    if let note {
+                        Text(note).foregroundStyle(Color.white.opacity(0.6))
+                    } else if !lines.departureLine.isEmpty {
+                        widgetLabelled(lines.departureLine)
+                    }
                     Spacer(minLength: 6)
                     widgetLabelled(lines.arrivalLine)
                 }
