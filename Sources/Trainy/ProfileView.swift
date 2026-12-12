@@ -6,6 +6,7 @@ struct ProfileView: View {
     @Environment(AppStore.self) private var store
     @State private var confirmReset = false
     @State private var showPro = false
+    @State private var showSettings = false
     @FocusState private var editing: Bool
 
     private var version: String {
@@ -17,13 +18,15 @@ struct ProfileView: View {
         SheetScaffold(title: "Profile") {
             HStack(spacing: 14) {
                 Avatar(initials: store.initials, color: Color(hex: 0xE2B340), size: 64)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 6) {
                     TextField("Add your name", text: $store.userName)
-                        .font(.title2.bold())
+                        .font(.headline)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
+                        .textContentType(.givenName)
                         .focused($editing)
                         .submitLabel(.done)
+                        .trainyField()
                     Text("Friends see this name when you share a trip.")
                         .font(.footnote)
                         .foregroundStyle(Color.secondary)
@@ -51,6 +54,14 @@ struct ProfileView: View {
             }
             .buttonStyle(.plain)
 
+            // The same Settings as Friends › ⋯, so every avatar reaches it.
+            Button { showSettings = true } label: {
+                SettingsRowLabel(symbol: "gearshape", title: "Settings")
+                    .padding(.horizontal, 14)
+                    .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+            .buttonStyle(.plain)
+
             AccountCard()
 
             Card(spacing: 12) {
@@ -64,8 +75,7 @@ struct ProfileView: View {
                             if store.isLoading { ProgressView() }
                             Text(store.isLoading ? "Trying…" : "Try again").font(.headline)
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .primaryLabel()
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(store.isLoading)
@@ -95,6 +105,7 @@ struct ProfileView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
+        .sheet(isPresented: $showSettings) { SettingsView() }
         .confirmationDialog("Erase everything saved on this phone?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Erase", role: .destructive) { store.resetData() }
             Button("Cancel", role: .cancel) {}
