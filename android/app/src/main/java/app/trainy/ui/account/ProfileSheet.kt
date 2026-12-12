@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Button
@@ -47,11 +48,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.trainy.store.LocalAppStore
 import app.trainy.store.ServerStatus
+import app.trainy.ui.components.SettingsGroup
+import app.trainy.ui.components.SettingsRow
 import app.trainy.ui.components.SheetTopBar
 import app.trainy.ui.components.TrainyCard
 import app.trainy.ui.components.TrainySheet
 import app.trainy.ui.pro.TrainyProScreen
 import app.trainy.ui.settings.AppVersion
+import app.trainy.ui.settings.SettingsSheet
 import app.trainy.ui.theme.TrainyColors
 import kotlinx.coroutines.launch
 
@@ -66,6 +70,7 @@ fun ProfileSheet(onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var showPro by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
 
     TrainySheet(onDismiss = onDismiss) { close ->
         SheetTopBar("Profile", onClose = close)
@@ -99,6 +104,16 @@ fun ProfileSheet(onDismiss: () -> Unit) {
             }
 
             ProCard(isMember = store.isProMember, onClick = { showPro = true })
+
+            // The same Settings the Friends tab's menu opens, so it can be found from every tab.
+            SettingsGroup {
+                SettingsRow(
+                    "Settings",
+                    icon = Icons.Rounded.Settings,
+                    detail = "Alerts, live updates, widgets and help",
+                    onClick = { showSettings = true },
+                )
+            }
 
             AccountCard()
 
@@ -141,6 +156,7 @@ fun ProfileSheet(onDismiss: () -> Unit) {
 
     if (confirmReset) EraseDataDialog(onDismiss = { confirmReset = false })
     if (showPro) TrainyProScreen(tripID = null, onDismiss = { showPro = false })
+    if (showSettings) SettingsSheet(onDismiss = { showSettings = false })
 }
 
 /** Trainy Pro on Profile: a yellow-tinted card with the sparkles badge. */

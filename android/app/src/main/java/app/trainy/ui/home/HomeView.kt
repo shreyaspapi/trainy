@@ -172,6 +172,7 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
                 ListHeader(
                     canShare = trips.isNotEmpty(),
                     onShare = { sharingID = (trips.firstOrNull { !it.hasArrived } ?: trips.firstOrNull())?.id },
+                    onAlerts = { showAlerts = true },
                 )
             },
             aboveSheet = {
@@ -319,7 +320,7 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
 // MARK: List
 
 @Composable
-private fun ListHeader(canShare: Boolean, onShare: () -> Unit) {
+private fun ListHeader(canShare: Boolean, onShare: () -> Unit, onAlerts: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             "My Trains",
@@ -327,6 +328,10 @@ private fun ListHeader(canShare: Boolean, onShare: () -> Unit) {
             modifier = Modifier.weight(1f).semantics { heading() },
             maxLines = 1,
         )
+        // Recent alerts and the alert settings, as the bell on iOS My Trains.
+        IconButton(onClick = onAlerts, modifier = Modifier.semantics { contentDescription = "Alerts" }) {
+            Icon(Icons.Rounded.NotificationsNone, null)
+        }
         if (canShare) {
             IconButton(onClick = onShare, modifier = Modifier.semantics { contentDescription = "Share my trains" }) {
                 Icon(Icons.Rounded.Share, null)

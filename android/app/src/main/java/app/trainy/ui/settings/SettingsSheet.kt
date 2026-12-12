@@ -83,7 +83,7 @@ enum class SettingsRoute(val title: String) {
 }
 
 /**
- * Settings (Figma 10), opened as a sheet from the Friends tab's menu. Pages
+ * Settings (Figma 10), opened as a sheet from Profile and from the Friends tab's menu. Pages
  * push inside the sheet ([SheetStack]); back pops a page before it closes
  * the sheet. [start] opens straight at a page (its back arrow still leads to
  * the list).
