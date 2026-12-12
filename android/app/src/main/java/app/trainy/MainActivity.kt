@@ -13,7 +13,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import app.trainy.services.AppleSignIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.trainy.services.PushCenter
 import androidx.compose.runtime.LaunchedEffect
 import app.trainy.store.LocalAppStore
@@ -43,7 +48,9 @@ class MainActivity : ComponentActivity() {
         app.location.onNeedPermission = {
             locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
-        handle(intent)
+        // Only a fresh start: after rotation, unfolding or a restored process the
+        // intent was already handled, and a train link would open again each time.
+        if (savedInstanceState == null) handle(intent)
         setContent {
             // Asked at the moments iOS asks (a train added, an alert switched on), on Android 13+.
             val wantsNotifications = PushCenter.permissionWanted
@@ -72,21 +79,41 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Back from Apple's page without an answer: the user closed it.
-        window.decorView.post { if (intent?.data?.host != "auth") AppleSignIn.cancelIfWaiting() }
+        // Back from Apple's page without an answer: the user closed it. (An answer
+        // arrives in onNewIntent, before this, and has already been handled.)
+        window.decorView.post { AppleSignIn.cancelIfWaiting() }
     }
 
     private fun handle(intent: Intent?) {
+        intent ?: return
         // Debug builds only: `adb shell am start ... --ez debugPro true` unlocks Pro to test it before the Play products exist.
-        if (BuildConfig.DEBUG && intent?.hasExtra(EXTRA_DEBUG_PRO) == true) {
+        if (BuildConfig.DEBUG && intent.hasExtra(EXTRA_DEBUG_PRO)) {
             TrainyApplication.instance.store.purchases.debugGrant(intent.getBooleanExtra(EXTRA_DEBUG_PRO, false))
             intent.removeExtra(EXTRA_DEBUG_PRO)
         }
-        intent?.getStringExtra(EXTRA_TRIP_ID)?.let { openRequest = OpenRequest.Train(it); intent.removeExtra(EXTRA_TRIP_ID); return }
-        intent?.getStringExtra(EXTRA_FRIEND_ID)?.let { openRequest = OpenRequest.Friend(it); intent.removeExtra(EXTRA_FRIEND_ID); return }
-        val uri = intent?.data ?: return
-        if (AppleSignIn.handle(uri)) return
+        intent.getStringExtra(EXTRA_TRIP_ID)?.let { openRequest = OpenRequest.Train(it); intent.removeExtra(EXTRA_TRIP_ID); return }
+        intent.getStringExtra(EXTRA_FRIEND_ID)?.let { openRequest = OpenRequest.Friend(it); intent.removeExtra(EXTRA_FRIEND_ID); return }
+        val uri = intent.data ?: return
+        // Handled once: a later onResume or recreation must not see it again.
+        intent.data = null
+        if (AppleSignIn.handle(this, uri, orphan = ::finishSignIn)) return
         tripID(uri)?.let { openRequest = OpenRequest.Train(it) }
+    }
+
+    /** Apple answered after Android had restarted Trainy, so no screen is waiting: sign in here. */
+    private fun finishSignIn(credential: AppleSignIn.Credential) {
+        val store = TrainyApplication.instance.store
+        lifecycleScope.launch {
+            withContext(NonCancellable) {
+                try {
+                    store.signIn(credential.identityToken, credential.authorizationCode)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    store.accountNotice = "Sign in with Apple didn't finish. Please try again."
+                }
+            }
+        }
     }
 
     companion object {
