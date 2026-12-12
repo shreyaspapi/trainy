@@ -104,6 +104,7 @@ enum class AppTab { trains, friends, passport }
 sealed interface OpenRequest {
     data class Train(val tripID: String) : OpenRequest
     data class Friend(val friendID: String) : OpenRequest
+    data object AddTrain : OpenRequest
 }
 
 /**
@@ -151,6 +152,11 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
                 tab = AppTab.friends
                 if (store.friends.any { it.id == request.friendID }) focusedFriendID = request.friendID
                 else { focusedFriendID = null; pendingFriendID = request.friendID }
+                onOpenHandled()
+            }
+            // Not over the welcome screen: that comes first.
+            OpenRequest.AddTrain -> {
+                if (store.hasOnboarded) { tab = AppTab.trains; stationsOpen = false; selectedTripID = null; addOpen = true }
                 onOpenHandled()
             }
             null -> Unit

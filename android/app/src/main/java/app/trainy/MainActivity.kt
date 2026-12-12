@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
         // Handled once: a later onResume or recreation must not see it again.
         intent.data = null
         if (AppleSignIn.handle(this, uri, orphan = ::finishSignIn)) return
+        if (uri.toString() == ADD_TRAIN_URL) { openRequest = OpenRequest.AddTrain; return }
         tripID(uri)?.let { openRequest = OpenRequest.Train(it) }
     }
 
@@ -126,6 +127,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_TRIP_ID = "tripID"
         const val EXTRA_FRIEND_ID = "friendID"
         private const val EXTRA_DEBUG_PRO = "debugPro"
+        /** The My Trains widget's "+": opens Add train. */
+        const val ADD_TRAIN_URL = "trainy://add"
 
         /** `trainy://train/12951/2026-12-09` → the trip id "12951-2026-12-09" (see `PushTripRef`). */
         fun tripID(uri: Uri): String? {
