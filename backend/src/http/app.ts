@@ -5,7 +5,7 @@
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyError, type FastifyInstance } from 'fastify';
 import type { AccountService } from '../accounts/AccountService.js';
 import type { AdminStats } from '../admin/AdminStats.js';
-import type { UsageTracker } from '../admin/UsageTracker.js';
+import { clientOf, type UsageTracker } from '../admin/UsageTracker.js';
 import type { ErrorEnvelope, ProviderName } from '../domain/contract.js';
 import { AppError, httpStatusFor, type ErrorCode } from '../domain/errors.js';
 import { maskPnrsInText } from '../domain/pnr.js';
@@ -95,8 +95,20 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   if (deps.usage) {
     const usage = deps.usage;
+    // User-Agents that look like an Apple client but carry no build, logged once
+    // each so the dashboard's build parsing can be taught them. They hold no user data.
+    const unparsed = new Set<string>();
     app.addHook('onRequest', async (request) => {
-      if (request.url.startsWith('/v1/') && !request.url.startsWith('/v1/admin')) usage.record(request.ip, request.headers['user-agent']);
+      if (!request.url.startsWith('/v1/') || request.url.startsWith('/v1/admin')) return;
+      const userAgent = request.headers['user-agent'];
+      usage.record(request.ip, userAgent);
+      if (userAgent && unparsed.size < 50 && !unparsed.has(userAgent)) {
+        const client = clientOf(userAgent);
+        if (client.platform !== 'other' && client.build === null) {
+          unparsed.add(userAgent);
+          request.log.info({ userAgent: userAgent.slice(0, 200) }, 'usage: app client without a build');
+        }
+      }
     });
   }
 

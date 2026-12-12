@@ -317,8 +317,8 @@ function Stats({ stats }: { stats: AdminStats }) {
               <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={40} />
               <ChartTooltip content={<ChartTooltipContent />} />
               <ChartLegend content={<ChartLegendContent />} />
-              <Bar dataKey="ios" stackId="clients" fill="var(--color-ios)" stroke="var(--background)" strokeWidth={2} />
-              <Bar
+              <Bar isAnimationActive={false} dataKey="ios" stackId="clients" fill="var(--color-ios)" stroke="var(--background)" strokeWidth={2} />
+              <Bar isAnimationActive={false}
                 dataKey="android"
                 stackId="clients"
                 fill="var(--color-android)"
@@ -344,7 +344,7 @@ function Stats({ stats }: { stats: AdminStats }) {
                 <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={24} />
                 <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={40} />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="newDevices" fill="var(--color-newDevices)" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="newDevices" fill="var(--color-newDevices)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ChartContainer>
           </CardContent>
@@ -398,7 +398,7 @@ function Stats({ stats }: { stats: AdminStats }) {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
-                  <TableHead>Started</TableHead>
+                  <TableHead className="hidden sm:table-cell">Started</TableHead>
                   <TableHead className="text-right">Trips</TableHead>
                   <TableHead className="text-right">Followers</TableHead>
                 </TableRow>
@@ -414,7 +414,7 @@ function Stats({ stats }: { stats: AdminStats }) {
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{when(share.createdAt)}</TableCell>
+                    <TableCell className="hidden text-muted-foreground sm:table-cell">{when(share.createdAt)}</TableCell>
                     <TableCell className="text-right tabular-nums">{share.trips}</TableCell>
                     <TableCell className="text-right tabular-nums">{share.followers}</TableCell>
                   </TableRow>
@@ -434,7 +434,7 @@ function Stats({ stats }: { stats: AdminStats }) {
               <TableHeader>
                 <TableRow>
                   <TableHead>Phone</TableHead>
-                  <TableHead>Joined</TableHead>
+                  <TableHead className="hidden sm:table-cell">Joined</TableHead>
                   <TableHead>Last seen</TableHead>
                   <TableHead className="text-right">Trips</TableHead>
                 </TableRow>
@@ -445,7 +445,7 @@ function Stats({ stats }: { stats: AdminStats }) {
                     <TableCell>
                       <Badge variant="outline">{device.platform === "android" ? "Android" : "iPhone"}</Badge>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{when(device.createdAt)}</TableCell>
+                    <TableCell className="hidden text-muted-foreground sm:table-cell">{when(device.createdAt)}</TableCell>
                     <TableCell className="text-muted-foreground">{when(device.updatedAt)}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {device.trips}
