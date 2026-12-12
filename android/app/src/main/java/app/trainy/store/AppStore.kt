@@ -123,7 +123,22 @@ class AppStore(context: Context) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val disk = Dispatchers.IO.limitedParallelism(1)
     private val listeners = CopyOnWriteArrayList<StoreListener>()
-    private val readingsFile = File(app.cacheDir, "readings.json")
+    /**
+     * The last readings, shown at launch until fresh ones arrive. In filesDir,
+     * not cacheDir: the system may clear the cache, which would leave My Trains
+     * empty offline and drop the wake-up alarms of trains without a reading.
+     */
+    private val readingsFile = File(app.filesDir, "readings.json").also { moveOldReadings(it) }
+
+    /** Builds before readings moved kept them in the cache: moved once. */
+    private fun moveOldReadings(file: File) {
+        val old = File(app.cacheDir, "readings.json")
+        if (!old.exists()) return
+        runCatching {
+            if (!file.exists() && !old.renameTo(file)) old.copyTo(file)
+            old.delete()
+        }
+    }
 
     private object Keys {
         const val name = "userName"
