@@ -3,6 +3,12 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://trainy.co.i
 export const APP_STORE_ID = "6845614058";
 /** Opens the visitor's own App Store country. */
 export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
+/** Android is in closed testing on Google Play: testers join the group, opt in, then install. */
+export const ANDROID_PACKAGE = "in.co.trainy.app";
+export const ANDROID_BETA_PATH = "/android";
+export const ANDROID_TESTERS_GROUP_URL = "https://groups.google.com/g/trainy-testers";
+export const ANDROID_OPT_IN_URL = `https://play.google.com/apps/testing/${ANDROID_PACKAGE}`;
+export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
 export const RAILRADAR_URL = "https://railradar.in/";
 
 export type JourneyPhaseId = "before" | "station" | "onboard" | "after";
@@ -49,7 +55,7 @@ export const JOURNEY_PHASES: JourneyPhase[] = [
 export const CREDIBILITY_ITEMS = [
   { stat: "8,600+", desc: "Indian Railways stations" },
   { stat: "10-Digit PNR", desc: "Coach, berth & chart sync" },
-  { stat: "Live Activities", desc: "Lock Screen & Dynamic Island", short: "Lock Screen & Island" },
+  { stat: "Lock Screen", desc: "Live on iPhone & Android", short: "iPhone & Android" },
   { stat: "Zero Ads", desc: "No account required" },
 ];
 
@@ -127,11 +133,11 @@ export const FAQS = [
   },
   {
     q: "Is Trainy part of IRCTC or Indian Railways?",
-    a: "No. Trainy is an independent iPhone app crafted for Indian Railways passengers and is not affiliated with IRCTC, CRIS, or Indian Railways.",
+    a: "No. Trainy is an independent app crafted for Indian Railways passengers and is not affiliated with IRCTC, CRIS, or Indian Railways.",
   },
   {
     q: "What happens to my trips and PNRs?",
-    a: "Trainy is private by default and requires zero account signup. Your trips, PNR history, and Trainy Passport stay on your iPhone.",
+    a: "Trainy is private by default and requires zero account signup. Your trips, PNR history, and Trainy Passport stay on your phone.",
   },
   {
     q: "How much does Trainy cost?",
@@ -139,6 +145,6 @@ export const FAQS = [
   },
   {
     q: "Where can I download it?",
-    a: "Trainy is on the App Store for iPhone, running iOS 26 or later. It's free to download.",
+    a: "Trainy is on the App Store for iPhone, running iOS 26 or later, and free to download. The Android app is in beta on Google Play: join the testers at trainy.co.in/android.",
   },
 ];

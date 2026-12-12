@@ -35,11 +35,11 @@ export const metadata: Metadata = {
   // Safari on iPhone shows its "Open in the App Store" banner.
   itunes: { appId: APP_STORE_ID },
   title: {
-    default: "Trainy · Know Your Train Before the Platform Board | Indian Railways App for iPhone",
+    default: "Trainy · Know Your Train Before the Platform Board | Indian Railways App for iPhone and Android",
     template: "%s | Trainy",
   },
   description:
-    "The calm iPhone app for Indian Railways. Track live train position on a map of India, know your platform number and coach position, forecast delays from recent runs, share trips with family, and build your Trainy Passport. Zero ads, no login needed.",
+    "The calm app for Indian Railways, on iPhone and in beta on Android. Track live train position on a map of India, know your platform number and coach position, forecast delays from recent runs, share trips with family, and build your Trainy Passport. Zero ads, no login needed.",
   keywords: [
     "Trainy",
     "Indian Railways live train tracking app",
@@ -81,13 +81,13 @@ export const metadata: Metadata = {
     siteName: "Trainy",
     title: "Trainy · Know Your Train Before the Platform Board",
     description:
-      "Live India rail map, platform numbers, coach spots, delay forecasts, Lock Screen Live Activities, and family sharing for Indian Railways, in one iPhone app.",
+      "Live India rail map, platform numbers, coach spots, delay forecasts, Lock Screen Live Activities, and family sharing for Indian Railways, on iPhone and Android.",
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Trainy, the live Indian Railways app for iPhone",
+        alt: "Trainy, the live Indian Railways app for iPhone and Android",
       },
     ],
   },
@@ -95,7 +95,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Trainy · Know Your Train Before the Platform Board",
     description:
-      "Live Indian Railways tracker for iPhone: live map, PF numbers, coach position, delay forecasts, and Passport. Zero ads.",
+      "Live Indian Railways tracker for iPhone and Android: live map, PF numbers, coach position, delay forecasts, and Passport. Zero ads.",
     images: ["/og-image.png"],
   },
   manifest: "/manifest.webmanifest",
@@ -122,7 +122,7 @@ function buildJsonLd() {
           url: `${SITE_URL}/icon-512.png`,
         },
         description:
-          "Independent maker of Trainy, a calm iPhone companion for Indian Railways travelers.",
+          "Independent maker of Trainy, a calm companion app for Indian Railways travelers.",
         areaServed: "IN",
       },
       {
@@ -139,11 +139,11 @@ function buildJsonLd() {
         "@type": "MobileApplication",
         "@id": `${SITE_URL}/#app`,
         name: "Trainy",
-        operatingSystem: "iOS 26",
+        operatingSystem: "iOS 26, Android 8 or later (beta)",
         applicationCategory: "TravelApplication",
         applicationSubCategory: "Indian Railways Live Train Tracker",
         description:
-          "A native iPhone app for Indian Railways: follow a train by 10-digit PNR or train number, watch it move on a live map of India, know your platform number and coach stop position, forecast arrival delays, and share live trips with family.",
+          "A native app for Indian Railways, on iPhone and in beta on Android: follow a train by 10-digit PNR or train number, watch it move on a live map of India, know your platform number and coach stop position, forecast arrival delays, and share live trips with family.",
         url: SITE_URL,
         installUrl: APP_STORE_URL,
         downloadUrl: APP_STORE_URL,
@@ -157,7 +157,7 @@ function buildJsonLd() {
           "Confirmed platform numbers and platform change alerts",
           "Exact coach position from the locomotive (Where to Stand)",
           "Historical arrival delay forecasts based on recent runs",
-          "iOS Lock Screen and Dynamic Island Live Activities",
+          "Lock Screen Live Activities and Dynamic Island on iPhone, Live Updates on Android 16",
           "Trainy Friends automatic family arrival and milestone alerts",
           "Trainy Passport lifetime Indian Railways travel log and Split-Flap Delay Report",
           "Live station boards across 8,600+ Indian Railways stations",
