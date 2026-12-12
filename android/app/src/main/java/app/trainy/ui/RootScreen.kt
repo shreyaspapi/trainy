@@ -78,6 +78,10 @@ import app.trainy.ui.home.HomeView
 import app.trainy.ui.map.MapScenes
 import app.trainy.ui.map.TrainMap
 import app.trainy.ui.panel.LocalPanelLayout
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.platform.LocalDensity
+import app.trainy.ui.panel.SheetReach
+import app.trainy.ui.panel.LocalSheetReach
 import app.trainy.ui.panel.LocalSideTopSpace
 import app.trainy.ui.panel.MapInsets
 import app.trainy.ui.panel.PanelLayout
@@ -217,6 +221,8 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
         val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val screenHeight = maxHeight
         val showsSearchBar = !trainOpen && !stationsOpen && tab != AppTab.passport
+        val trainsReach = remember { SheetReach() }
+        val friendsReach = remember { SheetReach() }
 
         CompositionLocalProvider(
             LocalPanelLayout provides layout,
@@ -234,6 +240,37 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
                         end = 56.dp,
                         bottom = MapInsets.bottom(screenHeight, layout) + 8.dp,
                     )
+                    // The search bar over the map (Figma 01): opens search; the avatar opens Profile.
+                    // On a phone it fades away as the sheet rises up to it, and comes back as the sheet goes down.
+                    val searchBar: @Composable BoxScope.() -> Unit = {
+                        val density = LocalDensity.current
+                        val reach = if (tab == AppTab.friends) friendsReach else trainsReach
+                        val barBottom = with(density) { (statusTop + 8.dp + 56.dp).toPx() }
+                        val gap = with(density) { 56.dp.toPx() }
+                        val screenPx = with(density) { screenHeight.toPx() }
+                        val clear = if (rail) 1f else ((screenPx - reach.heightPx - barBottom) / gap).coerceIn(0f, 1f)
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = showsSearchBar && clear > 0.02f,
+                            enter = fadeIn() + slideInVertically { -it / 2 },
+                            exit = fadeOut() + slideOutVertically { -it / 2 },
+                            modifier = if (rail) {
+                                Modifier.padding(top = statusTop + PanelLayout.SideFoot + 12.dp, start = PanelLayout.SideEdge + 12.dp).width(side!!.dp - 24.dp)
+                            } else {
+                                Modifier
+                                    .padding(top = statusTop + 8.dp, start = 16.dp, end = 16.dp)
+                                    .fillMaxWidth()
+                                    .graphicsLayer { alpha = clear; translationY = -(1f - clear) * 24.dp.toPx() }
+                            },
+                        ) {
+                            MapSearchBar(
+                                placeholder = if (tab == AppTab.friends) "Search friends or trains" else "Search trains, stations or PNR",
+                                initials = store.initials,
+                                onSearch = { searchOpen = true },
+                                onProfile = { profileOpen = true },
+                            )
+                        }
+                    }
+
                     val weatherHere = !stationsOpen && tab == AppTab.trains
                     TrainMap(
                         scene = scene,
@@ -263,34 +300,25 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
                         ) { Icon(Icons.Rounded.Search, null) }
                     }
 
+                    // Phone: under the sheets, so a rising sheet covers it rather than sliding beneath it.
+                    if (!rail) searchBar()
+
                     TabPage(tab == AppTab.trains && !stationsOpen) {
-                        HomeView(selectedID = selectedTripID, onSelect = { selectedTripID = it })
+                        CompositionLocalProvider(LocalSheetReach provides trainsReach) {
+                            HomeView(selectedID = selectedTripID, onSelect = { selectedTripID = it })
+                        }
                     }
                     TabPage(tab == AppTab.friends && !stationsOpen) {
-                        FriendsView(focusedID = focusedFriendID, onFocus = { focusedFriendID = it })
+                        CompositionLocalProvider(LocalSheetReach provides friendsReach) {
+                            FriendsView(focusedID = focusedFriendID, onFocus = { focusedFriendID = it })
+                        }
                     }
                     TabPage(tab == AppTab.passport && !stationsOpen) {
                         PassportView(onProfile = { profileOpen = true })
                     }
 
-                    // The search bar over the map (Figma 01): opens search; the avatar opens Profile.
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = showsSearchBar,
-                        enter = fadeIn() + slideInVertically { -it / 2 },
-                        exit = fadeOut() + slideOutVertically { -it / 2 },
-                        modifier = if (rail) {
-                            Modifier.padding(top = statusTop + PanelLayout.SideFoot + 12.dp, start = PanelLayout.SideEdge + 12.dp).width(side!!.dp - 24.dp)
-                        } else {
-                            Modifier.padding(top = statusTop + 8.dp, start = 16.dp, end = 16.dp).fillMaxWidth()
-                        },
-                    ) {
-                        MapSearchBar(
-                            placeholder = if (tab == AppTab.friends) "Search friends or trains" else "Search trains, stations or PNR",
-                            initials = store.initials,
-                            onSearch = { searchOpen = true },
-                            onProfile = { profileOpen = true },
-                        )
-                    }
+                    // Wide: the bar sits in the side column, so it goes over it.
+                    if (rail) searchBar()
                 }
             }
 

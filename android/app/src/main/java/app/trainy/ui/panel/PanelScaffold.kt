@@ -43,6 +43,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -89,6 +90,17 @@ data class PanelLayout(val sideWidth: Dp?) {
 }
 
 val LocalPanelLayout = staticCompositionLocalOf { PanelLayout.BottomSheet }
+
+/**
+ * How far up the screen a tab's bottom sheet reaches, in px, so the search bar
+ * over the map can get out of its way as the sheet rises. The root gives each
+ * tab its own; the sheet that is showing writes into it.
+ */
+class SheetReach {
+    var heightPx by mutableFloatStateOf(0f)
+}
+
+val LocalSheetReach = staticCompositionLocalOf<SheetReach?> { null }
 
 /** Room a side column leaves at its top for the search bar the root draws there (Figma 67). */
 val LocalSideTopSpace = compositionLocalOf { 0.dp }
@@ -222,6 +234,14 @@ private fun BottomSheet(
 
         LaunchedEffect(resetKey) {
             if (resetKey != null) sheet.settle(expand = startExpanded)
+        }
+
+        // Tell the root how high this sheet is while it's the one showing.
+        val reach = LocalSheetReach.current
+        if (reach != null) {
+            LaunchedEffect(reach, hidden) {
+                if (!hidden) snapshotFlow { height.value }.collect { reach.heightPx = it }
+            }
         }
 
         val expanded by remember { derivedStateOf { height.value >= large - 1f } }
