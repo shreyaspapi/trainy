@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { MotionConfig, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Search, TrainFront } from "lucide-react";
 import {
+  ANDROID_BETA_PATH,
   APP_STORE_URL,
   CREDIBILITY_ITEMS,
   FAQS,
@@ -239,16 +240,17 @@ function LandingContent() {
               className="mt-5 text-[15.5px] sm:text-[20px] text-[#9AA2B5] max-w-[650px] leading-[1.5]"
             >
               Live position, platform numbers, coach spots, and delay forecasts for Indian
-              Railways, in one iPhone app.
+              Railways, on iPhone and Android.
             </motion.p>
 
-            {/* App Store download badge */}
+            {/* Store badges: App Store, and the Android beta on Google Play */}
             <motion.div
               initial={{ y: 8 }}
               animate={{ y: 0 }}
               transition={{ duration: 0.6, delay: 0.1, ease: EASE_OUT_EXPO }}
               className="mt-8 flex flex-col items-center gap-3"
             >
+              <div className="flex flex-col sm:flex-row items-center gap-3">
               <a
                 href={APP_STORE_URL}
                 aria-label="Download Trainy on the App Store"
@@ -262,8 +264,23 @@ function LandingContent() {
                   <span className="mt-[3px] text-[23px] font-semibold tracking-[-0.02em]">App Store</span>
                 </span>
               </a>
+              <a
+                href={ANDROID_BETA_PATH}
+                aria-label="Join the Trainy Android beta on Google Play"
+                className="inline-flex items-center gap-2.5 rounded-[14px] bg-black border border-[#A6A6A6] pl-4 pr-5 h-[56px] text-white hover:bg-[#111] hover:border-white transition-colors"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="w-[24px] h-[24px] fill-white">
+                  <path d="M4 2.6c0-1.2 1.3-2 2.4-1.4l15.6 9.4c1 .6 1 2.2 0 2.8L6.4 22.8C5.3 23.4 4 22.6 4 21.4V2.6z" />
+                </svg>
+                <span className="flex flex-col items-start text-left leading-none">
+                  <span className="text-[11px] font-medium tracking-[0.01em]">Android beta on</span>
+                  <span className="mt-[3px] text-[23px] font-semibold tracking-[-0.02em]">Google Play</span>
+                </span>
+              </a>
+              </div>
               <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[12.5px] text-[#7B8499]">
-                <span>Free on iPhone · 8,600+ stations · PNR sync</span>
+                <span className="sm:hidden">Free · iPhone &amp; Android beta · 8,600+ stations</span>
+                <span className="hidden sm:inline">Free on iPhone · Android in beta · 8,600+ stations · PNR sync</span>
                 <span aria-hidden="true" className="hidden sm:inline">·</span>
                 <a
                   href={RAILRADAR_URL}
@@ -1096,16 +1113,25 @@ function LandingContent() {
               Have a good journey.
             </p>
             <p className="text-[17px] sm:text-[19px] text-white/60">
-              Trainy is on the App Store for iPhone.
+              On the App Store for iPhone. <br className="sm:hidden" />
+              Android is in beta on Google Play.
             </p>
 
+            <div className="mt-2 flex flex-col sm:flex-row items-center gap-3.5">
             <a
               href={APP_STORE_URL}
-              className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#3B9BFF] hover:bg-[#5AACFF] transition-colors px-7 py-4 sm:py-[18px] text-[17px] font-semibold text-white shadow-[0_8px_28px_rgba(59,155,255,0.35)]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#3B9BFF] hover:bg-[#5AACFF] transition-colors px-7 py-4 sm:py-[18px] text-[17px] font-semibold text-white shadow-[0_8px_28px_rgba(59,155,255,0.35)]"
             >
               <TrainFront className="w-[18px] h-[18px]" aria-hidden="true" />
               Download on the App Store
             </a>
+            <a
+              href={ANDROID_BETA_PATH}
+              className="inline-flex items-center rounded-full border-[1.5px] border-white/45 hover:border-white hover:bg-white/5 transition-colors px-7 py-4 sm:py-[18px] text-[17px] font-semibold text-white"
+            >
+              Join the Android beta
+            </a>
+            </div>
           </div>
         </section>
       </main>

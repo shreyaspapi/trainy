@@ -3,8 +3,8 @@
   "tagline": "Know your train. Before the platform board.",
   "summary": "A native iPhone app for Indian Railways: live map of India, platform numbers, coach position, historical delay forecasts, Lock Screen Live Activities, family trip sharing, and Trainy Passport.",
   "url": "https://trainy.co.in",
-  "platform": "iOS 26 (iPhone, SwiftUI)",
-  "status": "On the App Store",
+  "platform": "iOS 26 (iPhone, SwiftUI); Android 8 or later (Kotlin, beta on Google Play)",
+  "status": "On the App Store; Android in beta at https://trainy.co.in/android",
   "appStoreUrl": "https://apps.apple.com/app/id6845614058",
   "affiliation": "Independent app; not affiliated with IRCTC or Indian Railways.",
   "privacy": {
