@@ -594,7 +594,7 @@ object LiveUpdateCenter {
             .setColor(TrainyPalette.yellow.toInt())
             .setContentIntent(openIntent(record))
             .setDeleteIntent(broadcast(ACTION_DISMISSED, tripID))
-            .setShortCriticalText(fields.shortCriticalText)
+        fields.shortCriticalText?.let { builder.setShortCriticalText(it) }
         fields.platform?.let { builder.setLargeIcon(Icon.createWithBitmap(platformBadge(it))) }
         if (ending) {
             builder.setOngoing(false).setAutoCancel(true).setTimeoutAfter(endTimeout(record))
@@ -626,16 +626,16 @@ object LiveUpdateCenter {
             builder.setOngoing(false).setAutoCancel(true).setTimeoutAfter(endTimeout(record))
         } else {
             builder.setOngoing(true)
-            builder.addAction(0, "Share trip", shareIntent(tripID, record, fields))
-            builder.addAction(0, "Stop live updates", broadcast(ACTION_STOP, tripID))
+            builder.addAction(R.drawable.ic_action_share, "Share trip", shareIntent(tripID, record, fields))
+            builder.addAction(R.drawable.ic_action_stop, "Stop live updates", broadcast(ACTION_STOP, tripID))
         }
         return builder.build()
     }
 
     @SuppressLint("NewApi")
     private fun actions(tripID: String, record: Record, fields: LiveUpdateFields): List<Notification.Action> = listOf(
-        Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_stat_train), "Share trip", shareIntent(tripID, record, fields)).build(),
-        Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_stat_train), "Stop live updates", broadcast(ACTION_STOP, tripID)).build(),
+        Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_action_share), "Share trip", shareIntent(tripID, record, fields)).build(),
+        Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_action_stop), "Stop live updates", broadcast(ACTION_STOP, tripID)).build(),
     )
 
     /**
