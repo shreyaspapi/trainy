@@ -179,13 +179,18 @@ private struct FollowPromptModifier: ViewModifier {
 
 struct BoardRowView: View {
     let row: BoardRow
+    /// Wide enough for "17:00", growing with the text size.
+    @ScaledMetric(relativeTo: .title3) private var timeWidth: CGFloat = 60
 
     var body: some View {
         HStack(spacing: 12) {
             Text(row.time)
                 .font(.title3.weight(.semibold).monospacedDigit())
                 .foregroundStyle(row.cancelled ? Color.secondary : Color.primary)
-                .frame(width: 60, alignment: .leading)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                // "12:35 pm" needs about half as much room again.
+                .frame(width: DisplayUnits.current.clock == .twelve ? timeWidth * 1.45 : timeWidth, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.name).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
                 Text("\(row.number) · \(row.place)").font(.subheadline).foregroundStyle(Color.secondary).lineLimit(1)

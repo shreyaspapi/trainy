@@ -98,6 +98,9 @@ struct StopRow: View {
     let isLast: Bool
 
     private var done: Bool { stop.state == .departed }
+    // Both grow with the text size, so big text isn't cut off.
+    @ScaledMetric(relativeTo: .callout) private var timeColumn: CGFloat = 62
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 62
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -107,7 +110,7 @@ struct StopRow: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Text(stop.delay).font(.caption).foregroundStyle(stop.delayKind.color).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .frame(width: 62, alignment: .trailing)
+            .frame(width: timeColumn, alignment: .trailing)
 
             rail
 
@@ -122,7 +125,7 @@ struct StopRow: View {
             Spacer(minLength: 4)
             Text(stop.eta).font(.footnote).foregroundStyle(Color.secondary)
         }
-        .frame(height: 62, alignment: .top)
+        .frame(height: height, alignment: .top)
     }
 
     private var rail: some View {
@@ -137,7 +140,7 @@ struct StopRow: View {
             }
             dot.padding(.top, 5)
         }
-        .frame(width: 20, height: 62)
+        .frame(width: 20, height: height)
     }
 
     @ViewBuilder private var dot: some View {
@@ -162,15 +165,17 @@ struct PassingToggleRow: View {
     /// True when the train has left the stop above, so this part of the line is covered.
     let done: Bool
     let action: () -> Void
+    @ScaledMetric(relativeTo: .callout) private var timeColumn: CGFloat = 62
+    @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 30
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Color.clear.frame(width: 62, height: 30)
+                Color.clear.frame(width: timeColumn, height: height)
                 Rectangle()
                     .fill(done ? Color.trainBlue : Color.white.opacity(0.3))
                     .frame(width: 2)
-                    .frame(width: 20, height: 30)
+                    .frame(width: 20, height: height)
                 HStack(spacing: 4) {
                     Text(Passing.summary(count: count))
                     Image(systemName: "chevron.down")
@@ -181,7 +186,7 @@ struct PassingToggleRow: View {
                 .foregroundStyle(Color.secondary)
                 Spacer()
             }
-            .frame(height: 30)
+            .frame(height: height)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -197,13 +202,18 @@ struct PassingStationRow: View {
     let highlighted: Bool
 
     private var done: Bool { station.state == .passed }
+    @ScaledMetric(relativeTo: .callout) private var timeColumn: CGFloat = 62
+    @ScaledMetric(relativeTo: .subheadline) private var plainHeight: CGFloat = 30
+    @ScaledMetric(relativeTo: .subheadline) private var highlightedHeight: CGFloat = 40
 
     var body: some View {
         HStack(spacing: 10) {
             Text(station.time)
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(highlighted ? Color.primary : Color.secondary)
-                .frame(width: 62, alignment: .trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(width: timeColumn, alignment: .trailing)
             ZStack {
                 Rectangle().fill(done ? Color.trainBlue : Color.white.opacity(0.3)).frame(width: 2)
                 if highlighted {
@@ -212,7 +222,7 @@ struct PassingStationRow: View {
                     Circle().fill(done ? Color.trainBlue : Color.white.opacity(0.45)).frame(width: 6, height: 6)
                 }
             }
-            .frame(width: 20, height: highlighted ? 40 : 30)
+            .frame(width: 20, height: highlighted ? highlightedHeight : plainHeight)
             VStack(alignment: .leading, spacing: 0) {
                 Text(station.name)
                     .font(highlighted ? .subheadline.weight(.semibold) : .subheadline)
@@ -228,17 +238,19 @@ struct PassingStationRow: View {
                 .font(.caption2)
                 .foregroundStyle(Color.secondary)
         }
-        .frame(height: highlighted ? 40 : 30)
+        .frame(height: highlighted ? highlightedHeight : plainHeight)
         .accessibilityElement(children: .combine)
     }
 }
 
 struct LivePositionRow: View {
     let text: String
+    @ScaledMetric(relativeTo: .callout) private var timeColumn: CGFloat = 62
+    @ScaledMetric(relativeTo: .subheadline) private var height: CGFloat = 46
 
     var body: some View {
         HStack(spacing: 10) {
-            Color.clear.frame(width: 62, height: 46)
+            Color.clear.frame(width: timeColumn, height: height)
             ZStack {
                 VStack(spacing: 0) {
                     Rectangle().fill(Color.trainBlue).frame(width: 2)
@@ -250,14 +262,14 @@ struct LivePositionRow: View {
                     .frame(width: 24, height: 24)
                     .background(Color.trainYellow, in: Circle())
             }
-            .frame(width: 20, height: 46)
+            .frame(width: 20, height: height)
             VStack(alignment: .leading, spacing: 0) {
                 Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Color.trainYellow).lineLimit(1).minimumScaleFactor(0.8)
                 Text("Live position").font(.caption).foregroundStyle(Color.secondary)
             }
             Spacer()
         }
-        .frame(height: 46)
+        .frame(height: height)
     }
 }
 
