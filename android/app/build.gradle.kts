@@ -84,7 +84,6 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.animation)
     implementation(libs.compose.material3)
-    implementation(libs.compose.material3.window)
     implementation(libs.compose.icons.extended)
     implementation(libs.maps.compose)
     implementation(libs.play.services.maps)

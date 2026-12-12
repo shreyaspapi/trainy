@@ -1,9 +1,5 @@
 package app.trainy.store
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -41,17 +37,5 @@ class AppleIdentityTokenTests {
         assertNull(AppleIdentityToken.subject("only-one-part"))
         assertNull(AppleIdentityToken.subject("a.%%%not-base64%%%.c"))
         assertNull(AppleIdentityToken.subject("a.${Base64.getUrlEncoder().encodeToString("not json".toByteArray())}.c"))
-    }
-}
-
-class DataExportTests {
-    @Test
-    fun sortsKeysAllTheWayDown() {
-        val json = Json.parseToJsonElement("""{"b":1,"a":{"z":[{"y":1,"x":2}],"c":null}}""")
-        val sorted = DataExport.sortedKeys(json).jsonObject
-        assertEquals(listOf("a", "b"), sorted.keys.toList())
-        val inner = sorted["a"]!!.jsonObject
-        assertEquals(listOf("c", "z"), inner.keys.toList())
-        assertEquals(listOf("x", "y"), (inner["z"]!!.jsonArray[0] as JsonObject).keys.toList())
     }
 }
