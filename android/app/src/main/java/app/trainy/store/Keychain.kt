@@ -8,6 +8,7 @@ import kotlinx.serialization.KSerializer
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.util.Base64
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -38,12 +39,15 @@ class Keychain(context: Context) {
         }
         return try {
             open(stored)
-        } catch (_: GeneralSecurityException) {
+        } catch (_: AEADBadTagException) {
             // The key can't open it (the Keystore was reset): it is gone for good.
             prefs.edit().remove(account).apply()
             null
         } catch (_: IllegalArgumentException) {
             prefs.edit().remove(account).apply()
+            null
+        } catch (_: GeneralSecurityException) {
+            // The Keystore failing for a moment: kept, to be read next time.
             null
         } catch (_: RuntimeException) {
             // The Keystore failing for a moment (ProviderException): kept, to be read next time.
