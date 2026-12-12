@@ -28,7 +28,7 @@ struct FAQPage: View {
         ),
         Entry(
             question: "How do friends and share codes work?",
-            answer: "Sign in with Apple and you get a 6-letter share code. Enter a friend's code and you become friends both ways: each of you sees the other's upcoming trains. Remove a friend at any time and they stop seeing yours. Friends are free."
+            answer: "Sign in with Apple and you get a 6-letter share code. Enter a friend's code and you become friends both ways: each of you sees the other's upcoming trains. Remove a friend at any time and your trains and Passport are hidden from them. Friends are free."
         ),
         Entry(
             question: "What does Trainy keep about me?",

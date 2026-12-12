@@ -148,7 +148,7 @@ struct PassportView: View {
         return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(s.delayHours).font(.system(size: 60, weight: .bold))
-                Text(Passport.delayIsInHours(s) ? "hours lost to delays" : "lost to delays").font(.title3.weight(.semibold))
+                Text(Passport.delayLabel(s)).font(.title3.weight(.semibold))
                 Text(s.delayNote).font(.subheadline).opacity(0.72)
             }
             linkRow("Delay Report", ink: Color.white) { openReport(.delays) }
@@ -309,8 +309,15 @@ struct PastTripRow: View {
 /// The breakdown behind the three "All … Stats" buttons.
 struct PassportStatsView: View {
     let topic: PassportTopic
-    let trips: [PastTrip]
     let title: String
+    /// Cancelled trains were never travelled, so they count towards nothing, as on the card.
+    private let trips: [PastTrip]
+
+    init(topic: PassportTopic, trips: [PastTrip], title: String) {
+        self.topic = topic
+        self.trips = Passport.travelled(trips)
+        self.title = title
+    }
 
     private var heading: String {
         switch topic {
@@ -857,7 +864,7 @@ struct PassportSections: View {
     private var tripsSection: some View {
         section(
             "Trips",
-            share: "I took \(insights.trips) train \(insights.trips == 1 ? "trip" : "trips") (\(period)) — tracked with Trainy."
+            share: "I took \(insights.trips) train \(insights.trips == 1 ? "trip" : "trips") (\(period)). Tracked with Trainy."
         ) {
             Text("\(insights.trips)").font(.system(size: 56, weight: .bold).monospacedDigit())
             VStack(alignment: .leading, spacing: 2) {

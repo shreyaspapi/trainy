@@ -195,7 +195,7 @@ struct ManageFriendView: View {
             } message: {
                 Text(friend.shareCode == nil
                      ? "The trains you added for them are removed from this phone."
-                     : "You stop seeing their trains. They can still see yours until you hide them.")
+                     : "You stop seeing their trains, and your trains and Passport are hidden from them.")
             }
         }
     }
@@ -334,7 +334,7 @@ struct FriendPassportView: View {
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(stats.delayHours).font(.system(size: 60, weight: .bold))
-                Text(Passport.delayIsInHours(stats) ? "hours lost to delays" : "lost to delays").font(.title3.weight(.semibold))
+                Text(Passport.delayLabel(stats)).font(.title3.weight(.semibold))
                 Text(stats.delayNote).font(.subheadline).opacity(0.72)
             }
             Text("Arrived on time: \(Int((Double(period.knownDelays - period.delayedTrips) / Double(period.knownDelays) * 100).rounded()))%")

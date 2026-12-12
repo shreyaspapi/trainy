@@ -251,7 +251,7 @@ struct FriendsView: View {
                         if focusedID == friend.id { focusedID = nil }
                         withAnimation(.snappy) { store.removeFriend(id: friend.id) }
                     } label: {
-                        Label("Stop following", systemImage: "person.badge.minus")
+                        Label("Remove Friend", systemImage: "person.badge.minus")
                     }
                 }
                 if friend.id != list.last?.id {
@@ -539,6 +539,12 @@ struct MyCodeCard: View {
                         .padding(.vertical, 8)
                 }
                 .buttonStyle(.glassProminent)
+            } else if !store.isSignedIn {
+                // Codes belong to an account, like friends, so they stay linked both ways.
+                Text("Sign in with Apple to get your code. Friends who enter it see every train in My Trains, and you see theirs. Your PNR and seat stay private.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+                AppleSignInButton()
             } else {
                 Text("Friends who enter your code see every train in My Trains, including ones you add later. Your PNR and seat stay private.")
                     .font(.subheadline)
