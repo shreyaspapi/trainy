@@ -191,7 +191,11 @@ class WakeAlarmReceiver : BroadcastReceiver() {
         if (canUseFullScreenIntent(context)) builder.setFullScreenIntent(open, true)
         val notification = builder.build()
         notification.flags = notification.flags or android.app.Notification.FLAG_INSISTENT
-        runCatching { NotificationManagerCompat.from(context).notify(WAKE_ID, notification) }
+        try {
+            NotificationManagerCompat.from(context).notify(WAKE_ID, notification)
+        } catch (_: SecurityException) {
+            // Notifications turned off for Trainy: nothing can ring.
+        }
     }
 
     private companion object {
