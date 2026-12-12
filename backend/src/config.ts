@@ -121,6 +121,10 @@ const EnvSchema = z.object({
   RATE_LIMIT_PER_MINUTE: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(300)),
   TRUST_PROXY: z.preprocess(blankAsUnset, z.enum(['true', 'false', '1', '0']).default('false')),
   DATA_DIR: z.preprocess(blankAsUnset, z.string().default('./data')),
+  /** Bearer token for `GET /v1/admin/stats`; unset turns the admin route off. At least 32 characters. */
+  ADMIN_TOKEN: z.preprocess(blankAsUnset, z.string().trim().min(32).optional()),
+  /** Browser origins allowed to call the admin route (the dashboard at trainy.co.in/admin). */
+  ADMIN_ORIGINS: z.preprocess(blankAsUnset, z.string().default('https://trainy.co.in,https://www.trainy.co.in,http://localhost:3000')),
   /** Bundle IDs whose Sign in with Apple tokens are accepted. The XTL- one is xtool's development signing. */
   APPLE_AUDIENCES: z.preprocess(
     blankAsUnset,
@@ -206,6 +210,8 @@ export interface Config {
   rateLimitPerMinute: number;
   trustProxy: boolean;
   dataDir: string;
+  /** `GET /v1/admin/stats`; `undefined` when ADMIN_TOKEN is unset. */
+  admin: { token: string; origins: string[] } | undefined;
   logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
   apple: {
     /** Bundle IDs, plus the Services ID when set. */
@@ -287,6 +293,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     rateLimitPerMinute: values.RATE_LIMIT_PER_MINUTE,
     trustProxy: values.TRUST_PROXY === 'true' || values.TRUST_PROXY === '1',
     dataDir: values.DATA_DIR,
+    admin: values.ADMIN_TOKEN
+      ? { token: values.ADMIN_TOKEN, origins: values.ADMIN_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean) }
+      : undefined,
     logLevel: values.LOG_LEVEL,
     apple: {
       audiences: [...new Set([...values.APPLE_AUDIENCES, ...(values.APPLE_SERVICES_ID ? [values.APPLE_SERVICES_ID] : [])])],

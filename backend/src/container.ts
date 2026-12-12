@@ -11,6 +11,8 @@
 import { join } from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
 import { FileAccountRepository, type AccountRepository } from './accounts/AccountRepository.js';
+import { buildAdminStats } from './admin/AdminStats.js';
+import { UsageTracker } from './admin/UsageTracker.js';
 import { AccountService } from './accounts/AccountService.js';
 import {
   AppleRestRevoker,
@@ -61,6 +63,8 @@ export interface ContainerOverrides {
   appleVerifier?: AppleIdentityVerifier;
   appleRevoker?: AppleTokenRevoker;
   pushRepository?: PushRepository;
+  /** Daily client counts; tests pass one without a file. */
+  usage?: UsageTracker;
   pushSender?: PushSender;
   fcmSender?: FcmPushSender;
   /** WeatherKit; by default built from the config with `fetch`. */
@@ -200,13 +204,12 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     observer: stationStats,
   });
 
-  const shares = new ShareService({
-    repository: overrides.shareRepository ?? new JsonFileShareRepository(join(config.dataDir, 'shares.json')),
-    clock,
-  });
+  const shareRepository = overrides.shareRepository ?? new JsonFileShareRepository(join(config.dataDir, 'shares.json'));
+  const shares = new ShareService({ repository: shareRepository, clock });
+  const accountRepository = overrides.accountRepository ?? new FileAccountRepository(join(config.dataDir, 'accounts'));
 
   const accounts = new AccountService({
-    repository: overrides.accountRepository ?? new FileAccountRepository(join(config.dataDir, 'accounts')),
+    repository: accountRepository,
     verifier: overrides.appleVerifier ?? new JwksAppleIdentityVerifier(config.apple.audiences),
     revoker:
       overrides.appleRevoker ??
@@ -231,8 +234,9 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
   const fcm =
     overrides.fcmSender ??
     (config.push.fcm ? new FcmSender({ account: config.push.fcm, clock, fetch: overrides.fetch, logger }) : new DisabledFcmSender());
+  const pushRepository = overrides.pushRepository ?? filePushRepository(config.dataDir);
   const push = new PushService({
-    repository: overrides.pushRepository ?? filePushRepository(config.dataDir),
+    repository: pushRepository,
     clock,
     sender,
     fcm,
@@ -240,6 +244,24 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
   });
   const watcher = new PushWatcher({ rail, push, sender, fcm, clock, logger, topic: config.push.topic, maxRuns: config.push.maxRuns });
   const weather = overrides.weather ?? new WeatherService({ key: config.weather.key, clock, fetch: overrides.fetch, logger });
+  const usage = overrides.usage ?? new UsageTracker({ path: join(config.dataDir, 'usage.json'), clock });
+  const admin = config.admin
+    ? {
+        ...config.admin,
+        stats: async () =>
+          buildAdminStats({
+            now: clock.now(),
+            accounts: await accountRepository.list(),
+            devices: pushRepository.devices.list(),
+            liveActivities: pushRepository.liveActivities.size,
+            startTokens: pushRepository.startTokens.size,
+            liveUpdates: pushRepository.liveUpdates.size,
+            shares: await shareRepository.list(),
+            usage: usage.snapshot(),
+            providers: router.status(),
+          }),
+      }
+    : undefined;
   const stationPoller = new StationBoardPoller({ rail, logger, stations: config.stationPoll.stations, cycleMinutes: config.stationPoll.cycleMinutes });
 
   return {
@@ -260,5 +282,7 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     rateLimitPerMinute: config.rateLimitPerMinute,
     pushRegistrationsPerMinute: config.push.registrationsPerMinute,
     trustProxy: config.trustProxy,
+    usage,
+    admin,
   };
 }

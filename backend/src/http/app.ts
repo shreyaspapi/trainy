@@ -4,6 +4,8 @@
  */
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyError, type FastifyInstance } from 'fastify';
 import type { AccountService } from '../accounts/AccountService.js';
+import type { AdminStats } from '../admin/AdminStats.js';
+import type { UsageTracker } from '../admin/UsageTracker.js';
 import type { ErrorEnvelope, ProviderName } from '../domain/contract.js';
 import { AppError, httpStatusFor, type ErrorCode } from '../domain/errors.js';
 import { maskPnrsInText } from '../domain/pnr.js';
@@ -51,6 +53,10 @@ export interface AppDeps {
   pushRegistrationsPerMinute?: number;
   /** Take the client address from `X-Forwarded-For` (only behind a trusted reverse proxy). */
   trustProxy?: boolean;
+  /** Anonymous daily client counts; fed by every `/v1/` request, saved when the app closes. */
+  usage?: UsageTracker;
+  /** `GET /v1/admin/stats`; without it the route is absent. */
+  admin?: { token: string; origins: string[]; stats: () => Promise<AdminStats> };
 }
 
 /** A request URL fit for the log: PNRs masked, push tokens and weather positions left out. */
@@ -87,6 +93,13 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   registerRateLimit(app, { perMinute: deps.rateLimitPerMinute ?? 0, clock: deps.clock });
 
+  if (deps.usage) {
+    const usage = deps.usage;
+    app.addHook('onRequest', async (request) => {
+      if (request.url.startsWith('/v1/') && !request.url.startsWith('/v1/admin')) usage.record(request.ip, request.headers['user-agent']);
+    });
+  }
+
   app.addHook('onResponse', async (request, reply) => {
     request.log.info(
       {
@@ -122,6 +135,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     deps.stationPoller?.stop();
     deps.cacheSnapshot?.stop();
     deps.stationStats?.close();
+    deps.usage?.stop();
   });
 
   registerRoutes(app, deps);

@@ -1,8 +1,9 @@
 /** The HTTP contract: one handler per endpoint, each a thin validate → service → envelope. */
-import type { FastifyInstance } from 'fastify';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { androidAppleRedirect, parseFormBody } from '../accounts/AppleWebRedirect.js';
 import { SyncDataSchema, type Health, type Meta } from '../domain/contract.js';
-import { BadRequestError, UpstreamUnavailableError } from '../domain/errors.js';
+import { BadRequestError, UnauthorizedError, UpstreamUnavailableError } from '../domain/errors.js';
 import { startDateAt } from '../domain/refresh.js';
 import { istDateOf, toIstIso } from '../domain/time.js';
 import type { ServiceResult } from '../services/RailService.js';
@@ -61,6 +62,33 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
   /** Envelope for data that originates here (shares) rather than at the rail provider. */
   const fresh = <T>(data: T) =>
     envelope({ data, fetchedAt: clock.now(), readingAt: clock.now(), cached: false, stale: false, source: deps.providerName });
+
+  if (deps.admin) {
+    const admin = deps.admin;
+    const digest = (value: string) => createHash('sha256').update(value).digest();
+    const expected = digest(admin.token);
+    // Only the dashboard's own origins may read the answer from a browser.
+    const allowOrigin = (request: FastifyRequest, reply: FastifyReply) => {
+      const origin = request.headers.origin;
+      reply.header('Vary', 'Origin');
+      if (typeof origin === 'string' && admin.origins.includes(origin)) reply.header('Access-Control-Allow-Origin', origin);
+    };
+    app.options('/v1/admin/stats', async (request, reply) => {
+      allowOrigin(request, reply);
+      reply.header('Access-Control-Allow-Methods', 'GET');
+      reply.header('Access-Control-Allow-Headers', 'Authorization');
+      reply.header('Access-Control-Max-Age', '600');
+      return reply.status(204).send();
+    });
+    app.get('/v1/admin/stats', async (request, reply) => {
+      allowOrigin(request, reply);
+      reply.header('Cache-Control', 'no-store');
+      const header = request.headers.authorization;
+      const given = typeof header === 'string' ? /^Bearer (\S+)$/.exec(header.trim())?.[1] : undefined;
+      if (!given || !timingSafeEqual(digest(given), expected)) throw new UnauthorizedError('That admin token is not right.');
+      return { data: await admin.stats() };
+    });
+  }
 
   app.get('/health', async (): Promise<Health> => {
     const { used, limit } = deps.budget();

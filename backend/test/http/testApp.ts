@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { MemoryAccountRepository } from '../../src/accounts/AccountRepository.js';
+import { UsageTracker } from '../../src/admin/UsageTracker.js';
 import { MemoryBudgetStore } from '../../src/budget/stores.js';
 import { loadConfig } from '../../src/config.js';
 import { createContainer, type ContainerOverrides } from '../../src/container.js';
@@ -33,6 +34,7 @@ export function createTestApp(env: Record<string, string> = {}, overrides: Conta
     accountRepository: new MemoryAccountRepository(),
     pushRepository: memoryPushRepository(),
     stationStatsRepository: new MemoryStationStatsRepository(),
+    usage: new UsageTracker({ clock }),
     retryDelayMs: 0,
     ...overrides,
   });
