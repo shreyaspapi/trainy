@@ -273,3 +273,59 @@ import Testing
         #expect(Format.shortTrainName("Express") == "Express")
     }
 }
+
+/// From the December 2026 iOS audit.
+@Suite struct AuditTests {
+    let now = Fixtures.date("2026-12-09T22:10:00+05:30")
+
+    /// A booking may only fall back to an undated run when that run is the
+    /// booked one: same boarding station, same day.
+    @Test func undatedRunStandsInOnlyForTheBookedDay() throws {
+        let train = try Fixtures.decode(TrainDTO.self, Fixtures.runningTrain)
+        #expect(TripBuilder.run(train, leaves: "MMCT", on: "2026-12-09"))
+        // Ratlam is reached after midnight, on day 2 of the run.
+        #expect(TripBuilder.run(train, leaves: "RTM", on: "2026-12-10"))
+        #expect(!TripBuilder.run(train, leaves: "RTM", on: "2026-12-09"))
+        // Today's train for a ticket on another day, or for a station it doesn't call at.
+        #expect(!TripBuilder.run(train, leaves: "MMCT", on: "2026-12-16"))
+        #expect(!TripBuilder.run(train, leaves: "BPL", on: "2026-12-09"))
+    }
+
+    /// Two trains added for the same friend make one row: the one on its way first.
+    @Test func friendWithTwoTrainsShowsTheRunningOne() throws {
+        let running = try Fixtures.decode(TrainDTO.self, Fixtures.runningTrain)
+        let upcoming = try Fixtures.decode(TrainDTO.self, Fixtures.upcomingTrain)
+        let trips = [
+            TripBuilder.trip(train: upcoming, fromCode: nil, toCode: nil, pnr: nil, now: now),
+            TripBuilder.trip(train: running, fromCode: nil, toCode: nil, pnr: nil, now: now),
+        ]
+        #expect(TripBuilder.shownFriendTrip(trips) == 1)
+        #expect(TripBuilder.shownFriendTrip([]) == nil)
+        #expect(TripBuilder.friendKey("  Maa ") == TripBuilder.friendKey("maa"))
+    }
+
+    /// Nothing on its way: the next train to leave, not the one that arrived.
+    @Test func friendWithNoTrainRunningShowsTheNextOne() throws {
+        let running = try Fixtures.decode(TrainDTO.self, Fixtures.runningTrain)
+        let upcoming = try Fixtures.decode(TrainDTO.self, Fixtures.upcomingTrain)
+        let trips = [
+            // Got off at Vadodara, so this one has arrived though the train runs on.
+            TripBuilder.trip(train: running, fromCode: "MMCT", toCode: "BRC", pnr: nil, now: now),
+            TripBuilder.trip(train: upcoming, fromCode: nil, toCode: nil, pnr: nil, now: now),
+        ]
+        #expect(trips[0].hasArrived)
+        #expect(TripBuilder.shownFriendTrip(trips) == 1)
+        // Only arrived ones left: the one that arrived last.
+        #expect(TripBuilder.shownFriendTrip([trips[0]]) == 0)
+    }
+
+    @Test func oneHourLostIsSingular() {
+        func stats(_ hours: String) -> PassportStats {
+            PassportStats(title: "", trips: "1", tripsNote: "", distance: "", distanceNote: "", time: "", stations: "", states: "",
+                          delayHours: hours, delayNote: "", topTrain: "", topTrainTrips: "")
+        }
+        #expect(Passport.delayLabel(stats("1")) == "hour lost to delays")
+        #expect(Passport.delayLabel(stats("3")) == "hours lost to delays")
+        #expect(Passport.delayLabel(stats("45m")) == "lost to delays")
+    }
+}

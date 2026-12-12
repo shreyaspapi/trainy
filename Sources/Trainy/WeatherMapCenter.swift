@@ -17,11 +17,17 @@ final class WeatherMapCenter {
     private(set) var loading = false
 
     @ObservationIgnored private var cache: [String: (fetched: Date, spot: WeatherSpot)] = [:]
+    /// Counts the loads asked for. A load whose answer comes back after a
+    /// newer one was asked (Weather switched off, another train) drops it.
+    @ObservationIgnored private var generation = 0
 
     func load(trip: Trip?, layer: WeatherLayer) async {
+        generation += 1
+        let current = generation
         guard layer != .none, let trip, !trip.isSample, !trip.hasArrived else {
             spots = []
             shownKey = nil
+            loading = false
             return
         }
         let key = "\(trip.id)|\(layer.rawValue)"
@@ -30,7 +36,6 @@ final class WeatherMapCenter {
         // Stations the train has already passed don't matter for a forecast.
         if layer == .forecast { points = points.filter { $0.time > now.addingTimeInterval(-1800) } }
         loading = true
-        defer { loading = false }
         var result: [WeatherSpot] = []
         await withTaskGroup(of: WeatherSpot?.self) { group in
             for point in points {
@@ -38,6 +43,10 @@ final class WeatherMapCenter {
             }
             for await spot in group { if let spot { result.append(spot) } }
         }
+        // A newer load owns `loading` and the spots.
+        guard current == generation else { return }
+        loading = false
+        guard !Task.isCancelled else { return }
         let order = points.map(\.code)
         spots = result.sorted { (order.firstIndex(of: $0.code) ?? 0) < (order.firstIndex(of: $1.code) ?? 0) }
         shownKey = key

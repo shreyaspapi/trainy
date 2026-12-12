@@ -168,9 +168,7 @@ struct WelcomeView: View {
         .safeAreaInset(edge: .bottom) {
             Button { store.hasOnboarded = true } label: {
                 Text(store.isSignedIn ? "Done" : "Continue")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .primaryLabel()
             }
             .buttonStyle(.glassProminent)
             .tint(Color.accentBlue)
@@ -210,9 +208,7 @@ struct WelcomeView: View {
                     .textContentType(.givenName)
                     .submitLabel(.done)
                     .focused($editing)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .trainyField()
                 Text("Friends see this when you share your trains.")
                     .font(.footnote)
                     .foregroundStyle(Color.secondary)

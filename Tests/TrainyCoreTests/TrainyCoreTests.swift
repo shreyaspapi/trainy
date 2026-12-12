@@ -626,7 +626,7 @@ import Testing
         let short = Passport.machineLines(name: "Shreyas P", period: "2026", firstTrip: "2024-12-21", home: nil, issued: issued)
         #expect(short[0] == "2026<<SHREYAS<P<<MEMBER21DEC24<<<<<<<@TRAINY")
         #expect(lines[1].hasPrefix("ISSUED10DEC26NDLS<"))
-        #expect(lines[1].hasSuffix("TRAINY.APP"))
+        #expect(lines[1].hasSuffix("TRAINY.CO.IN"))
         // A very long name is cut, never overflows.
         let long = Passport.machineLines(name: String(repeating: "A", count: 80), period: "2026", firstTrip: nil, home: nil, issued: issued)
         #expect(long.allSatisfy { $0.count == 44 })

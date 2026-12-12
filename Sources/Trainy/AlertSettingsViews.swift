@@ -31,12 +31,17 @@ struct MyTrainAlertsView: View {
                 title: "Platform and Coach",
                 detail: "Your platform as soon as it's announced or changed, and where your coach stops.",
                 isOn: $store.notifyPlatform,
-                locked: !store.isProMember
+                // A Journey Pass brings these for its own train; the server
+                // is told per train (see PushCenter).
+                locked: !store.hasProOnAnyTrip
             ) { showPro = true }
+            if !store.isProMember, store.hasProOnAnyTrip {
+                SettingsFootnote("Your Journey Pass turns these on for the train it was bought for.")
+            }
             AlertToggleCard(
                 symbol: "map.fill",
                 title: "Along the Way",
-                detail: "When your train leaves and when it starts losing or making up time on the way.",
+                detail: "When your train leaves your station, and when your stop is the next one.",
                 isOn: $store.notifyJourney
             )
             AlertToggleCard(
@@ -158,13 +163,20 @@ struct FriendLevelPicker: View {
     let onPro: () -> Void
     let onSelect: (FriendAlertLevel) -> Void
 
+    /// What actually applies: a Pro level kept after Pro ended works as the
+    /// basics, so that is what shows as chosen (never chosen and locked at once).
+    private var effective: FriendAlertLevel? {
+        guard let selected else { return nil }
+        return selected.needsPro && !isPro ? .basics : selected
+    }
+
     var body: some View {
         ForEach(FriendAlertLevel.allCases, id: \.self) { level in
             let locked = level.needsPro && !isPro
             Button {
                 if locked { onPro() } else { withAnimation(.snappy) { onSelect(level) } }
             } label: {
-                LevelCard(symbol: level.symbol, title: level.title, detail: level.detail, selected: selected == level, pro: level.needsPro, locked: locked)
+                LevelCard(symbol: level.symbol, title: level.title, detail: level.detail, selected: effective == level, pro: level.needsPro, locked: locked)
             }
             .buttonStyle(.plain)
         }
@@ -190,7 +202,7 @@ struct LevelCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(title).font(.headline)
-                    if pro { ProTag() }
+                    if pro { ProBadge() }
                 }
                 Text(detail).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true)
             }
@@ -228,7 +240,7 @@ struct AlertToggleCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(title).font(.headline)
-                    if locked { ProTag() }
+                    if locked { ProBadge() }
                 }
                 Text(detail).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true)
             }
@@ -249,19 +261,6 @@ struct AlertToggleCard: View {
     }
 }
 
-/// The small purple PRO label.
-struct ProTag: View {
-    var body: some View {
-        Text("PRO")
-            .font(.system(size: 10, weight: .heavy))
-            .tracking(0.5)
-            .foregroundStyle(Color.white)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(Color.proPurple, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-    }
-}
-
 /// "Get Trainy Pro" strip at the top of a page.
 struct ProBanner: View {
     let text: String
@@ -270,14 +269,14 @@ struct ProBanner: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                ProTag()
+                ProBadge()
                 Text(text).font(.subheadline).multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary)
             }
             .padding(14)
-            .background(Color.proPurple.opacity(0.18), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.proPurple.opacity(0.4), lineWidth: 1))
+            .background(Color.trainYellow.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.trainYellow.opacity(0.35), lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

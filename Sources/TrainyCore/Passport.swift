@@ -65,6 +65,13 @@ public enum Passport {
     /// True when the delay figure is in whole hours (the card says "hours lost"), false for minutes.
     public static func delayIsInHours(_ stats: PassportStats) -> Bool { !stats.delayHours.hasSuffix("m") }
 
+    /// The words under the delay figure: "hour lost to delays" for 1, "hours lost
+    /// to delays" for more, and "lost to delays" when the figure is in minutes.
+    public static func delayLabel(_ stats: PassportStats) -> String {
+        guard delayIsInHours(stats) else { return "lost to delays" }
+        return stats.delayHours == "1" ? "hour lost to delays" : "hours lost to delays"
+    }
+
     /// The trips that actually ran.
     public static func travelled(_ trips: [PastTrip]) -> [PastTrip] { trips.filter { $0.cancelled != true } }
 
@@ -227,7 +234,7 @@ extension Passport {
         let lead = "\(clean(period))<<"
         let room = max(0, 44 - ending.count - lead.count - member.count)
         let first = pad(lead + String(clean(name).prefix(room)) + member, ending: ending)
-        let second = pad("ISSUED\(stamp(issued))\(clean(home ?? ""))", ending: "TRAINY.APP")
+        let second = pad("ISSUED\(stamp(issued))\(clean(home ?? ""))", ending: "TRAINY.CO.IN")
         return [first, second]
     }
 }

@@ -120,15 +120,15 @@ struct SearchSheet: View {
                 .onSubmit(submit)
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(Color.secondary)
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color.secondary)
+                        .touchArea(vertical: 11, horizontal: 11)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear")
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .trainyField()
     }
 
     /// The return key opens the most likely match.
@@ -287,9 +287,7 @@ struct StationList: View {
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .trainyField()
             LazyVStack(spacing: 0) {
                 ForEach(stations) { station in
                     Button { onPick(station) } label: {
@@ -368,6 +366,8 @@ struct FindTrainsContent: View {
                         .font(.system(size: 15, weight: .semibold))
                         .frame(width: 40, height: 40)
                         .background(Color.white.opacity(0.12), in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Swap stations")
@@ -386,6 +386,8 @@ struct FindTrainsContent: View {
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)
                                 .background(index == day ? Color.accentBlue : Color.white.opacity(0.08), in: Capsule())
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
@@ -571,7 +573,9 @@ struct AddTrainContent: View {
     @State private var text: String
     /// Look the train up as soon as the view appears (used from Search).
     private let autoSearch: Bool
-    @State private var date = Date()
+    /// The day the run starts; nil until one is picked, which finds the run
+    /// on its way now or the next one (a train that doesn't run today included).
+    @State private var date: Date?
     @State private var pending: PendingTrip?
     @State private var message: String?
     @State private var working = false
@@ -598,9 +602,7 @@ struct AddTrainContent: View {
                 TextField("Friend's name", text: $friendName)
                     .textContentType(.name)
                     .submitLabel(.next)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(Color.white.opacity(0.1), in: Capsule())
+                    .trainyField()
                     .onChange(of: friendName) { _, value in
                         if value.count > 40 { friendName = String(value.prefix(40)) }
                         added = false
@@ -623,26 +625,43 @@ struct AddTrainContent: View {
                     .focused($focused)
                     .submitLabel(.search)
                     .onSubmit { Task { await search() } }
+                    .toolbar {
+                        // The number pad has no return key.
+                        if byPNR {
+                            ToolbarItemGroup(placement: .keyboard) {
+                                Spacer()
+                                Button("Look Up") { Task { await search() } }
+                                    .fontWeight(.semibold)
+                                    .disabled(!canSearch)
+                            }
+                        }
+                    }
                 if !text.isEmpty {
                     Button { text = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(Color.secondary)
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(Color.secondary)
+                            .touchArea(vertical: 11, horizontal: 11)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Clear")
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(Color.white.opacity(0.1), in: Capsule())
+            .trainyField()
 
             if !byPNR {
-                DatePicker("Journey starts", selection: $date, displayedComponents: .date)
+                DatePicker("Journey starts", selection: Binding(get: { date ?? Date() }, set: { date = $0 }), displayedComponents: .date)
                     // Train days are Indian days: picking 10 Dec must ask for
                     // 2026-12-10, not the next day for someone west of India in the evening.
                     .environment(\.timeZone, IST.zone)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
                     .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                if date == nil {
+                    // Not every train runs every day, so today could miss it.
+                    Text("Finds the run on its way now, or the next one. Pick a day to choose another.")
+                        .font(.footnote)
+                        .foregroundStyle(Color.secondary)
+                }
                 if pending == nil, !suggestions.isEmpty, digits.count != 5 {
                     VStack(spacing: 0) {
                         ForEach(suggestions.prefix(6)) { train in
@@ -674,10 +693,10 @@ struct AddTrainContent: View {
                     if working { ProgressView() }
                     Text(working ? "Looking…" : (byPNR ? "Find booking" : "Find train")).font(.headline)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+                .primaryLabel()
             }
-            .buttonStyle(.glass)
+            // The main action until something is found; then adding it is.
+            .mainButtonStyle(prominent: pending == nil)
             .disabled(!canSearch)
 
             if let message {
@@ -693,7 +712,7 @@ struct AddTrainContent: View {
             added = false
             message = nil
         }
-        .onChange(of: IST.isoDay(date)) { _, _ in
+        .onChange(of: date.map(IST.isoDay)) { _, _ in
             // A result for another day must not be added under the new one.
             pending = nil
             added = false
@@ -747,7 +766,7 @@ struct AddTrainContent: View {
     }
 
     private var query: String {
-        byPNR ? "pnr:\(digits)" : "train:\(digits):\(IST.isoDay(date))"
+        byPNR ? "pnr:\(digits)" : "train:\(digits):\(date.map(IST.isoDay) ?? "next")"
     }
 
     @ViewBuilder private func found(_ pending: PendingTrip) -> some View {
@@ -782,9 +801,7 @@ struct AddTrainContent: View {
             withAnimation(.snappy) { added = true }
         } label: {
             Label(addTitle(pending), systemImage: added ? "checkmark" : "plus")
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+                .primaryLabel()
         }
         .buttonStyle(.glassProminent)
         .disabled(added || (forFriend && cleanName.isEmpty))

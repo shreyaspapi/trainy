@@ -192,6 +192,23 @@ struct EndpointLabel: View {
     }
 }
 
+/// The PRO label, the same everywhere something is part of Trainy Pro.
+struct ProBadge: View {
+    /// Swaps the colours for a yellow background, such as the Pro pass itself.
+    var onYellow = false
+
+    var body: some View {
+        Text("PRO")
+            .font(.caption2.weight(.heavy))
+            .tracking(0.6)
+            .foregroundStyle(onYellow ? Color.trainYellow : Color.onYellow)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(onYellow ? Color.onYellow : Color.trainYellow, in: Capsule())
+            .accessibilityLabel("Trainy Pro")
+    }
+}
+
 struct GlassIconButton: View {
     let systemImage: String
     let label: String
@@ -260,6 +277,52 @@ struct SheetScaffold<Content: View>: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .formSheetOnPad()
+    }
+}
+
+// MARK: - Fields and main buttons
+
+extension View {
+    /// The one look for text fields: a soft rounded box, 48 points tall at
+    /// the default text size. Apply it to the field, or to the row holding
+    /// the field with its icon and clear button.
+    func trainyField() -> some View {
+        padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(minHeight: 48)
+            .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    /// The label of a full-width main button: bold and edge to edge, the
+    /// same height everywhere. Pair it with `mainButtonStyle`.
+    func primaryLabel() -> some View {
+        font(.headline)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+    }
+
+    /// Filled glass for the screen's main action, plain glass for the others.
+    @ViewBuilder func mainButtonStyle(prominent: Bool = true) -> some View {
+        if prominent {
+            buttonStyle(.glassProminent)
+        } else {
+            buttonStyle(.glass)
+        }
+    }
+}
+
+// MARK: - Touch areas
+
+extension View {
+    /// Takes touches a little beyond what is drawn, so a small control
+    /// reaches the 44-point minimum, without moving anything around it. Use
+    /// it on a button's label.
+    func touchArea(vertical: CGFloat = 0, horizontal: CGFloat = 0) -> some View {
+        padding(.vertical, vertical)
+            .padding(.horizontal, horizontal)
+            .contentShape(Rectangle())
+            .padding(.vertical, -vertical)
+            .padding(.horizontal, -horizontal)
     }
 }
 

@@ -101,6 +101,8 @@ struct TrainDetailPanel: View {
     /// Opens Trainy Pro for this train, from a locked section.
     var onPro: () -> Void = {}
     @State private var punctuality: Punctuality?
+    /// The big departure and arrival times grow with the text size.
+    @ScaledMetric(relativeTo: .largeTitle) private var timeSize: CGFloat = 46
 
     var body: some View {
         let pro = store.hasPro(tripID: trip.id)
@@ -235,8 +237,12 @@ struct TrainDetailPanel: View {
             .buttonStyle(.plain)
             .accessibilityHint("Opens the station board")
             HStack(alignment: .firstTextBaseline) {
-                Text(time).font(.system(size: 46, weight: .bold).monospacedDigit())
-                Spacer()
+                // "12:35 pm" on a 12-hour clock stays on one line.
+                Text(time)
+                    .font(.system(size: timeSize, weight: .bold).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                Spacer(minLength: 8)
                 if platform != "–" {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text("PLATFORM").font(.caption2.weight(.semibold)).foregroundStyle(Color.secondary)
@@ -587,7 +593,7 @@ struct TrainDetailPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Where's My Train?").font(.title2.bold())
-                Text(trip.formation.isEmpty ? trip.name : "\(trip.formation.count) coaches · \(trip.name)")
+                Text(trip.formation.isEmpty ? trip.name : "\(trip.coaches.count) coaches · \(trip.name)")
                     .font(.subheadline)
                     .foregroundStyle(Color(hex: 0xB9D4FF))
             }
@@ -679,9 +685,11 @@ struct TrainDetailPanel: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.accentBlue)
-            Link("Data by RailRadar", destination: TrainyLinks.railRadar)
-                .font(.caption2)
-                .foregroundStyle(Color.secondary)
+            Link(destination: TrainyLinks.railRadar) {
+                Text("Data by RailRadar").touchArea(vertical: 14, horizontal: 6)
+            }
+            .font(.caption2)
+            .foregroundStyle(Color.secondary)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -790,9 +798,7 @@ struct ShareTripView: View {
                 Text(summary).font(.subheadline).foregroundStyle(Color.secondary)
                 ShareLink(item: summary) {
                     Label("Share as text", systemImage: "square.and.arrow.up")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .primaryLabel()
                 }
                 .buttonStyle(.glass)
             }
@@ -812,9 +818,7 @@ struct ShareTripView: View {
                         .accessibilityLabel("Share code \(code.map(String.init).joined(separator: " "))")
                     ShareLink(item: "Follow my trains on Trainy: open Friends, tap Add Friend and enter \(code). \(summary)") {
                         Label("Send code", systemImage: "paperplane.fill")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
+                            .primaryLabel()
                     }
                     .buttonStyle(.glassProminent)
                 } else {
@@ -834,8 +838,7 @@ struct ShareTripView: View {
                             if working { ProgressView() }
                             Text(working ? "Creating code…" : "Create my code").font(.headline)
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .primaryLabel()
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(working || name.isEmpty)

@@ -110,6 +110,9 @@ struct PassportView: View {
             }
             Button { showProfile = true } label: {
                 Avatar(initials: store.initials, color: Color(hex: 0xE2B340), size: 40)
+                    // 44pt to touch, like the round buttons beside it.
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Profile and settings")
@@ -148,7 +151,7 @@ struct PassportView: View {
         return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(s.delayHours).font(.system(size: 60, weight: .bold))
-                Text(Passport.delayIsInHours(s) ? "hours lost to delays" : "lost to delays").font(.title3.weight(.semibold))
+                Text(Passport.delayLabel(s)).font(.title3.weight(.semibold))
                 Text(s.delayNote).font(.subheadline).opacity(0.72)
             }
             linkRow("Delay Report", ink: Color.white) { openReport(.delays) }
@@ -210,7 +213,8 @@ struct PassportView: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .background(option == sort ? Color.white.opacity(0.14) : Color.clear, in: Capsule())
-                            .contentShape(Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
@@ -259,7 +263,7 @@ struct PassportView: View {
             HStack {
                 Text(title).font(.headline)
                 Spacer()
-                if !store.isProMember { Text("Pro").font(.caption.weight(.bold)).opacity(0.7) }
+                if !store.isProMember { ProBadge() }
                 Image(systemName: store.isProMember ? "chevron.right" : "lock.fill").font(.subheadline.weight(.semibold))
             }
             .foregroundStyle(ink)
@@ -309,8 +313,15 @@ struct PastTripRow: View {
 /// The breakdown behind the three "All … Stats" buttons.
 struct PassportStatsView: View {
     let topic: PassportTopic
-    let trips: [PastTrip]
     let title: String
+    /// Cancelled trains were never travelled, so they count towards nothing, as on the card.
+    private let trips: [PastTrip]
+
+    init(topic: PassportTopic, trips: [PastTrip], title: String) {
+        self.topic = topic
+        self.trips = Passport.travelled(trips)
+        self.title = title
+    }
 
     private var heading: String {
         switch topic {
@@ -576,6 +587,7 @@ struct PassportDetailView: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 10)
                 .background(selected ? Color.white.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -857,7 +869,7 @@ struct PassportSections: View {
     private var tripsSection: some View {
         section(
             "Trips",
-            share: "I took \(insights.trips) train \(insights.trips == 1 ? "trip" : "trips") (\(period)) — tracked with Trainy."
+            share: "I took \(insights.trips) train \(insights.trips == 1 ? "trip" : "trips") (\(period)). Tracked with Trainy."
         ) {
             Text("\(insights.trips)").font(.system(size: 56, weight: .bold).monospacedDigit())
             VStack(alignment: .leading, spacing: 2) {
@@ -1088,7 +1100,8 @@ struct PassportSections: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(selected ? Color.primary.opacity(0.07) : Color.clear, in: Capsule())
-                .contentShape(Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

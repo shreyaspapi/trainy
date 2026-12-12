@@ -182,7 +182,7 @@ struct ManageFriendView: View {
             .padding(.top, 8)
 
             Button(role: .destructive) { confirmRemove = true } label: {
-                Text("Remove Friend").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                Text("Remove Friend").primaryLabel()
             }
             .buttonStyle(.glass)
             .foregroundStyle(Color.red)
@@ -195,7 +195,7 @@ struct ManageFriendView: View {
             } message: {
                 Text(friend.shareCode == nil
                      ? "The trains you added for them are removed from this phone."
-                     : "You stop seeing their trains. They can still see yours until you hide them.")
+                     : "You stop seeing their trains, and your trains and Passport are hidden from them.")
             }
         }
     }
@@ -334,7 +334,7 @@ struct FriendPassportView: View {
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(stats.delayHours).font(.system(size: 60, weight: .bold))
-                Text(Passport.delayIsInHours(stats) ? "hours lost to delays" : "lost to delays").font(.title3.weight(.semibold))
+                Text(Passport.delayLabel(stats)).font(.title3.weight(.semibold))
                 Text(stats.delayNote).font(.subheadline).opacity(0.72)
             }
             Text("Arrived on time: \(Int((Double(period.knownDelays - period.delayedTrips) / Double(period.knownDelays) * 100).rounded()))%")
@@ -423,9 +423,7 @@ struct FriendPassportView: View {
             if let compare {
                 Button(action: compare) {
                     Label("Compare with You", systemImage: "person.2.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        .primaryLabel()
                 }
                 .buttonStyle(.glassProminent)
             } else {
@@ -473,6 +471,7 @@ struct FriendPassportView: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 9)
                 .background(selected ? Color.white.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

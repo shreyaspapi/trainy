@@ -44,6 +44,10 @@ final class WakeAlarmCenter {
 
     /// The alarms the trains need right now; nothing when switched off.
     func storeChanged(_ store: AppStore) {
+        // While some train has no reading, `trips` is short of it, and its
+        // alarm would be cancelled after one failed refresh. Keep what is set;
+        // switching the alarm off still goes through.
+        guard !(store.wakeAlarm && store.tripsIncomplete) else { return }
         var wanted: [String: (fire: Date, title: String)] = [:]
         switchedOn = store.wakeAlarm
         if store.wakeAlarm, isAuthorized {

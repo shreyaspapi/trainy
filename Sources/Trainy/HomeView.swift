@@ -109,6 +109,9 @@ struct HomeView: View {
             GlassIconButton(systemImage: "plus", label: "Add train") { showAdd = true }
             Button { showProfile = true } label: {
                 Avatar(initials: store.initials, color: Color(hex: 0xE2B340), size: 40)
+                    // 44pt to touch, like the round buttons beside it.
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Profile and settings")
@@ -255,7 +258,8 @@ struct OfflineBanner: View {
         Button(action: retry) {
             HStack(spacing: 8) {
                 Image(systemName: "wifi.exclamationmark").foregroundStyle(Color.orange)
-                Text("Offline · showing the last update").font(.footnote.weight(.semibold))
+                // Only shown over an empty list, so there is no last update to show.
+                Text("Offline · can't reach Trainy right now").font(.footnote.weight(.semibold))
                 Spacer()
                 Text("Retry").font(.footnote).foregroundStyle(Color.accentBlue)
             }

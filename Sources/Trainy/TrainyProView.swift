@@ -8,6 +8,7 @@ import TrainyCore
 struct TrainyProView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The train a Journey Pass would be for; nil when opened away from a train.
     let tripID: String?
     @State private var fare: Fare
@@ -61,7 +62,7 @@ struct TrainyProView: View {
 
         var detail: String {
             switch self {
-            case .journey: return "Forecast, where to stand, platform alerts and Lock Screen for this train, from booking to arrival."
+            case .journey: return "Full Pro alerts, coach spot, and Live Activity for a single journey."
             case .season: return "Everything in Pro, on every train, for a year. Renews yearly."
             case .lifetime: return "Everything in Pro. Pay once and keep it for good."
             }
@@ -92,6 +93,8 @@ struct TrainyProView: View {
         Perk(symbol: "chart.bar.xaxis", title: "Delay forecasts", detail: "How late your train is likely to be, from how it ran on its recent journeys."),
         Perk(symbol: "figure.walk", title: "Where to stand", detail: "Your coach's spot on the platform, so you wait at the right door."),
         Perk(symbol: "lock.iphone", title: "Live on your Lock Screen", detail: "A countdown to your next stop without opening the app."),
+        Perk(symbol: "cloud.sun.rain.fill", title: "Weather on the Map", detail: "Rain and storms at the stations on your route, now or for when your train gets there.", membersOnly: true),
+        Perk(symbol: "bell.and.waves.left.and.right.fill", title: "Everything on friends' trains", detail: "Every delay and the platform where they arrive, not just the basics.", membersOnly: true),
         Perk(symbol: "book.closed.fill", title: "The full Passport", detail: "Stats by year, the Delay Report and Train Stats.", membersOnly: true),
     ]
 
@@ -148,6 +151,11 @@ struct TrainyProView: View {
         .sensoryFeedback(.selection, trigger: fare)
         .onAppear {
             if !canPick(fare) { fare = .season }
+            // With Reduce Motion the pass is simply there, and doesn't shine.
+            guard !reduceMotion else {
+                appeared = true
+                return
+            }
             withAnimation(.spring(duration: 0.9, bounce: 0.25)) { appeared = true }
             withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: false).delay(0.8)) { shine = true }
         }
@@ -179,13 +187,7 @@ struct TrainyProView: View {
             HStack {
                 Text("TRAINY").font(.system(size: 14, weight: .heavy)).tracking(4)
                 Spacer()
-                Text("PRO")
-                    .font(.system(size: 12, weight: .black))
-                    .tracking(2)
-                    .foregroundStyle(Color.trainYellow)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Color.onYellow, in: Capsule())
+                ProBadge(onYellow: true)
             }
             Spacer(minLength: 14)
             HStack(alignment: .bottom) {
@@ -296,7 +298,7 @@ struct TrainyProView: View {
                 }
                 .opacity(appeared ? 1 : 0)
                 .offset(x: appeared ? 0 : 24)
-                .animation(.spring(duration: 0.6).delay(0.25 + Double(index) * 0.07), value: appeared)
+                .animation(reduceMotion ? nil : .spring(duration: 0.6).delay(0.25 + Double(index) * 0.07), value: appeared)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -309,7 +311,7 @@ struct TrainyProView: View {
                         .fill(Color.trainYellow)
                         .frame(height: appeared ? geo.size.height : 0)
                         .frame(maxHeight: .infinity, alignment: .top)
-                        .animation(.easeInOut(duration: 1.1).delay(0.2), value: appeared)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 1.1).delay(0.2), value: appeared)
                 }
                 .frame(width: 2)
                 .padding(.vertical, 17)

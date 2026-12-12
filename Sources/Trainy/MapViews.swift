@@ -160,6 +160,8 @@ struct TrainMap: View {
     @State private var followingTrain = false
     @State private var taps = 0
     @AppStorage("mapLook") private var look = MapLook.satellite
+    /// The camera jumps instead of flying when Reduce Motion is on.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         routes: [RouteLine],
@@ -255,7 +257,7 @@ struct TrainMap: View {
     }
 
     private func move(to target: MKCoordinateRegion) {
-        withAnimation(.smooth(duration: 1.2)) {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 1.2)) {
             position = .region(target)
         }
     }
@@ -263,84 +265,88 @@ struct TrainMap: View {
     // MARK: Floating controls (top right, as in the Figma home screen)
 
     private var controls: some View {
-        VStack(spacing: 10) {
-            // 0. Stations: how India's big stations are running.
-            if let onStations {
+        // One container, so the buttons' glass is drawn together. Its spacing
+        // is below the stack's, so the buttons never melt into each other.
+        GlassEffectContainer(spacing: 4) {
+            VStack(spacing: 10) {
+                // 0. Stations: how India's big stations are running.
+                if let onStations {
+                    Button {
+                        taps += 1
+                        onStations()
+                    } label: {
+                        controlIcon("building.columns")
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .accessibilityLabel("Stations")
+                }
+
+                VStack(spacing: 0) {
+                    // 1. Which map: opens a menu so the choice is explicit.
+                    Menu {
+                        Picker("Map", selection: $look) {
+                            ForEach(MapLook.allCases) { option in
+                                Label(option.title, systemImage: option.symbol).tag(option)
+                            }
+                        }
+                    } label: {
+                        controlIcon("square.3.layers.3d")
+                    }
+                    .accessibilityLabel("Choose map style")
+
+                    Divider().frame(width: 26).opacity(0.5)
+
+                    // 2. Flat or tilted view; the label says what a tap switches to.
+                    Button {
+                        taps += 1
+                        toggleTilt()
+                    } label: {
+                        Text(tilted ? "2D" : "3D")
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .foregroundStyle(Color.white)
+                            .frame(width: 46, height: 46)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(tilted ? "Switch to flat map" : "Switch to tilted map")
+                }
+                .glassEffect(.regular.interactive(), in: .capsule)
+
+                // 3. Jump to the moving train, and back out to the whole route.
                 Button {
                     taps += 1
-                    onStations()
-                } label: {
-                    controlIcon("building.columns")
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular, in: .circle)
-                .accessibilityLabel("Stations")
-            }
-
-            VStack(spacing: 0) {
-                // 1. Which map: opens a menu so the choice is explicit.
-                Menu {
-                    Picker("Map", selection: $look) {
-                        ForEach(MapLook.allCases) { option in
-                            Label(option.title, systemImage: option.symbol).tag(option)
-                        }
+                    if !followingTrain, let target {
+                        followingTrain = true
+                        tilted = false
+                        move(to: MKCoordinateRegion(
+                            center: target.coordinate.cl,
+                            span: MKCoordinateSpan(latitudeDelta: 1.6, longitudeDelta: 1.6)
+                        ))
+                    } else {
+                        followingTrain = false
+                        tilted = false
+                        move(to: region)
                     }
                 } label: {
-                    controlIcon("square.3.layers.3d")
-                }
-                .accessibilityLabel("Choose map style")
-
-                Divider().frame(width: 26).opacity(0.5)
-
-                // 2. Flat or tilted view; the label says what a tap switches to.
-                Button {
-                    taps += 1
-                    toggleTilt()
-                } label: {
-                    Text(tilted ? "2D" : "3D")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.white)
-                        .frame(width: 46, height: 46)
-                        .contentShape(Rectangle())
+                    controlIcon(followingTrain ? "location.fill" : "location", tint: followingTrain ? Color.accentBlue : Color.white)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(tilted ? "Switch to flat map" : "Switch to tilted map")
-            }
-            .glassEffect(.regular, in: .capsule)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel(followingTrain ? "Show the whole route" : (target?.isMoving == true ? "Zoom to the train" : "Zoom to the station"))
 
-            // 3. Jump to the moving train, and back out to the whole route.
-            Button {
-                taps += 1
-                if !followingTrain, let target {
-                    followingTrain = true
-                    tilted = false
-                    move(to: MKCoordinateRegion(
-                        center: target.coordinate.cl,
-                        span: MKCoordinateSpan(latitudeDelta: 1.6, longitudeDelta: 1.6)
-                    ))
-                } else {
-                    followingTrain = false
-                    tilted = false
-                    move(to: region)
+                // 4. Weather on the Map.
+                if let onWeather {
+                    Button {
+                        taps += 1
+                        onWeather()
+                    } label: {
+                        controlIcon(weather.isEmpty ? "cloud.sun.rain" : "cloud.sun.rain.fill", tint: weather.isEmpty ? Color.white : Color.accentBlue)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .accessibilityLabel("Weather on the map")
                 }
-            } label: {
-                controlIcon(followingTrain ? "location.fill" : "location", tint: followingTrain ? Color.accentBlue : Color.white)
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular, in: .circle)
-            .accessibilityLabel(followingTrain ? "Show the whole route" : (target?.isMoving == true ? "Zoom to the train" : "Zoom to the station"))
-
-            // 4. Weather on the Map.
-            if let onWeather {
-                Button {
-                    taps += 1
-                    onWeather()
-                } label: {
-                    controlIcon(weather.isEmpty ? "cloud.sun.rain" : "cloud.sun.rain.fill", tint: weather.isEmpty ? Color.white : Color.accentBlue)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular, in: .circle)
-                .accessibilityLabel("Weather on the map")
             }
         }
     }
@@ -366,7 +372,7 @@ struct TrainMap: View {
         )
         tilted = true
         followingTrain = false
-        withAnimation(.smooth(duration: 1.2)) {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 1.2)) {
             position = .camera(close)
         }
     }

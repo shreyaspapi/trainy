@@ -12,6 +12,15 @@ public enum TripBuilder {
         trip(train: train, fromCode: pnr.map { ($0.boarding ?? $0.from).code }, toCode: pnr?.to.code, pnr: pnr, now: now)
     }
 
+    /// True when this run of `train` leaves `boarding` on `day` (`yyyy-MM-dd`,
+    /// Indian time). A run found without a date may stand in for a booking
+    /// only when it is the booked one.
+    public static func run(_ train: TrainDTO, leaves boarding: String, on day: String) -> Bool {
+        guard let stop = train.stops.first(where: { $0.code == boarding }),
+              let time = stop.scheduledDeparture ?? stop.scheduledArrival else { return false }
+        return IST.isoDay(time) == day
+    }
+
     /// The stops of `train` you board at and leave from: the whole train when
     /// the codes are missing or not on the route in that order.
     public static func ends(of train: TrainDTO, fromCode: String?, toCode: String?) -> (origin: StopDTO?, dest: StopDTO?) {
@@ -479,6 +488,22 @@ public enum TripBuilder {
     public static func tripsToTry(_ trips: [SharedTripDTO], today: String) -> (recent: [SharedTripDTO], next: SharedTripDTO?) {
         let sorted = trips.sorted { $0.date < $1.date }
         return (Array(sorted.filter { $0.date <= today }.suffix(2).reversed()), sorted.first { $0.date > today })
+    }
+
+    /// A friend's name as a key, so trains added for "Maa" and "maa " make one friend.
+    public static func friendKey(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// Of the trains added for one friend, the one their row shows: one on
+    /// its way, else the next to leave, else the one that arrived last.
+    public static func shownFriendTrip(_ trips: [Trip]) -> Int? {
+        if let live = trips.firstIndex(where: \.isLive) { return live }
+        let upcoming = trips.indices.filter { !trips[$0].hasArrived }
+        if let next = upcoming.min(by: { (trips[$0].depTime ?? .distantFuture) < (trips[$1].depTime ?? .distantFuture) }) {
+            return next
+        }
+        return trips.indices.max { (trips[$0].arrTime ?? .distantPast) < (trips[$1].arrTime ?? .distantPast) }
     }
 
     private static func color(for id: String) -> UInt32 {
