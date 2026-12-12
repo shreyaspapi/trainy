@@ -86,6 +86,7 @@ import app.trainy.ui.panel.LocalSideTopSpace
 import app.trainy.ui.panel.MapInsets
 import app.trainy.ui.panel.PanelLayout
 import app.trainy.ui.passport.PassportView
+import app.trainy.ui.search.AddTrainSheet
 import app.trainy.ui.search.SearchScreen
 import app.trainy.ui.stations.StationsPanel
 import app.trainy.ui.stations.rememberStationsScene
@@ -121,6 +122,7 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
     var focusedFriendID by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingFriendID by rememberSaveable { mutableStateOf<String?>(null) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var addOpen by rememberSaveable { mutableStateOf(false) }
     var stationsOpen by rememberSaveable { mutableStateOf(false) }
     var profileOpen by rememberSaveable { mutableStateOf(false) }
     var weatherOpen by rememberSaveable { mutableStateOf(false) }
@@ -231,7 +233,8 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
         ) {
             Row(Modifier.fillMaxSize()) {
                 if (rail) {
-                    TrainyRail(tab, onSelect = ::select, onSearch = { searchOpen = true }, onAdd = { searchOpen = true })
+                    // The side column has no room for My Trains' Add train FAB; the rail's FAB does that job.
+                    TrainyRail(tab, onSelect = ::select, onSearch = { searchOpen = true }, onAdd = { addOpen = true })
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     val mapPadding = PaddingValues(
@@ -275,7 +278,8 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
                     TrainMap(
                         scene = scene,
                         contentPadding = mapPadding,
-                        controlsTop = statusTop + (if (!rail) 76.dp else 12.dp),
+                        // Below the search bar while it shows on a phone; at the top once it has gone.
+                        controlsTop = statusTop + (if (!rail && showsSearchBar) 76.dp else 12.dp),
                         showsUser = locationCenter.isFollowing,
                         weather = if (weatherHere) weatherMap.spots else emptyList(),
                         onWeather = if (weatherHere) ({ weatherOpen = true }) else null,
@@ -284,20 +288,20 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
 
                     if (stationsOpen) {
                         BackHandler { stationsOpen = false }
-                        StationsPanel(onClose = { stationsOpen = false })
-                        // Find any station (Figma 30).
-                        FloatingActionButton(
-                            onClick = { searchOpen = true },
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            modifier = Modifier
-                                .align(if (rail) Alignment.BottomStart else Alignment.BottomEnd)
-                                .padding(
-                                    start = if (rail) PanelLayout.SideEdge + side!!.dp - 72.dp else 0.dp,
-                                    end = 16.dp,
-                                    bottom = bars.calculateBottomPadding() + 16.dp,
-                                )
-                                .semantics { contentDescription = "Search stations" },
-                        ) { Icon(Icons.Rounded.Search, null) }
+                        // On a phone the panel floats its search FAB above the sheet.
+                        StationsPanel(onClose = { stationsOpen = false }, onSearch = { searchOpen = true })
+                        // Wide: over the map's corner, clear of the side column (Figma 30).
+                        if (rail) {
+                            FloatingActionButton(
+                                onClick = { searchOpen = true },
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(end = 16.dp, bottom = bars.calculateBottomPadding() + 16.dp)
+                                    .semantics { contentDescription = "Search stations" },
+                            ) { Icon(Icons.Rounded.Search, null) }
+                        }
                     }
 
                     // Phone: under the sheets, so a rising sheet covers it rather than sliding beneath it.
@@ -338,7 +342,14 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
         }
     }
 
-    if (searchOpen) SearchScreen(onClose = { searchOpen = false }, onOpenTrain = { id -> searchOpen = false; tab = AppTab.trains; selectedTripID = id })
+    if (searchOpen) {
+        SearchScreen(
+            onClose = { searchOpen = false },
+            // Stations closes too, or the train would open behind its panel.
+            onOpenTrain = { id -> searchOpen = false; stationsOpen = false; tab = AppTab.trains; selectedTripID = id },
+        )
+    }
+    if (addOpen) AddTrainSheet(onDismiss = { addOpen = false })
     if (profileOpen) ProfileSheet(onDismiss = { profileOpen = false })
     if (weatherOpen) WeatherLayerSheet(trip = weatherTrip, onDismiss = { weatherOpen = false })
     if (!store.hasOnboarded) WelcomeScreen(onDone = { store.hasOnboarded = true })
@@ -385,7 +396,10 @@ private fun androidx.compose.foundation.layout.RowScope.TabItems(selection: AppT
     }
 }
 
-/** Navigation rail for wide windows (Figma 67–69): search, a yellow Add FAB, then the tabs. */
+/**
+ * Navigation rail for wide windows (Figma 67–69): search, the Add train FAB, then the tabs.
+ * The FAB uses primaryContainer like every other FAB in the app (Figma drew it yellow).
+ */
 @Composable
 private fun TrainyRail(selection: AppTab, onSelect: (AppTab) -> Unit, onSearch: () -> Unit, onAdd: () -> Unit) {
     NavigationRail(
@@ -396,8 +410,8 @@ private fun TrainyRail(selection: AppTab, onSelect: (AppTab) -> Unit, onSearch: 
             }
             FloatingActionButton(
                 onClick = onAdd,
-                containerColor = TrainyColors.Yellow,
-                contentColor = TrainyColors.OnYellow,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.semantics { contentDescription = "Add train" },
             ) { Icon(Icons.Rounded.Add, null) }
             Spacer(Modifier.height(24.dp))
