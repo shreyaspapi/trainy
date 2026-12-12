@@ -73,7 +73,7 @@ object AppServices {
         PushCenter.storeChanged()
         LiveUpdateCenter.storeChanged(store)
         WidgetBridge.storeChanged(app, store)
-        app.wakeAlarms.storeChanged(store.wakeAlarm, store.trips)
+        app.wakeAlarms.storeChanged(store.wakeAlarm, store.trips, store.savedTripIDs - store.trips.map { it.id }.toSet())
         CalendarSync.storeChanged(store)
     }
 }

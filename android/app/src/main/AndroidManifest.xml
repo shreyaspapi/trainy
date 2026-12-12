@@ -59,6 +59,14 @@
         </activity>
 
         <receiver android:name=".services.WakeAlarmReceiver" android:exported="false" />
+        <!-- Sets the wake-up alarms again after a restart or an update, which clear them. -->
+        <receiver android:name=".services.WakeAlarmRestorer" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Push: alerts and Live Updates from the Trainy server (FCM data messages). -->
         <service android:name=".services.TrainyMessagingService" android:exported="false">
