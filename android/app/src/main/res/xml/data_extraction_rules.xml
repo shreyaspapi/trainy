@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+. The account session ("secure") stays on this device, like the iOS keychain item. -->
+<!-- Android 12+. The account session ("secure") stays on this device, like the iOS keychain item;
+     its Keystore key couldn't open it anywhere else. Lifetime and Season Ticket come back from Google Play; alarms, live
+     updates and the last readings belong to this phone. Keep in step with backup_rules.xml. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="secure.xml" />
+        <exclude domain="sharedpref" path="purchases.xml" />
+        <exclude domain="sharedpref" path="wakeAlarms.xml" />
+        <exclude domain="sharedpref" path="liveUpdates.xml" />
+        <exclude domain="file" path="readings.json" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="secure.xml" />
+        <exclude domain="sharedpref" path="purchases.xml" />
+        <exclude domain="sharedpref" path="wakeAlarms.xml" />
+        <exclude domain="sharedpref" path="liveUpdates.xml" />
+        <exclude domain="file" path="readings.json" />
     </device-transfer>
 </data-extraction-rules>

@@ -115,7 +115,8 @@ fun PassportView(onProfile: () -> Unit) {
     var showPro by rememberSaveable { mutableStateOf(false) }
     var report by rememberSaveable { mutableStateOf<ReportPage?>(null) }
     var showSharing by rememberSaveable { mutableStateOf(false) }
-    var passportFriend by remember { mutableStateOf<FriendTrip?>(null) }
+    // The friend's id, so the open passport survives rotation.
+    var passportFriendID by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val capture = rememberCardCapture()
@@ -170,7 +171,7 @@ fun PassportView(onProfile: () -> Unit) {
         if (leaderboard.isNotEmpty()) {
             PassportLeaderboardCard(
                 rows = leaderboard,
-                openFriend = { passportFriend = it },
+                openFriend = { passportFriendID = it.id },
                 openSharing = { showSharing = true },
             )
         }
@@ -206,13 +207,13 @@ fun PassportView(onProfile: () -> Unit) {
     if (showDetail) PassportDetailView(onDismiss = { showDetail = false })
     report?.let { page -> ReportCover(page, onDismiss = { report = null }) }
     if (showSharing) PassportSharingSheet(onDismiss = { showSharing = false })
-    passportFriend?.let { friend ->
+    store.friends.firstOrNull { it.id == passportFriendID }?.let { friend ->
         FriendPassportView(
             code = friend.shareCode ?: friend.id,
             name = friend.name,
             initials = friend.initials,
             color = rgbHex(friend.colorHex),
-            onDismiss = { passportFriend = null },
+            onDismiss = { passportFriendID = null },
         )
     }
     if (showPro) TrainyProScreen(tripID = null, onDismiss = { showPro = false })

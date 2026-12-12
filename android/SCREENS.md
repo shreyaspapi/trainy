@@ -52,7 +52,7 @@ Swift: TrainyProView.swift, WeatherLayerSheet.swift, WeatherCenter.swift, Weathe
 ## Settings, account, welcome (agent "settings")
 Swift: ProfileView.swift, SettingsView.swift, SettingsPages.swift, SettingsHelpPages.swift, SettingsServices.swift (UI parts), AlertSettingsViews.swift, AccountViews.swift (WelcomeView, sign in), WelcomeMap.swift, WelcomeMapData.swift. Figma 10, 13, 28, 31, 54–58, 60.
 - `ui.account.ProfileSheet(onDismiss: () -> Unit)`.
-- `ui.welcome.WelcomeScreen(onDone: () -> Unit)` — full-screen first-launch page (Figma 13/54, Android-first design with the 9-lobe yellow cookie shape).
+- `ui.welcome.WelcomeScreen(onDone: () -> Unit)` — full-screen first-launch page (Figma 13/54): India on the night sky with the Mumbai to Delhi line and a pulsing train pin, a name field, optional Sign in with Apple.
 - `ui.account.SignInWithAppleButton(onSignedIn: () -> Unit, modifier: Modifier = Modifier)` — uses `services/AppleSignIn.signIn(context)` then `store.signIn(identityToken, authorizationCode)`.
 
 ## Services (agent "services", later)

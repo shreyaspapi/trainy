@@ -1,5 +1,6 @@
 package app.trainy.ui.welcome
 
+import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -43,11 +44,8 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Train
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,6 +67,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -83,6 +82,8 @@ import androidx.compose.ui.unit.sp
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.account.SignInWithAppleButton
 import app.trainy.ui.components.IndiaOutline
+import app.trainy.ui.components.PrimaryButton
+import app.trainy.ui.components.TrainyTextField
 import app.trainy.ui.theme.TrainyColors
 import kotlin.random.Random
 
@@ -138,20 +139,13 @@ fun WelcomeScreen(onDone: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(24.dp))
-                    OutlinedTextField(
+                    TrainyTextField(
                         value = store.userName,
                         onValueChange = { store.userName = it },
-                        label = { Text("Your first name") },
-                        placeholder = { Text("Name") },
+                        label = "Your first name",
+                        placeholder = "Name",
                         leadingIcon = { Icon(Icons.Outlined.Person, null) },
-                        supportingText = { Text("Friends see this when you share your trains.") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = Color.White.copy(alpha = 0.04f),
-                            focusedContainerColor = Color.White.copy(alpha = 0.04f),
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        ),
+                        supportingText = "Friends see this when you share your trains.",
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                         modifier = Modifier.fillMaxWidth(),
@@ -166,15 +160,14 @@ fun WelcomeScreen(onDone: () -> Unit) {
                     }
                     Spacer(Modifier.height(16.dp))
                 }
-                Button(
+                PrimaryButton(
                     onClick = onDone,
                     modifier = Modifier
                         .widthIn(max = 500.dp)
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 12.dp)
-                        .height(56.dp),
+                        .padding(horizontal = 24.dp, vertical = 12.dp),
                 ) {
-                    Text(if (store.isSignedIn) "Done" else "Continue", style = MaterialTheme.typography.titleMedium)
+                    Text(if (store.isSignedIn) "Done" else "Continue")
                     if (!store.isSignedIn) {
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, modifier = Modifier.size(20.dp))
@@ -239,9 +232,15 @@ private val Ink = Color(0xFF05080F)
  */
 @Composable
 private fun WelcomeMap(modifier: Modifier) {
-    val pulse by rememberInfiniteTransition(label = "pin").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(1_800, easing = LinearOutSlowInEasing), RepeatMode.Restart), label = "pulse",
-    )
+    // With animations turned off on the phone (Remove animations), the pulse stands still halfway out.
+    val context = LocalContext.current
+    val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val pulse = if (still) 0.5f else {
+        val moving by rememberInfiniteTransition(label = "pin").animateFloat(
+            0f, 1f, infiniteRepeatable(tween(1_800, easing = LinearOutSlowInEasing), RepeatMode.Restart), label = "pulse",
+        )
+        moving
+    }
     val train = rememberVectorPainter(Icons.Rounded.Train)
     val text = rememberTextMeasurer()
     Canvas(modifier) {

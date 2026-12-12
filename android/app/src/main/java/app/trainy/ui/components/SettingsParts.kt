@@ -338,7 +338,7 @@ class NotificationAccess internal constructor(private val context: Context) {
     var isEnabled by mutableStateOf(check())
         private set
 
-    private var asked by mutableStateOf(Prefs.defaults(context).getBoolean(ASKED, false))
+    private var asked by mutableStateOf(wasAsked(context))
 
     /** Notifications are off and asking again won't show a dialog: only the system settings can help. */
     val isDenied: Boolean get() = !isEnabled && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || asked)
@@ -359,21 +359,28 @@ class NotificationAccess internal constructor(private val context: Context) {
 
     internal fun refresh() {
         isEnabled = check()
+        // The prompt may have been shown elsewhere meanwhile (MainActivity, when a train was added).
+        asked = wasAsked(context)
         // Keeps the push registration in step (iOS `PushCenter.authorization`).
         PushCenter.refreshAuthorization()
     }
 
     internal fun answered() {
         asked = true
-        Prefs.defaults(context).edit().putBoolean(ASKED, true).apply()
+        markAsked(context)
         isEnabled = check()
         PushCenter.permissionAsked()
     }
 
     private fun check() = NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-    private companion object {
-        const val ASKED = "notificationPermissionAsked"
+    companion object {
+        private const val ASKED = "notificationPermissionAsked"
+
+        /** Whether Trainy has shown the system's notification prompt before, from anywhere in the app. */
+        fun wasAsked(context: Context): Boolean = Prefs.defaults(context).getBoolean(ASKED, false)
+
+        fun markAsked(context: Context) = Prefs.defaults(context).edit().putBoolean(ASKED, true).apply()
     }
 }
 

@@ -91,6 +91,14 @@ private fun open(context: Context, train: WidgetTrain?): Action {
     return actionStartActivity(intent)
 }
 
+/** Opens the app at Add train: `trainy://add`. */
+private fun openAdd(context: Context): Action = actionStartActivity(
+    Intent(context, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .setAction(Intent.ACTION_VIEW)
+        .setData(Uri.parse(MainActivity.ADD_TRAIN_URL)),
+)
+
 // MARK: Next train
 
 /** The saved train on its way now, or the next one to leave. Small: one big number; wide: the departure board. */
@@ -396,7 +404,7 @@ private fun MyTrainsList(trains: List<WidgetTrain>, now: Instant, rows: Int) {
     Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("My Trains", style = style(16, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
-            Text("+", style = style(22, Color(0xFFADC6FF)), maxLines = 1, modifier = GlanceModifier.padding(horizontal = 6.dp).clickable(open(context, null)))
+            Text("+", style = style(22, Color(0xFFADC6FF)), maxLines = 1, modifier = GlanceModifier.padding(horizontal = 6.dp).clickable(openAdd(context)))
         }
         Spacer(GlanceModifier.height(6.dp))
         for (train in trains.take(rows)) {

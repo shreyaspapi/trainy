@@ -20,16 +20,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.WifiOff
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,11 +45,16 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.trainy.store.LocalAppStore
 import app.trainy.store.ServerStatus
+import app.trainy.ui.components.PrimaryButton
+import app.trainy.ui.components.SettingsGroup
+import app.trainy.ui.components.TrainyTextField
+import app.trainy.ui.components.SettingsRow
 import app.trainy.ui.components.SheetTopBar
 import app.trainy.ui.components.TrainyCard
 import app.trainy.ui.components.TrainySheet
 import app.trainy.ui.pro.TrainyProScreen
 import app.trainy.ui.settings.AppVersion
+import app.trainy.ui.settings.SettingsSheet
 import app.trainy.ui.theme.TrainyColors
 import kotlinx.coroutines.launch
 
@@ -66,6 +69,7 @@ fun ProfileSheet(onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var showPro by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
 
     TrainySheet(onDismiss = onDismiss) { close ->
         SheetTopBar("Profile", onClose = close)
@@ -73,21 +77,12 @@ fun ProfileSheet(onDismiss: () -> Unit) {
             TrainyCard(shape = RoundedCornerShape(20.dp)) {
                 Text("Your name", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
-                TextField(
+                TrainyTextField(
                     value = store.userName,
                     onValueChange = { store.userName = it },
-                    placeholder = { Text("Add your name") },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge,
+                    placeholder = "Add your name",
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -100,6 +95,16 @@ fun ProfileSheet(onDismiss: () -> Unit) {
 
             ProCard(isMember = store.isProMember, onClick = { showPro = true })
 
+            // The same Settings the Friends tab's menu opens, so it can be found from every tab.
+            SettingsGroup {
+                SettingsRow(
+                    "Settings",
+                    icon = Icons.Rounded.Settings,
+                    detail = "Alerts, live updates, widgets and help",
+                    onClick = { showSettings = true },
+                )
+            }
+
             AccountCard()
 
             TrainyCard(shape = RoundedCornerShape(20.dp)) {
@@ -108,10 +113,10 @@ fun ProfileSheet(onDismiss: () -> Unit) {
                 StatusRow(store.status)
                 if (store.isOffline) {
                     Spacer(Modifier.height(12.dp))
-                    Button(
+                    PrimaryButton(
                         onClick = { scope.launch { store.refresh() } },
                         enabled = !store.isLoading,
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         if (store.isLoading) {
                             CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
@@ -141,6 +146,7 @@ fun ProfileSheet(onDismiss: () -> Unit) {
 
     if (confirmReset) EraseDataDialog(onDismiss = { confirmReset = false })
     if (showPro) TrainyProScreen(tripID = null, onDismiss = { showPro = false })
+    if (showSettings) SettingsSheet(onDismiss = { showSettings = false })
 }
 
 /** Trainy Pro on Profile: a yellow-tinted card with the sparkles badge. */

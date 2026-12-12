@@ -89,7 +89,8 @@ fun WeatherAttribution(modifier: Modifier = Modifier) {
                 append("Weather data from ${attribution.serviceName} · ")
                 withLink(
                     LinkAnnotation.Url(
-                        attribution.legalPageURL,
+                        // Apple's attribution page, as on iOS and in Settings (the server sends a developer page).
+                        app.trainy.ui.settings.TrainyLinks.weatherAttribution,
                         TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
                     )
                 ) { append("Data sources") }

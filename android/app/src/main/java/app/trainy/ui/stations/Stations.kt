@@ -2,6 +2,7 @@ package app.trainy.ui.stations
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,12 +23,14 @@ import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.NorthEast
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SouthEast
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +75,7 @@ import app.trainy.ui.map.MapScene
 import app.trainy.ui.panel.PanelScaffold
 import app.trainy.ui.search.InlineMessage
 import app.trainy.ui.theme.TrainyColors
+import app.trainy.ui.train.StationBoardSheet
 import kotlinx.coroutines.CancellationException
 import java.net.URI
 import java.time.Instant
@@ -166,16 +172,31 @@ fun rememberStationsScene(open: Boolean): MapScene {
  * region chips can scroll sideways at half height.
  */
 @Composable
-fun StationsPanel(onClose: () -> Unit) {
+fun StationsPanel(onClose: () -> Unit, onSearch: () -> Unit) {
     val store = LocalAppStore.current
     val center = StationsCenter
+    // The station whose live board is open (code to name).
+    var board by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
+    fun open(station: StationDelayDTO) { board = station.code to station.name }
 
     LaunchedEffect(center.window, center.region) { center.load() }
 
     // Stations on the user's upcoming trains.
     val mine = store.trips.filter { !it.hasArrived && !it.isSample }.flatMap { listOf(it.fromCode, it.toCode) }.toSet()
 
-    PanelScaffold(header = { Header(onClose) }) {
+    PanelScaffold(
+        header = { Header(onClose) },
+        // Find any station (Figma 30), above the sheet like Add train on My Trains.
+        // On a wide screen the root puts it over the map instead.
+        aboveSheet = {
+            FloatingActionButton(
+                onClick = onSearch,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.semantics { contentDescription = "Search stations" },
+            ) { Icon(Icons.Rounded.Search, null) }
+        },
+    ) {
         val stations = center.stations
         val forYou = stations.filter { it.code in mine }
         val message = center.message
@@ -191,13 +212,13 @@ fun StationsPanel(onClose: () -> Unit) {
                     Text("Stations on your trains", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))
                     Column(Modifier.clip(RoundedCornerShape(16.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        for (station in forYou) ForYouRow(station)
+                        for (station in forYou) ForYouRow(station) { open(station) }
                     }
                 }
                 for (group in StationBoardSummary.groups(stations, mine = mine)) {
                     Text(group.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
                     Column(Modifier.clip(RoundedCornerShape(20.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        for (station in group.stations) StationStatsRow(station)
+                        for (station in group.stations) StationStatsRow(station) { open(station) }
                     }
                 }
                 Text(
@@ -208,6 +229,10 @@ fun StationsPanel(onClose: () -> Unit) {
                 )
             }
         }
+    }
+
+    board?.let { (code, name) ->
+        StationBoardSheet(code = code, name = name, onDismiss = { board = null })
     }
 }
 
@@ -285,9 +310,13 @@ private fun EmptyState() {
 }
 
 @Composable
-private fun ForYouRow(station: StationDelayDTO) {
+private fun ForYouRow(station: StationDelayDTO, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClickLabel = "Open the live board", onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(station.severity.color))
@@ -302,12 +331,16 @@ private fun ForYouRow(station: StationDelayDTO) {
     }
 }
 
-/** One station: its colour, name, and on-time / delay / cancelled for departures and arrivals. */
+/** One station: its colour, name, and on-time / delay / cancelled for departures and arrivals. Tap for its live board. */
 @Composable
-private fun StationStatsRow(station: StationDelayDTO) {
+private fun StationStatsRow(station: StationDelayDTO, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().background(colors.surfaceContainer).padding(horizontal = 12.dp, vertical = 12.dp),
+        Modifier
+            .fillMaxWidth()
+            .background(colors.surfaceContainer)
+            .clickable(onClickLabel = "Open the live board", onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Column(Modifier.width(54.dp), horizontalAlignment = Alignment.CenterHorizontally) {

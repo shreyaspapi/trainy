@@ -77,8 +77,8 @@ import app.trainy.ui.theme.TrainyColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** The pages of Manage friends; pushed and popped in place (no navigation stack). */
-private sealed interface ManagePage {
+/** The pages of Manage friends; pushed and popped in place (no navigation stack). Serializable so they survive rotation. */
+private sealed interface ManagePage : java.io.Serializable {
     data object Friends : ManagePage
     data class Friend(val id: String) : ManagePage
     data class Alerts(val id: String, val name: String) : ManagePage

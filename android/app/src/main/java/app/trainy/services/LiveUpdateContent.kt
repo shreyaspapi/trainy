@@ -30,8 +30,12 @@ data class LiveUpdateFields(
     val text: String,
     /** The header's sub text: `12951 Rajdhani`. */
     val subText: String,
-    /** The status bar chip: `10h 22m`, else `Arrived` / `Cancelled`. */
-    val shortCriticalText: String,
+    /**
+     * The status bar chip, at most [LiveUpdateContent.CHIP_LENGTH] characters
+     * (Android cuts longer ones): `10h 22m`, `+25m` when there is nothing to
+     * count to, `Arrived`; none for a cancelled train.
+     */
+    val shortCriticalText: String?,
     /** Your platform: boarding before departure, arrival after. */
     val platform: String?,
     /** 0…[LiveUpdateContent.MAX] along your part of the route. */
@@ -50,6 +54,9 @@ object LiveUpdateContent {
 
     /** Android draws at most this many progress points. */
     const val MAX_POINTS = 4
+
+    /** The longest status bar chip Android shows whole. */
+    const val CHIP_LENGTH = 7
 
     /**
      * The fields for `info` / `state` at `now`. `stops` are the halts on your
@@ -100,11 +107,15 @@ object LiveUpdateContent {
         val text = parts.joinToString(" · ")
 
         val chip = when (phase) {
-            WidgetLines.Phase.upcoming, WidgetLines.Phase.running ->
-                if (lines.countdownTarget != null) lines.countdown else lines.status
+            WidgetLines.Phase.upcoming, WidgetLines.Phase.running -> when {
+                lines.countdownTarget != null -> lines.countdown
+                state.delayMinutes > 0 -> "+" + Format.span(minutes = state.delayMinutes)
+                else -> "On time"
+            }
             WidgetLines.Phase.arrived -> "Arrived"
-            WidgetLines.Phase.cancelled -> "Cancelled"
-        }
+            // "Cancelled" doesn't fit; the title and the red say it.
+            WidgetLines.Phase.cancelled -> null
+        }?.let { fit(it) }
 
         val progress = (min(1.0, max(0.0, lines.progress)) * MAX).roundToInt()
 
@@ -121,8 +132,12 @@ object LiveUpdateContent {
         )
     }
 
+    /** `text` if it fits the chip, else without its spaces (`10h22m`), else nothing. */
+    private fun fit(text: String): String? =
+        text.takeIf { it.length <= CHIP_LENGTH } ?: text.replace(" ", "").takeIf { it.length <= CHIP_LENGTH }
+
     /**
-     * The stops to mark on the track: the last one passed and the next one
+     * The stops to mark on the track:the last one passed and the next one
      * either side of the train, then the ones nearest to it, at most
      * [MAX_POINTS], sorted. The two ends are the track's own ends.
      */

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,7 +38,6 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TableRows
 import androidx.compose.material.icons.rounded.Train
 import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -61,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.trainy.ui.components.PrimaryButton
 import app.trainy.ui.components.RowAccessory
 import app.trainy.ui.components.SettingsFootnote
 import app.trainy.ui.components.SettingsGroup
@@ -216,12 +215,12 @@ fun CoffeeCard(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
         )
-        Button(
+        // The shared primary button, in Buy Me a Coffee's own colour.
+        PrimaryButton(
             onClick = { context.openLink(TrainyLinks.coffee) },
             colors = ButtonDefaults.buttonColors(containerColor = Coffee, contentColor = Color.Black),
-            modifier = Modifier.heightIn(min = 56.dp),
         ) {
-            Text("Buy Me a Coffee", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 8.dp))
+            Text("Buy Me a Coffee", modifier = Modifier.padding(horizontal = 8.dp))
         }
     }
 }

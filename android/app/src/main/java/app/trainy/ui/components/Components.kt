@@ -53,6 +53,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -221,12 +223,15 @@ fun ProTag(modifier: Modifier = Modifier) {
     )
 }
 
-/** Round close button used at the top right of sheets (Figma 02: tonal circle with ✕). */
+/**
+ * Round close button used at the top right of sheets (Figma 02: tonal circle with ✕).
+ * The circle is the M3 default 40dp; the button keeps its 48dp touch target.
+ */
 @Composable
 fun CloseButton(onClick: () -> Unit, modifier: Modifier = Modifier, description: String = "Close") {
     FilledTonalIconButton(
         onClick = onClick,
-        modifier = modifier.size(40.dp).semantics { contentDescription = description },
+        modifier = modifier.semantics { contentDescription = description },
         colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) { Icon(Icons.Rounded.Close, null) }
 }
@@ -313,8 +318,18 @@ class SheetStack<T : Any>(root: T) {
     fun pop() { if (pages.size > 1) pages.removeAt(pages.lastIndex) }
 }
 
+/**
+ * A stack that keeps its pages through rotation and process death; pages
+ * must be saveable in a Bundle (an enum, or Serializable). [above] are pushed
+ * over [root] at the start.
+ */
 @Composable
-fun <T : Any> rememberSheetStack(root: T): SheetStack<T> = remember { SheetStack(root) }
+fun <T : Any> rememberSheetStack(root: T, vararg above: T): SheetStack<T> = rememberSaveable(
+    saver = listSaver(
+        save = { it.pages.toList() },
+        restore = { pages -> SheetStack(pages.first()).apply { pages.drop(1).forEach(::push) } },
+    ),
+) { SheetStack(root).apply { above.forEach(::push) } }
 
 @Composable
 fun <T : Any> SheetStackHost(stack: SheetStack<T>, content: @Composable (T) -> Unit) {

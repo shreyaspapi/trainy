@@ -75,9 +75,27 @@ class LiveUpdateContentTest {
         val c = LiveUpdateContent.make(info, cancelled, now)
         assertEquals("12951 is not running", c.title)
         assertEquals("This train is not running", c.text)
-        assertEquals("Cancelled", c.shortCriticalText)
+        // "Cancelled" is too long for the chip; the title and colour say it.
+        assertNull(c.shortCriticalText)
         assertNull(c.platform)
         assertTrue(c.finished)
+    }
+
+    @Test
+    fun chipFitsSevenCharacters() {
+        // Nothing to count to: the delay, short.
+        val unknown = TrainLiveState(
+            status = TrainLiveState.Status.upcoming, delayMinutes = 25, nextStopName = null,
+            nextStopArrival = null, destinationArrival = t + 16 * 3600, platform = null, progress = 0.0, updatedAt = t,
+        )
+        assertEquals("+25m", LiveUpdateContent.make(info.copy(departure = null), unknown, now).shortCriticalText)
+        val veryLate = unknown.copy(delayMinutes = 10 * 60 + 30)
+        assertEquals("+10h30m", LiveUpdateContent.make(info.copy(departure = null), veryLate, now).shortCriticalText)
+        // Every chip fits.
+        for (delay in listOf(0, 5, 59, 65, 600, 1500)) {
+            val chip = LiveUpdateContent.make(info, running(delay = delay), now).shortCriticalText
+            assertTrue("$chip", chip == null || chip.length <= LiveUpdateContent.CHIP_LENGTH)
+        }
     }
 
     @Test

@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -166,6 +167,7 @@ fun TrainDetailPanel(trip: Trip, onOpen: (DetailSheet) -> Unit, onPro: () -> Uni
 
     Column(modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StatusCard(trip, punctuality, onOpen)
+        LiveUpdateControl(trip, onPro)
         Ends(trip, onOpen)
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val open = { onOpen(if (trip.hasTicket) DetailSheet.Ticket else DetailSheet.AddPNR) }
@@ -768,7 +770,10 @@ private fun Timetable(trip: Trip, onOpen: (DetailSheet) -> Unit) {
             "Data by RailRadar",
             style = MaterialTheme.typography.bodySmall,
             color = secondary,
-            modifier = Modifier.padding(start = 12.dp).clickable { runCatching { uri.openUri(RAIL_RADAR) } },
+            modifier = Modifier
+                .padding(start = 12.dp)
+                .clickable { runCatching { uri.openUri(RAIL_RADAR) } }
+                .minimumInteractiveComponentSize(),
         )
     }
 }

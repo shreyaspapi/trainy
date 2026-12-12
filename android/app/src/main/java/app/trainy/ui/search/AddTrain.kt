@@ -55,6 +55,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,7 +78,9 @@ import app.trainy.store.AppStore
 import app.trainy.store.LocalAppStore
 import app.trainy.store.PendingTrip
 import app.trainy.ui.components.Overline
+import app.trainy.ui.components.PrimaryButton
 import app.trainy.ui.components.SheetHeader
+import app.trainy.ui.components.TrainyTextField
 import app.trainy.ui.components.TrainySheet
 import app.trainy.ui.components.statusColor
 import app.trainy.ui.theme.TrainyColors
@@ -100,7 +103,7 @@ private enum class AddMode(val title: String) { pnr("PNR"), train("Train no."), 
  */
 @Composable
 fun AddTrainSheet(onDismiss: () -> Unit, startWithPNR: Boolean = false, forFriend: Boolean = false) {
-    var mode by remember { mutableStateOf(if (startWithPNR) AddMode.pnr else AddMode.train) }
+    var mode by rememberSaveable { mutableStateOf(if (startWithPNR) AddMode.pnr else AddMode.train) }
     val modes = if (forFriend) listOf(AddMode.pnr, AddMode.train) else AddMode.entries
     TrainySheet(onDismiss = onDismiss) { close ->
         SheetHeader(title = if (forFriend) "Add a friend's train" else "Add train", onClose = close)
@@ -150,15 +153,16 @@ internal fun AddTrainContent(
     val haptics = LocalHapticFeedback.current
     val ticket = rememberTicketPaste()
 
-    var byPNR by remember { mutableStateOf(initialByPNR) }
-    var text by remember { mutableStateOf(initialText) }
-    var date by remember { mutableStateOf(Instant.now()) }
+    // What was typed and picked survives rotation; results are looked up again.
+    var byPNR by rememberSaveable { mutableStateOf(initialByPNR) }
+    var text by rememberSaveable { mutableStateOf(initialText) }
+    var date by rememberSaveable { mutableStateOf(Instant.now()) }
     var pending by remember { mutableStateOf<PendingTrip?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var working by remember { mutableStateOf(false) }
     var added by remember { mutableStateOf(false) }
     var suggestions by remember { mutableStateOf<List<TrainRef>>(emptyList()) }
-    var friendName by remember { mutableStateOf("") }
+    var friendName by rememberSaveable { mutableStateOf("") }
     var pickingDate by remember { mutableStateOf(false) }
 
     val digits = text.filter { it.isDigit() }
@@ -215,12 +219,10 @@ internal fun AddTrainContent(
 
     Column(Modifier.fillMaxWidth().animateContentSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (forFriend) {
-            OutlinedTextField(
+            TrainyTextField(
                 value = friendName,
                 onValueChange = { friendName = it.take(40); added = false },
-                label = { Text("Friend's name") },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                label = "Friend's name",
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -291,17 +293,17 @@ internal fun AddTrainContent(
             }
         }
 
-        Button(
+        PrimaryButton(
             onClick = ::search,
             enabled = canSearch,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer),
+            tonal = true,
+            modifier = Modifier.fillMaxWidth(),
         ) {
             if (working) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 Spacer(Modifier.width(10.dp))
             }
-            Text(if (working) "Looking…" else if (byPNR) "Find booking" else "Find train", style = MaterialTheme.typography.titleSmall)
+            Text(if (working) "Looking…" else if (byPNR) "Find booking" else "Find train")
         }
 
         message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = TrainyColors.Late) }
@@ -309,13 +311,13 @@ internal fun AddTrainContent(
         pending?.let { found ->
             FoundCard(found, byPNR)
             val openable = added && onOpenTrain != null && store.trips.any { it.id == found.trip.id }
-            Button(
+            PrimaryButton(
                 onClick = {
-                    if (openable) { onOpenTrain?.invoke(found.trip.id); return@Button }
+                    if (openable) { onOpenTrain?.invoke(found.trip.id); return@PrimaryButton }
                     if (forFriend) {
                         if (!store.addForFriend(found, name = cleanName)) {
                             message = if (store.isSignedIn) "This train couldn't be added. Try again." else "Sign in with Apple to add friends."
-                            return@Button
+                            return@PrimaryButton
                         }
                     } else {
                         store.add(found)
@@ -325,7 +327,7 @@ internal fun AddTrainContent(
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 },
                 enabled = openable || !(added || (forFriend && cleanName.isEmpty())),
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(
                     when {
@@ -336,10 +338,7 @@ internal fun AddTrainContent(
                     null,
                 )
                 Spacer(Modifier.width(10.dp))
-                Text(
-                    if (openable) "Open in My Trains" else addTitle(store, found, forFriend, cleanName, added),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                Text(if (openable) "Open in My Trains" else addTitle(store, found, forFriend, cleanName, added))
             }
             if (forFriend && cleanName.isEmpty()) {
                 Text("Add your friend's name first.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

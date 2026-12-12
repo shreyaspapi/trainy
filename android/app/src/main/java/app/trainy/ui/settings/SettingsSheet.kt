@@ -57,6 +57,7 @@ import app.trainy.ui.components.SettingsGroup
 import app.trainy.ui.components.SettingsRow
 import app.trainy.ui.components.SheetStack
 import app.trainy.ui.components.SheetStackHost
+import app.trainy.ui.components.rememberSheetStack
 import app.trainy.ui.components.SheetTopBar
 import app.trainy.ui.components.SwitchRow
 import app.trainy.ui.components.TrainySheet
@@ -83,14 +84,14 @@ enum class SettingsRoute(val title: String) {
 }
 
 /**
- * Settings (Figma 10), opened as a sheet from the Friends tab's menu. Pages
+ * Settings (Figma 10), opened as a sheet from Profile and from the Friends tab's menu. Pages
  * push inside the sheet ([SheetStack]); back pops a page before it closes
  * the sheet. [start] opens straight at a page (its back arrow still leads to
  * the list).
  */
 @Composable
 fun SettingsSheet(onDismiss: () -> Unit, start: SettingsRoute = SettingsRoute.root) {
-    val stack = remember { SheetStack(SettingsRoute.root).apply { if (start != SettingsRoute.root) push(start) } }
+    val stack = if (start == SettingsRoute.root) rememberSheetStack(SettingsRoute.root) else rememberSheetStack(SettingsRoute.root, start)
     TrainySheet(onDismiss = onDismiss, scrollable = false) { close ->
         Box(Modifier.fillMaxSize()) {
             SheetStackHost(stack) { route ->
