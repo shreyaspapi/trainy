@@ -36,7 +36,7 @@ struct FAQPage: View {
         ),
         Entry(
             question: "What's in Trainy Pro?",
-            answer: "Platform alerts, delay forecasts, where to stand for your coach, the Lock Screen Live Activity and the full Passport. A Journey Pass unlocks Pro for one train, a Season Ticket for every train for a year, and Lifetime for good. Following trains, friends and the Passport's basics stay free."
+            answer: "Platform alerts, delay forecasts, where to stand for your coach, the Lock Screen Live Activity, Weather on the Map, every alert about friends' trains and the full Passport. A Journey Pass unlocks the Pro alerts, coach spot and Live Activity for one train, a Season Ticket everything on every train for a year, and Lifetime everything for good. Following trains, friends and the Passport's basics stay free."
         ),
         Entry(
             question: "Why isn't my train on the Lock Screen?",
@@ -194,22 +194,21 @@ struct WhatsNewPage: View {
     }
 
     private let items: [Item] = [
-        Item(symbol: "person.2.fill", title: "Friends are free", detail: "Anyone signed in can add friends, no Pro needed."),
-        Item(symbol: "arrow.left.arrow.right", title: "Friends both ways", detail: "Add a friend's code and you're friends with each other."),
-        Item(symbol: "book.closed.fill", title: "Friends' Passports", detail: "See where your friends have travelled."),
-        Item(symbol: "bell.badge.fill", title: "Manage friends", detail: "Remove friends and choose alerts for each one."),
-        Item(symbol: "cloud.sun.fill", title: "Weather at both ends", detail: "Good to Know shows the weather where you leave and arrive."),
-        Item(symbol: "gearshape.fill", title: "Settings", detail: "Everything in one place, with help and ways to reach us."),
-        Item(symbol: "calendar.badge.plus", title: "Calendar Sync", detail: "Your upcoming trains in your calendar."),
-        Item(symbol: "ticket.fill", title: "Add from a Ticket", detail: "Paste an IRCTC SMS or email to add its trains."),
-        Item(symbol: "clock.fill", title: "Units and Time", detail: "12 or 24-hour times, kilometres or miles."),
-        Item(symbol: "alarm.fill", title: "Wake-up alarm", detail: "An alarm before your stop, so you don't sleep past it."),
-        Item(symbol: "list.bullet.rectangle.fill", title: "Stations delay board", detail: "How late trains are running at a station."),
-        Item(symbol: "cup.and.saucer.fill", title: "Contact and Buy Me a Coffee", detail: "Write, call or send a coffee to the person who builds Trainy."),
+        Item(symbol: "rectangle.on.rectangle", title: "New widgets and Live Activity", detail: "Redesigned, with your platform, coach and next stop easier to read."),
+        Item(symbol: "person.2.fill", title: "Friends tab", detail: "Your friends' trains in one place, with alerts you choose for each friend."),
+        Item(symbol: "trophy.fill", title: "Passport leaderboard", detail: "See how your travel compares with your friends', and share your Passport."),
+        Item(symbol: "person.crop.circle.badge.checkmark", title: "Manage Friends", detail: "See each friend's Passport, change their alerts or remove them."),
+        Item(symbol: "hand.draw.fill", title: "Swipe to remove", detail: "Swipe a train left to remove it from My Trains."),
+        Item(symbol: "building.columns.fill", title: "All stations", detail: "The Stations panel lists every station. Tap one to see its live board."),
+        Item(symbol: "link", title: "Data by RailRadar", detail: "Each train links to RailRadar, where its running data comes from."),
+        Item(symbol: "gearshape.fill", title: "Settings from your profile", detail: "Open Settings from your profile as well as from Friends."),
+        Item(symbol: "eye.slash.fill", title: "Removing a friend hides your trains", detail: "A friend you remove no longer sees your trains or your Passport."),
+        Item(symbol: "magnifyingglass", title: "Better train search", detail: "Adding a train finds the run on its way now, or the next one, and PNR lookups match the exact day."),
+        Item(symbol: "wrench.and.screwdriver.fill", title: "Fixes", detail: "Alarms and alerts are kept while trains load, bigger text fits better, and a Journey Pass turns on platform and coach alerts for its train."),
     ]
 
     var body: some View {
-        SettingsPageScaffold(title: "What's New", intro: "Version 1.1") {
+        SettingsPageScaffold(title: "What's New", intro: "Version 1.1.1") {
             Card(spacing: 16) {
                 ForEach(items) { item in
                     HStack(alignment: .top, spacing: 14) {
@@ -260,6 +259,7 @@ struct AboutPage: View {
                     Text("Data by RailRadar")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.accentBlue)
+                        .touchArea(vertical: 13, horizontal: 6)
                 }
                 .buttonStyle(.plain)
                 .padding(.leading, 42)
@@ -269,6 +269,7 @@ struct AboutPage: View {
                     Text("Weather data sources")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.accentBlue)
+                        .touchArea(vertical: 13, horizontal: 6)
                 }
                 .buttonStyle(.plain)
                 .padding(.leading, 42)
