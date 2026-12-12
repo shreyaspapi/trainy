@@ -83,8 +83,8 @@ import app.trainy.ui.train.StationBoardSheet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
-/** A page opened from the search list, shown in place of the list. */
-private sealed interface SearchPage {
+/** A page opened from the search list, shown in place of the list. Serializable so it survives rotation. */
+private sealed interface SearchPage : java.io.Serializable {
     data object Route : SearchPage
     data class Train(val number: String) : SearchPage
     data class PNR(val pnr: String) : SearchPage
@@ -116,9 +116,9 @@ private fun SearchContent(onClose: () -> Unit, onOpenTrain: (String) -> Unit) {
     val store = LocalAppStore.current
     val focus = LocalFocusManager.current
     var text by rememberSaveable { mutableStateOf("") }
-    var page by remember { mutableStateOf<SearchPage?>(null) }
-    var board by remember { mutableStateOf<StationRef?>(null) }
-    var filters by remember { mutableStateOf(emptySet<SearchFilter>()) }
+    var page by rememberSaveable { mutableStateOf<SearchPage?>(null) }
+    var board by rememberSaveable { mutableStateOf<StationRef?>(null) }
+    var filters by rememberSaveable { mutableStateOf(emptySet<SearchFilter>()) }
     var trains by remember { mutableStateOf<List<TrainRef>>(emptyList()) }
     var stations by remember { mutableStateOf<List<StationRef>>(emptyList()) }
 

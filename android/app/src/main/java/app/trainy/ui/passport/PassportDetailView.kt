@@ -114,8 +114,8 @@ fun PassportDetailView(onDismiss: () -> Unit) {
     val store = LocalAppStore.current
     /** null means all-time; otherwise one year. */
     var year by rememberSaveable { mutableStateOf<Int?>(null) }
-    var topic by remember { mutableStateOf<PassportTopic?>(null) }
-    var report by remember { mutableStateOf<ReportPage?>(null) }
+    var topic by rememberSaveable { mutableStateOf<PassportTopic?>(null) }
+    var report by rememberSaveable { mutableStateOf<ReportPage?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val capture = rememberCardCapture()

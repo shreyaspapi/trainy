@@ -53,6 +53,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -316,8 +318,18 @@ class SheetStack<T : Any>(root: T) {
     fun pop() { if (pages.size > 1) pages.removeAt(pages.lastIndex) }
 }
 
+/**
+ * A stack that keeps its pages through rotation and process death; pages
+ * must be saveable in a Bundle (an enum, or Serializable). [above] are pushed
+ * over [root] at the start.
+ */
 @Composable
-fun <T : Any> rememberSheetStack(root: T): SheetStack<T> = remember { SheetStack(root) }
+fun <T : Any> rememberSheetStack(root: T, vararg above: T): SheetStack<T> = rememberSaveable(
+    saver = listSaver(
+        save = { it.pages.toList() },
+        restore = { pages -> SheetStack(pages.first()).apply { pages.drop(1).forEach(::push) } },
+    ),
+) { SheetStack(root).apply { above.forEach(::push) } }
 
 @Composable
 fun <T : Any> SheetStackHost(stack: SheetStack<T>, content: @Composable (T) -> Unit) {

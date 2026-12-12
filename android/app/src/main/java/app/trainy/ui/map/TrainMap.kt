@@ -211,8 +211,12 @@ fun TrainMap(
         }
     }
 
-    // Glide to the new region whenever the scene's focus changes.
+    // Glide to the new region whenever the scene's focus changes. The focus last framed is
+    // saved, so a rotation (which loads the map again) keeps where the camera was.
+    var framedFocus by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(scene.focusID, mapLoaded) {
+        if (!mapLoaded || framedFocus == scene.focusID) return@LaunchedEffect
+        framedFocus = scene.focusID
         following = false
         tilted = false
         move(scene.region, animate = true)

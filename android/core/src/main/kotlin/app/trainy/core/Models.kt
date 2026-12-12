@@ -253,10 +253,11 @@ data class AlertItem(
     val id: UUID = UUID.randomUUID(),
 )
 
+/** Serializable so a screen can keep the station it shows through rotation. */
 data class StationRef(
     val code: String,
     val name: String,
-) {
+) : java.io.Serializable {
     val id: String get() = code
 }
 

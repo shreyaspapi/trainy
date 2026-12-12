@@ -55,6 +55,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -102,7 +103,7 @@ private enum class AddMode(val title: String) { pnr("PNR"), train("Train no."), 
  */
 @Composable
 fun AddTrainSheet(onDismiss: () -> Unit, startWithPNR: Boolean = false, forFriend: Boolean = false) {
-    var mode by remember { mutableStateOf(if (startWithPNR) AddMode.pnr else AddMode.train) }
+    var mode by rememberSaveable { mutableStateOf(if (startWithPNR) AddMode.pnr else AddMode.train) }
     val modes = if (forFriend) listOf(AddMode.pnr, AddMode.train) else AddMode.entries
     TrainySheet(onDismiss = onDismiss) { close ->
         SheetHeader(title = if (forFriend) "Add a friend's train" else "Add train", onClose = close)
@@ -152,15 +153,16 @@ internal fun AddTrainContent(
     val haptics = LocalHapticFeedback.current
     val ticket = rememberTicketPaste()
 
-    var byPNR by remember { mutableStateOf(initialByPNR) }
-    var text by remember { mutableStateOf(initialText) }
-    var date by remember { mutableStateOf(Instant.now()) }
+    // What was typed and picked survives rotation; results are looked up again.
+    var byPNR by rememberSaveable { mutableStateOf(initialByPNR) }
+    var text by rememberSaveable { mutableStateOf(initialText) }
+    var date by rememberSaveable { mutableStateOf(Instant.now()) }
     var pending by remember { mutableStateOf<PendingTrip?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var working by remember { mutableStateOf(false) }
     var added by remember { mutableStateOf(false) }
     var suggestions by remember { mutableStateOf<List<TrainRef>>(emptyList()) }
-    var friendName by remember { mutableStateOf("") }
+    var friendName by rememberSaveable { mutableStateOf("") }
     var pickingDate by remember { mutableStateOf(false) }
 
     val digits = text.filter { it.isDigit() }

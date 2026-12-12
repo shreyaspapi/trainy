@@ -57,6 +57,7 @@ import app.trainy.ui.components.SettingsGroup
 import app.trainy.ui.components.SettingsRow
 import app.trainy.ui.components.SheetStack
 import app.trainy.ui.components.SheetStackHost
+import app.trainy.ui.components.rememberSheetStack
 import app.trainy.ui.components.SheetTopBar
 import app.trainy.ui.components.SwitchRow
 import app.trainy.ui.components.TrainySheet
@@ -90,7 +91,7 @@ enum class SettingsRoute(val title: String) {
  */
 @Composable
 fun SettingsSheet(onDismiss: () -> Unit, start: SettingsRoute = SettingsRoute.root) {
-    val stack = remember { SheetStack(SettingsRoute.root).apply { if (start != SettingsRoute.root) push(start) } }
+    val stack = if (start == SettingsRoute.root) rememberSheetStack(SettingsRoute.root) else rememberSheetStack(SettingsRoute.root, start)
     TrainySheet(onDismiss = onDismiss, scrollable = false) { close ->
         Box(Modifier.fillMaxSize()) {
             SheetStackHost(stack) { route ->
