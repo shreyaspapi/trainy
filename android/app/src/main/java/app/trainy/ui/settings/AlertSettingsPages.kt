@@ -126,7 +126,7 @@ fun MyTrainAlertsPage(modifier: Modifier = Modifier) {
             icon = Icons.Rounded.Route,
             tint = Color(0xFFC6A8FF),
             title = "Along the Way",
-            detail = "When your train leaves and when it starts losing or making up time on the way.",
+            detail = "When your train leaves your station, and when your stop is next.",
             checked = store.notifyJourney,
             onCheckedChange = { on -> turned(on) { store.notifyJourney = it } },
         )
