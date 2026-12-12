@@ -24,12 +24,14 @@ import androidx.compose.runtime.LaunchedEffect
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.OpenRequest
 import app.trainy.ui.RootScreen
+import app.trainy.ui.components.NotificationAccess
 import app.trainy.ui.theme.TrainyTheme
 
 class MainActivity : ComponentActivity() {
     private var openRequest by mutableStateOf<OpenRequest?>(null)
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        NotificationAccess.markAsked(this)
         PushCenter.permissionAsked()
     }
 
@@ -52,12 +54,16 @@ class MainActivity : ComponentActivity() {
         // intent was already handled, and a train link would open again each time.
         if (savedInstanceState == null) handle(intent)
         setContent {
-            // Asked at the moments iOS asks (a train added, an alert switched on), on Android 13+.
+            // Asked at the moments iOS asks (a train added, an alert switched on), on Android 13+,
+            // and only once: after that the alert pages offer the way to Settings instead.
             val wantsNotifications = PushCenter.permissionWanted
             LaunchedEffect(wantsNotifications) {
                 if (!wantsNotifications) return@LaunchedEffect
-                if (android.os.Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else PushCenter.permissionAsked()
+                if (android.os.Build.VERSION.SDK_INT >= 33 && !NotificationAccess.wasAsked(this@MainActivity)) {
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    PushCenter.permissionAsked()
+                }
             }
             TrainyTheme {
                 CompositionLocalProvider(LocalAppStore provides app.store) {
