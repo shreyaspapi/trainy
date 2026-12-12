@@ -43,11 +43,8 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Train
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -83,6 +80,8 @@ import androidx.compose.ui.unit.sp
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.account.SignInWithAppleButton
 import app.trainy.ui.components.IndiaOutline
+import app.trainy.ui.components.PrimaryButton
+import app.trainy.ui.components.TrainyTextField
 import app.trainy.ui.theme.TrainyColors
 import kotlin.random.Random
 
@@ -138,20 +137,13 @@ fun WelcomeScreen(onDone: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(24.dp))
-                    OutlinedTextField(
+                    TrainyTextField(
                         value = store.userName,
                         onValueChange = { store.userName = it },
-                        label = { Text("Your first name") },
-                        placeholder = { Text("Name") },
+                        label = "Your first name",
+                        placeholder = "Name",
                         leadingIcon = { Icon(Icons.Outlined.Person, null) },
-                        supportingText = { Text("Friends see this when you share your trains.") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = Color.White.copy(alpha = 0.04f),
-                            focusedContainerColor = Color.White.copy(alpha = 0.04f),
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        ),
+                        supportingText = "Friends see this when you share your trains.",
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                         modifier = Modifier.fillMaxWidth(),
@@ -166,15 +158,14 @@ fun WelcomeScreen(onDone: () -> Unit) {
                     }
                     Spacer(Modifier.height(16.dp))
                 }
-                Button(
+                PrimaryButton(
                     onClick = onDone,
                     modifier = Modifier
                         .widthIn(max = 500.dp)
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 12.dp)
-                        .height(56.dp),
+                        .padding(horizontal = 24.dp, vertical = 12.dp),
                 ) {
-                    Text(if (store.isSignedIn) "Done" else "Continue", style = MaterialTheme.typography.titleMedium)
+                    Text(if (store.isSignedIn) "Done" else "Continue")
                     if (!store.isSignedIn) {
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, modifier = Modifier.size(20.dp))

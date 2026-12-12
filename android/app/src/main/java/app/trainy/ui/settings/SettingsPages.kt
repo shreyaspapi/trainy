@@ -64,6 +64,7 @@ import app.trainy.store.LocalAppStore
 import app.trainy.store.UnitsSettings
 import app.trainy.ui.account.AccountCard
 import app.trainy.ui.account.EraseDataDialog
+import app.trainy.ui.components.PrimaryButton
 import app.trainy.ui.components.RowAccessory
 import app.trainy.ui.components.SettingsFootnote
 import app.trainy.ui.components.SettingsGroup
@@ -72,6 +73,7 @@ import app.trainy.ui.components.SettingsSectionLabel
 import app.trainy.ui.components.SettingsRow
 import app.trainy.ui.components.SwitchRow
 import app.trainy.ui.components.TrainyCard
+import app.trainy.ui.components.TrainyTextField
 import app.trainy.ui.components.ValueLine
 import app.trainy.ui.components.rememberNotificationAccess
 import app.trainy.ui.search.AddTrainSheet
@@ -191,20 +193,14 @@ fun TicketImportPage() {
             if (text.isNotEmpty()) TextButton(onClick = { text = ""; results.clear() }) { Text("Clear") }
         }
 
-        TextField(
+        TrainyTextField(
             value = text,
             onValueChange = { text = it },
-            placeholder = { Text("Or paste or type the ticket here") },
+            placeholder = "Or paste or type the ticket here",
+            singleLine = false,
             minLines = 4,
             maxLines = 10,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-            shape = RoundedCornerShape(16.dp),
-            colors = TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ),
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -215,9 +211,9 @@ fun TicketImportPage() {
                 for (pnr in pnrs) TicketRow(pnr, results[pnr]) { focus.clearFocus(); add(pnr) }
             }
             if (waiting.size > 1) {
-                Button(
+                PrimaryButton(
                     onClick = { focus.clearFocus(); waiting.forEach(::add) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) { Text("Add all ${waiting.size}") }
             }
         }

@@ -23,14 +23,11 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.WifiOff
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +45,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.trainy.store.LocalAppStore
 import app.trainy.store.ServerStatus
+import app.trainy.ui.components.PrimaryButton
 import app.trainy.ui.components.SettingsGroup
+import app.trainy.ui.components.TrainyTextField
 import app.trainy.ui.components.SettingsRow
 import app.trainy.ui.components.SheetTopBar
 import app.trainy.ui.components.TrainyCard
@@ -78,21 +77,12 @@ fun ProfileSheet(onDismiss: () -> Unit) {
             TrainyCard(shape = RoundedCornerShape(20.dp)) {
                 Text("Your name", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
-                TextField(
+                TrainyTextField(
                     value = store.userName,
                     onValueChange = { store.userName = it },
-                    placeholder = { Text("Add your name") },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge,
+                    placeholder = "Add your name",
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -123,10 +113,10 @@ fun ProfileSheet(onDismiss: () -> Unit) {
                 StatusRow(store.status)
                 if (store.isOffline) {
                     Spacer(Modifier.height(12.dp))
-                    Button(
+                    PrimaryButton(
                         onClick = { scope.launch { store.refresh() } },
                         enabled = !store.isLoading,
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         if (store.isLoading) {
                             CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
