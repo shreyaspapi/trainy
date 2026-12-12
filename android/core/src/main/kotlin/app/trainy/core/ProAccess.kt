@@ -69,6 +69,42 @@ data class ProAccess(
     }
 }
 
+/**
+ * What Google Play last confirmed this account owns, kept on the device so
+ * Lifetime and a Season Ticket stay on when Play can't be reached (offline,
+ * or Play services busy). Journey Passes are kept apart: they are consumed.
+ */
+data class PlayEntitlements(
+    val lifetime: Boolean = false,
+    /** When Play last listed an active Season Ticket. */
+    val seasonSeenAt: Instant? = null,
+) {
+    /** The records these give. A Season Ticket counts for [seasonGrace] after Play last listed it. */
+    fun records(): List<PurchaseRecord> = buildList {
+        if (lifetime) add(PurchaseRecord(productID = ProProduct.lifetime))
+        seasonSeenAt?.let { add(PurchaseRecord(productID = ProProduct.season, expiration = it.plusSeconds(seasonGrace))) }
+    }
+
+    /**
+     * After asking Play: the products it listed as bought, one list per
+     * product type, or null for a type whose query failed, which keeps what
+     * was known for it.
+     */
+    fun updated(inApp: Collection<String>?, subs: Collection<String>?, now: Instant): PlayEntitlements = PlayEntitlements(
+        lifetime = if (inApp == null) lifetime else ProProduct.lifetime in inApp,
+        seasonSeenAt = when {
+            subs == null -> seasonSeenAt
+            ProProduct.season in subs -> now
+            else -> null
+        },
+    )
+
+    companion object {
+        /** Play lists a subscription only while it is active and gives no end date: a week offline is allowed for. */
+        const val seasonGrace: Long = 7 * 86_400L
+    }
+}
+
 object JourneyPass {
     /**
      * The `appAccountToken` that ties a Journey Pass to one trip: the first

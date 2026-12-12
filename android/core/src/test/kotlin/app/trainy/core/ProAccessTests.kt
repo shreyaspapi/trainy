@@ -90,6 +90,34 @@ class ProAccessTests {
     }
 
     @Test
+    fun playEntitlementsSurviveAFailedQuery() {
+        val known = PlayEntitlements().updated(inApp = listOf(ProProduct.lifetime), subs = listOf(ProProduct.season), now = now)
+        assertTrue(ProAccess(known.records()).isMember(at = now))
+        // Offline: neither query answered, so nothing is taken away.
+        val offline = known.updated(inApp = null, subs = null, now = now.addingTimeInterval(86400.0))
+        assertEquals(known, offline)
+        assertTrue(ProAccess(offline.records()).lifetime)
+    }
+
+    @Test
+    fun playEntitlementsFollowWhatPlayLists() {
+        val known = PlayEntitlements(lifetime = true, seasonSeenAt = now)
+        // Play answered and lists neither: refunded or expired.
+        val gone = known.updated(inApp = emptyList(), subs = emptyList(), now = now)
+        assertEquals(PlayEntitlements(), gone)
+        assertFalse(ProAccess(gone.records()).isMember(at = now))
+        // Only the subscriptions query answered: Lifetime stays as it was.
+        assertTrue(known.updated(inApp = null, subs = emptyList(), now = now).lifetime)
+    }
+
+    @Test
+    fun seasonTicketLastsAWeekWithoutPlay() {
+        val access = ProAccess(PlayEntitlements(seasonSeenAt = now).records())
+        assertTrue(access.isMember(at = now.addingTimeInterval(6.0 * 86400)))
+        assertFalse(access.isMember(at = now.addingTimeInterval(8.0 * 86400)))
+    }
+
+    @Test
     fun unknownProductsAreIgnored() {
         val access = ProAccess(listOf(PurchaseRecord(productID = "in.co.trainy.app.something", expiration = now.addingTimeInterval(86400.0))))
         assertEquals(ProAccess(), access)

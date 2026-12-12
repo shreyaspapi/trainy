@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.trainy.core.JourneyPass
+import app.trainy.core.PlayEntitlements
 import app.trainy.core.ProAccess
 import app.trainy.core.ProProduct
 import app.trainy.core.PurchaseRecord
@@ -29,11 +30,12 @@ import com.android.billingclient.api.queryPurchasesAsync
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.coroutines.resume
 
@@ -53,6 +55,9 @@ import kotlin.coroutines.resume
  *   and its trip token, sent to Play as the obfuscated profile ID, is kept on
  *   the device. Play Billing 8 has no purchase history, so a consumed pass is
  *   remembered here rather than restored from Play.
+ *
+ * What Play last confirmed is kept on the device too ([PlayEntitlements]), so
+ * Lifetime and a Season Ticket stay on when Play can't be reached.
  */
 class Purchases(context: Context) : PurchasesUpdatedListener {
     sealed interface Outcome {
@@ -77,6 +82,21 @@ class Purchases(context: Context) : PurchasesUpdatedListener {
 
     private var pendingBuy: CompletableDeferred<Outcome>? = null
     private var pendingJourneyToken: String? = null
+    /** Asks Play again soon after an acknowledge or consume failed. */
+    private var retry: Job? = null
+    private var retries = 0
+
+    /** What Play last listed (see [PlayEntitlements]). */
+    private var entitlements: PlayEntitlements
+        get() = PlayEntitlements(
+            lifetime = prefs.getBoolean(KEY_LIFETIME, false),
+            seasonSeenAt = prefs.getLong(KEY_SEASON_SEEN, 0L).takeIf { it > 0 }?.let { Instant.ofEpochMilli(it) },
+        )
+        set(value) {
+            val edit = prefs.edit().putBoolean(KEY_LIFETIME, value.lifetime)
+            value.seasonSeenAt?.let { edit.putLong(KEY_SEASON_SEEN, it.toEpochMilli()) } ?: edit.remove(KEY_SEASON_SEEN)
+            edit.apply()
+        }
 
     private val client: BillingClient = BillingClient.newBuilder(context.applicationContext)
         .setListener(this)
@@ -85,7 +105,8 @@ class Purchases(context: Context) : PurchasesUpdatedListener {
         .build()
 
     init {
-        access = ProAccess(journeyRecords())
+        // What Play said last time, until it answers again.
+        access = currentAccess()
         scope.launch {
             refresh()
             loadProducts()
@@ -137,30 +158,36 @@ class Purchases(context: Context) : PurchasesUpdatedListener {
         }
     }
 
-    /** Reads what Play says this Google account owns, and settles any unfinished purchases. */
+    /**
+     * Reads what Play says this Google account owns, and settles any
+     * unfinished purchases. When Play can't be reached (offline) or a query
+     * fails, what it said last time stands: Pro is never taken away for that.
+     */
     suspend fun refresh() {
-        val records = journeyRecords().toMutableList()
+        var inApp: List<String>? = null
+        var subs: List<String>? = null
         if (connect()) {
             for (type in listOf(BillingClient.ProductType.INAPP, BillingClient.ProductType.SUBS)) {
                 val result = client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(type).build())
                 if (result.billingResult.responseCode != BillingClient.BillingResponseCode.OK) continue
+                val owned = mutableListOf<String>()
                 for (purchase in result.purchasesList) {
                     if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) continue
                     settle(purchase)
-                    for (id in purchase.products) {
-                        when (id) {
-                            ProProduct.lifetime -> records += PurchaseRecord(productID = id)
-                            // Play lists a subscription only while it is active; it gives no end date, so the
-                            // record lasts a day and is renewed at every refresh.
-                            ProProduct.season -> records += PurchaseRecord(productID = id, expiration = Instant.now().plus(1, ChronoUnit.DAYS))
-                        }
-                    }
+                    owned += purchase.products
                 }
+                if (type == BillingClient.ProductType.INAPP) inApp = owned else subs = owned
             }
         }
+        entitlements = entitlements.updated(inApp = inApp, subs = subs, now = Instant.now())
+        access = currentAccess()
+    }
+
+    private fun currentAccess(): ProAccess {
+        val records = entitlements.records() + journeyRecords()
         // Debug builds only (see MainActivity): Lifetime, for testing Pro before the Play products exist.
-        if (BuildConfig.DEBUG && prefs.getBoolean(DEBUG_PRO, false)) records += PurchaseRecord(productID = ProProduct.lifetime)
-        access = ProAccess(journeyRecords().let { journeys -> records.filter { it.productID != ProProduct.journey } + journeys })
+        val debug = if (BuildConfig.DEBUG && prefs.getBoolean(DEBUG_PRO, false)) listOf(PurchaseRecord(productID = ProProduct.lifetime)) else emptyList()
+        return ProAccess(records + debug)
     }
 
     fun debugGrant(on: Boolean) {
@@ -213,15 +240,33 @@ class Purchases(context: Context) : PurchasesUpdatedListener {
         }
     }
 
-    /** Acknowledges a purchase (Play refunds it after three days otherwise), or consumes a Journey Pass after noting its trip. */
+    /**
+     * Acknowledges a purchase (Play refunds it after three days otherwise), or
+     * consumes a Journey Pass after noting its trip. When Play refuses, it is
+     * tried again a little later, and at every refresh as Play still lists it.
+     */
     private suspend fun settle(purchase: Purchase) {
         if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return
-        if (ProProduct.journey in purchase.products) {
-            val token = purchase.accountIdentifiers?.obfuscatedProfileId ?: pendingJourneyToken
-            if (token != null) rememberJourney(token, purchase.orderId ?: purchase.purchaseToken)
-            client.consumePurchase(ConsumeParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build())
+        val result: BillingResult = if (ProProduct.journey in purchase.products) {
+            // A pass whose train isn't known is not consumed, so it isn't lost: the next
+            // Journey Pass bought (Play then says it's already owned) gets its train.
+            val token = purchase.accountIdentifiers?.obfuscatedProfileId ?: pendingJourneyToken ?: return
+            rememberJourney(token, purchase.orderId ?: purchase.purchaseToken)
+            client.consumePurchase(ConsumeParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build()).billingResult
         } else if (!purchase.isAcknowledged) {
             client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build())
+        } else {
+            return
+        }
+        if (result.responseCode != BillingClient.BillingResponseCode.OK) retryLater()
+    }
+
+    private fun retryLater() {
+        if (retry?.isActive == true || retries >= 3) return
+        retries++
+        retry = scope.launch {
+            delay(retries * 60_000L)
+            refresh()
         }
     }
 
@@ -261,5 +306,7 @@ class Purchases(context: Context) : PurchasesUpdatedListener {
     private companion object {
         const val KEY_JOURNEYS = "journeyPasses"
         const val DEBUG_PRO = "debugPro"
+        const val KEY_LIFETIME = "playLifetime"
+        const val KEY_SEASON_SEEN = "playSeasonSeenAt"
     }
 }
