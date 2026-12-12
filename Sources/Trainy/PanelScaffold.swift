@@ -215,6 +215,10 @@ private struct BottomSheet<Header: View, Content: View>: View {
                     // is pulled down from its top the sheet moves, the
                     // content stays still inside it.
                     .offset(y: overscroll)
+                    // While the finger moves the sheet the rows let go of the
+                    // touch, so lifting the sheet never ends as a tap on the
+                    // row under the finger.
+                    .allowsHitTesting(dragOffset == 0)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.immediately)
@@ -230,12 +234,12 @@ private struct BottomSheet<Header: View, Content: View>: View {
             } action: { _, value in
                 overscroll = value
             }
-            // Half height: the drag owns the touch, so lifting the sheet
-            // never counts as a tap on the row under the finger.
-            .highPriorityGesture(contentDrag, isEnabled: !expanded)
-            // Full height: the list scrolls and the drag only watches for a
-            // pull-down from the top.
-            .simultaneousGesture(contentDrag, isEnabled: expanded)
+            // Simultaneous at both heights, so a sideways swipe stays with the
+            // row under it (swipe to remove, chip rows); the drag itself
+            // ignores swipes that start sideways. At half height it moves the
+            // sheet; at full height the list scrolls and the drag only
+            // watches for a pull-down from the top.
+            .simultaneousGesture(contentDrag)
         }
         .frame(height: current)
         .frame(maxWidth: .infinity)

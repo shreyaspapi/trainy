@@ -68,8 +68,7 @@ struct StationsPanel: View {
 
     var body: some View {
         PanelScaffold(startExpanded: false) {
-            // Pinned, so the region chips can scroll sideways at half height
-            // (the content area's drag owns every touch there).
+            // Pinned, so the window and region stay in reach while the list scrolls.
             header
         } panel: {
             // One stack: the scaffold pads each child it is given, so loose
