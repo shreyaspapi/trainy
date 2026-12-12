@@ -56,6 +56,8 @@ extension StationSeverity {
 struct StationsPanel: View {
     @Environment(AppStore.self) private var store
     let onClose: () -> Void
+    /// The station whose live board is open.
+    @State private var board: StationDelayDTO?
 
     private var center: StationsCenter { .shared }
 
@@ -70,10 +72,17 @@ struct StationsPanel: View {
             // (the content area's drag owns every touch there).
             header
         } panel: {
-            content
-                .padding(.top, 4)
+            // One stack: the scaffold pads each child it is given, so loose
+            // rows would each get the bottom padding meant for the list.
+            VStack(alignment: .leading, spacing: 8) {
+                content
+            }
+            .padding(.top, 4)
         }
         .task(id: "\(center.window.rawValue)|\(center.region.rawValue)") { await center.load() }
+        .sheet(item: $board) { station in
+            StationBoardView(code: station.code, name: station.name)
+        }
     }
 
     private var header: some View {
@@ -129,7 +138,7 @@ struct StationsPanel: View {
         let stations = center.stations
         let forYou = stations.filter { mine.contains($0.code) }
         if let message = center.message, stations.isEmpty {
-            InlineMessage(text: message)
+            InlineMessage(text: message, retry: { Task { await center.load(force: true) } })
         } else if stations.isEmpty {
             if center.loading {
                 ProgressView().frame(maxWidth: .infinity).padding(.vertical, 30)
@@ -148,21 +157,29 @@ struct StationsPanel: View {
                 }
                 .padding(.top, 4)
                 ForEach(forYou) { station in
-                    HStack(spacing: 8) {
-                        Circle().fill(station.severity.color).frame(width: 8, height: 8)
-                        Text(station.code).font(.subheadline.weight(.bold))
-                        Text(station.name).font(.subheadline).lineLimit(1)
-                        Spacer(minLength: 6)
-                        if let onTime = station.onTimePercent {
-                            Text("\(onTime)% on time").font(.subheadline.weight(.semibold)).foregroundStyle(station.severity.color)
+                    Button { board = station } label: {
+                        HStack(spacing: 8) {
+                            Circle().fill(station.severity.color).frame(width: 8, height: 8)
+                            Text(station.code).font(.subheadline.weight(.bold))
+                            Text(station.name).font(.subheadline).lineLimit(1)
+                            Spacer(minLength: 6)
+                            if let onTime = station.onTimePercent {
+                                Text("\(onTime)% on time").font(.subheadline.weight(.semibold)).foregroundStyle(station.severity.color)
+                            }
                         }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens the live board")
                 }
             }
             ForEach(StationBoardSummary.groups(stations, mine: mine), id: \.title) { group in
                 Text(group.title).font(.headline).padding(.top, 10)
                 ForEach(group.stations) { station in
-                    StationStatsRow(station: station)
+                    Button { board = station } label: { StationStatsRow(station: station) }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens the live board")
                     if station.id != group.stations.last?.id { Divider().padding(.leading, 68) }
                 }
             }
@@ -208,6 +225,8 @@ struct StationStatsRow: View {
             }
         }
         .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
