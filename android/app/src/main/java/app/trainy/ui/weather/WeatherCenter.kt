@@ -35,7 +35,7 @@ object WeatherCenter {
     val serviceName: String get() = WeatherSource.attribution.serviceName
 
     /** WeatherKit's legal page; its terms ask for a link to it next to the forecast. */
-    val legalURL: String get() = WeatherSource.attribution.legalPageURL
+    val legalURL: String get() = app.trainy.ui.settings.TrainyLinks.weatherAttribution
 
     /**
      * Loads the weather where [trip] leaves and arrives. Call it when the

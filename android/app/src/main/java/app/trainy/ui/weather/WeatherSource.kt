@@ -31,7 +31,8 @@ internal object WeatherSource {
      * Who the data comes from and its legal page, as the last answer gave
      * them; WeatherKit's terms ask for both wherever its data is shown.
      * Starts with the values the backend always sends, so it can be shown
-     * before the first answer.
+     * before the first answer. The link shown is always Apple's attribution
+     * page (`TrainyLinks.weatherAttribution`), as on iOS.
      */
     var attribution by mutableStateOf(
         WeatherDTO.Attribution(serviceName = "Apple Weather", legalPageURL = "https://developer.apple.com/weatherkit/data-source-attribution/")
