@@ -163,4 +163,8 @@ extension AppStore {
     /// otherwise when the trip has a Journey Pass. `tripID` nil asks about
     /// features that aren't tied to one train, which need membership.
     func hasPro(tripID: String?) -> Bool { purchases.access.hasPro(tripID: tripID) }
+
+    /// True when Pro is on for at least one train in My Trains: membership,
+    /// or a Journey Pass. Per-train features then work for those trains.
+    var hasProOnAnyTrip: Bool { isProMember || trips.contains { hasPro(tripID: $0.id) } }
 }

@@ -515,12 +515,7 @@ struct LiveActivityControl: View {
                     }
                     Spacer(minLength: 6)
                     if locked {
-                        Text("PRO")
-                            .font(.caption.weight(.heavy))
-                            .foregroundStyle(Color.onYellow)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Color.trainYellow, in: Capsule())
+                        ProBadge()
                     } else {
                         Toggle("", isOn: .constant(on))
                             .labelsHidden()

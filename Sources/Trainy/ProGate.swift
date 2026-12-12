@@ -28,12 +28,7 @@ struct ProTeaser: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
-                Text("Pro")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Color.onYellow)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Color.trainYellow, in: Capsule())
+                ProBadge()
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)

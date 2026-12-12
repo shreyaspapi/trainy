@@ -95,13 +95,7 @@ struct SettingsView: View {
     private var proRow: some View {
         Button { showPro = true } label: {
             HStack(spacing: 14) {
-                Text("PRO")
-                    .font(.caption.weight(.heavy))
-                    .tracking(0.6)
-                    .foregroundStyle(Color.white)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(Color.proPurple, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                ProBadge()
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Trainy Pro").font(.headline)
                     Text(store.isProMember ? "You're a member. Thank you." : "Passes for every traveller")
@@ -171,7 +165,6 @@ enum SettingsRoute: Hashable {
 extension Color {
     /// Buy Me a Coffee's yellow.
     static let coffee = Color(hex: 0xFFDD00)
-    static let proPurple = Color(hex: 0x8E5CF7)
 }
 
 // MARK: - Building blocks
