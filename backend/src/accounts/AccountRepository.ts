@@ -34,6 +34,8 @@ export interface AccountRepository {
   /** Stores an account, replacing any with the same id. */
   save(account: StoredAccount): Promise<void>;
   delete(id: string): Promise<void>;
+  /** Every account, for the admin counts. */
+  list(): Promise<StoredAccount[]>;
 }
 
 const copy = (account: StoredAccount): StoredAccount => structuredClone(account);
@@ -65,6 +67,10 @@ export class MemoryAccountRepository implements AccountRepository {
 
   async delete(id: string): Promise<void> {
     if (this.accounts.delete(id)) this.remove(id);
+  }
+
+  async list(): Promise<StoredAccount[]> {
+    return [...this.accounts.values()].map(copy);
   }
 
   /** Hooks for subclasses that write the records somewhere durable. */

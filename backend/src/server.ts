@@ -21,6 +21,7 @@ async function main(): Promise<void> {
   deps.watcher?.start();
   deps.stationPoller?.start();
   deps.cacheSnapshot?.start();
+  deps.usage?.start();
   const providers = (deps.providers?.() ?? []).map(({ name, budget }) => `${name} ${budget ? `${budget.used}/${budget.limit}` : 'no quota'}`);
   logger.info({ providers }, 'trainy backend ready');
 }
