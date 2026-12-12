@@ -102,6 +102,7 @@ final class PushCenter {
     @ObservationIgnored private var syncAgain = false
     @ObservationIgnored private var knownTrips: Set<String>?
     @ObservationIgnored private var knownPrefs: DevicePrefs?
+    @ObservationIgnored private var knownFriends: Set<String>?
 
     private static let registeredKey = "pushRegisteredToken"
 
@@ -141,8 +142,8 @@ final class PushCenter {
         scheduleSync()
     }
 
-    /// Asks for permission the first time it matters: a train was added or an
-    /// alert switched on. Never at first launch.
+    /// Asks for permission the first time it matters: a train or a friend was
+    /// added, or an alert switched on. Never at first launch.
     func askPermission() {
         guard authorization == .notDetermined else { return }
         Task {
@@ -156,10 +157,14 @@ final class PushCenter {
         guard let store else { return }
         let ids = Set(store.trips.map(\.id))
         let prefs = Self.prefs(of: store)
+        // Friends with alerts on: someone who only follows friends is asked too.
+        let friends = Set(store.deviceFriendTrips.map(\.friendID))
         if let knownTrips, !ids.subtracting(knownTrips).isEmpty { askPermission() }
         if let knownPrefs, Self.switchedOn(from: knownPrefs, to: prefs) { askPermission() }
+        if let knownFriends, !friends.subtracting(knownFriends).isEmpty { askPermission() }
         knownTrips = ids
         knownPrefs = prefs
+        knownFriends = friends
         scheduleSync()
     }
 

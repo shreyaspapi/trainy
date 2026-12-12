@@ -359,7 +359,9 @@ final class LiveActivityCenter {
     /// Tells the server which trains to start: `PUT` with the list, or
     /// `DELETE` when there are none.
     private func sendStartToken() async {
-        guard let store, store.hasLoaded, let token = startToken else { return }
+        // While some train has no reading, `trips` is short of it: the list
+        // would drop it, or the token be deleted, after one failed refresh.
+        guard let store, store.hasLoaded, !store.tripsIncomplete, let token = startToken else { return }
         let trips = isEnabled ? startTrips(store) : []
         let registered = defaults.string(forKey: Keys.startToken)
         if trips.isEmpty {
