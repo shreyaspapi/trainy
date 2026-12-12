@@ -178,19 +178,27 @@ class WakeAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val title = intent.getStringExtra("title") ?: "Your stop is coming up"
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val notification = NotificationCompat.Builder(context, WakeAlarmCenter.CHANNEL)
+        val builder = NotificationCompat.Builder(context, WakeAlarmCenter.CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_train)
             .setContentTitle(title)
             .setContentText("Trainy wake-up alarm")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setContentIntent(open)
-            .setFullScreenIntent(open, true)
             .setAutoCancel(true)
-            .build()
+        // Android 14+ may not allow full-screen intents (Settings, or Play's
+        // policy): then it stays a loud heads-up notification on the alarm channel.
+        if (canUseFullScreenIntent(context)) builder.setFullScreenIntent(open, true)
+        val notification = builder.build()
         notification.flags = notification.flags or android.app.Notification.FLAG_INSISTENT
         runCatching { NotificationManagerCompat.from(context).notify(WAKE_ID, notification) }
     }
 
-    private companion object { const val WAKE_ID = 7001 }
+    private companion object {
+        const val WAKE_ID = 7001
+
+        fun canUseFullScreenIntent(context: Context): Boolean =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+                context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+    }
 }
