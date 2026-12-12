@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -768,7 +769,10 @@ private fun Timetable(trip: Trip, onOpen: (DetailSheet) -> Unit) {
             "Data by RailRadar",
             style = MaterialTheme.typography.bodySmall,
             color = secondary,
-            modifier = Modifier.padding(start = 12.dp).clickable { runCatching { uri.openUri(RAIL_RADAR) } },
+            modifier = Modifier
+                .padding(start = 12.dp)
+                .clickable { runCatching { uri.openUri(RAIL_RADAR) } }
+                .minimumInteractiveComponentSize(),
         )
     }
 }

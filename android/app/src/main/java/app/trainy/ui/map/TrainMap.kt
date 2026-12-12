@@ -295,7 +295,8 @@ fun TrainMap(
 
         if (scene.showsControls) {
             MapControls(
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = controlsTop, end = 12.dp),
+                // 4dp less than the circles' edge: their touch targets reach that far.
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = (controlsTop - 4.dp).coerceAtLeast(0.dp), end = 8.dp),
                 look = look,
                 onLook = { look = it; saveLook(context, it) },
                 tilted = tilted,
@@ -345,7 +346,8 @@ private fun MapControls(
     onLocate: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.End) {
+    // Each button's touch target is 4dp bigger than its circle all round, so 2dp here looks like 10dp.
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.End) {
         Box {
             ControlButton(Icons.Rounded.Layers, "Map type", tint = if (weatherOn) TrainyColors.AccentBlue else Color.White) { menu = true }
             DropdownMenu(
@@ -411,13 +413,14 @@ private fun ControlButton(
     text: String? = null,
     onClick: () -> Unit,
 ) {
+    // A 40dp circle in a 48dp touch target (Surface's minimum interactive size).
     androidx.compose.material3.Surface(
         onClick = onClick,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
-        modifier = Modifier.size(40.dp).semantics { contentDescription = description },
+        modifier = Modifier.semantics { contentDescription = description },
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
             if (text != null) Text(text, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = tint)
             else if (icon != null) Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
         }

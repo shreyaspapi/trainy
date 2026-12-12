@@ -423,12 +423,13 @@ fun MapSearchBar(placeholder: String, initials: String, onSearch: () -> Unit, on
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.fillMaxWidth().height(56.dp).semantics { contentDescription = placeholder },
     ) {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.width(16.dp))
             Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1)
+            // A 48dp touch target round the 32dp avatar.
             Box(
-                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onProfile).semantics { contentDescription = "Profile and settings" },
+                Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onProfile).semantics { contentDescription = "Profile and settings" },
                 contentAlignment = Alignment.Center,
             ) {
                 if (initials.isBlank() || initials == "?") {

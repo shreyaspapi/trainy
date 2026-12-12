@@ -221,12 +221,15 @@ fun ProTag(modifier: Modifier = Modifier) {
     )
 }
 
-/** Round close button used at the top right of sheets (Figma 02: tonal circle with ✕). */
+/**
+ * Round close button used at the top right of sheets (Figma 02: tonal circle with ✕).
+ * The circle is the M3 default 40dp; the button keeps its 48dp touch target.
+ */
 @Composable
 fun CloseButton(onClick: () -> Unit, modifier: Modifier = Modifier, description: String = "Close") {
     FilledTonalIconButton(
         onClick = onClick,
-        modifier = modifier.size(40.dp).semantics { contentDescription = description },
+        modifier = modifier.semantics { contentDescription = description },
         colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) { Icon(Icons.Rounded.Close, null) }
 }
