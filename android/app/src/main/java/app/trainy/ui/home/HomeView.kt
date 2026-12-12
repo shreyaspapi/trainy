@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -232,22 +233,31 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
             }
         }
 
-        // Wide screens: the open train's stops over the map's corner (Figma 68), kept clear of the side column.
-        AnimatedVisibility(
-            visible = selected != null && layout.isSide,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .fillMaxWidth()
-                .padding(
-                    start = MapInsets.start(layout) + 16.dp,
-                    end = 16.dp,
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
-                ),
-        ) {
-            Box(contentAlignment = Alignment.BottomEnd) {
-                (selected ?: lastOpen.value)?.let { StopsMapCard(it, Modifier.widthIn(max = 340.dp).heightIn(max = 320.dp)) }
+        // Wide screens: the open train's stops over the map's corner (Figma 68), kept clear of the side column
+        // and of the map controls at the top right (three 48dp buttons while a train is open, see TrainMap).
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+            val underControls = maxHeight - bottom - (top + 12.dp + 148.dp + 12.dp)
+            // Too short for the card under the controls (a phone on its side): it goes beside them.
+            val beside = underControls < 200.dp
+            val cardHeight = (if (beside) maxHeight - bottom - top - 16.dp else underControls).coerceIn(120.dp, 320.dp)
+            AnimatedVisibility(
+                visible = selected != null && layout.isSide,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .fillMaxWidth()
+                    .padding(
+                        start = MapInsets.start(layout) + 16.dp,
+                        end = if (beside) 16.dp + 56.dp else 16.dp,
+                        bottom = bottom,
+                    ),
+            ) {
+                Box(contentAlignment = Alignment.BottomEnd) {
+                    (selected ?: lastOpen.value)?.let { StopsMapCard(it, Modifier.widthIn(max = 340.dp).heightIn(max = cardHeight)) }
+                }
             }
         }
 
