@@ -110,6 +110,9 @@ struct PassportView: View {
             }
             Button { showProfile = true } label: {
                 Avatar(initials: store.initials, color: Color(hex: 0xE2B340), size: 40)
+                    // 44pt to touch, like the round buttons beside it.
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Profile and settings")
@@ -210,7 +213,8 @@ struct PassportView: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .background(option == sort ? Color.white.opacity(0.14) : Color.clear, in: Capsule())
-                            .contentShape(Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
@@ -259,7 +263,7 @@ struct PassportView: View {
             HStack {
                 Text(title).font(.headline)
                 Spacer()
-                if !store.isProMember { Text("Pro").font(.caption.weight(.bold)).opacity(0.7) }
+                if !store.isProMember { ProBadge() }
                 Image(systemName: store.isProMember ? "chevron.right" : "lock.fill").font(.subheadline.weight(.semibold))
             }
             .foregroundStyle(ink)
@@ -583,6 +587,7 @@ struct PassportDetailView: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 10)
                 .background(selected ? Color.white.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1095,7 +1100,8 @@ struct PassportSections: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(selected ? Color.primary.opacity(0.07) : Color.clear, in: Capsule())
-                .contentShape(Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

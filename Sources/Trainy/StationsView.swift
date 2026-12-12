@@ -109,7 +109,8 @@ struct StationsPanel: View {
                             Image(systemName: "chevron.down").font(.caption.weight(.bold))
                         }
                         .foregroundStyle(Color.primary)
-                        .frame(height: 38)
+                        .frame(height: 44)
+                        .contentShape(Rectangle())
                     }
                     Divider().frame(height: 22)
                     ScrollView(.horizontal) {
@@ -122,6 +123,9 @@ struct StationsPanel: View {
                                         .padding(.horizontal, 14)
                                         .frame(height: 38)
                                         .background(center.region == region ? Color.white.opacity(0.14) : Color.clear, in: Capsule())
+                                        // Drawn 38pt tall, touched across 44.
+                                        .frame(height: 44)
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityAddTraits(center.region == region ? .isSelected : [])

@@ -182,7 +182,7 @@ struct ManageFriendView: View {
             .padding(.top, 8)
 
             Button(role: .destructive) { confirmRemove = true } label: {
-                Text("Remove Friend").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                Text("Remove Friend").primaryLabel()
             }
             .buttonStyle(.glass)
             .foregroundStyle(Color.red)
@@ -423,9 +423,7 @@ struct FriendPassportView: View {
             if let compare {
                 Button(action: compare) {
                     Label("Compare with You", systemImage: "person.2.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        .primaryLabel()
                 }
                 .buttonStyle(.glassProminent)
             } else {
@@ -473,6 +471,7 @@ struct FriendPassportView: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 9)
                 .background(selected ? Color.white.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

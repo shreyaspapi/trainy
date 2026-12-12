@@ -121,9 +121,7 @@ struct FriendsView: View {
             if friend.shareCode != nil {
                 Button { passportFriend = friend } label: {
                     Label("Explore \(friend.firstName)'s Passport", systemImage: "book.closed.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .primaryLabel()
                 }
                 .buttonStyle(.glassProminent)
                 .padding(.top, 4)
@@ -203,10 +201,9 @@ struct FriendsView: View {
                     showAdd = true
                 }
             }
-            .padding(.vertical, 2)
         }
         .scrollIndicators(.hidden)
-        .padding(.bottom, 6)
+        .padding(.bottom, 3)
     }
 
     private func chip<Label: View>(selected: Bool, @ViewBuilder label: () -> Label, action: @escaping () -> Void) -> some View {
@@ -220,7 +217,9 @@ struct FriendsView: View {
                 .frame(height: 38)
                 .background(selected ? Color.white.opacity(0.14) : Color.clear, in: Capsule())
                 .overlay(Capsule().stroke(Color.white.opacity(selected ? 0.18 : 0), lineWidth: 1))
-                .contentShape(Capsule())
+                // Drawn 38pt tall, touched across 44.
+                .frame(height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -359,8 +358,7 @@ struct AddFriendView: View {
                     .focused($focused)
                     .submitLabel(.done)
                     .onSubmit { Task { await add() } }
-                    .padding(.vertical, 10)
-                    .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .trainyField()
                     .onChange(of: code) { _, value in
                         if value.count > 6 { code = String(value.prefix(6)) }
                         message = nil
@@ -372,8 +370,7 @@ struct AddFriendView: View {
                         if working { ProgressView() }
                         Text(working ? "Finding friend…" : "Follow friend").font(.headline)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
+                    .primaryLabel()
                 }
                 .buttonStyle(.glassProminent)
                 .disabled(working || cleaned.count != 6)
@@ -392,9 +389,7 @@ struct AddFriendView: View {
                     showFriendTrain = true
                 } label: {
                     Label("Add a Friend's Train", systemImage: "tram.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .primaryLabel()
                 }
                 .buttonStyle(.glass)
             }
@@ -474,9 +469,7 @@ struct ShareChooserView: View {
                 withAnimation(.snappy) { showingCode = true }
             } label: {
                 Label(store.myShare == nil ? "Get My Code" : "Show My Code", systemImage: "qrcode")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .primaryLabel()
             }
             .buttonStyle(.glassProminent)
             Button {
@@ -484,9 +477,7 @@ struct ShareChooserView: View {
                 dismiss()
             } label: {
                 Label("Add a Friend", systemImage: "person.badge.plus")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .primaryLabel()
             }
             .buttonStyle(.glass)
             Spacer(minLength: 0)
@@ -534,9 +525,7 @@ struct MyCodeCard: View {
                     .accessibilityLabel("Your share code \(code.map(String.init).joined(separator: " "))")
                 ShareLink(item: "Follow my trains on Trainy: open Friends, tap Add Friend and enter \(code).") {
                     Label("Send to a Friend", systemImage: "paperplane.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        .primaryLabel()
                 }
                 .buttonStyle(.glassProminent)
             } else if !store.isSignedIn {
@@ -554,9 +543,7 @@ struct MyCodeCard: View {
                         .textContentType(.givenName)
                         .submitLabel(.done)
                         .onSubmit { Task { await create() } }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
-                        .background(Color.white.opacity(0.1), in: Capsule())
+                        .trainyField()
                 }
                 Button {
                     Task { await create() }
@@ -565,8 +552,7 @@ struct MyCodeCard: View {
                         if working { ProgressView() }
                         Text(working ? "Creating code…" : "Create My Code").font(.headline)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .primaryLabel()
                 }
                 .buttonStyle(.glassProminent)
                 .disabled(working || name.isEmpty || !store.canShare)

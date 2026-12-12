@@ -145,9 +145,7 @@ struct TicketImportPage: View {
                         for pnr in waiting { add(pnr) }
                     } label: {
                         Text("Add all \(waiting.count)")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
+                            .primaryLabel()
                     }
                     .buttonStyle(.glassProminent)
                 }
