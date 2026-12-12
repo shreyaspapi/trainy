@@ -59,9 +59,15 @@ export class AccountService {
       dataUpdatedAt: null,
     };
 
+    // The token's audience is the client the code was issued to: the bundle ID
+    // on iOS, the Services ID for the web flow (Android). The refresh token can
+    // only be revoked by that same client, so the two are stored together.
     if (authorizationCode && this.options.revoker && !account.appleRefreshToken) {
-      account.appleRefreshToken = await this.options.revoker.refreshTokenFor(authorizationCode, identity.audience);
-      account.clientId = identity.audience;
+      const refreshToken = await this.options.revoker.refreshTokenFor(authorizationCode, identity.audience);
+      if (refreshToken) {
+        account.appleRefreshToken = refreshToken;
+        account.clientId = identity.audience;
+      }
     }
 
     const token = randomBytes(32).toString('base64url');

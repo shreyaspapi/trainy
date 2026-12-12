@@ -19,11 +19,14 @@ import {
   TrainSchema,
   TrainSearchSchema,
   TrainsBetweenSchema,
+  WeatherSchema,
   envelopeOf,
 } from '../src/domain/contract.js';
 import { SAMPLE_BOARDS, SAMPLE_CONNECTIONS, SAMPLE_PNRS } from '../src/providers/sample/data.js';
 import { SAMPLE_TRAIN_NUMBERS } from '../src/providers/sample/SampleProvider.js';
+import { exportPKCS8, generateKeyPair } from 'jose';
 import { createTestApp, type TestApp } from './http/testApp.js';
+import { fakeFetch, jsonResponse, weatherKitAnswer } from './helpers.js';
 
 /** Around the clock, including both sides of IST midnight and of UTC midnight. */
 const CLOCKS = [
@@ -156,6 +159,23 @@ describe.each(CLOCKS)('sample provider contract at %s', (now) => {
       payload: { name: 'Aarav', trips: [] },
     });
     expect(envelopeOf(ShareSchema).parse(updated.json())).toEqual(updated.json());
+  });
+
+  it('weather (not in the envelope)', async () => {
+    const key = await exportPKCS8((await generateKeyPair('ES256', { extractable: true })).privateKey);
+    const weatherKit = fakeFetch(() => jsonResponse(weatherKitAnswer()));
+    current = createTestApp(
+      { WEATHERKIT_KEY_ID: 'WK12345678', WEATHERKIT_SERVICE_ID: 'in.co.trainy.weather', WEATHERKIT_PRIVATE_KEY: key },
+      { fetch: weatherKit.fetch },
+      now,
+    );
+    for (const hours of ['true', 'false']) {
+      const response = await current.get(`/v1/weather?lat=19.07&lon=72.88&hours=${hours}`);
+      expect(response.status).toBe(200);
+      const parsed = WeatherSchema.safeParse(response.body);
+      expect(parsed.error?.issues).toBeUndefined();
+      expect(parsed.data).toEqual(response.body);
+    }
   });
 
   it('errors', async () => {

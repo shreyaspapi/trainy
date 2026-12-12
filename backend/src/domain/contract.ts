@@ -476,3 +476,32 @@ export const SyncedSchema = z.strictObject({
   updatedAt: isoTimestamp.nullable(),
 });
 export type Synced = z.infer<typeof SyncedSchema>;
+
+/**
+ * `GET /v1/weather` (for the Android app; added December 2026). Not wrapped
+ * in the `{ data, meta }` envelope: it does not come from a rail provider.
+ * `hours` is `[]` with `hours=false`.
+ */
+export const WeatherSchema = z.strictObject({
+  current: z.strictObject({
+    celsius: z.number(),
+    conditionCode: z.string().min(1),
+    condition: z.string().min(1),
+    /** mm/h. */
+    precipitationIntensity: z.number().min(0),
+  }),
+  hours: z.array(
+    z.strictObject({
+      date: isoTimestamp,
+      celsius: z.number(),
+      conditionCode: z.string().min(1),
+      condition: z.string().min(1),
+      precipitationChance: z.number().min(0).max(1),
+    }),
+  ),
+  attribution: z.strictObject({
+    serviceName: z.literal('Apple Weather'),
+    legalPageURL: z.literal('https://developer.apple.com/weatherkit/data-source-attribution/'),
+  }),
+});
+export type WeatherResponse = z.infer<typeof WeatherSchema>;

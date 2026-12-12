@@ -1,7 +1,8 @@
 /** The HTTP contract: one handler per endpoint, each a thin validate → service → envelope. */
 import type { FastifyInstance } from 'fastify';
+import { androidAppleRedirect, parseFormBody } from '../accounts/AppleWebRedirect.js';
 import { SyncDataSchema, type Health, type Meta } from '../domain/contract.js';
-import { BadRequestError } from '../domain/errors.js';
+import { BadRequestError, UpstreamUnavailableError } from '../domain/errors.js';
 import { startDateAt } from '../domain/refresh.js';
 import { istDateOf, toIstIso } from '../domain/time.js';
 import type { ServiceResult } from '../services/RailService.js';
@@ -12,8 +13,11 @@ import {
   BetweenQuery,
   BoardQuery,
   DeviceBody,
+  DeviceTokenParams,
+  FcmTokenParams,
   FollowParams,
   LiveActivityBody,
+  LiveUpdatesBody,
   PnrParams,
   PushTokenParams,
   SearchQuery,
@@ -25,7 +29,9 @@ import {
   StationStatsQuery,
   TrainParams,
   TrainQuery,
+  WeatherQuery,
   bearerToken,
+  deviceToken,
   parseRequest,
   shareViewer,
 } from './validation.js';
@@ -34,6 +40,8 @@ import {
 const SYNC_BODY_LIMIT = 2 * 1024 * 1024;
 /** A share with a full passport (1,000 station codes, 30 periods, 12 journeys) stays well under this. */
 const SHARE_BODY_LIMIT = 32 * 1024;
+/** Apple's form post: an identity token (about 1 KB), a code, our state and, once, the user's name and email. */
+const APPLE_FORM_BODY_LIMIT = 32 * 1024;
 
 export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
   const { rail, shares, accounts, clock } = deps;
@@ -194,6 +202,23 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     return fresh(await accounts.signInWithApple(body.identityToken, body.authorizationCode));
   });
 
+  // Sign in with Apple on Android (Apple's web flow, `response_mode=form_post`):
+  // Apple posts the result here and the browser is sent on to the app, which
+  // then signs in with `POST /v1/auth/apple`. Form bodies are accepted on this
+  // route only.
+  app.register(async (scope) => {
+    scope.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_request, body, done) => {
+      done(null, parseFormBody(body as string));
+    });
+    // A browser is on the other end: whatever goes wrong, it is sent back to the app.
+    scope.setErrorHandler(async (_error, _request, reply) => {
+      return reply.header('cache-control', 'no-store').redirect(androidAppleRedirect({ error: 'invalid_request' }), 303);
+    });
+    scope.post('/v1/auth/apple/android', { bodyLimit: APPLE_FORM_BODY_LIMIT }, async (request, reply) => {
+      return reply.header('cache-control', 'no-store').redirect(androidAppleRedirect(request.body), 303);
+    });
+  });
+
   app.post('/v1/auth/signout', async (request, reply) => {
     await accounts.signOut(bearerToken(request.headers.authorization) ?? '');
     return reply.status(204).send();
@@ -215,22 +240,36 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     return fresh(accounts.synced(account));
   });
 
-  // Push registrations. The APNs token is the identifier; no sign-in. Each
-  // registering request also counts against a stricter per-IP limit.
+  // Push registrations. The APNs (or, on Android, FCM) token is the
+  // identifier; no sign-in. Each registering request also counts against a
+  // stricter per-IP limit.
   const { push } = deps;
   if (push) {
     const limit = rateLimitHook({ perMinute: deps.pushRegistrationsPerMinute ?? 0, clock });
     const limited = limit ? { onRequest: limit } : {};
 
     app.put('/v1/devices/:token', limited, async (request, reply) => {
-      const { token } = parseRequest(PushTokenParams, request.params);
-      await push.registerDevice(token, parseRequest(DeviceBody, request.body));
+      const body = parseRequest(DeviceBody, request.body);
+      await push.registerDevice(deviceToken(request.params, body.platform), body);
       return reply.status(204).send();
     });
 
     app.delete('/v1/devices/:token', async (request, reply) => {
-      const { token } = parseRequest(PushTokenParams, request.params);
+      const { token } = parseRequest(DeviceTokenParams, request.params);
       push.unregisterDevice(token);
+      return reply.status(204).send();
+    });
+
+    // Android Live Updates: the journeys a device (by its FCM token) follows live.
+    app.put('/v1/live-updates/:token', limited, async (request, reply) => {
+      const { token } = parseRequest(FcmTokenParams, request.params);
+      push.registerLiveUpdates(token, parseRequest(LiveUpdatesBody, request.body));
+      return reply.status(204).send();
+    });
+
+    app.delete('/v1/live-updates/:token', async (request, reply) => {
+      const { token } = parseRequest(FcmTokenParams, request.params);
+      push.unregisterLiveUpdates(token);
       return reply.status(204).send();
     });
 
@@ -258,6 +297,14 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
       return reply.status(204).send();
     });
   }
+
+  // Weather (WeatherKit REST), for the Android app. Not in the `{ data, meta }`
+  // envelope: it does not come from a rail provider.
+  app.get('/v1/weather', async (request) => {
+    const { lat, lon, hours } = parseRequest(WeatherQuery, request.query);
+    if (!deps.weather?.enabled) throw new UpstreamUnavailableError('Weather is not set up on this server.');
+    return deps.weather.weather(lat, lon, hours);
+  });
 
   app.put('/v1/me/data', { bodyLimit: SYNC_BODY_LIMIT }, async (request) => {
     const account = await accounts.authenticate(bearerToken(request.headers.authorization));

@@ -1,5 +1,5 @@
 /**
- * Storage for push registrations, keyed by APNs token: an in-memory
+ * Storage for push registrations, keyed by push token (APNs, or FCM on Android): an in-memory
  * implementation (tests) and a file-per-record one (production), loaded once
  * at start-up, like the accounts. One small file each keeps the frequent
  * "last notified" writes small however many devices register.
@@ -15,9 +15,11 @@ import { readJsonFile, writeJsonFile } from '../jsonFile.js';
 import {
   StoredDeviceSchema,
   StoredLiveActivitySchema,
+  StoredLiveUpdatesSchema,
   StoredStartTokenSchema,
   type StoredDevice,
   type StoredLiveActivity,
+  type StoredLiveUpdates,
   type StoredStartToken,
 } from './model.js';
 
@@ -98,17 +100,21 @@ export interface PushRepository {
   liveActivities: TokenStore<StoredLiveActivity>;
   /** Push-to-start tokens, with the trips whose Live Activity the server starts. */
   startTokens: TokenStore<StoredStartToken>;
+  /** Android Live Updates, keyed by the device's FCM token. */
+  liveUpdates: TokenStore<StoredLiveUpdates>;
 }
 
 export const memoryPushRepository = (): PushRepository => ({
   devices: new MemoryTokenStore<StoredDevice>(),
   liveActivities: new MemoryTokenStore<StoredLiveActivity>(),
   startTokens: new MemoryTokenStore<StoredStartToken>(),
+  liveUpdates: new MemoryTokenStore<StoredLiveUpdates>(),
 });
 
-/** `DATA_DIR/devices/`, `DATA_DIR/live-activities/` and `DATA_DIR/live-activity-starts/`. */
+/** `DATA_DIR/devices/`, `DATA_DIR/live-activities/`, `DATA_DIR/live-activity-starts/` and `DATA_DIR/live-updates/`. */
 export const filePushRepository = (dataDir: string): PushRepository => ({
   devices: new FileTokenStore(join(dataDir, 'devices'), StoredDeviceSchema),
   liveActivities: new FileTokenStore(join(dataDir, 'live-activities'), StoredLiveActivitySchema),
   startTokens: new FileTokenStore(join(dataDir, 'live-activity-starts'), StoredStartTokenSchema),
+  liveUpdates: new FileTokenStore(join(dataDir, 'live-updates'), StoredLiveUpdatesSchema),
 });

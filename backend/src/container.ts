@@ -33,6 +33,7 @@ import { CircuitBreaker } from './providers/router/CircuitBreaker.js';
 import { ProviderRouter, type RoutedProvider } from './providers/router/ProviderRouter.js';
 import { SampleProvider } from './providers/sample/SampleProvider.js';
 import { ApnsSender, DisabledPushSender, type PushSender } from './push/ApnsSender.js';
+import { DisabledFcmSender, FcmSender, type FcmPushSender } from './push/FcmSender.js';
 import { filePushRepository, type PushRepository } from './push/PushRepository.js';
 import { PushService } from './push/PushService.js';
 import { PushWatcher } from './push/PushWatcher.js';
@@ -44,6 +45,7 @@ import { JsonFileStationStatsRepository, type StationStatsRepository } from './s
 import { StationStatsService } from './stats/StationStatsService.js';
 import { JsonFileShareRepository, type ShareRepository } from './shares/ShareRepository.js';
 import { ShareService } from './shares/ShareService.js';
+import { WeatherService } from './weather/WeatherService.js';
 
 /** Everything that can be swapped for a fake in tests. */
 export interface ContainerOverrides {
@@ -60,6 +62,9 @@ export interface ContainerOverrides {
   appleRevoker?: AppleTokenRevoker;
   pushRepository?: PushRepository;
   pushSender?: PushSender;
+  fcmSender?: FcmPushSender;
+  /** WeatherKit; by default built from the config with `fetch`. */
+  weather?: WeatherService;
   stationStatsRepository?: StationStatsRepository;
   /** Pause before the single upstream retry (RailRadar). */
   retryDelayMs?: number;
@@ -205,7 +210,17 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     verifier: overrides.appleVerifier ?? new JwksAppleIdentityVerifier(config.apple.audiences),
     revoker:
       overrides.appleRevoker ??
-      (config.apple.signInKey ? new AppleRestRevoker(config.apple.signInKey, overrides.fetch, logger) : undefined),
+      (config.apple.signInKey
+        ? new AppleRestRevoker(
+            {
+              ...config.apple.signInKey,
+              // Codes from the web flow (Android) are exchanged with the return URL they were issued for.
+              redirectUris: config.apple.services ? { [config.apple.services.id]: config.apple.services.redirectUri } : {},
+            },
+            overrides.fetch,
+            logger,
+          )
+        : undefined),
     shares,
     clock,
   });
@@ -213,13 +228,18 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
   const sender =
     overrides.pushSender ??
     (config.push.apnsKey ? new ApnsSender({ key: config.push.apnsKey, clock, logger }) : new DisabledPushSender());
+  const fcm =
+    overrides.fcmSender ??
+    (config.push.fcm ? new FcmSender({ account: config.push.fcm, clock, fetch: overrides.fetch, logger }) : new DisabledFcmSender());
   const push = new PushService({
     repository: overrides.pushRepository ?? filePushRepository(config.dataDir),
     clock,
     sender,
+    fcm,
     topic: config.push.topic,
   });
-  const watcher = new PushWatcher({ rail, push, sender, clock, logger, topic: config.push.topic, maxRuns: config.push.maxRuns });
+  const watcher = new PushWatcher({ rail, push, sender, fcm, clock, logger, topic: config.push.topic, maxRuns: config.push.maxRuns });
+  const weather = overrides.weather ?? new WeatherService({ key: config.weather.key, clock, fetch: overrides.fetch, logger });
   const stationPoller = new StationBoardPoller({ rail, logger, stations: config.stationPoll.stations, cycleMinutes: config.stationPoll.cycleMinutes });
 
   return {
@@ -231,6 +251,7 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
     stationPoller,
     cacheSnapshot,
     stationStats,
+    weather,
     providerName: router.name,
     budget: () => primaryBudget.snapshot(),
     providers: () => router.status(),

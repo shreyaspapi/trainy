@@ -16,6 +16,7 @@ import type { ShareService } from '../shares/ShareService.js';
 import type { CacheSnapshot } from '../services/CacheSnapshot.js';
 import type { StationBoardPoller } from '../stats/StationBoardPoller.js';
 import type { StationStatsService } from '../stats/StationStatsService.js';
+import type { WeatherService } from '../weather/WeatherService.js';
 import { registerRateLimit } from './rateLimit.js';
 import { registerRoutes } from './routes.js';
 
@@ -33,6 +34,8 @@ export interface AppDeps {
   cacheSnapshot?: CacheSnapshot;
   /** Station delay stats; without it `GET /v1/stations/stats` is absent. Saved when the app closes. */
   stationStats?: StationStatsService;
+  /** WeatherKit for `GET /v1/weather`; without it (or unconfigured) that route answers 503. */
+  weather?: WeatherService;
   /** Reported as `meta.source` and by `/health`. */
   providerName: ProviderName;
   /** Upstream requests used this month and the monthly cap, of the first provider. */
@@ -44,15 +47,17 @@ export interface AppDeps {
   logger?: FastifyBaseLogger;
   /** Requests per client IP per minute; 0 or omitted turns the limit off. */
   rateLimitPerMinute?: number;
-  /** Push registrations (PUT of devices, Live Activities, start tokens) per client IP per minute; 0 or omitted turns it off. */
+  /** Push registrations (PUT of devices, Live Activities, start tokens, Live Updates) per client IP per minute; 0 or omitted turns it off. */
   pushRegistrationsPerMinute?: number;
   /** Take the client address from `X-Forwarded-For` (only behind a trusted reverse proxy). */
   trustProxy?: boolean;
 }
 
-/** A request URL fit for the log: PNRs masked, push tokens left out. */
+/** A request URL fit for the log: PNRs masked, push tokens and weather positions left out. */
 export const loggableUrl = (url: string): string =>
-  maskPnrsInText(url).replace(/\/v1\/(devices|live-activities\/start-tokens|live-activities)\/[^/?#]*/g, '/v1/$1/:token');
+  maskPnrsInText(url)
+    .replace(/\/v1\/(devices|live-activities\/start-tokens|live-activities|live-updates)\/[^/?#]*/g, '/v1/$1/:token')
+    .replace(/^\/v1\/weather\?.*$/, '/v1/weather');
 
 const errorBody = (code: ErrorCode, message: string): ErrorEnvelope => ({ error: { code, message } });
 

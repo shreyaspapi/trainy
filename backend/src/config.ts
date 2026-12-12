@@ -30,6 +30,60 @@ export const ORDER_OVERRIDES: Record<string, Capability[]> = {
   DISRUPTIONS: ['getDisruptions'],
 };
 
+/**
+ * A `.p8` private key as written in a setting: the PEM with real or `\n`
+ * line breaks, the base64 of the whole PEM file, or just its base64 body.
+ */
+export function readPrivateKey(value: string): string {
+  const text = value.trim();
+  if (text.includes('-----BEGIN')) return text.replaceAll('\\n', '\n');
+  const decoded = Buffer.from(text, 'base64').toString('utf8');
+  if (decoded.includes('-----BEGIN')) return decoded.trim();
+  return `-----BEGIN PRIVATE KEY-----\n${text.replace(/\s+/g, '')}\n-----END PRIVATE KEY-----`;
+}
+
+/** What is used from a Firebase service account JSON (Project settings → Service accounts → Generate new private key). */
+export interface FcmServiceAccount {
+  projectId: string;
+  clientEmail: string;
+  /** PKCS #8 PEM. */
+  privateKey: string;
+  privateKeyId: string | undefined;
+  /** Google's OAuth 2.0 token endpoint. */
+  tokenUri: string;
+}
+
+const ServiceAccountJson = z.object({
+  project_id: z.string().min(1),
+  client_email: z.string().min(1),
+  private_key: z.string().includes('-----BEGIN'),
+  private_key_id: z.string().optional(),
+  token_uri: z.url().default('https://oauth2.googleapis.com/token'),
+});
+
+/** `FCM_SERVICE_ACCOUNT`: the service account JSON itself or its base64. The key never appears in an error. */
+const serviceAccount = z.string().transform((value, context): FcmServiceAccount => {
+  const text = value.trim();
+  let json: unknown;
+  try {
+    json = JSON.parse(text.startsWith('{') ? text : Buffer.from(text, 'base64').toString('utf8'));
+  } catch {
+    json = null;
+  }
+  const parsed = ServiceAccountJson.safeParse(json);
+  if (!parsed.success) {
+    context.addIssue({ code: 'custom', message: 'must be the Firebase service account JSON, or its base64' });
+    return z.NEVER;
+  }
+  return {
+    projectId: parsed.data.project_id,
+    clientEmail: parsed.data.client_email,
+    privateKey: parsed.data.private_key.replaceAll('\\n', '\n'),
+    privateKeyId: parsed.data.private_key_id,
+    tokenUri: parsed.data.token_uri,
+  };
+});
+
 const EnvSchema = z.object({
   PORT: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(65535).default(8787)),
   RAILRADAR_API_KEY: z.preprocess(blankAsUnset, z.string().trim().optional()),
@@ -76,10 +130,19 @@ const EnvSchema = z.object({
       .transform((value) => value.split(',').map((item) => item.trim()).filter(Boolean))
       .pipe(z.array(z.string()).min(1)),
   ),
+  /** Services ID of Sign in with Apple's web flow (the Android app); its tokens are accepted too. */
+  APPLE_SERVICES_ID: z.preprocess(blankAsUnset, z.string().trim().optional()),
+  /** Return URL registered for that Services ID; Apple wants it again when the code is exchanged. */
+  APPLE_SERVICES_REDIRECT_URI: z.preprocess(blankAsUnset, z.url().default('https://api.trainy.co.in/v1/auth/apple/android')),
   APPLE_TEAM_ID: z.preprocess(blankAsUnset, z.string().trim().optional()),
   APPLE_SIGNIN_KEY_ID: z.preprocess(blankAsUnset, z.string().trim().optional()),
   /** The Sign in with Apple `.p8` contents; `\n` escapes are accepted for one-line settings. */
   APPLE_SIGNIN_PRIVATE_KEY: z.preprocess(blankAsUnset, z.string().optional()),
+  FCM_SERVICE_ACCOUNT: z.preprocess(blankAsUnset, serviceAccount.optional()),
+  WEATHERKIT_KEY_ID: z.preprocess(blankAsUnset, z.string().trim().optional()),
+  WEATHERKIT_SERVICE_ID: z.preprocess(blankAsUnset, z.string().trim().optional()),
+  /** The WeatherKit `.p8`: PEM (`\n` escapes accepted) or base64. */
+  WEATHERKIT_PRIVATE_KEY: z.preprocess(blankAsUnset, z.string().optional()),
   APNS_KEY_ID: z.preprocess(blankAsUnset, z.string().trim().optional()),
   APNS_TEAM_ID: z.preprocess(blankAsUnset, z.string().trim().default('FYS9RNAGTV')),
   /** The APNs `.p8` contents; `\n` escapes are accepted for one-line settings. */
@@ -145,15 +208,22 @@ export interface Config {
   dataDir: string;
   logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
   apple: {
+    /** Bundle IDs, plus the Services ID when set. */
     audiences: string[];
     /** All three set: Apple grants are revoked when an account is deleted. */
     signInKey: { teamId: string; keyId: string; privateKey: string } | undefined;
+    /** Sign in with Apple's web flow (Android): the Services ID and its return URL. */
+    services: { id: string; redirectUri: string } | undefined;
   };
+  /** WeatherKit REST; `undefined` (any of the three settings missing) makes `GET /v1/weather` answer 503. */
+  weather: { key: { teamId: string; serviceId: string; keyId: string; privateKey: string } | undefined };
   push: {
     /** `undefined` (no `APNS_KEY_ID` or `APNS_PRIVATE_KEY`) turns sending off; registrations are still stored. */
     apnsKey: { keyId: string; teamId: string; privateKey: string } | undefined;
     /** The app's bundle ID. */
     topic: string;
+    /** `undefined` (no `FCM_SERVICE_ACCOUNT`) turns sending to Android off; registrations are still stored. */
+    fcm: FcmServiceAccount | undefined;
     /** Most train runs the watcher looks at per minute. */
     maxRuns: number;
     /** Push registrations per client IP per minute; 0 turns the limit off. */
@@ -219,7 +289,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     dataDir: values.DATA_DIR,
     logLevel: values.LOG_LEVEL,
     apple: {
-      audiences: values.APPLE_AUDIENCES,
+      audiences: [...new Set([...values.APPLE_AUDIENCES, ...(values.APPLE_SERVICES_ID ? [values.APPLE_SERVICES_ID] : [])])],
+      services: values.APPLE_SERVICES_ID ? { id: values.APPLE_SERVICES_ID, redirectUri: values.APPLE_SERVICES_REDIRECT_URI } : undefined,
       signInKey:
         values.APPLE_TEAM_ID && values.APPLE_SIGNIN_KEY_ID && values.APPLE_SIGNIN_PRIVATE_KEY
           ? {
@@ -235,8 +306,21 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
           ? { keyId: values.APNS_KEY_ID, teamId: values.APNS_TEAM_ID, privateKey: values.APNS_PRIVATE_KEY.replaceAll('\\n', '\n') }
           : undefined,
       topic: values.APNS_TOPIC,
+      fcm: values.FCM_SERVICE_ACCOUNT,
       maxRuns: values.PUSH_MAX_RUNS,
       registrationsPerMinute: values.PUSH_REGISTRATIONS_PER_MINUTE,
+    },
+    weather: {
+      key:
+        values.WEATHERKIT_KEY_ID && values.WEATHERKIT_SERVICE_ID && values.WEATHERKIT_PRIVATE_KEY
+          ? {
+              // The WeatherKit key belongs to the same team as the app.
+              teamId: values.APPLE_TEAM_ID ?? values.APNS_TEAM_ID,
+              serviceId: values.WEATHERKIT_SERVICE_ID,
+              keyId: values.WEATHERKIT_KEY_ID,
+              privateKey: readPrivateKey(values.WEATHERKIT_PRIVATE_KEY),
+            }
+          : undefined,
     },
   };
 }

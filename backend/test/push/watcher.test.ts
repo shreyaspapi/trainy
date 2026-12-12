@@ -3,6 +3,7 @@ import type { PnrStatus } from '../../src/domain/contract.js';
 import type { LiveSnapshot, LiveStopUpdate, Timetable } from '../../src/domain/model.js';
 import type { RailProvider } from '../../src/providers/RailProvider.js';
 import { DisabledPushSender, type Push, type PushResult, type PushSender } from '../../src/push/ApnsSender.js';
+import { DisabledFcmSender, type FcmMessage, type FcmPushSender } from '../../src/push/FcmSender.js';
 import { ContentStateSchema, type ApnsEnvironment, type PushPrefsInput } from '../../src/push/model.js';
 import { memoryPushRepository, type PushRepository } from '../../src/push/PushRepository.js';
 import { PushService, type DeviceInput, type FriendTripInput, type LiveActivityInput } from '../../src/push/PushService.js';
@@ -123,9 +124,28 @@ class FakeSender implements PushSender {
   }
 }
 
+/** FCM as seen by the server: data messages are recorded, `validate_only` checks apart. */
+class FakeFcm implements FcmPushSender {
+  readonly enabled = true;
+  readonly sent: FcmMessage[] = [];
+  readonly checks: FcmMessage[] = [];
+  respond: (message: FcmMessage) => PushResult = () => ({ ok: true });
+  check: (message: FcmMessage) => PushResult = () => ({ ok: true });
+  async send(message: FcmMessage): Promise<PushResult> {
+    if (message.validateOnly) {
+      this.checks.push(message);
+      return this.check(message);
+    }
+    this.sent.push(message);
+    return this.respond(message);
+  }
+  close(): void {}
+}
+
 interface Setup {
   now?: string;
   sender?: PushSender;
+  fcm?: FcmPushSender;
   repository?: PushRepository;
   live?: LiveSnapshot | null;
   maxRuns?: number;
@@ -156,9 +176,10 @@ function setup(options: Setup = {}) {
   const rail = new RailService({ provider, cache: new MemoryCache({ clock }), clock });
   const repository = options.repository ?? memoryPushRepository();
   const sender = options.sender ?? new FakeSender();
-  const push = new PushService({ repository, clock, sender, topic: 'in.co.trainy.app' });
+  const fcm = options.fcm ?? new DisabledFcmSender();
+  const push = new PushService({ repository, clock, sender, fcm, topic: 'in.co.trainy.app' });
   const logger = spyLogger();
-  const watcher = new PushWatcher({ rail, push, sender, clock, logger, topic: 'in.co.trainy.app', maxRuns: options.maxRuns });
+  const watcher = new PushWatcher({ rail, push, sender, fcm, clock, logger, topic: 'in.co.trainy.app', maxRuns: options.maxRuns });
   const register = (token: string, input: Partial<DeviceInput> = {}) =>
     push.registerDevice(token, { environment: 'production', prefs: ALL, trips: [{ ...trip, pnr: null }], ...input });
   /** A Live Activity, tied to a quiet device registered in its environment. */
@@ -167,7 +188,10 @@ function setup(options: Setup = {}) {
     if (!repository.devices.get(deviceToken)) await register(deviceToken, { environment: input.environment, prefs: NONE, trips: [] });
     push.registerLiveActivity(token, { ...input, deviceToken });
   };
-  return { clock, state, provider, rail, repository, push, sender: sender as FakeSender, watcher, register, activity, logger };
+  /** An Android device (FCM token), registered like an iOS one but with `platform: "android"`. */
+  const registerAndroid = (token: string, input: Partial<DeviceInput> = {}) =>
+    push.registerDevice(token, { platform: 'android', environment: 'production', prefs: ALL, trips: [{ ...trip, pnr: null }], ...input });
+  return { clock, state, provider, rail, repository, push, sender: sender as FakeSender, fcm: fcm as FakeFcm, watcher, register, registerAndroid, activity, logger };
 }
 
 describe('PushWatcher alerts', () => {
@@ -1152,5 +1176,201 @@ describe("PushWatcher friends' trains", () => {
     expect(s.repository.devices.get(TOKEN_A)).toMatchObject({ validated: true, trips: [] });
     await s.watcher.tick();
     expect(titles(s.sender)).toEqual(["Aarav's train has left"]);
+  });
+});
+
+describe('PushWatcher on Android (FCM)', () => {
+  const FCM_A = 'dK3x9-Fq_RmA:APA91bH' + 'Zq7'.repeat(40);
+  const FCM_B = 'eL4y0-Gr_SnB:APA91bJ' + 'Xw8'.repeat(40);
+
+  it('sends alerts as FCM data messages with the same ids as the APNs payload, and APNs alerts as before', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5'), fcm: new FakeFcm() });
+    await s.registerAndroid(FCM_A);
+    await s.register(TOKEN_A);
+    expect(s.repository.devices.get(FCM_A)).toMatchObject({ platform: 'android', environment: 'production', validated: true });
+    expect(s.fcm.checks).toEqual([{ token: FCM_A, data: { kind: 'check' }, validateOnly: true }]);
+    await s.watcher.tick();
+    expect(s.fcm.sent).toEqual([
+      {
+        token: FCM_A,
+        data: {
+          kind: 'platform',
+          title: '12951 Mumbai Rajdhani',
+          body: 'Platform 5 at Mumbai Central',
+          threadId: '12951-2026-12-09',
+          trainNumber: '12951',
+          date: '2026-12-09',
+          fromCode: 'MMCT',
+          toCode: 'NDLS',
+        },
+      },
+    ]);
+    expect(s.sender.sent).toHaveLength(1);
+    expect(s.sender.sent[0]).toMatchObject({ token: TOKEN_A, pushType: 'alert' });
+    expect(s.sender.sent[0]!.payload).not.toHaveProperty('kind');
+    // Remembered like on iOS: not sent twice.
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(s.fcm.sent).toHaveLength(1);
+  });
+
+  it("sends a friend's alert with friendID and friendName", async () => {
+    const s = setup({ now: '2026-12-10T08:45:00', live: arrived(), fcm: new FakeFcm() });
+    await s.registerAndroid(FCM_A, { prefs: NONE, trips: [], friendTrips: [friend('arrived')] });
+    await s.watcher.tick();
+    expect(s.fcm.sent.map((message) => message.data)).toEqual([
+      {
+        kind: 'friendArrived',
+        title: "Aarav's train has arrived",
+        body: '12951 Mumbai Rajdhani reached New Delhi at 08:41, 9 min late.',
+        threadId: 'friend-friend-1-12951-2026-12-09',
+        trainNumber: '12951',
+        date: '2026-12-09',
+        fromCode: 'MMCT',
+        toCode: 'NDLS',
+        friendID: 'friend-1',
+        friendName: 'Aarav',
+      },
+    ]);
+  });
+
+  it('names every kind of own alert', async () => {
+    const s = setup({ now: '2026-12-09T22:10:00', live: running(30), fcm: new FakeFcm() });
+    await s.registerAndroid(FCM_A);
+    await s.watcher.tick();
+    expect(s.fcm.sent.map((message) => message.data.kind)).toEqual(['platform', 'delay']);
+    expect(s.fcm.sent.every((message) => Object.values(message.data).every((value) => typeof value === 'string'))).toBe(true);
+  });
+
+  it('removes a device (and its Live Updates) whose token FCM calls unregistered', async () => {
+    const fcm = new FakeFcm();
+    const s = setup({ now: '2026-12-09T22:10:00', live: running(30), fcm });
+    await s.registerAndroid(FCM_A);
+    s.push.registerLiveUpdates(FCM_A, { trips: [trip] });
+    fcm.respond = () => ({ ok: false, status: 404, reason: 'UNREGISTERED', unregistered: true });
+    await s.watcher.tick();
+    expect(s.repository.devices.get(FCM_A)).toBeNull();
+    expect(s.repository.liveUpdates.get(FCM_A)).toBeNull();
+  });
+
+  it('refuses a token FCM calls invalid at registration, and stores one it could not check unvalidated', async () => {
+    const fcm = new FakeFcm();
+    const s = setup({ now: '2026-12-09T22:10:00', live: running(30), fcm });
+    fcm.check = () => ({ ok: false, status: 400, reason: 'INVALID_ARGUMENT', unregistered: true });
+    await expect(s.registerAndroid(FCM_A)).rejects.toThrow('This push token is not valid for Trainy.');
+    expect(s.repository.devices.get(FCM_A)).toBeNull();
+    fcm.check = () => ({ ok: false, status: 503, reason: 'UNAVAILABLE', unregistered: false });
+    await s.registerAndroid(FCM_B);
+    expect(s.repository.devices.get(FCM_B)?.validated).toBe(false);
+    // Checked again by the watcher, then watched.
+    fcm.check = () => ({ ok: true });
+    await s.watcher.tick();
+    expect(s.repository.devices.get(FCM_B)?.validated).toBe(true);
+  });
+
+  it('does not watch Android devices without FCM, nor iOS devices without APNs', async () => {
+    const s = setup({ now: '2026-12-09T22:10:00', live: running(30), sender: new DisabledPushSender(), fcm: new FakeFcm() });
+    await s.registerAndroid(FCM_A);
+    await s.register(TOKEN_A);
+    await s.watcher.tick();
+    expect(s.fcm.sent.length).toBeGreaterThan(0);
+    expect(s.repository.devices.get(TOKEN_A)?.validated).toBe(false);
+
+    const t = setup({ now: '2026-12-09T22:10:00', live: running(30) });
+    await t.registerAndroid(FCM_A);
+    expect(t.repository.devices.get(FCM_A)?.validated).toBe(false);
+    await t.watcher.tick();
+    expect(t.provider.getLiveStatus).not.toHaveBeenCalled();
+  });
+
+  it('sends Live Updates with the Live Activity content state as JSON, only when it changes', async () => {
+    const s = setup({ now: '2026-12-09T22:10:00', live: running(20), fcm: new FakeFcm() });
+    await s.registerAndroid(FCM_A, { prefs: NONE, trips: [] });
+    s.push.registerLiveUpdates(FCM_A, { trips: [trip] });
+    await s.watcher.tick();
+    const now = unix('2026-12-09T22:10:00');
+    expect(s.fcm.sent).toEqual([
+      {
+        token: FCM_A,
+        data: {
+          kind: 'live',
+          event: 'update',
+          state: JSON.stringify({
+            status: 'running',
+            delayMinutes: 20,
+            nextStopName: 'Kota Jn',
+            nextStopArrival: unix('2026-12-10T03:35:00'),
+            destinationArrival: unix('2026-12-10T08:52:00'),
+            platform: '3',
+            progress: 0.324,
+            updatedAt: now,
+          }),
+          trainNumber: '12951',
+          date: '2026-12-09',
+          fromCode: 'MMCT',
+          toCode: 'NDLS',
+          timestamp: String(now),
+          staleDate: String(now + 30 * 60),
+        },
+        collapseKey: 'live-12951-2026-12-09-MMCT-NDLS',
+        ttlSeconds: 30 * 60,
+      },
+    ]);
+    ContentStateSchema.parse(JSON.parse(s.fcm.sent[0]!.data.state!));
+
+    // Same reading: nothing.
+    s.clock.advance(5 * MINUTE);
+    await s.watcher.tick();
+    expect(s.fcm.sent).toHaveLength(1);
+    // A new reading that changes the content.
+    s.state.live = running(25);
+    s.clock.advance(15 * MINUTE);
+    await s.watcher.tick();
+    expect(s.fcm.sent).toHaveLength(2);
+    expect(JSON.parse(s.fcm.sent[1]!.data.state!)).toMatchObject({ delayMinutes: 25 });
+  });
+
+  it('ends a Live Update at the destination and drops that trip', async () => {
+    const s = setup({ now: '2026-12-10T08:40:00', live: running(0, { status: 'arrived' }), fcm: new FakeFcm() });
+    await s.registerAndroid(FCM_A, { prefs: NONE, trips: [] });
+    s.push.registerLiveUpdates(FCM_A, { trips: [trip] });
+    await s.watcher.tick();
+    const now = unix('2026-12-10T08:40:00');
+    expect(s.fcm.sent).toHaveLength(1);
+    expect(s.fcm.sent[0]!.data).toMatchObject({ kind: 'live', event: 'end', staleDate: String(now + 15 * 60), dismissalDate: String(now + 15 * 60) });
+    expect(JSON.parse(s.fcm.sent[0]!.data.state!)).toMatchObject({ status: 'arrived', progress: 1 });
+    expect(s.repository.liveUpdates.get(FCM_A)).toBeNull();
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(s.fcm.sent).toHaveLength(1);
+  });
+
+  it('keeps a Live Update after a failure that may pass and sends it again', async () => {
+    const fcm = new FakeFcm();
+    const s = setup({ now: '2026-12-09T22:10:00', live: running(20), fcm });
+    await s.registerAndroid(FCM_A, { prefs: NONE, trips: [] });
+    s.push.registerLiveUpdates(FCM_A, { trips: [trip] });
+    fcm.respond = () => ({ ok: false, status: 503, reason: 'UNAVAILABLE', unregistered: false });
+    await s.watcher.tick();
+    expect(s.repository.liveUpdates.get(FCM_A)?.trips[0]?.lastSent).toBeNull();
+    fcm.respond = () => ({ ok: true });
+    s.clock.advance(MINUTE);
+    await s.watcher.tick();
+    expect(fcm.sent).toHaveLength(2);
+    expect(s.repository.liveUpdates.get(FCM_A)?.trips[0]?.lastSent).not.toBeNull();
+  });
+
+  it('watches Live Updates only for a validated Android device with the same token', async () => {
+    const fcm = new FakeFcm();
+    const s = setup({ now: '2026-12-09T22:10:00', live: running(20), fcm });
+    fcm.check = () => ({ ok: false, status: 0, reason: 'Timeout', unregistered: false });
+    await s.registerAndroid(FCM_A, { prefs: NONE, trips: [] });
+    s.push.registerLiveUpdates(FCM_A, { trips: [trip] });
+    fcm.check = () => ({ ok: false, status: 0, reason: 'Timeout', unregistered: false });
+    await s.watcher.tick();
+    expect(fcm.sent).toHaveLength(0);
+    expect(() => s.push.registerLiveUpdates(FCM_B, { trips: [trip] })).toThrow('not registered');
+    await s.register(TOKEN_A);
+    expect(() => s.push.registerLiveUpdates(TOKEN_A, { trips: [trip] })).toThrow('not registered');
   });
 });

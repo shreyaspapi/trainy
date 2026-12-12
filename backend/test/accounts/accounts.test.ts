@@ -306,3 +306,182 @@ describe('account routes', () => {
     expect((await call('PUT', '/v1/me/data', token, { ...data, pastTrips: [...pastTrips, { id: 'one-too-many' }] })).status).toBe(400);
   });
 });
+
+describe('Sign in with Apple on Android (web flow)', () => {
+  const SERVICES = 'in.co.trainy.signin';
+  /** Like `fakeVerifier`, but `web:<sub>` tokens are issued to the Services ID, as the web flow's are. */
+  const webVerifier = {
+    verify: async (token: string) => {
+      if (token.startsWith('web:')) return { sub: token.slice('web:'.length), audience: SERVICES };
+      return fakeVerifier.verify(token);
+    },
+  };
+
+  class ClientRecordingRevoker implements AppleTokenRevoker {
+    exchanged: Array<{ code: string; clientId: string }> = [];
+    revoked: Array<{ token: string; clientId: string }> = [];
+    async refreshTokenFor(code: string, clientId: string) {
+      this.exchanged.push({ code, clientId });
+      return code === 'refused' ? null : `refresh-for-${code}`;
+    }
+    async revoke(token: string, clientId: string) {
+      this.revoked.push({ token, clientId });
+    }
+  }
+
+  const service = () => {
+    const clock = new TestClock(NOW);
+    const repository = new MemoryAccountRepository();
+    const revoker = new ClientRecordingRevoker();
+    const shares = new ShareService({ repository: new MemoryShareRepository(), clock });
+    return { repository, revoker, accounts: new AccountService({ repository, verifier: webVerifier, revoker, shares, clock }) };
+  };
+
+  it('accepts a token issued to the Services ID when it is an audience', async () => {
+    const apple = await generateKeyPair('RS256');
+    const jwk = { ...(await exportJWK(apple.publicKey)), kid: 'apple-1', alg: 'RS256' };
+    const now = Date.parse(NOW);
+    const token = await new SignJWT({ sub: '001234.web', aud: SERVICES })
+      .setProtectedHeader({ alg: 'RS256', kid: 'apple-1' })
+      .setIssuer(APPLE_ISSUER)
+      .setExpirationTime(Math.floor(now / 1000) + 600)
+      .sign(apple.privateKey);
+    const keys = createLocalJWKSet({ keys: [jwk] });
+    expect(await new JwksAppleIdentityVerifier([BUNDLE, SERVICES], keys, () => now).verify(token)).toEqual({ sub: '001234.web', audience: SERVICES });
+    await expect(new JwksAppleIdentityVerifier([BUNDLE], keys, () => now).verify(token)).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('exchanges and revokes with the Services ID for a web-flow sign-in, and the bundle ID for an iOS one', async () => {
+    const { accounts, revoker, repository } = service();
+    const android = await accounts.signInWithApple('web:u1', 'web-code');
+    expect(revoker.exchanged).toEqual([{ code: 'web-code', clientId: SERVICES }]);
+    expect(await repository.get(android.account.id)).toMatchObject({ appleRefreshToken: 'refresh-for-web-code', clientId: SERVICES });
+    await accounts.delete(await accounts.authenticate(android.token));
+    expect(revoker.revoked).toEqual([{ token: 'refresh-for-web-code', clientId: SERVICES }]);
+
+    const ios = await accounts.signInWithApple('apple:u2', 'ios-code');
+    expect(revoker.exchanged.at(-1)).toEqual({ code: 'ios-code', clientId: BUNDLE });
+    await accounts.delete(await accounts.authenticate(ios.token));
+    expect(revoker.revoked.at(-1)).toEqual({ token: 'refresh-for-ios-code', clientId: BUNDLE });
+  });
+
+  it('keeps the refresh token of the client that issued it when the same user signs in on the other platform', async () => {
+    const { accounts, revoker, repository } = service();
+    // Same Apple user (same team, so same `sub`) on both platforms.
+    await accounts.signInWithApple('apple:same', 'ios-code');
+    const android = await accounts.signInWithApple('web:same', 'web-code');
+    expect(android.isNew).toBe(false);
+    expect(revoker.exchanged).toHaveLength(1);
+    expect(await repository.get(android.account.id)).toMatchObject({ appleRefreshToken: 'refresh-for-ios-code', clientId: BUNDLE });
+  });
+
+  it('tries the exchange again on a later sign-in when Apple refused the code', async () => {
+    const { accounts, revoker, repository } = service();
+    const first = await accounts.signInWithApple('web:u3', 'refused');
+    expect(await repository.get(first.account.id)).toMatchObject({ appleRefreshToken: null });
+    await accounts.signInWithApple('web:u3', 'web-code-2');
+    expect(revoker.exchanged.map((call) => call.clientId)).toEqual([SERVICES, SERVICES]);
+    expect(await repository.get(first.account.id)).toMatchObject({ appleRefreshToken: 'refresh-for-web-code-2', clientId: SERVICES });
+  });
+
+  it('sends the return URL with a web-flow code, and only with one', async () => {
+    const key = await generateKeyPair('ES256', { extractable: true });
+    const calls: URLSearchParams[] = [];
+    const fake = (async (_url: string, init: RequestInit) => {
+      calls.push(init.body as URLSearchParams);
+      return new Response(JSON.stringify({ refresh_token: 'r' }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const revoker = new AppleRestRevoker(
+      { teamId: 'FYS9RNAGTV', keyId: 'KEY123', privateKey: await exportPKCS8(key.privateKey), redirectUris: { [SERVICES]: 'https://api.trainy.co.in/v1/auth/apple/android' } },
+      fake,
+    );
+    await revoker.refreshTokenFor('web-code', SERVICES);
+    await revoker.refreshTokenFor('ios-code', BUNDLE);
+    await revoker.revoke('r', SERVICES);
+    expect(calls[0]?.get('client_id')).toBe(SERVICES);
+    expect(calls[0]?.get('redirect_uri')).toBe('https://api.trainy.co.in/v1/auth/apple/android');
+    expect(decodeJwt(calls[0]?.get('client_secret') ?? '')).toMatchObject({ iss: 'FYS9RNAGTV', sub: SERVICES, aud: APPLE_ISSUER });
+    expect(calls[1]?.get('client_id')).toBe(BUNDLE);
+    expect(calls[1]?.has('redirect_uri')).toBe(false);
+    expect(calls[2]?.get('client_id')).toBe(SERVICES);
+    expect(calls[2]?.has('redirect_uri')).toBe(false);
+  });
+
+  describe('POST /v1/auth/apple/android', () => {
+    let test: TestApp;
+    afterEach(async () => test?.app.close());
+
+    const post = (payload: string, contentType = 'application/x-www-form-urlencoded') =>
+      test.app.inject({ method: 'POST', url: '/v1/auth/apple/android', headers: { 'content-type': contentType }, payload });
+
+    it('sends Apple\'s form post on to the app, without signing in', async () => {
+      test = createTestApp({}, { appleVerifier: webVerifier }, NOW);
+      const form = new URLSearchParams({
+        state: 'st+ate/1',
+        code: 'c0de.abc',
+        id_token: 'eyJhbGciOi.eyJzdWIi.sig-_',
+        user: JSON.stringify({ name: { firstName: 'Shreyas' }, email: 'someone@example.com' }),
+      });
+      const response = await post(form.toString());
+      expect(response.statusCode).toBe(303);
+      expect(response.headers.location).toBe('trainy://auth/apple?id_token=eyJhbGciOi.eyJzdWIi.sig-_&code=c0de.abc&state=st%2Bate%2F1');
+      expect(response.headers['cache-control']).toBe('no-store');
+      // The name and email Apple sends on the first sign-in go nowhere.
+      expect(response.headers.location).not.toContain('example.com');
+    });
+
+    it('passes an error from Apple on, and calls anything unusable invalid_response', async () => {
+      test = createTestApp({}, {}, NOW);
+      expect((await post('error=user_cancelled_authorize&state=s1')).headers.location).toBe('trainy://auth/apple?error=user_cancelled_authorize&state=s1');
+      expect((await post('code=only-a-code&state=s2')).headers.location).toBe('trainy://auth/apple?error=invalid_response&state=s2');
+      expect((await post('')).headers.location).toBe('trainy://auth/apple?error=invalid_response');
+      expect((await post(`id_token=${'x'.repeat(9000)}`)).headers.location).toBe('trainy://auth/apple?error=invalid_response');
+      // Too large, or not a form at all: still back to the app.
+      expect((await post(`id_token=${'x'.repeat(40_000)}`)).headers.location).toBe('trainy://auth/apple?error=invalid_request');
+      expect((await post('{"id_token":', 'application/json')).headers.location).toBe('trainy://auth/apple?error=invalid_request');
+    });
+
+    it('then signs in through POST /v1/auth/apple with the web flow token and code, exchanging the code as the Services ID', async () => {
+      const key = await generateKeyPair('ES256', { extractable: true });
+      const apple: Array<{ url: string; body: URLSearchParams }> = [];
+      const fake = (async (url: string | URL, init?: RequestInit) => {
+        apple.push({ url: String(url), body: init?.body as URLSearchParams });
+        return new Response(JSON.stringify({ refresh_token: 'web-refresh' }), { status: 200 });
+      }) as unknown as typeof fetch;
+      test = createTestApp(
+        {
+          APPLE_SERVICES_ID: SERVICES,
+          APPLE_TEAM_ID: 'FYS9RNAGTV',
+          APPLE_SIGNIN_KEY_ID: 'KEY123',
+          APPLE_SIGNIN_PRIVATE_KEY: await exportPKCS8(key.privateKey),
+        },
+        { appleVerifier: webVerifier, fetch: fake },
+        NOW,
+      );
+      const redirect = new URL((await post('id_token=web%3Atest-user-000009&code=web-code&state=s')).headers.location as string);
+      const signIn = await test.app.inject({
+        method: 'POST',
+        url: '/v1/auth/apple',
+        payload: { identityToken: redirect.searchParams.get('id_token'), authorizationCode: redirect.searchParams.get('code') },
+      });
+      expect(signIn.statusCode).toBe(200);
+      expect(envelopeOf(SessionSchema).parse(signIn.json()).data.isNew).toBe(true);
+      expect(apple).toHaveLength(1);
+      expect(apple[0]?.url).toBe(`${APPLE_ISSUER}/auth/token`);
+      expect(apple[0]?.body.get('client_id')).toBe(SERVICES);
+      expect(apple[0]?.body.get('code')).toBe('web-code');
+      expect(apple[0]?.body.get('redirect_uri')).toBe('https://api.trainy.co.in/v1/auth/apple/android');
+    });
+
+    it('accepts form bodies on this route only', async () => {
+      test = createTestApp({}, { appleVerifier: fakeVerifier }, NOW);
+      const response = await test.app.inject({
+        method: 'POST',
+        url: '/v1/auth/apple',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        payload: 'identityToken=apple%3Atest-user-000001',
+      });
+      expect(response.statusCode).toBe(415);
+    });
+  });
+});
