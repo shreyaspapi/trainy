@@ -294,7 +294,7 @@ private fun ProContent(tripID: String?, onDismiss: () -> Unit) {
                 PerkRoute(appeared)
 
                 if (store.isProMember) {
-                    MemberCard(lifetime = purchases.access.lifetime, onManage = { uri.openUri(MANAGE_URL) })
+                    MemberCard(lifetime = purchases.access.lifetime, onManage = { runCatching { uri.openUri(MANAGE_URL) } })
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Choose your fare", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -335,8 +335,9 @@ private fun ProContent(tripID: String?, onDismiss: () -> Unit) {
             working = working,
             onBuy = { buy() },
             onRestore = { restore() },
-            onTerms = { uri.openUri(TERMS_URL) },
-            onPrivacy = { uri.openUri(PRIVACY_URL) },
+            // No browser on the phone (rare, but it throws) leaves the screen as it was.
+            onTerms = { runCatching { uri.openUri(TERMS_URL) } },
+            onPrivacy = { runCatching { uri.openUri(PRIVACY_URL) } },
             modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { checkoutHeight = it.height },
         )
 
@@ -544,12 +545,7 @@ private fun PerkRoute(appeared: Boolean) {
         },
     ) {
         perks.forEachIndexed { index, perk ->
-            val shown by animateFloatAsState(
-                if (appeared) 1f else 0f,
-                spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow),
-                label = "perk-$index",
-            )
-            // Staggered: each stop waits a little longer than the one before.
+            // Staggered: each stop waits a little longer than the one before, then springs in.
             var started by remember { mutableStateOf(false) }
             LaunchedEffect(appeared) {
                 if (appeared) {
@@ -557,7 +553,11 @@ private fun PerkRoute(appeared: Boolean) {
                     started = true
                 }
             }
-            val progress = if (started) shown else 0f
+            val progress by animateFloatAsState(
+                if (started) 1f else 0f,
+                spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow),
+                label = "perk-$index",
+            )
             Row(
                 Modifier
                     .graphicsLayer {
