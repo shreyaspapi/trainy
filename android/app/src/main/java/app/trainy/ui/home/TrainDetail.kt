@@ -167,6 +167,7 @@ fun TrainDetailPanel(trip: Trip, onOpen: (DetailSheet) -> Unit, onPro: () -> Uni
 
     Column(modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StatusCard(trip, punctuality, onOpen)
+        LiveUpdateControl(trip, onPro)
         Ends(trip, onOpen)
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val open = { onOpen(if (trip.hasTicket) DetailSheet.Ticket else DetailSheet.AddPNR) }

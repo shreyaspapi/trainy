@@ -97,20 +97,26 @@ object LiveUpdateCenter {
         }
     private var autoStartState by mutableStateOf(true)
 
+    // Compose state, so the train page's switch follows plan() and cancelPlan().
+    private var scheduledState by mutableStateOf(emptyList<String>())
+    private var handledState by mutableStateOf(emptyList<String>())
+
     /** Trips turned on by hand while still far off; they start when due. */
-    private var scheduled: List<String> = emptyList()
+    private var scheduled: List<String>
+        get() = scheduledState
         set(value) {
-            field = value
+            scheduledState = value
             saveList(Keys.SCHEDULED, value)
         }
     /**
      * Trips never to start by themselves again: started once already (so one
      * turned off or swiped away stays off), or turned off before starting.
      */
-    private var handled: List<String> = emptyList()
+    private var handled: List<String>
+        get() = handledState
         set(value) {
-            field = value.takeLast(60)
-            saveList(Keys.HANDLED, field)
+            handledState = value.takeLast(60)
+            saveList(Keys.HANDLED, handledState)
         }
 
     /** How long before departure the app starts a Live Update by itself, as on iOS. */
