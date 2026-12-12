@@ -61,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.invisibleToUser
@@ -215,8 +216,9 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val side = PanelGeometry.sideWidth(windowWidth = maxWidth.value.toDouble(), regularWidth = maxWidth >= 600.dp)
+    // Under the welcome screen nothing may be reached, by touch (it blocks that) or by TalkBack.
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (store.hasOnboarded) Modifier else Modifier.clearAndSetSemantics {})) {
+        val side =PanelGeometry.sideWidth(windowWidth = maxWidth.value.toDouble(), regularWidth = maxWidth >= 600.dp)
         val rail = side != null
         val layout = PanelLayout(side?.dp?.let { it })
         val bars = WindowInsets.systemBars.asPaddingValues()

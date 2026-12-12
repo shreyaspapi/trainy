@@ -1,5 +1,6 @@
 package app.trainy.ui.welcome
 
+import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -66,6 +67,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -230,9 +232,15 @@ private val Ink = Color(0xFF05080F)
  */
 @Composable
 private fun WelcomeMap(modifier: Modifier) {
-    val pulse by rememberInfiniteTransition(label = "pin").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(1_800, easing = LinearOutSlowInEasing), RepeatMode.Restart), label = "pulse",
-    )
+    // With animations turned off on the phone (Remove animations), the pulse stands still halfway out.
+    val context = LocalContext.current
+    val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val pulse = if (still) 0.5f else {
+        val moving by rememberInfiniteTransition(label = "pin").animateFloat(
+            0f, 1f, infiniteRepeatable(tween(1_800, easing = LinearOutSlowInEasing), RepeatMode.Restart), label = "pulse",
+        )
+        moving
+    }
     val train = rememberVectorPainter(Icons.Rounded.Train)
     val text = rememberTextMeasurer()
     Canvas(modifier) {
