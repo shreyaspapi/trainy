@@ -1,0 +1,129 @@
+# Android app: tests on every change under android/, and a signed release
+# bundle uploaded to Google Play when run by hand or on an android-v* tag.
+#
+# Release secrets (see "Releasing on Google Play" in android/README.md):
+#   ANDROID_KEYSTORE_B64     base64 of the upload keystore (.jks)
+#   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   PLAY_SERVICE_ACCOUNT_JSON  Google Cloud service account with release access in Play Console
+#   MAPS_API_KEY             Google Maps SDK for Android key (restricted to in.co.trainy.app)
+#   FCM_PROJECT_ID, FCM_APP_ID, FCM_API_KEY, FCM_SENDER_ID  (Firebase Cloud Messaging; optional)
+
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+    tags: ["android-v*"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Google Play track to upload to
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      upload:
+        description: Upload to Google Play (untick to only build and sign)
+        type: boolean
+        default: true
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: android
+
+jobs:
+  test:
+    name: Tests and debug build
+    if: github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --console=plain :core:test :app:testDebugUnitTest :app:assembleDebug
+
+  release:
+    name: Signed bundle to Google Play
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/android-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: production
+    env:
+      UPLOAD: ${{ github.event_name != 'workflow_dispatch' || inputs.upload }}
+      TRACK: ${{ inputs.track || 'internal' }}
+      # Play needs a new versionCode for every upload. Raise the offset if Play
+      # ever already has a higher one.
+      TRAINY_VERSION_CODE: ${{ github.run_number }}
+      MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+      FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+      FCM_APP_ID: ${{ secrets.FCM_APP_ID }}
+      FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+      FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Check secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          missing=0
+          [[ -n "$KEYSTORE" ]] || { echo "::error::ANDROID_KEYSTORE_B64 is not set"; missing=1; }
+          [[ -n "$MAPS_API_KEY" ]] || echo "::warning::MAPS_API_KEY is not set: the map will be blank"
+          [[ -n "$FCM_PROJECT_ID" ]] || echo "::warning::FCM_* are not set: no push alerts or live updates from the server"
+          if [[ "$UPLOAD" == "true" && -z "$PLAY" ]]; then echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set"; missing=1; fi
+          exit $missing
+
+      - name: Tests
+        run: ./gradlew --console=plain :core:test :app:testReleaseUnitTest
+
+      - name: Build signed bundle
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          TRAINY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TRAINY_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TRAINY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export TRAINY_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks"
+          ./gradlew --console=plain :app:bundleRelease
+          rm -f "$RUNNER_TEMP/upload.jks"
+          ls -l app/build/outputs/bundle/release/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trainy-release-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 30
+
+      - name: Upload to Google Play
+        if: env.UPLOAD == 'true'
+        uses: r0adkll/upload-google-play@v1.1.3
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: in.co.trainy.app
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          mappingFile: android/app/build/outputs/mapping/release/mapping.txt
+          track: ${{ env.TRACK }}
+          status: ${{ env.TRACK == 'production' && 'draft' || 'completed' }}

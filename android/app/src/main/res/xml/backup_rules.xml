@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The account session ("secure") stays on this device, like the iOS keychain item. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="secure.xml" />
+    <exclude domain="sharedpref" path="purchases.xml" />
+</full-backup-content>

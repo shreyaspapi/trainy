@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A still of the track for the widget picker: yellow up to the train, grey after. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp" android:height="20dp" android:viewportWidth="160" android:viewportHeight="20">
+    <path android:fillColor="#29FFFFFF" android:pathData="M0,8.75h160v2.5h-160z" />
+    <path android:fillColor="#FFFFD60A" android:pathData="M0,8.5h62v3h-62z" />
+    <path android:fillColor="#FFFFD60A" android:pathData="M62,0A10,10 0,1 1,62 20A10,10 0,1 1,62 0z" />
+    <path android:fillColor="#FF1A1400" android:pathData="M58,5h8a1,1 0,0 1,1 1v7a1,1 0,0 1,-1 1h-8a1,1 0,0 1,-1 -1v-7a1,1 0,0 1,1 -1z" />
+    <path android:fillColor="#FFFFD60A" android:pathData="M58.5,6.5h7v3h-7z" />
+</vector>

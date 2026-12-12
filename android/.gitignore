@@ -1,0 +1,13 @@
+.gradle/
+build/
+/local.properties
+/.idea/
+*.iml
+/captures/
+.kotlin/
+/app/release/
+*.jks
+*.keystore
+/secrets.properties
+design/
+.gradle-build-lock/
