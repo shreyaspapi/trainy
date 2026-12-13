@@ -208,7 +208,7 @@ struct WhatsNewPage: View {
     ]
 
     var body: some View {
-        SettingsPageScaffold(title: "What's New", intro: "Version 1.1.1") {
+        SettingsPageScaffold(title: "What's New", intro: "Version 1.1.2") {
             Card(spacing: 16) {
                 ForEach(items) { item in
                     HStack(alignment: .top, spacing: 14) {
