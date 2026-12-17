@@ -10,6 +10,11 @@ export const ANDROID_TESTERS_GROUP_URL = "https://groups.google.com/g/trainy-tes
 export const ANDROID_OPT_IN_URL = `https://play.google.com/apps/testing/${ANDROID_PACKAGE}`;
 export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
 export const RAILRADAR_URL = "https://railradar.in/";
+export const PRODUCT_HUNT_URL =
+  "https://www.producthunt.com/posts/trainy?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-trainy";
+/** Product Hunt's own badge image; it shows the live upvote count. */
+export const PRODUCT_HUNT_BADGE_URL =
+  "https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=trainy&theme=dark";
 
 export type JourneyPhaseId = "before" | "station" | "onboard" | "after";
 
