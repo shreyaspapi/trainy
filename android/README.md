@@ -87,7 +87,7 @@ Actions → Android → Run workflow (choose a track), or push a tag `android-v1
 One-time setup:
 
 1. Play Console → create the app "Trainy" (default language English (India),
-   app, free with in-app purchases). Turn on Play App Signing (default).
+   app, free without in-app purchases). Turn on Play App Signing (default).
 2. **The first bundle must be uploaded by hand**: run the workflow with
    "Upload" unticked, download the `app-release.aab` artifact and upload it to
    Internal testing in Play Console. After that the workflow can upload.

@@ -35,7 +35,7 @@ node tools/appstore/index.js <command> [--dry-run] [options]
 | Command | What it does |
 |---|---|
 | `check` | Prints the app (id, name, bundle ID, primary locale), its versions and their states, the In-App Purchases and subscriptions, and review submissions. If Apple refuses a read because of a missing agreement, it prints Apple's error code. Read-only. |
-| `bundle-ids` | Makes sure `in.co.trainy.app` ("Trainy") and `in.co.trainy.app.widgets` ("Trainy Widgets") exist for iOS. Turns on Sign in with Apple (as the primary App ID), Push Notifications, App Groups and In-App Purchase for the app, and App Groups for the widgets. |
+| `bundle-ids` | Makes sure `in.co.trainy.app` ("Trainy") and `in.co.trainy.app.widgets` ("Trainy Widgets") exist for iOS. Turns on Sign in with Apple (as the primary App ID), Push Notifications and App Groups for the app, and App Groups for the widgets. |
 | `metadata` | Content rights (uses third-party content). App info: subtitle, privacy policy URL, categories Travel and Navigation. Age rating: every answer None or No, so 4+. Version 1.0: description, keywords and promotional text from `listing.json`, plus support URL, marketing URL, copyright and manual release. App Review contact and notes. Free price with India as the base territory, available in every territory. |
 | `screenshots --dir <folder>` | Replaces the en-US screenshot sets of version 1.0 with the PNGs in the export folder, in file-name order (details below). `--header <png>` and `--search <png>` also place the product page header and search results artwork. |
 | `submit [--build N]` | Attach the chosen build to the app version and submit it for review. `--draft` stops before submission. The CLI only adds the app version. |
