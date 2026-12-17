@@ -1,44 +1,58 @@
-# Trainy launch drafts
+# Trainy update
 
-Use after the free apps and the running train feed are available. The artwork below is rendered from the iPhone ride model. Capture the station map and the running train panel on a device before publishing the gallery.
+## X preview
 
-## X
+I built Trainy to answer “Where’s my train?”
 
-Waiting for your train? Take the scenic route. 🚆
+Then I got carried away and built a 3D train ride for iPhone 🚆
 
-Trainy on iPhone now lets you search 8,697 stations offline, follow recent train positions and ride through a 3D valley. Can you catch all 20 tickets in 30 seconds?
+I’m making every feature free in the next update and adding offline search for 8,697 stations on iPhone.
 
-Every feature is free. No ads.
+Which route should I build next?
 
 https://trainy.co.in
 
+Attach the [night ride render](../website/public/valley-night.png).
+
+**Alt text**
+
+A blue and white train with glowing windows crosses a high bridge over a river. The moon is rising above a forested mountain valley.
+
 ## Product Hunt
+
+Update [Trainy’s existing listing](https://www.producthunt.com/posts/trainy). Keep its name, launch history and original maker comment.
+
+### Maker update for the existing discussion
+
+I started building Trainy because I wanted to know how late my train was. Somewhere along the way I ended up building a game to play while I waited. 🚆
+
+In the next update, I’m making every feature free on iPhone and Android. That includes platform alerts, delay forecasts and your full travel history in Passport.
+
+On iPhone, you’ll be able to search 8,697 stations offline and see trains with recent position reports on the map. Tap a train to check its next stop and when its position was updated.
+
+For the wait, there’s a 3D ride through an illustrated mountain valley. Switch to the cab, try the night view or see if you can catch all 20 tickets in 30 seconds.
+
+Which Indian railway route would you like me to build next?
+
+### Listing edits once the update is available
 
 **Tagline**
 
-Track trains across India and take a 3D ride on iPhone
+Track Indian Railways trains for free, without ads
 
 **Description**
 
-Search 8,697 stations offline on iPhone, follow recent train positions and take a 3D ride through a mountain valley. Platform alerts, delay forecasts and your full travel Passport are free. No ads or subscriptions.
+Track Indian Railways trains by number or PNR, check delays and share trips with family. Every feature is free. On iPhone, search 8,697 stations offline, follow recent train positions and take a 3D ride while you wait.
 
-**Maker comment**
+**Pricing**
 
-We built Trainy for the moment you reach the platform and everyone asks where the train is.
+Free
 
-Open Stations on iPhone and search by name or station code. Tap a station to check the board, or switch to Running to see trains with recent readings. You can look up a train by number if it isn’t on the map yet. Each reading shows its age, and we flag estimated positions.
+**Gallery**
 
-We also made something for the wait. Take a seat in the cab, watch the coaches cross the bridge at night or try to catch all 20 tickets in Ticket Run. The valley is an illustrated scene. The map is where you’ll find your train’s actual route.
+Keep the tracking screenshot first. Add a device capture of the Running view and a short ride clip after it. Use these captions.
 
-We removed the paywall across Trainy. Every feature is free, including platform alerts, delay forecasts and your full Passport.
+1. Check the next stop and see when the train’s position was last updated.
+2. Switch from the cab to a moonlit bridge and catch 20 tickets in 30 seconds.
 
-Which railway journey in India should we turn into a scenic ride next?
-
-**Gallery captions**
-
-1. Search 8,697 stations offline and open a station board with a tap.
-2. See when a train’s position was last updated and follow it to the next stop.
-3. Cross the valley at night or take the driver’s seat in daylight.
-4. Catch 20 tickets in 30 seconds and beat your best score.
-
-[Moonlit bridge, landscape](../website/public/valley-night.png) · [Daytime cab, portrait](valley-day.png)
+[Daytime ride render](valley-day.png) · [Night ride render](../website/public/valley-night.png)
