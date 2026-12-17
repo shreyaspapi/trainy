@@ -24,10 +24,7 @@ Trainy is a native SwiftUI iOS 26 travel companion built specifically for Indian
 
 ## Pricing (INR)
 
-- **Free**: Live train tracking, map view, PNR lookup, and station search. Always free, zero ads, no account needed.
-- **Trainy Pro Journey Pass**: ₹49 per single train journey (from booking to arrival).
-- **Trainy Pro Season Ticket (Best Value)**: ₹999 per year (~₹83/month) for unlimited trains, instant platform alerts, delay forecasts, Live Activities, Friends, and full Passport.
-- **Trainy Pro Lifetime**: ₹2,999 one-time payment.
+All features are free, with no ads, subscriptions or in-app purchases.
 
 ## Platform & Privacy
 

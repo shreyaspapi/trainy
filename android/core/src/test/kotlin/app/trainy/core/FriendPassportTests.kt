@@ -189,10 +189,6 @@ class FriendPassportTests {
         assertNull(PushTripRef.fromUserInfo(mapOf("trip" to mapOf("trainNumber" to "12951", "date" to "2026-12-11")))?.friendID)
     }
 
-    @Test
-    fun everythingNeedsPro() {
-        assertEquals(listOf(FriendAlertLevel.everything), FriendAlertLevel.entries.filter { it.needsPro })
-    }
 
     // MARK: Wake-up alarm
 

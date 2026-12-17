@@ -239,7 +239,7 @@ const PushTripBody = SharedTripBody.extend({
     .regex(/^\d{10}$/, 'The PNR must be 10 digits or null.')
     .nullable()
     .default(null),
-  /** Platform alerts unlocked for this trip; left out, it follows `prefs.platform`. */
+  /** Accept the field sent by older clients. Only the device preference controls alerts. */
   platform: z.boolean({ error: 'The trip platform setting must be true or false.' }).optional(),
 });
 

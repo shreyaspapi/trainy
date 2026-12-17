@@ -328,8 +328,6 @@ public enum FriendAlertLevel: String, Codable, CaseIterable, Hashable, Sendable 
         }
     }
 
-    /// Everything is part of Trainy Pro.
-    public var needsPro: Bool { self == .everything }
 }
 
 /// One friend's train the server watches for this phone.

@@ -193,16 +193,16 @@ import Testing
         #expect(!DeviceRegistration(environment: .production, prefs: DevicePrefs(platform: false, delays: false, chart: false, arrival: false), trips: trips).isWorthSending)
     }
 
-    @Test func platformAccessIsSentPerTrip() throws {
+    @Test func platformPreferenceIsOnlySentAtDeviceLevel() throws {
         let trips = [
-            DeviceTrip(trainNumber: "12951", date: "2026-12-09", fromCode: "MMCT", toCode: "NDLS", pnr: nil, platform: true),
-            DeviceTrip(trainNumber: "12002", date: "2026-12-09", fromCode: "NDLS", toCode: "RKMP", pnr: nil, platform: false),
+            DeviceTrip(trainNumber: "12951", date: "2026-12-09", fromCode: "MMCT", toCode: "NDLS", pnr: nil),
+            DeviceTrip(trainNumber: "12002", date: "2026-12-09", fromCode: "NDLS", toCode: "RKMP", pnr: nil),
         ]
         let body = DeviceRegistration(environment: .production, prefs: DevicePrefs(platform: true, delays: true, chart: false, arrival: false), trips: trips)
         let object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(body)) as? [String: Any])
         let list = try #require(object["trips"] as? [[String: Any]])
-        #expect(Set(list[0].keys) == ["trainNumber", "date", "fromCode", "toCode", "pnr", "platform"])
-        #expect(list.map { $0["platform"] as? Bool } == [true, false])
+        #expect(Set(list[0].keys) == ["trainNumber", "date", "fromCode", "toCode", "pnr"])
+        #expect(list.allSatisfy { $0["platform"] == nil })
     }
 
     @Test func endpoints() async throws {

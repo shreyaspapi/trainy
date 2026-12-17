@@ -82,7 +82,6 @@ import app.trainy.ui.components.BottomBarSpace
 import app.trainy.ui.components.FitText
 import app.trainy.ui.components.PassportBooklet
 import app.trainy.ui.components.PassportColors
-import app.trainy.ui.components.ProTeaser
 import app.trainy.ui.components.RakeView
 import app.trainy.ui.components.Overline
 import app.trainy.ui.components.capturedBy
@@ -92,7 +91,6 @@ import app.trainy.ui.components.rgbHex
 import app.trainy.ui.components.shareImage
 import app.trainy.ui.panel.LocalPanelLayout
 import app.trainy.ui.panel.PanelScaffold
-import app.trainy.ui.pro.TrainyProScreen
 import app.trainy.ui.reports.ReportCover
 import app.trainy.ui.reports.ReportPage
 import kotlinx.coroutines.launch
@@ -104,15 +102,13 @@ import kotlinx.coroutines.launch
  *
  * On a phone it is a full page over the map with the nav bar under it
  * (Figma 08, no grabber); on a wide window it is the side column like the
- * other tabs. The full Passport, the Delay Report and Train Stats are Pro;
- * without Pro their buttons open Trainy Pro.
+ * other tabs.
  */
 @Composable
 fun PassportView(onProfile: () -> Unit) {
     val store = LocalAppStore.current
     var sort by rememberSaveable { mutableStateOf(PastTripSort.date) }
     var showDetail by rememberSaveable { mutableStateOf(false) }
-    var showPro by rememberSaveable { mutableStateOf(false) }
     var report by rememberSaveable { mutableStateOf<ReportPage?>(null) }
     var showSharing by rememberSaveable { mutableStateOf(false) }
     // The friend's id, so the open passport survives rotation.
@@ -127,11 +123,9 @@ fun PassportView(onProfile: () -> Unit) {
     val insights = remember(allTrips) { Passport.insights(allTrips) }
     val shownTrips = remember(allTrips, sort) { Passport.sorted(allTrips, by = sort) }
     val firstTrip = remember(allTrips) { allTrips.minOfOrNull { it.date } }
-    val isPro = store.isProMember
 
-    /** The reports are part of Pro; without it, the link opens Trainy Pro. */
     fun openReport(page: ReportPage) {
-        if (isPro) report = page else showPro = true
+        report = page
     }
 
     val content: @Composable ColumnScope.() -> Unit = {
@@ -154,8 +148,8 @@ fun PassportView(onProfile: () -> Unit) {
         }
 
         PressableCard(
-            onClick = { if (isPro) showDetail = true else showPro = true },
-            hint = if (isPro) "Opens every passport stat" else "Every passport stat comes with Trainy Pro",
+            onClick = { showDetail = true },
+            hint = "Opens every passport stat",
         ) {
             PassportBooklet(
                 stats = stats,
@@ -176,10 +170,10 @@ fun PassportView(onProfile: () -> Unit) {
             )
         }
         DelayCard(stats) {
-            LinkRow("Delay Report", ink = Color.White, isPro = isPro) { openReport(ReportPage.delays) }
+            LinkRow("Delay Report", ink = Color.White) { openReport(ReportPage.delays) }
         }
-        MostTravelledCard(stats, isPro) { openReport(ReportPage.trains) }
-        PastTripsSection(shownTrips, sort, onSort = { sort = it }, isPro = isPro, onPro = { showPro = true })
+        MostTravelledCard(stats) { openReport(ReportPage.trains) }
+        PastTripsSection(shownTrips, sort, onSort = { sort = it })
     }
 
     if (LocalPanelLayout.current.isSide) {
@@ -216,7 +210,6 @@ fun PassportView(onProfile: () -> Unit) {
             onDismiss = { passportFriendID = null },
         )
     }
-    if (showPro) TrainyProScreen(tripID = null, onDismiss = { showPro = false })
 }
 
 /** A big tappable card that shrinks slightly while pressed (iOS `CardPressStyle`). */
@@ -258,7 +251,7 @@ internal fun DelayCard(stats: PassportStats, modifier: Modifier = Modifier, foot
 }
 
 @Composable
-private fun MostTravelledCard(stats: PassportStats, isPro: Boolean, onStats: () -> Unit) {
+private fun MostTravelledCard(stats: PassportStats, onStats: () -> Unit) {
     val navy = PassportColors.Navy
     val kind = TrainKind.of(name = stats.topTrain, number = "")
     Column(
@@ -281,13 +274,12 @@ private fun MostTravelledCard(stats: PassportStats, isPro: Boolean, onStats: () 
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(2.dp).background(navy.copy(alpha = 0.25f)))
         }
-        Box(Modifier.padding(horizontal = 16.dp)) { LinkRow("Train Stats", ink = navy, isPro = isPro, onClick = onStats) }
+        Box(Modifier.padding(horizontal = 16.dp)) { LinkRow("Train Stats", ink = navy, onClick = onStats) }
     }
 }
 
-/** A report link on a coloured card: chevron with Pro, "Pro" and a lock without it. */
 @Composable
-internal fun LinkRow(title: String, ink: Color, isPro: Boolean, onClick: () -> Unit) {
+internal fun LinkRow(title: String, ink: Color, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier
@@ -300,29 +292,20 @@ internal fun LinkRow(title: String, ink: Color, isPro: Boolean, onClick: () -> U
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, color = ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        if (!isPro) Text("Pro", color = ink.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
         Spacer(Modifier.width(6.dp))
         Icon(
-            if (isPro) Icons.AutoMirrored.Rounded.KeyboardArrowRight else Icons.Rounded.Lock,
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             null,
             tint = ink,
-            modifier = Modifier.size(if (isPro) 24.dp else 18.dp),
+            modifier = Modifier.size(24.dp),
         )
     }
 }
 
 @Composable
-private fun PastTripsSection(list: List<PastTrip>, sort: PastTripSort, onSort: (PastTripSort) -> Unit, isPro: Boolean, onPro: () -> Unit) {
+private fun PastTripsSection(list: List<PastTrip>, sort: PastTripSort, onSort: (PastTripSort) -> Unit) {
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Past trips", style = MaterialTheme.typography.headlineSmall)
-        if (!isPro) {
-            ProTeaser(
-                icon = Icons.Rounded.BarChart,
-                title = "Complete your map and stats",
-                detail = "Stats by year, the Delay Report and Train Stats come with Pro",
-                onClick = onPro,
-            )
-        }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (option in PastTripSort.entries) {
                 val selected = option == sort

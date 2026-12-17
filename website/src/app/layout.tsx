@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Inter, JetBrains_Mono, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
-import { APP_STORE_ID, APP_STORE_URL, FAQS, PRICING_PLANS, SITE_URL } from "@/data/trainy";
+import { APP_STORE_ID, APP_STORE_URL, FAQS, SITE_URL } from "@/data/trainy";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -168,17 +168,9 @@ function buildJsonLd() {
             name: "Free",
             price: "0",
             priceCurrency: "INR",
-            availability: "https://schema.org/PreOrder",
-            description: "Live train tracking, map view, PNR lookup, and station search with zero ads.",
+            availability: "https://schema.org/InStock",
+            description: "Every Trainy feature is free, including platform alerts, delay forecasts and Passport.",
           },
-          ...PRICING_PLANS.map((plan) => ({
-            "@type": "Offer",
-            name: `Trainy Pro ${plan.name}`,
-            price: String(plan.numericPrice),
-            priceCurrency: "INR",
-            availability: "https://schema.org/PreOrder",
-            description: plan.desc,
-          })),
         ],
         publisher: { "@id": `${SITE_URL}/#organization` },
       },

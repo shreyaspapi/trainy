@@ -59,7 +59,6 @@ import app.trainy.core.thinnedForSync
 import app.trainy.core.timeIntervalSince
 import app.trainy.core.trimmingWhitespaces
 import app.trainy.core.unhide
-import app.trainy.services.Purchases
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -336,8 +335,6 @@ class AppStore(context: Context) {
     }
         private set
 
-    /** Trainy Pro purchases (Google Play Billing); see [isProMember] and [hasPro]. */
-    val purchases = Purchases(app)
 
     /** Said once on Profile after the account was signed out from elsewhere. */
     var accountNotice: String? by mutableStateOf(null)
@@ -411,18 +408,6 @@ class AppStore(context: Context) {
     internal fun unitsChanged() {
         for (listener in listeners) listener.unitsChanged(this)
     }
-
-    // MARK: Trainy Pro (Purchases.swift's `extension AppStore`)
-
-    /** True with an active Season Ticket or Lifetime. */
-    val isProMember: Boolean get() = purchases.access.isMember()
-
-    /**
-     * True when Pro features are unlocked for this trip: always for a member,
-     * otherwise when the trip has a Journey Pass. `tripID` null asks about
-     * features that aren't tied to one train, which need membership.
-     */
-    fun hasPro(tripID: String?): Boolean = purchases.access.hasPro(tripID)
 
     /**
      * Builds every row again from the data already loaded, for example after
@@ -1167,9 +1152,7 @@ class AppStore(context: Context) {
 
     /** What alerts this phone gets about one friend's trains. (Swift `alertLevel(for:)`.) */
     fun alertLevel(id: String): FriendAlertLevel {
-        val level = friendAlertLevels[id] ?: friendAlertDefault
-        // Everything is part of Pro; without it a friend gets the basics.
-        return if (level.needsPro && !isProMember) FriendAlertLevel.basics else level
+        return friendAlertLevels[id] ?: friendAlertDefault
     }
 
     /** (Swift `setAlertLevel(_:for:)`.) */

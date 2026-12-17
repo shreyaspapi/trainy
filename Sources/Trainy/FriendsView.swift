@@ -319,7 +319,6 @@ struct AddFriendView: View {
 
     var body: some View {
         SheetScaffold(title: "Add Friend") {
-            // Free, so family can follow each other without buying Pro.
             if store.isSignedIn { addCards } else { signInCard }
         }
         .sheet(isPresented: $showFriendTrain) { AddTrainView(forFriend: true) }

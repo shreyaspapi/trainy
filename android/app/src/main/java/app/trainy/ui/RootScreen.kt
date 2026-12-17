@@ -201,13 +201,12 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
     }
     LaunchedEffect(demand) { locationCenter.setDemand(demand) }
 
-    // Weather on the Map is part of Pro; the train is the open one, else the next that hasn't arrived.
     val realTrips = store.trips.filter { !it.isSample && !it.hasArrived }
     val weatherTrip = realTrips.firstOrNull { it.id == selectedTripID } ?: realTrips.firstOrNull()
     val weatherMap = WeatherMapCenter
     val weatherSlot = System.currentTimeMillis() / 1_200_000
-    LaunchedEffect(weatherTrip?.id, weatherMap.layer, store.isProMember, weatherSlot) {
-        weatherMap.load(weatherTrip, if (store.isProMember) weatherMap.layer else app.trainy.ui.weather.WeatherLayer.none)
+    LaunchedEffect(weatherTrip?.id, weatherMap.layer, weatherSlot) {
+        weatherMap.load(weatherTrip, weatherMap.layer)
     }
 
     val stationsScene = rememberStationsScene(stationsOpen)

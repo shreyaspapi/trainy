@@ -607,23 +607,15 @@ describe('PushWatcher review fixes', () => {
     expect(s.sender.sent).toHaveLength(1);
   });
 
-  it('sends platform alerts only for trips with platform unlocked, and only with the device preference on', async () => {
+  it('uses the device preference for every trip', async () => {
     const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
     const platformOnly: PushPrefsInput = { ...NONE, platform: true };
-    await s.register(TOKEN_A, { prefs: platformOnly, trips: [{ ...trip, pnr: null, platform: false }] });
-    await s.register(TOKEN_B, { prefs: platformOnly, trips: [{ ...trip, pnr: null, platform: true }] });
-    await s.register(TOKEN_C, { prefs: NONE, trips: [{ ...trip, pnr: null, platform: true }] });
+    await s.register(TOKEN_A, { prefs: platformOnly, trips: [{ ...trip, pnr: null }] });
+    await s.register(TOKEN_B, { prefs: platformOnly, trips: [{ ...trip, pnr: null }] });
+    await s.register(TOKEN_C, { prefs: NONE, trips: [{ ...trip, pnr: null }] });
     await s.watcher.tick();
-    expect(s.sender.sent.map((push) => push.token)).toEqual([TOKEN_B]);
-    expect(s.sender.bodies()).toEqual(['Platform 5 at Mumbai Central']);
-  });
-
-  it('reads nothing for a trip whose only alert is a locked platform alert', async () => {
-    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
-    await s.register(TOKEN_A, { prefs: { ...NONE, platform: true }, trips: [{ ...trip, pnr: null, platform: false }] });
-    await s.watcher.tick();
-    expect(s.provider.getTimetable).not.toHaveBeenCalled();
-    expect(s.provider.getLiveStatus).not.toHaveBeenCalled();
+    expect(s.sender.sent.map((push) => push.token).sort()).toEqual([TOKEN_A, TOKEN_B].sort());
+    expect(s.sender.bodies()).toEqual(['Platform 5 at Mumbai Central', 'Platform 5 at Mumbai Central']);
   });
 
   it('removes expired registrations on its own timer, also with APNs off', async () => {

@@ -35,12 +35,8 @@ struct FAQPage: View {
             answer: "Your first name, the trains you follow, your friends and your past trips. They stay on this iPhone, and if you sign in with Apple they're backed up so you get them back on a new phone. Trainy gets no email from Apple, and your location never leaves your iPhone. You can export or erase everything in Account Data."
         ),
         Entry(
-            question: "What's in Trainy Pro?",
-            answer: "Platform alerts, delay forecasts, where to stand for your coach, the Lock Screen Live Activity, Weather on the Map, every alert about friends' trains and the full Passport. A Journey Pass unlocks the Pro alerts, coach spot and Live Activity for one train, a Season Ticket everything on every train for a year, and Lifetime everything for good. Following trains, friends and the Passport's basics stay free."
-        ),
-        Entry(
             question: "Why isn't my train on the Lock Screen?",
-            answer: "Check that Live Activities are on for Trainy in the Settings app and that the train has Pro. Trainy starts one by itself about 3 hours before departure, or straight away from the train's page with Live on Lock Screen."
+            answer: "Check that Live Activities are on for Trainy in the Settings app. Trainy starts one by itself about 3 hours before departure, or straight away from the train's page with Live on Lock Screen."
         ),
         Entry(
             question: "What is the Passport?",
@@ -204,7 +200,7 @@ struct WhatsNewPage: View {
         Item(symbol: "gearshape.fill", title: "Settings from your profile", detail: "Open Settings from your profile as well as from Friends."),
         Item(symbol: "eye.slash.fill", title: "Removing a friend hides your trains", detail: "A friend you remove no longer sees your trains or your Passport."),
         Item(symbol: "magnifyingglass", title: "Better train search", detail: "Adding a train finds the run on its way now, or the next one, and PNR lookups match the exact day."),
-        Item(symbol: "wrench.and.screwdriver.fill", title: "Fixes", detail: "Alarms and alerts are kept while trains load, bigger text fits better, and a Journey Pass turns on platform and coach alerts for its train."),
+        Item(symbol: "wrench.and.screwdriver.fill", title: "Fixes", detail: "Alarms and alerts are kept while trains load, and bigger text fits better."),
     ]
 
     var body: some View {

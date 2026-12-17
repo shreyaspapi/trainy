@@ -207,13 +207,11 @@ final class PushCenter {
         let friendTrips = notificationsAllowed ? store.deviceFriendTrips : []
         let trips = store.trips.filter { !$0.journeyDate.isEmpty }.map { trip in
             let pnr = trip.pnr.filter(\.isNumber)
-            // Platform alerts are part of Pro, unlocked per train: a Journey Pass covers only its own.
             return DeviceTrip(
                 trainNumber: trip.number, date: trip.journeyDate, fromCode: trip.fromCode, toCode: trip.toCode,
-                pnr: pnr.isEmpty ? nil : pnr, platform: prefs.platform && store.hasPro(tripID: trip.id)
+                pnr: pnr.isEmpty ? nil : pnr
             )
         }
-        prefs.platform = trips.contains { $0.platform == true }
         return DeviceRegistration(environment: Self.environment, prefs: prefs, trips: trips, friendTrips: friendTrips)
     }
 

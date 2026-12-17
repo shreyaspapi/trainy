@@ -70,7 +70,6 @@ describe('push registration endpoints', () => {
           fromCode: 'MMCT',
           toCode: 'NDLS',
           pnr: '8524631907',
-          platform: true,
           notified: {
             platformFrom: null,
             platformTo: null,
@@ -92,13 +91,11 @@ describe('push registration endpoints', () => {
     });
   });
 
-  it('keeps platform alerts per trip: as sent, or following prefs.platform when left out', async () => {
+  it('accepts but discards legacy trip platform flags', async () => {
     const other = { ...trip, trainNumber: '12002' };
     const third = { ...trip, trainNumber: '12003' };
     await send('PUT', `/v1/devices/${TOKEN}`, { ...body, trips: [{ ...trip, platform: false }, { ...other, platform: true }, third] });
-    expect(repository.devices.get(token)?.trips.map((stored) => stored.platform)).toEqual([false, true, true]);
-    await send('PUT', `/v1/devices/${TOKEN}`, { ...body, prefs: { ...body.prefs, platform: false }, trips: [third] });
-    expect(repository.devices.get(token)?.trips.map((stored) => stored.platform)).toEqual([false]);
+    expect(repository.devices.get(token)?.trips.every((stored) => !('platform' in stored))).toBe(true);
     expect((await send('PUT', `/v1/devices/${TOKEN}`, { ...body, trips: [{ ...trip, platform: 'yes' }] })).body).toEqual({
       error: { code: 'bad_request', message: 'The trip platform setting must be true or false.' },
     });
@@ -446,7 +443,7 @@ describe('filePushRepository', () => {
       JSON.stringify({ token: activity, environment: 'production', ...journey, createdAt: stamp, updatedAt: stamp, lastSent: null }),
     );
     const loaded = filePushRepository(dir);
-    expect(loaded.devices.get(token)).toMatchObject({ platform: 'ios', validated: false, trips: [{ platform: true }] });
+    expect(loaded.devices.get(token)).toMatchObject({ platform: 'ios', validated: false, trips: [{}] });
     // Written before journey alerts and friends' trips existed.
     expect(loaded.devices.get(token)).toMatchObject({
       prefs: { ...body.prefs, journey: false },

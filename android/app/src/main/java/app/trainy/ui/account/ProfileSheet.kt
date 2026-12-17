@@ -52,7 +52,6 @@ import app.trainy.ui.components.SettingsRow
 import app.trainy.ui.components.SheetTopBar
 import app.trainy.ui.components.TrainyCard
 import app.trainy.ui.components.TrainySheet
-import app.trainy.ui.pro.TrainyProScreen
 import app.trainy.ui.settings.AppVersion
 import app.trainy.ui.settings.SettingsSheet
 import app.trainy.ui.theme.TrainyColors
@@ -60,7 +59,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Opened from the avatar (Figma 56, 57; iOS `ProfileView`): your name, Trainy
- * Pro, the account, where the data comes from, and housekeeping.
+ * The account, where the data comes from, and housekeeping.
  */
 @Composable
 fun ProfileSheet(onDismiss: () -> Unit) {
@@ -68,7 +67,6 @@ fun ProfileSheet(onDismiss: () -> Unit) {
     val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     var confirmReset by rememberSaveable { mutableStateOf(false) }
-    var showPro by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
     TrainySheet(onDismiss = onDismiss) { close ->
@@ -93,7 +91,6 @@ fun ProfileSheet(onDismiss: () -> Unit) {
                 )
             }
 
-            ProCard(isMember = store.isProMember, onClick = { showPro = true })
 
             // The same Settings the Friends tab's menu opens, so it can be found from every tab.
             SettingsGroup {
@@ -145,38 +142,7 @@ fun ProfileSheet(onDismiss: () -> Unit) {
     }
 
     if (confirmReset) EraseDataDialog(onDismiss = { confirmReset = false })
-    if (showPro) TrainyProScreen(tripID = null, onDismiss = { showPro = false })
     if (showSettings) SettingsSheet(onDismiss = { showSettings = false })
-}
-
-/** Trainy Pro on Profile: a yellow-tinted card with the sparkles badge. */
-@Composable
-private fun ProCard(isMember: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(TrainyColors.Yellow.copy(alpha = 0.1f))
-            .border(1.dp, TrainyColors.Yellow.copy(alpha = 0.35f), shape)
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)).background(TrainyColors.Yellow), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.AutoAwesome, null, tint = TrainyColors.OnYellow)
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Trainy Pro", style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (isMember) "You're a member. Thank you." else "Platform alerts, delay forecasts and more",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
 }
 
 /** Whether train data is live, with what it means. */

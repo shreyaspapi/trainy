@@ -13,7 +13,7 @@ Shared components you add go in your own file `ui/components/<Feature>Parts.kt`
 
 ## Home & train (agent "home")
 Swift: HomeView.swift, TrainDetailView.swift (all but ShareTripView), ProGate.swift, SwipeToDelete.swift. Figma 01, 02, 02b, 21, 22, 25, 26.
-- `ui.home.HomeView(selectedID: String?, onSelect: (String?) -> Unit)` — list panel, the open train's panel, and the floating toolbar + Share FAB that replaces the nav bar while a train is open; presents the detail sheets below, Alerts, Add train and Trainy Pro.
+- `ui.home.HomeView(selectedID: String?, onSelect: (String?) -> Unit)` — list panel, the open train's panel, and the floating toolbar + Share FAB that replaces the nav bar while a train is open; presents the detail sheets below, Alerts and Add train.
 - `ui.home.TripRow(trip: Trip, modifier: Modifier = Modifier)` (reused by widgets/foldable).
 - `ui.components.ProTeaser(icon: ImageVector, title: String, detail: String, onClick: () -> Unit)`.
 - `ui.components.WavyProgress(progress: Float, modifier: Modifier = Modifier)` — the wavy live progress line (M3 expressive `LinearWavyProgressIndicator` is fine).
@@ -42,9 +42,8 @@ Swift: FriendsView.swift, FriendManageViews.swift. Figma 07, 34–40, 59.
 Swift: PassportView.swift, PassportFriendsViews.swift, PassportMap.swift, ReportViews.swift. Figma 08, 44–49.
 - `ui.passport.PassportView(onProfile: () -> Unit)` — Figma 08 is a full page (no grabber) over the map with the nav bar.
 
-## Pro & weather (agent "pro")
+## Weather
 Swift: TrainyProView.swift, WeatherLayerSheet.swift, WeatherCenter.swift, WeatherMapCenter.swift. Figma 09, 50, 29, 24 (menu exists in TrainMap).
-- `ui.pro.TrainyProScreen(tripID: String?, onDismiss: () -> Unit)` — full-screen paywall, Play Billing via `LocalAppStore.current.purchases` (`services/Purchases.kt`; `buy(activity, productID, tripID)`).
 - `ui.weather.WeatherLayerSheet(trip: Trip?, onDismiss: () -> Unit)`.
 - `ui.weather.WeatherLayer` enum (`none`, plus the iOS cases) and `object ui.weather.WeatherMapCenter` with Compose state `var layer: WeatherLayer` (persisted), `val spots: List<MapWeatherSpot>`, `suspend fun load(trip: Trip?, layer: WeatherLayer)`.
 - `object ui.weather.WeatherCenter` (Good to Know forecast for a trip) — same role as iOS, data from the backend `GET /v1/weather` (see backend/docs/android-client.md when it exists; otherwise: `{current:{celsius,conditionCode,condition,precipitationIntensity}, hours:[{date,celsius,conditionCode,condition,precipitationChance}], attribution:{serviceName,legalPageURL}}`). Map `conditionCode` to Material icons.

@@ -303,7 +303,6 @@ fun LiveUpdatesPage() {
             )
         }
         SettingsFootnote("Trainy starts the live update about 3 hours before departure, and its server keeps it current while the app is closed. You can also start one from a train's page.")
-        SettingsFootnote("Live updates are part of Trainy Pro.")
     }
 }
 

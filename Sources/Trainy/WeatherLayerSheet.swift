@@ -2,12 +2,11 @@ import SwiftUI
 import TrainyCore
 import WeatherKit
 
-/// Map controls › Weather: rain and storms along the route, part of Trainy Pro.
+/// Map controls › Weather: rain and storms along the route.
 struct WeatherLayerSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @AppStorage("weatherLayer") private var layerRaw = WeatherLayer.none.rawValue
-    @State private var showPro = false
     @State private var legalURL: URL?
     /// The train the layer follows, for its name and any storm warning.
     let trip: Trip?
@@ -17,10 +16,6 @@ struct WeatherLayerSheet: View {
 
     var body: some View {
         SheetScaffold(title: "Weather on the Map", subtitle: "See rain along your route. It refreshes on its own and works on every map style.") {
-            if !store.isProMember {
-                ProBanner(text: "Rain along your route, and a warning when a storm may slow your train") { showPro = true }
-            }
-
             if let warning = RouteWeather.warning(center.spots, now: Date()), layer != .none {
                 Card {
                     Label("Storm on the way", systemImage: "cloud.bolt.rain.fill").font(.headline).foregroundStyle(Color.orange)
@@ -50,19 +45,14 @@ struct WeatherLayerSheet: View {
         .task {
             if legalURL == nil { legalURL = try? await WeatherService.shared.attribution.legalPageURL }
         }
-        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
     }
 
     private func choose(_ option: WeatherLayer) {
-        if option != .none && !store.isProMember {
-            showPro = true
-            return
-        }
         withAnimation(.snappy) { layerRaw = option.rawValue }
     }
 
     private func row(_ option: WeatherLayer) -> some View {
-        let selected = layer == option && (option == .none || store.isProMember)
+        let selected = layer == option
         return HStack(spacing: 14) {
             thumbnail(option)
             VStack(alignment: .leading, spacing: 3) {
@@ -72,13 +62,9 @@ struct WeatherLayerSheet: View {
                 }
             }
             Spacer(minLength: 8)
-            if option != .none && !store.isProMember {
-                Image(systemName: "lock.fill").foregroundStyle(Color.secondary)
-            } else {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle.fill")
                     .font(.title2)
                     .foregroundStyle(selected ? Color.accentBlue : Color.white.opacity(0.18))
-            }
         }
         .padding(14)
         .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))

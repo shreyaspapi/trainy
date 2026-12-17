@@ -4,7 +4,6 @@ import { readFile } from "node:fs/promises";
 import {
   AGE_RATING_NONE,
   availabilityComplete,
-  currentPricesByTerritory,
   diffAttributes,
   findPricePoint,
   missingCapabilities,
@@ -13,11 +12,9 @@ import {
   pickEditableAppInfo,
   pickVersion,
   planAppAvailability,
-  planProductVersion,
   planScreenshotSet,
-  planTerritoryPrices,
 } from "../lib/plan.js";
-import { IN_APP_PURCHASES, LISTING_PATH, SUBSCRIPTION, validateTexts } from "../lib/config.js";
+import { LISTING_PATH, validateTexts } from "../lib/config.js";
 import { placementGroupsFor } from "../lib/asset-library.js";
 import { planUploadParts, sendUploadParts, md5Hex } from "../lib/upload.js";
 import { pngSize } from "../lib/png.js";
@@ -37,28 +34,6 @@ test("findPricePoint matches 49 to '49.0' and gives near misses", () => {
   assert.equal(findPricePoint(pts, 50), null);
   assert.deepEqual(nearestPricePoints(pts, 45, 2), ["49.0", "39.0"]);
   assert.equal(findPricePoint([{ id: "f", attributes: { customerPrice: "0.0" } }], 0).id, "f");
-});
-
-test("planTerritoryPrices: create missing, keep same, report different", () => {
-  const wanted = new Map([["IND", "p1"], ["USA", "p2"], ["GBR", "p3"]]);
-  const existing = new Map([["IND", "p1"], ["USA", "pX"]]);
-  assert.deepEqual(planTerritoryPrices(wanted, existing), {
-    create: [{ territory: "GBR", pointId: "p3" }],
-    conflicts: [{ territory: "USA", have: "pX", want: "p2" }],
-    unchanged: 1,
-  });
-});
-
-test("currentPricesByTerritory ignores future and MONTHLY prices and keeps the latest current one", () => {
-  const p = (t, point, startDate, planType) => ({
-    attributes: { startDate, planType },
-    relationships: { territory: { data: { id: t } }, subscriptionPricePoint: { data: { id: point } } },
-  });
-  const m = currentPricesByTerritory(
-    [p("IND", "old", null), p("IND", "new", "2026-01-01"), p("IND", "future", "2027-06-01"), p("USA", "monthly", null, "MONTHLY"), p("GBR", "g", null, "UPFRONT")],
-    "2026-12-10",
-  );
-  assert.deepEqual(Object.fromEntries(m), { IND: "new", GBR: "g" });
 });
 
 test("missingCapabilities compares by type", () => {
@@ -86,14 +61,6 @@ test("planScreenshotSet: replace reuses processed screenshots with the same chec
     slots: [{ id: "x" }, { file: files[1] }, { file: files[2] }],
     remove: ["y", "z"],
   });
-});
-
-test("planProductVersion picks the latest version and its mode", () => {
-  const v = (id, version, state) => ({ id, attributes: { version, state } });
-  assert.deepEqual(planProductVersion([]), { mode: "create" });
-  assert.equal(planProductVersion([v("1", 1, "APPROVED"), v("2", 2, "PREPARE_FOR_SUBMISSION")]).mode, "edit");
-  assert.equal(planProductVersion([v("1", 1, "WAITING_FOR_REVIEW")]).mode, "locked");
-  assert.deepEqual(planProductVersion([v("1", 1, "APPROVED")]), { mode: "live", id: "1", state: "APPROVED" });
 });
 
 test("pickVersion prefers the editable 1.0; pickEditableAppInfo skips the live info", () => {
@@ -138,13 +105,13 @@ test("age rating: every field from the 4.6.1 AgeRatingDeclarationUpdateRequest, 
   for (const v of Object.values(AGE_RATING_NONE)) assert.ok(v === false || v === "NONE");
 });
 
-test("listing.json and product texts fit Apple's limits", async () => {
+test("listing.json fits Apple's limits", async () => {
   const listing = JSON.parse(await readFile(LISTING_PATH, "utf8"));
   assert.deepEqual(validateTexts(listing), []);
   assert.ok(!/—/.test(JSON.stringify(listing)), "no em dashes");
   assert.ok(listing.description.startsWith("Trainy shows where your train is right now, on a map of India."));
   assert.equal(listing.keywords, "pnr,running,railway,platform,coach,position,delay,station,board,tracker,rail,india,berth,ticket,map");
-  for (const p of [...IN_APP_PURCHASES, SUBSCRIPTION]) assert.ok([...p.description].length <= 55, p.productId);
+  assert.match(listing.description, /All features are free/);
   assert.ok(validateTexts({ ...listing, promotionalText: "x".repeat(171) }).some((s) => /promotionalText/.test(s)));
 });
 

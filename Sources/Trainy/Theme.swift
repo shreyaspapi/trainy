@@ -1,6 +1,37 @@
 import SwiftUI
 import TrainyCore
 
+/// A straight line across the middle, for dashed tear lines.
+struct HorizontalLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return path
+    }
+}
+
+/// The dark sky behind the welcome screen: a signal-yellow glow above, a cool blue one below, and a few stars.
+struct NightSky: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0x0B1530), Color(hex: 0x070B18), Color(hex: 0x05070D)], startPoint: .top, endPoint: .bottom)
+            RadialGradient(colors: [Color.trainYellow.opacity(0.28), .clear], center: UnitPoint(x: 0.5, y: 0.05), startRadius: 0, endRadius: 360)
+            RadialGradient(colors: [Color(hex: 0x2B5BD7, opacity: 0.32), .clear], center: UnitPoint(x: 0.1, y: 0.75), startRadius: 0, endRadius: 420)
+            Canvas { context, size in
+                // Fixed positions, so the stars don't jump when the view redraws.
+                for i in 0..<70 {
+                    let x = CGFloat((i * 7919) % 1000) / 1000 * size.width
+                    let y = CGFloat((i * 104_729) % 1000) / 1000 * size.height * 0.7
+                    let d: CGFloat = i % 9 == 0 ? 2.2 : 1.3
+                    let alpha = 0.15 + Double((i * 31) % 50) / 100
+                    context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: d, height: d)), with: .color(.white.opacity(alpha)))
+                }
+            }
+        }
+    }
+}
+
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
         self.init(
@@ -192,23 +223,6 @@ struct EndpointLabel: View {
     }
 }
 
-/// The PRO label, the same everywhere something is part of Trainy Pro.
-struct ProBadge: View {
-    /// Swaps the colours for a yellow background, such as the Pro pass itself.
-    var onYellow = false
-
-    var body: some View {
-        Text("PRO")
-            .font(.caption2.weight(.heavy))
-            .tracking(0.6)
-            .foregroundStyle(onYellow ? Color.trainYellow : Color.onYellow)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(onYellow ? Color.onYellow : Color.trainYellow, in: Capsule())
-            .accessibilityLabel("Trainy Pro")
-    }
-}
-
 struct GlassIconButton: View {
     let systemImage: String
     let label: String
@@ -337,19 +351,6 @@ extension View {
             presentationSizing(.form)
         } else {
             self
-        }
-    }
-
-    /// A full-screen cover on iPhone. On iPad a full-screen page would be
-    /// mostly empty, so it opens as a form sheet over the map instead.
-    @ViewBuilder func fullScreenCoverOnPhone<Content: View>(
-        isPresented: Binding<Bool>,
-        @ViewBuilder content: @escaping () -> Content
-    ) -> some View {
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            sheet(isPresented: isPresented) { content().formSheetOnPad() }
-        } else {
-            fullScreenCover(isPresented: isPresented, content: content)
         }
     }
 }

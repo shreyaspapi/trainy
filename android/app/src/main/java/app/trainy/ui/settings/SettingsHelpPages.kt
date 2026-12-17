@@ -101,12 +101,8 @@ private val faqEntries = listOf(
         "Your first name, the trains you follow, your friends and your past trips. They stay on this phone, and if you sign in with Apple they're backed up so you get them back on a new phone. Trainy gets no email from Apple, and your location never leaves your phone. You can export or erase everything in Account Data.",
     ),
     FAQEntry(
-        "What's in Trainy Pro?",
-        "Platform alerts, delay forecasts, where to stand for your coach, live updates on the lock screen and the full Passport. A Journey Pass unlocks Pro for one train, a Season Ticket for every train for a year, and Lifetime for good. Following trains, friends and the Passport's basics stay free.",
-    ),
-    FAQEntry(
         "Why isn't my train on the lock screen?",
-        "Check that notifications are on for Trainy in the Settings app and that the train has Pro. Trainy starts a live update by itself about 3 hours before departure, or straight away from the train's page.",
+        "Check that notifications are on for Trainy in the Settings app. Trainy starts a live update by itself about 3 hours before departure, or straight away from the train's page.",
     ),
     FAQEntry(
         "What is the Passport?",
@@ -233,7 +229,7 @@ private val newItems = listOf(
     NewItem(Icons.Rounded.NotificationsActive, "Live Update from the train page", "Start or stop a train's live notification right from its page."),
     NewItem(Icons.Rounded.Alarm, "Alarms survive a restart", "Wake-up alarms are set again after your phone restarts or the app updates."),
     NewItem(Icons.Rounded.Settings, "Settings from your profile", "Open Settings from your profile, and your alerts from My Trains."),
-    NewItem(Icons.Rounded.Group, "Friends are free", "Anyone signed in can add friends, no Pro needed."),
+    NewItem(Icons.Rounded.Group, "Friends are free", "Anyone signed in can add friends."),
     NewItem(Icons.Rounded.SwapHoriz, "Friends both ways", "Add a friend's code and you're friends with each other."),
     NewItem(Icons.AutoMirrored.Rounded.MenuBook, "Friends' Passports", "See where your friends have travelled."),
     NewItem(Icons.Rounded.NotificationsActive, "Manage friends", "Remove friends and choose alerts for each one."),

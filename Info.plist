@@ -12,10 +12,6 @@
 	<string>Dark</string>
 	<key>UILaunchScreen</key>
 	<dict/>
-	<!-- Keeps finished Journey Passes (consumables) in the App Store
-	     transaction history, so they come back on reinstall or a new phone. -->
-	<key>SKIncludeConsumableInAppPurchaseHistory</key>
-	<true/>
 	<!-- A followed train on the Lock Screen and in the Dynamic Island, kept
 	     current by pushes from the Trainy server. -->
 	<key>NSSupportsLiveActivities</key>

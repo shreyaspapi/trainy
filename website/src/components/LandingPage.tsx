@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { MotionConfig, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Search, TrainFront } from "lucide-react";
 import {
@@ -9,7 +10,6 @@ import {
   CREDIBILITY_ITEMS,
   FAQS,
   JOURNEY_PHASES,
-  PRICING_PLANS,
   PRODUCT_HUNT_BADGE_URL,
   PRODUCT_HUNT_URL,
   RAILRADAR_URL,
@@ -188,9 +188,6 @@ function LandingContent() {
             <a href="#passport" className="hover:text-white transition-colors">
               Passport
             </a>
-            <a href="#pro" className="hover:text-white transition-colors">
-              Pro
-            </a>
             <a href="#faq" className="hover:text-white transition-colors">
               FAQ
             </a>
@@ -281,8 +278,8 @@ function LandingContent() {
               </a>
               </div>
               <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[12.5px] text-[#7B8499]">
-                <span className="sm:hidden">Free · iPhone &amp; Android beta · 8,600+ stations</span>
-                <span className="hidden sm:inline">Free on iPhone · Android in beta · 8,600+ stations · PNR sync</span>
+                <span className="font-semibold text-white">Every feature is free.</span>
+                <span>No ads. No subscriptions.</span>
                 <span aria-hidden="true" className="hidden sm:inline">·</span>
                 <a
                   href={RAILRADAR_URL}
@@ -989,81 +986,30 @@ function LandingContent() {
           </div>
         </section>
 
-        {/* =========================================================
-            10. TRAINY PRO: REFINED DARK LUXURY (SUBTLE GOLD HAIRLINE)
-        ========================================================= */}
-        <section
-          id="pro"
-          aria-labelledby="pro-heading"
-          className="bg-[#070912] text-white py-24 sm:py-28 px-5 sm:px-8"
-        >
-          <div className="mx-auto max-w-[1060px] flex flex-col items-center">
-            <span className="text-[12px] font-bold tracking-[0.16em] text-[#E5C158] uppercase">
-              Trainy Pro
-            </span>
-
-            <h2
-              id="pro-heading"
-              className="mt-4 text-[38px] sm:text-[52px] font-bold tracking-[-0.03em] leading-[1.08] text-center"
-            >
-              Ride ahead of every delay.
-            </h2>
-            <p className="mt-4 text-[16px] sm:text-[18px] text-[#8B93A8] text-center max-w-[620px] leading-[1.55]">
-              Tracking your train is always free. Pro unlocks instant platform alerts, delay
-              forecasts, Lock Screen Live Activities, and unlimited Friends.
-            </p>
-
-            <div className="mt-8 sm:mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 w-full">
-              {PRICING_PLANS.map((plan) => (
-                <div
-                  key={plan.id}
-                  className={`relative overflow-hidden rounded-[24px] p-5 sm:p-8 flex flex-col justify-between md:min-h-[324px] ${
-                    plan.featured
-                      ? "bg-gradient-to-b from-[#141929] to-[#0E121E] border-[1.5px] border-[#E5C158]/65 shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
-                      : "bg-[#0D101A] border border-white/[0.08]"
-                  }`}
-                >
-                  {/* Specular sheen matching TrainyProView.swift */}
-                  {plan.featured && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -inset-y-12 left-0 w-24 bg-gradient-to-r from-transparent via-white/15 to-transparent animate-pro-sheen"
-                    />
-                  )}
-
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-[17px] font-semibold text-white">{plan.name}</h3>
-                      {plan.badge && (
-                        <span className="rounded-full bg-[#E5C158]/16 px-2.5 py-1 text-[10px] font-bold tracking-[0.08em] text-[#E5C158]">
-                          {plan.badge}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mt-3 sm:mt-5 flex items-baseline gap-1.5">
-                      <span className="text-[38px] sm:text-[44px] font-bold tracking-[-0.035em] leading-none tabular-nums">
-                        {plan.price}
-                      </span>
-                      <span className="text-[15px] text-[#7E879E]">{plan.per}</span>
-                    </div>
-
-                    <p className="mt-3 sm:mt-4 text-[14px] text-[#929BB2] leading-[1.55]">{plan.desc}</p>
-                  </div>
-
-                  <a
-                    href={APP_STORE_URL}
-                    className={`mt-4 sm:mt-7 w-full inline-flex items-center justify-center rounded-full py-3 text-[14px] font-semibold transition-colors ${
-                      plan.featured
-                        ? "bg-[#F5C518] hover:bg-[#FFD60A] text-[#141000]"
-                        : "bg-white/[0.08] hover:bg-white/[0.14] text-white"
-                    }`}
-                  >
-                    Get Trainy
-                  </a>
-                </div>
-              ))}
+        <section id="free" aria-labelledby="free-heading" className="bg-[#070912] text-white py-20 sm:py-24 px-5">
+          <div className="mx-auto max-w-[1120px] grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 items-center">
+            <div>
+              <h2 id="free-heading" className="text-[38px] sm:text-[52px] font-bold tracking-[-0.03em] leading-[1.08]">
+                Every feature. <span className="text-[#FFD60A]">Free.</span>
+              </h2>
+              <p className="mt-5 text-[17px] sm:text-[20px] text-[#C2CBDE] max-w-[580px] leading-relaxed">
+                Get platform alerts, find your coach, check delay forecasts and keep your full travel history in Passport.
+                No ads, subscriptions or in-app purchases.
+              </p>
             </div>
+            <figure>
+              <Image
+                src="/valley-night.png"
+                width={1600}
+                height={900}
+                sizes="(min-width: 1024px) 590px, 100vw"
+                alt="A blue train crosses a moonlit valley on a railway bridge"
+                className="rounded-3xl w-full"
+              />
+              <figcaption className="mt-3 text-sm text-[#C2CBDE]">
+                On iPhone, switch cameras and collect tickets on an illustrated 3D ride.
+              </figcaption>
+            </figure>
           </div>
         </section>
 
@@ -1196,7 +1142,7 @@ function LandingContent() {
                 <li><a href="#features" className="hover:text-[#0B0D14]">Features</a></li>
                 <li><a href="#friends" className="hover:text-[#0B0D14]">Friends</a></li>
                 <li><a href="#passport" className="hover:text-[#0B0D14]">Passport</a></li>
-                <li><a href="#pro" className="hover:text-[#0B0D14]">Trainy Pro</a></li>
+                <li><a href="#free" className="hover:text-[#0B0D14]">Free features</a></li>
               </ul>
             </div>
 

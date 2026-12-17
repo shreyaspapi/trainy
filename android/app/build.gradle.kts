@@ -88,7 +88,6 @@ dependencies {
     implementation(libs.maps.compose)
     implementation(libs.play.services.maps)
     implementation(libs.play.services.location)
-    implementation(libs.billing)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
     implementation(libs.datastore.preferences)

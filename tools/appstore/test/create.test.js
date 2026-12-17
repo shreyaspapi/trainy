@@ -6,14 +6,12 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ctx, fakeAsc, list, one } from "./helpers.js";
-import { iap } from "../commands/iap.js";
 import { screenshots } from "../commands/screenshots.js";
 import { check } from "../commands/check.js";
 import { status } from "../commands/status.js";
 import { md5Hex } from "../lib/upload.js";
 
 const APP = { type: "apps", id: "100", attributes: { name: "Trainy", bundleId: "in.co.trainy.app", primaryLocale: "en-US" } };
-const TERRITORIES = ["GBR", "IND", "USA"];
 
 /** A PNG header that our size reader accepts (IHDR only; enough for the fake API). */
 function fakePng(width, height, colorType = 2, salt = "") {
@@ -51,107 +49,6 @@ function reservation(type, id, size) {
     },
   });
 }
-
-test("iap from scratch: creates products, prices, availability, versions, localizations and review screenshots", async () => {
-  const shotPath = join(dir, "review.png");
-  await writeFile(shotPath, fakePng(1206, 2622));
-  const created = new Map();
-  let n = 0;
-  const f = fakeAsc({
-    "GET /v1/apps": () => list([APP]),
-    "GET /v1/territories": () => list(TERRITORIES.map((id) => ({ type: "territories", id }))),
-    "GET /v1/apps/100/inAppPurchasesV2": () => list([]),
-    "POST /v2/inAppPurchases": ({ body }) => one({ type: "inAppPurchases", id: body.data.attributes.productId.split(".").pop(), attributes: { ...body.data.attributes, state: "MISSING_METADATA" } }),
-    "GET /v2/inAppPurchases/journey/pricePoints": () => list([{ id: "J49", attributes: { customerPrice: "49.0" } }]),
-    "GET /v2/inAppPurchases/lifetime/pricePoints": () => list([{ id: "L2999", attributes: { customerPrice: "2999.0" } }]),
-    // No versions yet. Availability, price schedule and review screenshot aren't routed, so they 404 (none).
-    "GET /v2/inAppPurchases/journey/versions": () => list([]),
-    "GET /v2/inAppPurchases/lifetime/versions": () => list([]),
-    "GET /v1/apps/100/subscriptionGroups": () => list([]),
-    "POST /v1/subscriptionGroups": () => one({ type: "subscriptionGroups", id: "G" }),
-    "GET /v1/subscriptionGroups/G/versions": () => list([]),
-    "GET /v1/subscriptionGroups/G/subscriptions": () => list([]),
-    "POST /v1/subscriptions": ({ body }) => one({ type: "subscriptions", id: "S", attributes: { ...body.data.attributes, state: "MISSING_METADATA" } }),
-    "GET /v1/subscriptions/S/pricePoints": () => list([{ id: "S999", attributes: { customerPrice: "999.0" } }]),
-    "GET /v1/subscriptionPricePoints/S999/equalizations": () => list([{ id: "SUSA", relationships: { territory: { data: { type: "territories", id: "USA" } } } }, { id: "SGBR", relationships: { territory: { data: { type: "territories", id: "GBR" } } } }]),
-    "GET /v1/subscriptions/S/prices": () => list([]),
-    "GET /v1/subscriptions/S/versions": () => list([]),
-    "GET /v1/inAppPurchaseVersions/*": () => list([]),
-    "GET /v1/subscriptionGroupVersions/*": () => list([]),
-    "GET /v1/subscriptionVersions/*": () => list([]),
-    "POST /v1/inAppPurchaseAppStoreReviewScreenshots": ({ body }) => reservation("inAppPurchaseAppStoreReviewScreenshots", `R${++n}`, body.data.attributes.fileSize),
-    "POST /v1/subscriptionAppStoreReviewScreenshots": ({ body }) => reservation("subscriptionAppStoreReviewScreenshots", `R${++n}`, body.data.attributes.fileSize),
-    "PUT /R*": () => null,
-    "PATCH /v1/*": ({ body }) => one(body.data),
-    "GET /v1/inAppPurchaseAppStoreReviewScreenshots/*": () => one({ id: "x", attributes: { assetDeliveryState: { state: "COMPLETE" } } }),
-    "GET /v1/subscriptionAppStoreReviewScreenshots/*": () => one({ id: "x", attributes: { assetDeliveryState: { state: "COMPLETE" } } }),
-    "POST /v1/*": ({ body }) => {
-      const id = `${body.data.type}-${++n}`;
-      created.set(id, body);
-      return one({ ...body.data, id });
-    },
-    "POST /v2/*": ({ body }) => one({ ...body.data, id: `${body.data.type}-${++n}` }),
-  });
-  const c = ctx(f.api, { opts: { "review-shot": shotPath } });
-  await iap(c);
-  const w = f.writes();
-  const summary = w.map((r) => `${r.method} ${r.path.replace(/\/R\d+(\/\d)?$/, "/R")}`);
-
-  // Each one-time purchase: create, availability, price, version, localization, screenshot (reserve, 2 PUTs, commit).
-  const perIap = [
-    "POST /v2/inAppPurchases",
-    "POST /v1/inAppPurchaseAvailabilities",
-    "POST /v1/inAppPurchasePriceSchedules",
-    "POST /v1/inAppPurchaseVersions",
-    "POST /v2/inAppPurchaseLocalizations",
-    "POST /v1/inAppPurchaseAppStoreReviewScreenshots",
-    "PUT /R",
-    "PUT /R",
-    "PATCH /v1/inAppPurchaseAppStoreReviewScreenshots/R",
-  ];
-  assert.deepEqual(summary, [
-    ...perIap,
-    ...perIap,
-    "POST /v1/subscriptionGroups",
-    "POST /v1/subscriptionGroupVersions",
-    "POST /v2/subscriptionGroupLocalizations",
-    "POST /v1/subscriptions",
-    "POST /v1/subscriptionAvailabilities",
-    "POST /v1/subscriptionPrices",
-    "POST /v1/subscriptionPrices",
-    "POST /v1/subscriptionPrices",
-    "POST /v1/subscriptionVersions",
-    "POST /v2/subscriptionLocalizations",
-    "POST /v1/subscriptionAppStoreReviewScreenshots",
-    "PUT /R",
-    "PUT /R",
-    "PATCH /v1/subscriptionAppStoreReviewScreenshots/R",
-  ]);
-
-  const consumable = w[0].body.data.attributes;
-  assert.deepEqual(consumable, { name: "Journey Pass", reviewNote: consumable.reviewNote, productId: "in.co.trainy.app.pro.journey", inAppPurchaseType: "CONSUMABLE" });
-  assert.match(consumable.reviewNote, /^Trainy Pro unlocks platform alerts/);
-  assert.equal(w[9].body.data.attributes.familySharable, false);
-  assert.deepEqual(w[1].body.data.relationships.availableTerritories.data.map((t) => t.id), TERRITORIES);
-  assert.equal(w[1].body.data.attributes.availableInNewTerritories, true);
-  assert.deepEqual(w[2].body.included[0].relationships.inAppPurchasePricePoint.data, { type: "inAppPurchasePricePoints", id: "J49" });
-  assert.deepEqual(w[4].body.data.attributes, { locale: "en-US", name: "Journey Pass", description: "Trainy Pro for one train, from booking to arrival." });
-  assert.equal(w[4].body.data.relationships.version.data.type, "inAppPurchaseVersions");
-  // The commit carries the MD5 of the file.
-  const shotMd5 = md5Hex(fakePng(1206, 2622));
-  assert.deepEqual(w[8].body.data.attributes, { uploaded: true, sourceFileChecksum: shotMd5 });
-  // Upload parts go without the API token, and the signed URLs never reach the log.
-  const puts = f.requests.filter((r) => r.method === "PUT");
-  assert.ok(puts.every((r) => !r.headers?.Authorization));
-  assert.ok(c.lines.concat(f.lines).every((l) => !l.includes("secret")));
-  // Subscription
-  const sub = w.find((r) => r.path === "/v1/subscriptions").body.data.attributes;
-  assert.deepEqual(sub, { name: "Season Ticket", subscriptionPeriod: "ONE_YEAR", groupLevel: 1, familySharable: false, reviewNote: sub.reviewNote, productId: "in.co.trainy.app.pro.season" });
-  const prices = w.filter((r) => r.path === "/v1/subscriptionPrices").map((r) => `${r.body.data.relationships.territory.data.id}=${r.body.data.relationships.subscriptionPricePoint.data.id}`);
-  assert.deepEqual(prices, ["IND=S999", "USA=SUSA", "GBR=SGBR"]);
-  const groupLoc = w.find((r) => r.path === "/v2/subscriptionGroupLocalizations").body.data;
-  assert.deepEqual(groupLoc.attributes, { locale: "en-US", name: "Trainy Pro" });
-});
 
 test("screenshots: replaces a set in file-name order and places the header artwork", async () => {
   const export_ = join(dir, "export");
@@ -326,7 +223,7 @@ test("check and status only read", async () => {
   assert.ok(c1.lines.some((l) => l.includes("FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED")));
   assert.ok(c1.lines.some((l) => l.includes("Business")));
   const c2 = ctx(f.api);
-  await assert.rejects(status(c2)); // purchases read hits the same 403
+  await status(c2);
   assert.ok(c2.lines.some((l) => l.includes("1.0 (3)  PROCESSING")));
   assert.deepEqual(f.writes(), []);
 });

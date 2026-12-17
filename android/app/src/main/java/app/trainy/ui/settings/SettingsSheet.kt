@@ -62,7 +62,6 @@ import app.trainy.ui.components.SheetTopBar
 import app.trainy.ui.components.SwitchRow
 import app.trainy.ui.components.TrainySheet
 import app.trainy.ui.components.rememberNotificationAccess
-import app.trainy.ui.pro.TrainyProScreen
 import app.trainy.ui.theme.TrainyColors
 
 /** The pages Settings opens (iOS `SettingsRoute`), with their titles. */
@@ -132,10 +131,8 @@ private fun SettingsList(open: (SettingsRoute) -> Unit) {
     val context = LocalContext.current
     val notifications = rememberNotificationAccess()
     val alarm = rememberWakeAlarmSwitch(store, notifications)
-    var showPro by rememberSaveable { mutableStateOf(false) }
 
     SettingsPage {
-        ProRow(isMember = store.isProMember, onClick = { showPro = true })
 
         SettingsGroup(title = "Alerts") {
             SettingsRow("My trains", icon = Icons.Rounded.Notifications, detail = "Departures, platforms, delays and arrivals", onClick = { open(SettingsRoute.myTrainAlerts) })
@@ -203,7 +200,6 @@ private fun SettingsList(open: (SettingsRoute) -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
     }
-    if (showPro) TrainyProScreen(tripID = null, onDismiss = { showPro = false })
 }
 
 /**
@@ -214,33 +210,4 @@ private fun inviteMessage(code: String?): String {
     var text = "I use Trainy to follow my trains live in India. Get it here: ${TrainyLinks.playStore}"
     if (code != null) text += "\nThen open Friends, tap Add Friend and enter my code $code."
     return text
-}
-
-/** The Trainy Pro card at the top of Settings (Figma 10: yellow badge, title, chevron). */
-@Composable
-private fun ProRow(isMember: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(TrainyColors.Yellow),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.WorkspacePremium, null, tint = TrainyColors.OnYellow) }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Trainy Pro", style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (isMember) "You're a member. Thank you." else "Passes for every traveller",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
 }

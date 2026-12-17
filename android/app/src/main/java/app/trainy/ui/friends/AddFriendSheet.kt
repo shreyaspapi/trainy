@@ -91,7 +91,7 @@ private const val CodeLength = 6
 /**
  * Add friend (Figma 34, 59; iOS `AddFriendView`): follow a friend by typing
  * the 6-character code they shared, or add a train yourself for a friend who
- * doesn't share theirs. Free, so family can follow each other without Pro.
+ * doesn't share theirs.
  *
  * Friends are kept with the account, so signed out it only offers Sign in
  * with Apple; once signed in the code field appears and takes the focus.

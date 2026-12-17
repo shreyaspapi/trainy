@@ -166,6 +166,12 @@ export const TrainSchema = z.strictObject({
 });
 export type Train = z.infer<typeof TrainSchema>;
 
+/** Only the public run and its latest position, without a user's journey segment. */
+export const RunningTrainSchema = TrainSchema.pick({ number: true, name: true, date: true }).extend({
+  live: TrainLiveSchema.extend({ status: z.literal('running'), lat: z.number(), lon: z.number() }),
+});
+export type RunningTrain = z.infer<typeof RunningTrainSchema>;
+
 // 5. GET /v1/pnr/:pnr
 export const PnrPassengerSchema = z.strictObject({
   index: z.number().int().min(1),

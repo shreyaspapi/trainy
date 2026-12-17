@@ -23,7 +23,8 @@ var targets: [Target] = [
 
 if !coreOnly {
     products.insert(.library(name: "Trainy", targets: ["Trainy"]), at: 0)
-    targets.append(.target(name: "Trainy", dependencies: ["TrainyCore", "TrainyShared"], swiftSettings: [.swiftLanguageMode(.v5)]))
+    targets.append(.target(name: "Trainy", dependencies: ["TrainyCore", "TrainyShared"],
+                           resources: [.copy("Stations.txt")], swiftSettings: [.swiftLanguageMode(.v5)]))
     // The widget extension (Live Activity + home-screen widget). xtool.yml's
     // `extensions:` builds this product into PlugIns/TrainyWidgets.appex.
     products.append(.library(name: "TrainyWidgets", targets: ["TrainyWidgets"]))

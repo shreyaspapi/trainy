@@ -10,14 +10,11 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.requestReview) private var requestReview
-    @State private var showPro = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
-                    proRow
-
                     SettingsSection(title: "Alerts") {
                         link(.myTrainAlerts, "tram", "My Trains")
                         link(.friendAlerts, "person.2", "Friends' Trains")
@@ -89,29 +86,6 @@ struct SettingsView: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .formSheetOnPad()
-        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
-    }
-
-    private var proRow: some View {
-        Button { showPro = true } label: {
-            HStack(spacing: 14) {
-                ProBadge()
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Trainy Pro").font(.headline)
-                    Text(store.isProMember ? "You're a member. Thank you." : "Passes for every traveller")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.secondary)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.secondary)
-            }
-            .padding(16)
-            .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     /// What Invite Family shares: the app's link and, when there is one, the

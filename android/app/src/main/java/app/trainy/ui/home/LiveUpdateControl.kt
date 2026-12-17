@@ -36,7 +36,6 @@ import app.trainy.core.WidgetTrain
 import app.trainy.core.timeIntervalSince1970
 import app.trainy.services.LiveUpdateCenter
 import app.trainy.store.LocalAppStore
-import app.trainy.ui.components.ProTag
 import app.trainy.ui.components.rememberNotificationAccess
 import app.trainy.ui.theme.TrainyColors
 import java.time.Instant
@@ -50,18 +49,16 @@ private enum class StartProblem(val title: String, val message: String) {
 /**
  * "Live on lock screen" in a train's panel (iOS `LiveActivityControl`): starts
  * or stops this train's Live Update by hand. Too early to go live, the switch
- * sets it to start by itself when departure is near. Pro; opens Trainy Pro
- * when locked.
+ * sets it to start by itself when departure is near.
  */
 @Composable
-internal fun LiveUpdateControl(trip: Trip, onPro: () -> Unit) {
+internal fun LiveUpdateControl(trip: Trip) {
     if (trip.hasArrived || trip.statusValue == "Cancelled") return
     val store = LocalAppStore.current
     val center = LiveUpdateCenter
     val notifications = rememberNotificationAccess()
     var problem by rememberSaveable { mutableStateOf<StartProblem?>(null) }
 
-    val locked = !store.hasPro(trip.id)
     val active = center.isActive(trip.id)
     val planned = center.isPlanned(trip.id)
     // Departure too far off to go live yet.
@@ -84,7 +81,6 @@ internal fun LiveUpdateControl(trip: Trip, onPro: () -> Unit) {
 
     fun toggle() {
         when {
-            locked -> onPro()
             active -> center.stop(trip.id)
             // Too early to go live; the server (or the app, if open) starts it when due.
             farOff -> if (planned) center.cancelPlan(trip.id) else center.plan(trip.id)
@@ -107,11 +103,7 @@ internal fun LiveUpdateControl(trip: Trip, onPro: () -> Unit) {
             .fillMaxWidth()
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .then(
-                if (locked) Modifier.clickable(role = Role.Button, onClickLabel = "Open Trainy Pro", onClick = ::toggle)
-                else Modifier.toggleable(value = on, role = Role.Switch, onValueChange = { toggle() })
-            )
-            .semantics { if (locked) stateDescription = "Trainy Pro" }
+            .toggleable(value = on, role = Role.Switch, onValueChange = { toggle() })
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -122,7 +114,7 @@ internal fun LiveUpdateControl(trip: Trip, onPro: () -> Unit) {
             Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(8.dp))
-        if (locked) ProTag() else Switch(checked = on, onCheckedChange = null)
+        Switch(checked = on, onCheckedChange = null)
     }
 
     problem?.let { shown ->

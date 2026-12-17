@@ -87,7 +87,7 @@ object LiveUpdateCenter {
     var remoteStartTripIDs by mutableStateOf(emptySet<String>())
         private set
 
-    /** Start one by itself for every Pro train leaving within a few hours. */
+    /** Start one by itself for every train leaving within a few hours. */
     var autoStart: Boolean
         get() = autoStartState
         set(value) {
@@ -337,7 +337,6 @@ object LiveUpdateCenter {
             // Not showing: start it when this trip is one set to go live by itself.
             if (message.ending || !isEnabled || !isPlanned(id)) return
             val store = store
-            if (store != null && !store.hasPro(id)) return
             val trip = store?.trips?.firstOrNull { it.id == id }
             val train = store?.train(id)
             val info = if (train != null) {
@@ -436,7 +435,6 @@ object LiveUpdateCenter {
         if (!isEnabled) return
         for (trip in store.trips) {
             if (trip.hasArrived || isActive(trip.id) || !isPlanned(trip.id)) continue
-            if (!store.hasPro(trip.id)) continue
             val train = store.train(trip.id) ?: continue
             val item = WidgetTrain.make(train = train, fromCode = trip.fromCode, toCode = trip.toCode, now = now)
             val moving = item.state.status == TrainLiveState.Status.running || item.state.status == TrainLiveState.Status.upcoming
@@ -450,11 +448,11 @@ object LiveUpdateCenter {
         syncServer()
     }
 
-    /** Pro trains set to go live that aren't live yet: the ones the server may start. */
+    /** Trains set to go live that aren't live yet: the ones the server may start. */
     private fun startTrips(store: AppStore): List<ActivityTrip> =
         store.trips
             .filter { !it.hasArrived && it.statusValue != "Cancelled" && it.journeyDate.isNotEmpty() }
-            .filter { !isActive(it.id) && isPlanned(it.id) && store.hasPro(it.id) }
+            .filter { !isActive(it.id) && isPlanned(it.id) }
             .map { ActivityTrip(trainNumber = it.number, date = it.journeyDate, fromCode = it.fromCode, toCode = it.toCode) }
 
     // MARK: The server's list

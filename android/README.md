@@ -79,32 +79,6 @@ Android uses Apple's web flow, which needs a **Services ID**:
    domain `api.trainy.co.in`, return URL `https://api.trainy.co.in/v1/auth/apple/android`.
 3. The backend accepts the Services ID as an audience (`APPLE_SERVICES_ID`).
 
-## Trainy Pro on Google Play
-
-Play Console → Monetize → Products, with exactly these IDs (the same as iOS):
-
-| ID | Type | Notes |
-|---|---|---|
-| `in.co.trainy.app.pro.journey` | One-time product, consumable | Journey Pass: Pro for one trip |
-| `in.co.trainy.app.pro.lifetime` | One-time product | Lifetime |
-| `in.co.trainy.app.pro.season` | Subscription, one yearly auto-renewing base plan | Season Ticket |
-
-Products can only be created once the app has a bundle uploaded to any track.
-A merchant account (Play Console → Settings → Payments profile) is required to
-sell. For testing, add license testers (Settings → License testing) and use a
-Play Store emulator image signed in with a tester account, installing the app
-from the internal testing track.
-
-Before the products exist, a **debug** build can unlock Pro on the emulator
-(release builds ignore this):
-
-```sh
-adb shell am start -n in.co.trainy.app/app.trainy.MainActivity --ez debugPro true   # false to lock again
-```
-
-`tools/run.sh [name]` builds, installs and starts the debug app on the running
-emulator and saves a screenshot to `design/runs/<name>.png`.
-
 ## Releasing on Google Play
 
 `.github/workflows/android.yml` builds a signed bundle and uploads it:

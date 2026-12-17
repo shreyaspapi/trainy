@@ -6,16 +6,12 @@ import TrainyCore
 struct MyTrainAlertsView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.openURL) private var openURL
-    @State private var showPro = false
     @State private var alarmDenied = false
     private var push: PushCenter { .shared }
 
     var body: some View {
         @Bindable var store = store
         SettingsPageScaffold(title: "My Train Alerts", intro: "Pick the alerts you get for your trains.") {
-            if !store.isProMember {
-                ProBanner(text: "Know your platform the moment it's announced, and more…") { showPro = true }
-            }
 
             AlertToggleCard(
                 symbol: "bell.fill",
@@ -30,14 +26,8 @@ struct MyTrainAlertsView: View {
                 symbol: "signpost.right.fill",
                 title: "Platform and Coach",
                 detail: "Your platform as soon as it's announced or changed, and where your coach stops.",
-                isOn: $store.notifyPlatform,
-                // A Journey Pass brings these for its own train; the server
-                // is told per train (see PushCenter).
-                locked: !store.hasProOnAnyTrip
-            ) { showPro = true }
-            if !store.isProMember, store.hasProOnAnyTrip {
-                SettingsFootnote("Your Journey Pass turns these on for the train it was bought for.")
-            }
+                isOn: $store.notifyPlatform
+            )
             AlertToggleCard(
                 symbol: "map.fill",
                 title: "Along the Way",
@@ -80,7 +70,6 @@ struct MyTrainAlertsView: View {
                 ) { openSettings(UIApplication.openSettingsURLString) }
             }
         }
-        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
     }
 
     private func openSettings(_ string: String) {
@@ -92,35 +81,25 @@ struct MyTrainAlertsView: View {
 /// they have their own, and each friend's own choice.
 struct FriendAlertsView: View {
     @Environment(AppStore.self) private var store
-    @State private var showPro = false
 
     var body: some View {
         SettingsPageScaffold(
             title: "Friends' Train Alerts",
             intro: "Pick the alerts you get about friends' trains.\nChange it for one friend in Manage Friends."
         ) {
-            if !store.isProMember {
-                ProBanner(text: "The platform where they arrive, every delay, and more…") { showPro = true }
-            }
             FriendLevelPicker(
-                selected: store.friendAlertDefault,
-                isPro: store.isProMember,
-                onPro: { showPro = true }
+                selected: store.friendAlertDefault
             ) { level in
                 store.friendAlertDefault = level
                 if level != .none { PushCenter.shared.askPermission() }
             }
-
-            SettingsFootnote("Everything is part of Trainy Pro. Without it, friends set to Everything get the basics.")
         }
-        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
     }
 }
 
 /// One friend's alerts: the default, or a level of their own.
 struct FriendAlertLevelView: View {
     @Environment(AppStore.self) private var store
-    @State private var showPro = false
     let friendID: String
     let name: String
 
@@ -142,15 +121,12 @@ struct FriendAlertLevelView: View {
             .buttonStyle(.plain)
 
             FriendLevelPicker(
-                selected: own,
-                isPro: store.isProMember,
-                onPro: { showPro = true }
+                selected: own
             ) { level in
                 store.setAlertLevel(level, for: friendID)
                 if level != .none { PushCenter.shared.askPermission() }
             }
         }
-        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
     }
 }
 
@@ -159,24 +135,14 @@ struct FriendAlertLevelView: View {
 /// The four friend alert levels as radio cards.
 struct FriendLevelPicker: View {
     let selected: FriendAlertLevel?
-    let isPro: Bool
-    let onPro: () -> Void
     let onSelect: (FriendAlertLevel) -> Void
-
-    /// What actually applies: a Pro level kept after Pro ended works as the
-    /// basics, so that is what shows as chosen (never chosen and locked at once).
-    private var effective: FriendAlertLevel? {
-        guard let selected else { return nil }
-        return selected.needsPro && !isPro ? .basics : selected
-    }
 
     var body: some View {
         ForEach(FriendAlertLevel.allCases, id: \.self) { level in
-            let locked = level.needsPro && !isPro
             Button {
-                if locked { onPro() } else { withAnimation(.snappy) { onSelect(level) } }
+                withAnimation(.snappy) { onSelect(level) }
             } label: {
-                LevelCard(symbol: level.symbol, title: level.title, detail: level.detail, selected: effective == level, pro: level.needsPro, locked: locked)
+                LevelCard(symbol: level.symbol, title: level.title, detail: level.detail, selected: selected == level)
             }
             .buttonStyle(.plain)
         }
@@ -189,8 +155,6 @@ struct LevelCard: View {
     let title: String
     let detail: String
     let selected: Bool
-    var pro = false
-    var locked = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -200,14 +164,11 @@ struct LevelCard: View {
                 .frame(width: 36, height: 36)
                 .background(selected ? Color.trainYellow : Color.white.opacity(0.1), in: Circle())
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(title).font(.headline)
-                    if pro { ProBadge() }
-                }
+                Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Image(systemName: locked ? "lock.fill" : selected ? "checkmark.circle.fill" : "circle")
+            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
                 .foregroundStyle(selected ? Color.trainYellow : Color.secondary)
         }
@@ -220,15 +181,11 @@ struct LevelCard: View {
     }
 }
 
-/// A card with a symbol, a switch and what the switch does. When locked the
-/// switch is replaced by a Pro button.
 struct AlertToggleCard: View {
     let symbol: String
     let title: String
     let detail: String
     @Binding var isOn: Bool
-    var locked = false
-    var onLocked: () -> Void = {}
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -238,48 +195,14 @@ struct AlertToggleCard: View {
                 .frame(width: 36, height: 36)
                 .background(Color.trainYellow, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(title).font(.headline)
-                    if locked { ProBadge() }
-                }
+                Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            if locked {
-                Button(action: onLocked) {
-                    Image(systemName: "lock.fill").font(.subheadline.weight(.semibold))
-                        .frame(width: 44, height: 32)
-                }
-                .buttonStyle(.glass)
-                .accessibilityLabel("\(title) comes with Trainy Pro")
-            } else {
-                Toggle(title, isOn: $isOn).labelsHidden().tint(Color.green)
-            }
+            Toggle(title, isOn: $isOn).labelsHidden().tint(Color.green)
         }
         .padding(14)
         .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-}
-
-/// "Get Trainy Pro" strip at the top of a page.
-struct ProBanner: View {
-    let text: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                ProBadge()
-                Text(text).font(.subheadline).multilineTextAlignment(.leading)
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary)
-            }
-            .padding(14)
-            .background(Color.trainYellow.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.trainYellow.opacity(0.35), lineWidth: 1))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }
 

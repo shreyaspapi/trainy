@@ -155,10 +155,6 @@ import Testing
         #expect(PushTripRef(userInfo: ["trip": ["trainNumber": "12951", "date": "2026-12-11"]])?.friendID == nil)
     }
 
-    @Test func everythingNeedsPro() {
-        #expect(FriendAlertLevel.allCases.filter(\.needsPro) == [.everything])
-    }
-
     // MARK: Wake-up alarm
 
     @Test func wakeAlarmOnlyForOvernightArrivals() {

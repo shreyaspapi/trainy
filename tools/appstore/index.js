@@ -11,7 +11,6 @@ import { DEFAULT_VERSION } from "./lib/config.js";
 import { createLogger } from "./lib/log.js";
 import { check } from "./commands/check.js";
 import { bundleIds } from "./commands/bundle-ids.js";
-import { iap } from "./commands/iap.js";
 import { metadata } from "./commands/metadata.js";
 import { screenshots } from "./commands/screenshots.js";
 import { submit } from "./commands/submit.js";
@@ -20,10 +19,9 @@ import { status } from "./commands/status.js";
 const COMMANDS = {
   check: { run: check, readOnly: true, help: "Show the app record, versions, purchases and review submissions" },
   "bundle-ids": { run: bundleIds, help: "Ensure the app and widget bundle IDs and their capabilities" },
-  iap: { run: iap, help: "Ensure Journey Pass, Lifetime and the Season Ticket subscription [--review-shot <png>]" },
   metadata: { run: metadata, help: "App info, age rating, listing text, review details, price and availability" },
   screenshots: { run: screenshots, help: "Upload screenshots --dir <folder> [--header <png>] [--search <png>]" },
-  submit: { run: submit, help: "Attach the build and submit for review [--build <number>] [--version-only] [--draft]" },
+  submit: { run: submit, help: "Attach the build and submit for review [--build <number>] [--draft]" },
   status: { run: status, readOnly: true, help: "Build processing and review state" },
 };
 
@@ -37,12 +35,10 @@ ${Object.entries(COMMANDS)
 Options:
   --dry-run            Read everything, print the changes, write nothing
   --version <string>   App Store version to work on (default ${DEFAULT_VERSION})
-  --review-shot <png>  iap: App Review screenshot for each purchase
   --dir <folder>       screenshots: the export folder with the device subfolders
   --header <png>       screenshots: product page header artwork (iOS 27+)
   --search <png>       screenshots: search results artwork (iOS 27+)
   --build <number>     submit: build number (CFBundleVersion); default newest VALID
-  --version-only       submit: leave the purchases out of the submission
   --draft              submit: prepare the review submission but don't submit it
 
 Environment: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (AuthKey_XXXX.p8), and ASC_CONTACT_PHONE for metadata.`;
@@ -54,12 +50,10 @@ async function main(argv) {
     options: {
       "dry-run": { type: "boolean", default: false },
       version: { type: "string", default: DEFAULT_VERSION },
-      "review-shot": { type: "string" },
       dir: { type: "string" },
       header: { type: "string" },
       search: { type: "string" },
       build: { type: "string" },
-      "version-only": { type: "boolean", default: false },
       draft: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },

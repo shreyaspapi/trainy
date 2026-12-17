@@ -98,25 +98,25 @@ struct TrainDetailPanel: View {
     let trip: Trip
     /// Opens one of the detail screens; `HomeView` presents it.
     let onOpen: (DetailSheet) -> Void
-    /// Opens Trainy Pro for this train, from a locked section.
-    var onPro: () -> Void = {}
     @State private var punctuality: Punctuality?
     /// The big departure and arrival times grow with the text size.
     @ScaledMetric(relativeTo: .largeTitle) private var timeSize: CGFloat = 46
 
     var body: some View {
-        let pro = store.hasPro(tripID: trip.id)
         VStack(alignment: .leading, spacing: 18) {
             statusCard
+            if trip.isLive {
+                RideButton(title: "\(trip.number) · \(trip.name)", speed: store.train(for: trip.id)?.live?.speedKmh)
+            }
             LiveActivityControl(trip: trip)
             ends
             HStack(spacing: 10) {
                 ticketTile
                 seatTile
             }
-            if pro { standCard } else { standTeaser }
+            standCard
             goodToKnow
-            if pro { forecastCard } else { forecastTeaser }
+            forecastCard
             whereIsMyTrain
             timetable
         }
@@ -704,31 +704,14 @@ struct TrainActionBar: View {
     let trip: Trip
     let onOpen: (DetailSheet) -> Void
     let onRemove: () -> Void
-    let onPro: () -> Void
 
     var body: some View {
         GlassEffectContainer(spacing: 12) {
             HStack(spacing: 12) {
-                // Nothing left to buy for this train once it is unlocked.
-                if !store.hasPro(tripID: trip.id) {
-                    Button(action: onPro) {
-                        Label("Pro", systemImage: "sparkles")
-                            .font(.headline)
-                            .foregroundStyle(Color.onYellow)
-                            .padding(.horizontal, 20)
-                            .frame(height: 54)
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.tint(Color.trainYellow).interactive(), in: .capsule)
-                    .accessibilityLabel("Trainy Pro")
-                }
-
                 Menu {
                     Button { onOpen(.timeline) } label: { Label("Journey Timeline", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
-                    // Where to Stand is Pro, here as in the sheet's own card.
                     Button {
-                        if store.hasPro(tripID: trip.id) { onOpen(.boarding) } else { onPro() }
+                        onOpen(.boarding)
                     } label: {
                         Label("Platform & Coach", systemImage: "figure.walk")
                     }

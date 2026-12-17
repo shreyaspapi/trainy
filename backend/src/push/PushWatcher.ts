@@ -358,7 +358,7 @@ export class PushWatcher {
       const { platform, delays, chart, arrival, journey } = device.prefs;
       for (const trip of device.trips) {
         if (trip.notified.done || !near(trip.date)) continue;
-        if (!(platform && trip.platform) && !delays && !arrival && !journey && !(chart && trip.pnr !== null)) continue;
+        if (!platform && !delays && !arrival && !journey && !(chart && trip.pnr !== null)) continue;
         workFor(trip.trainNumber, trip.date).deviceTrips.push({ token: device.token, key: tripKey(trip) });
       }
       // Every level asks for at least the arrival, so each friend's trip is worth watching.
@@ -550,7 +550,7 @@ export class PushWatcher {
     } else if (view.status === 'arrived') {
       after.done = true;
     } else {
-      if (prefs.platform && trip.platform && view.hasLive) {
+      if (prefs.platform && view.hasLive) {
         const { from, to } = view;
         if (view.status === 'upcoming' && from.platform && from.platform !== before.platformFrom) {
           const platform = from.platform;

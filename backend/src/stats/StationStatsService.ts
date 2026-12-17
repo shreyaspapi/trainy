@@ -18,6 +18,7 @@
  */
 import type {
   DelaySummary,
+  RunningTrain,
   StationDelay,
   StationRegion,
   StationSeverity,
@@ -43,6 +44,7 @@ export const MIN_OBSERVATIONS = 3;
 /** The same train run or station board is recorded at most this often. */
 const RECORD_EVERY_MS = MINUTE_MS;
 const PERSIST_DELAY_MS = MINUTE_MS;
+const POSITION_TTL_MS = 20 * MINUTE_MS;
 
 export interface StationStatsOptions {
   repository: StationStatsRepository;
@@ -91,6 +93,7 @@ export class StationStatsService implements RailObserver {
   private readonly maxEntries: number;
   private readonly persistDelayMs: number;
   private readonly observations = new Map<string, StationObservation>();
+  private readonly positions = new Map<string, RunningTrain>();
   private readonly stations = new Map<string, StationInfo>();
   /** When each train run or board was last recorded. */
   private readonly recordedAt = new Map<string, number>();
@@ -124,6 +127,7 @@ export class StationStatsService implements RailObserver {
   recordTrain(train: Train): void {
     if (train.live === null) return;
     const now = this.clock.now();
+    this.recordPosition(train, now);
     if (!this.due(`train:${train.number}:${train.date}`, now)) return;
     const cancelled = train.live.status === 'cancelled';
     for (const stop of train.stops) {
@@ -131,6 +135,26 @@ export class StationStatsService implements RailObserver {
       this.observe(now, stop.code, train.number, 'arr', stop.scheduledArrival, stop.expectedArrival, null, cancelled);
       this.observe(now, stop.code, train.number, 'dep', stop.scheduledDeparture, stop.expectedDeparture, null, cancelled);
     }
+  }
+
+  /** In memory only. Projection of an old reading must never extend its lifetime. */
+  private recordPosition({ number, name, date, live }: Train, now: number): void {
+    const key = `${number}:${date}`;
+    this.positions.delete(key);
+    if (!live || live.status !== 'running' || live.lat === null || live.lon === null) return;
+    const age = now - (parseIsoToMs(live.updatedAt) ?? 0);
+    if (!(age >= -MINUTE_MS && age < POSITION_TTL_MS)) return;
+    if (live.lat < 6 || live.lat > 37.5 || live.lon < 68 || live.lon > 98) return;
+    this.positions.set(key, { number, name, date, live: { ...live, status: 'running', lat: live.lat, lon: live.lon } });
+    if (this.positions.size > 500) this.positions.delete(this.positions.keys().next().value!);
+  }
+
+  runningTrains(): RunningTrain[] {
+    const cutoff = this.clock.now() - POSITION_TTL_MS;
+    for (const [key, train] of this.positions) {
+      if ((parseIsoToMs(train.live.updatedAt) ?? 0) <= cutoff) this.positions.delete(key);
+    }
+    return [...this.positions.values()];
   }
 
   /** Records the rows of a station board, delayed and cancelled alike. */

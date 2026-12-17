@@ -135,8 +135,6 @@ enum class FriendAlertLevel {
             everything -> "bell.and.waves.left.and.right.fill"
         }
 
-    /** Everything is part of Trainy Pro. */
-    val needsPro: Boolean get() = this == everything
 
     val rawValue: String get() = name
 

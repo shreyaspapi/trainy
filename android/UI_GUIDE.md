@@ -16,12 +16,12 @@ Figma screen and the Swift code disagree on *what* is shown, follow Swift; on
 | `:core` `app.trainy.core` | Port of `Sources/TrainyCore` (no Android). Same names as Swift. See `core/PORTING.md`. |
 | `:app` `app.trainy` | `MainActivity`, `TrainyApplication` |
 | `app.trainy.store` | `AppStore` (port of `AppStore.swift`) and persistence |
-| `app.trainy.services` | Push (FCM), live updates, location, wake alarm, calendar, purchases (Play Billing), weather, sign in with Apple |
+| `app.trainy.services` | Push (FCM), live updates, location, wake alarm, calendar, weather, sign in with Apple |
 | `app.trainy.ui.theme` | `TrainyTheme`, `TrainyColors`, `TrainyType` |
 | `app.trainy.ui.map` | `TrainMap`, `MapScene`, `MapScenes`, `RouteLine`, `MapPin`, `MapRegions` |
 | `app.trainy.ui.panel` | `PanelScaffold` (the Flighty sheet / side column), `LocalPanelLayout`, `LocalPanelController` |
 | `app.trainy.ui.components` | Shared pieces: cards, avatar, platform badge, status text, train row, wavy progress, sheets |
-| `app.trainy.ui.<feature>` | `home`, `train`, `journey`, `search`, `stations`, `friends`, `passport`, `reports`, `pro`, `settings`, `account`, `alerts`, `weather`, `welcome` |
+| `app.trainy.ui.<feature>` | `home`, `train`, `journey`, `search`, `stations`, `friends`, `passport`, `reports`, `settings`, `account`, `alerts`, `weather`, `welcome` |
 
 ## Interaction rules (from the user; do not break)
 
@@ -32,7 +32,7 @@ Figma screen and the Swift code disagree on *what* is shown, follow Swift; on
   pulling down at the top lowers it.
 - Tapping a train never pushes a screen. The map zooms to the route, the list
   sheet hides (`panelHidden = true`) and the train's own `PanelScaffold` slides up.
-  While a train is open the nav bar is replaced by a floating toolbar (Pro,
+  While a train is open the nav bar is replaced by a floating toolbar (
   alerts, more menu) with a Share FAB (Figma 02).
 - No navigation stack. Secondary pages are sheets over the map:
   - iOS `.sheet` → `TrainySheet` (M3 `ModalBottomSheet`, `skipPartiallyExpanded = true`) from `ui.components`.
@@ -40,8 +40,6 @@ Figma screen and the Swift code disagree on *what* is shown, follow Swift; on
   - A page pushed inside a sheet (iOS `NavigationLink` in Settings) → swap the
     sheet's content with an animated in-sheet back stack (`SheetStack` in `ui.components`).
 - Things drawn in Figma must exist in the app (floating map controls etc.).
-- Trainy Pro is a paywall "redesigned on our own", rail-pass look in yellow on a
-  night sky; opened only from the train toolbar's Pro button or from Profile, never on launch.
 
 ## Look
 

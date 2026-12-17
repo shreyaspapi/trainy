@@ -66,15 +66,8 @@ data class DeviceTrip(
     var fromCode: String,
     var toCode: String,
     var pnr: String?,
-    /**
-     * Platform alerts (Pro) are unlocked for this train. The server sends
-     * them only when this and `DevicePrefs.platform` are both true; left
-     * out, it follows `DevicePrefs.platform`.
-     */
-    var platform: Boolean? = null,
 ) {
     // The contract says `"pnr": null` when there is none, not a missing key.
-    // `platform` is left out when null.
     internal object Serializer : NullsKeptSerializer<DeviceTrip>(generatedSerializer(), setOf("pnr"))
 }
 

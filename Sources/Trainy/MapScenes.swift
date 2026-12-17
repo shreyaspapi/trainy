@@ -10,7 +10,9 @@ struct MapScene {
     var region: MKCoordinateRegion
     /// When this changes the camera glides to `region`.
     var focusID: String
+    var followOnOpen = false
     var showsControls = true
+    var directory: [RailStation] = []
 }
 
 enum MapScenes {
@@ -50,7 +52,8 @@ enum MapScenes {
         }
         for trip in trips where selected == nil || selected?.id == trip.id {
             if let position = trip.position {
-                pins.append(MapPin(id: "train-\(trip.id)", title: "", coordinate: position, kind: .train))
+                pins.append(MapPin(id: "train-\(trip.id)", title: trip.number, coordinate: position, kind: .train,
+                                   heading: trip.routeHeading))
             }
         }
 

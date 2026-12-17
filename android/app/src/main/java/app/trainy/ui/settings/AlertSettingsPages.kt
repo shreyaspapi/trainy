@@ -53,13 +53,10 @@ import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.LevelCard
 import app.trainy.ui.components.NotificationAccess
 import app.trainy.ui.components.PageIntro
-import app.trainy.ui.components.ProBanner
-import app.trainy.ui.components.ProTag
 import app.trainy.ui.components.SettingsFootnote
 import app.trainy.ui.components.SettingsNotice
 import app.trainy.ui.components.icon
 import app.trainy.ui.components.rememberNotificationAccess
-import app.trainy.ui.pro.TrainyProScreen
 import app.trainy.ui.theme.TrainyColors
 
 // Port of AlertSettingsViews.swift: Settings › Alerts › My Trains and
@@ -94,16 +91,12 @@ fun MyTrainAlertsPage(modifier: Modifier = Modifier) {
     val store = LocalAppStore.current
     val notifications = rememberNotificationAccess()
     val alarm = rememberWakeAlarmSwitch(store, notifications)
-    var showPro by rememberSaveable { mutableStateOf(false) }
-    val pro = store.isProMember
     fun turned(on: Boolean, set: (Boolean) -> Unit) {
         set(on)
         if (on) notifications.ask()
     }
 
     SettingsPage(intro = "Pick the alerts you get for your trains.", modifier = modifier) {
-        if (!pro) ProBanner("Know your platform the moment it's announced, and more…", onClick = { showPro = true })
-
         AlertToggleCard(
             icon = Icons.Rounded.Notifications,
             tint = MaterialTheme.colorScheme.primary,
@@ -119,8 +112,6 @@ fun MyTrainAlertsPage(modifier: Modifier = Modifier) {
             detail = "Your platform as soon as it's announced or changed, and where your coach stops.",
             checked = store.notifyPlatform,
             onCheckedChange = { on -> turned(on) { store.notifyPlatform = it } },
-            locked = !pro,
-            onLocked = { showPro = true },
         )
         AlertToggleCard(
             icon = Icons.Rounded.Route,
@@ -162,7 +153,6 @@ fun MyTrainAlertsPage(modifier: Modifier = Modifier) {
             )
         }
     }
-    if (showPro) TrainyProScreen(tripID = null, onDismiss = { showPro = false })
 }
 
 /**
@@ -234,8 +224,6 @@ internal fun rememberWakeAlarmSwitch(store: AppStore, notifications: Notificatio
 
 /**
  * A card with an icon, a switch and what the switch does (iOS
- * `AlertToggleCard`, Figma 28). When locked the switch becomes a lock
- * button that opens Trainy Pro.
  */
 @Composable
 internal fun AlertToggleCard(
@@ -245,8 +233,6 @@ internal fun AlertToggleCard(
     detail: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    locked: Boolean = false,
-    onLocked: () -> Unit = {},
 ) {
     Row(
         Modifier
@@ -261,18 +247,11 @@ internal fun AlertToggleCard(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                if (locked) { Spacer(Modifier.width(6.dp)); ProTag() }
             }
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(12.dp))
-        if (locked) {
-            FilledTonalIconButton(onClick = onLocked, modifier = Modifier.semantics { contentDescription = "$title comes with Trainy Pro" }) {
-                Icon(Icons.Rounded.Lock, null, modifier = Modifier.size(18.dp))
-            }
-        } else {
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
-        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -286,19 +265,15 @@ internal fun AlertToggleCard(
 fun FriendAlertsPage(modifier: Modifier = Modifier) {
     val store = LocalAppStore.current
     val notifications = rememberNotificationAccess()
-    var showPro by rememberSaveable { mutableStateOf(false) }
     SettingsPage(
         intro = "Pick the alerts you get about friends' trains.\nChange it for one friend in Manage Friends.",
         modifier = modifier,
     ) {
-        if (!store.isProMember) ProBanner("The platform where they arrive, every delay, and more…", onClick = { showPro = true })
-        FriendLevelPicker(selected = store.friendAlertDefault, isPro = store.isProMember, onPro = { showPro = true }) { level ->
+        FriendLevelPicker(selected = store.friendAlertDefault) { level ->
             store.friendAlertDefault = level
             if (level != FriendAlertLevel.none) notifications.ask()
         }
-        SettingsFootnote("Everything is part of Trainy Pro. Without it, friends set to Everything get the basics.")
     }
-    if (showPro) TrainyProScreen(tripID = null, onDismiss = { showPro = false })
 }
 
 /** The title for [FriendAlertLevelPage]'s top bar: "Aditi's Alerts". */
@@ -315,7 +290,6 @@ private fun firstName(name: String) = name.split(" ").firstOrNull { it.isNotEmpt
 fun FriendAlertLevelPage(friendID: String, name: String, modifier: Modifier = Modifier) {
     val store = LocalAppStore.current
     val notifications = rememberNotificationAccess()
-    var showPro by rememberSaveable { mutableStateOf(false) }
     val own = store.ownAlertLevel(friendID)
     val first = firstName(name)
     SettingsPage(intro = "What Trainy tells you about $first's trains.", modifier = modifier) {
@@ -326,32 +300,25 @@ fun FriendAlertLevelPage(friendID: String, name: String, modifier: Modifier = Mo
             selected = own == null,
             onClick = { store.setAlertLevel(null, friendID) },
         )
-        FriendLevelPicker(selected = own, isPro = store.isProMember, onPro = { showPro = true }) { level ->
+        FriendLevelPicker(selected = own) { level ->
             store.setAlertLevel(level, friendID)
             if (level != FriendAlertLevel.none) notifications.ask()
         }
     }
-    if (showPro) TrainyProScreen(tripID = null, onDismiss = { showPro = false })
 }
 
-/** The four friend alert levels as radio cards; Everything opens Trainy Pro when locked. */
 @Composable
 internal fun FriendLevelPicker(
     selected: FriendAlertLevel?,
-    isPro: Boolean,
-    onPro: () -> Unit,
     onSelect: (FriendAlertLevel) -> Unit,
 ) {
     for (level in FriendAlertLevel.entries) {
-        val locked = level.needsPro && !isPro
         LevelCard(
             icon = level.icon,
             title = level.title,
             detail = level.detail,
             selected = selected == level,
-            pro = level.needsPro,
-            locked = locked,
-            onClick = { if (locked) onPro() else onSelect(level) },
+            onClick = { onSelect(level) },
         )
     }
 }

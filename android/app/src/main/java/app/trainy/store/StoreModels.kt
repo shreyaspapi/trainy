@@ -137,7 +137,6 @@ interface StoreListener {
     /**
      * An alert switch (`notify*`), `wakeAlarm`, `friendAlertDefault` or a
      * friend's alert level changed. iOS: the same `AppServices.observe` re-run.
-     * Pro changes are not reported here: observe `store.purchases.access`.
      */
     fun settingsChanged(store: AppStore) {}
 

@@ -103,7 +103,7 @@ private val PageSecondary = Color(0xFF6B6B73)
 private val PageDivider = Color.Black.copy(alpha = 0.1f)
 
 /**
- * Opened by tapping the passport card (Pro), full screen like Flighty's
+ * Opened by tapping the passport card, full screen like Flighty's
  * passport: a pinned purple bar with round close and share buttons and the
  * ALL-TIME/year chips, the card running edge to edge with the violet map of
  * the period's routes, then the Trips, Distance and Time sections and "More

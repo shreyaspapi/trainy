@@ -94,6 +94,13 @@ struct FollowPrompt {
     /// Title of the confirm button; nil when the train cannot be followed.
     var action: String? = "Follow in My Trains"
 
+    init(run: RunningTrain) {
+        number = run.number
+        name = run.name
+        detail = run.live.description ?? run.date
+        date = IST.date(isoDay: run.date)
+    }
+
     init(row: BoardRow) {
         number = row.number
         name = row.name
