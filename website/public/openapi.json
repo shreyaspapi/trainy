@@ -3,7 +3,7 @@
   "info": {
     "title": "Trainy Public Product & AI Discovery API",
     "version": "1.0.0",
-    "description": "Read-only machine-readable product metadata, features, Indian Railways station coverage, INR pricing, and FAQ for Trainy, the live train tracking iPhone app for Indian Railways."
+    "description": "Read-only machine-readable product metadata, free features, Indian Railways station coverage, and FAQ for Trainy, the live train tracking iPhone app for Indian Railways."
   },
   "servers": [
     {
@@ -14,7 +14,7 @@
     "/product.json": {
       "get": {
         "operationId": "getTrainyProductInfo",
-        "summary": "Get canonical structured Trainy product data, features, INR pricing, station coverage, and FAQs.",
+        "summary": "Get canonical structured Trainy product data, free features, station coverage, and FAQs.",
         "responses": {
           "200": {
             "description": "Structured Trainy product catalog JSON",

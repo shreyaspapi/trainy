@@ -14,7 +14,7 @@
   },
   "coverage": {
     "network": "Indian Railways",
-    "stationsCount": 8600,
+    "stationsCount": 8697,
     "majorJunctions": [
       "NDLS", "MMCT", "CSMT", "HWH", "SBC", "MAS", "ADI", "JP",
       "PUNE", "LKO", "BPL", "KOTA", "CNB", "NGP", "PNBE", "RTM",
@@ -22,6 +22,16 @@
     ]
   },
   "features": [
+    {
+      "id": "stations-and-running",
+      "name": "Stations and running trains on iPhone",
+      "description": "Search 8,697 stations offline, check boards online and follow trains with recent position reports."
+    },
+    {
+      "id": "scenic-ride",
+      "name": "3D ride and Ticket Run on iPhone",
+      "description": "Ride through an illustrated valley with multiple cameras and a 30-second ticket game."
+    },
     {
       "id": "live-map",
       "name": "Live Map of India",
@@ -67,32 +77,7 @@
         "price": 0,
         "displayPrice": "₹0",
         "billing": "forever",
-        "description": "Live train tracking, map view, PNR lookup, station search, zero ads."
-      },
-      {
-        "id": "journey-pass",
-        "name": "Journey Pass",
-        "price": 49,
-        "displayPrice": "₹49",
-        "billing": "one train",
-        "description": "Full Pro alerts, coach spot, delay forecast, and Live Activity for a single journey from booking to arrival."
-      },
-      {
-        "id": "season-ticket",
-        "name": "Season Ticket",
-        "price": 999,
-        "displayPrice": "₹999",
-        "billing": "year",
-        "badge": "BEST VALUE",
-        "description": "About ₹83 a month. Every train, platform alert, delay forecast, and full Passport all year."
-      },
-      {
-        "id": "lifetime",
-        "name": "Lifetime",
-        "price": 2999,
-        "displayPrice": "₹2,999",
-        "billing": "once",
-        "description": "Pay once and keep Trainy Pro for every journey ahead. No renewals."
+        "description": "Every feature is free on iPhone and Android. No ads, subscriptions or in-app purchases."
       }
     ]
   },
@@ -111,7 +96,7 @@
     },
     {
       "question": "How much does Trainy cost?",
-      "answer": "Live train tracking is always free with zero ads. Optional Trainy Pro plans are ₹49 for a single Journey Pass, ₹999/year for a Season Ticket, or ₹2,999 once for Lifetime."
+      "answer": "Every feature is free. There are no ads, subscriptions or in-app purchases."
     },
     {
       "question": "Where can I download it?",
