@@ -10,6 +10,8 @@ import {
   FAQS,
   JOURNEY_PHASES,
   PRICING_PLANS,
+  PRODUCT_HUNT_BADGE_URL,
+  PRODUCT_HUNT_URL,
   RAILRADAR_URL,
   STATION_ROWS,
   type JourneyPhaseId,
@@ -291,6 +293,22 @@ function LandingContent() {
                   Data by RailRadar
                 </a>
               </p>
+              <a
+                href={PRODUCT_HUNT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 rounded-[10px] opacity-90 hover:opacity-100 transition-opacity"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- badge served by Product Hunt */}
+                <img
+                  src={PRODUCT_HUNT_BADGE_URL}
+                  alt="Trainy on Product Hunt"
+                  width={250}
+                  height={54}
+                  loading="lazy"
+                  className="block w-[250px] h-[54px]"
+                />
+              </a>
             </motion.div>
 
             {/* Hero Stage: 3-Phone Depth Composition + Unobstructed Journey Dock */}
