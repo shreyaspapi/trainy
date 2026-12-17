@@ -1,8 +1,8 @@
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://trainy.co.in";
 
 export const APP_STORE_ID = "6845614058";
-/** Opens the visitor's own App Store country. */
-export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
+/** The full App Store listing address, as Apple publishes it. */
+export const APP_STORE_URL = `https://apps.apple.com/us/app/trainy-indian-rail-tracker/id${APP_STORE_ID}`;
 /** Android is in closed testing on Google Play: testers join the group, opt in, then install. */
 export const ANDROID_PACKAGE = "in.co.trainy.app";
 export const ANDROID_BETA_PATH = "/android";
