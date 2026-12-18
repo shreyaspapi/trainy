@@ -166,6 +166,8 @@ struct TrainMap: View {
     @State private var camera: MapCamera?
     @State private var modelCamera = RailCamera()
     @State private var clusters: [StationCluster] = []
+    /// Degrees of latitude on screen when the clusters were last built.
+    @State private var clusterSpan: Double = 0
     @State private var directoryTarget: RailStation?
     @State private var overlapping: [RailStation] = []
     @State private var tilted = false
@@ -283,6 +285,7 @@ struct TrainMap: View {
         .onChange(of: target?.coordinate) { _, _ in
             if followingTrain, let target { focus(target) }
         }
+        .onAppear { updateClusters(region) }
         .onChange(of: focusID) { _, _ in
             tilted = false
             directoryTarget = nil
@@ -299,8 +302,10 @@ struct TrainMap: View {
             return
         }
         let center = Coordinate(latitude: viewport.center.latitude, longitude: viewport.center.longitude)
+        clusterSpan = viewport.span.latitudeDelta
         clusters = StationCluster.visible(directory, center: center, latitudeSpan: viewport.span.latitudeDelta,
-                                          longitudeSpan: viewport.span.longitudeDelta, columns: 7, rows: 8)
+                                          longitudeSpan: viewport.span.longitudeDelta,
+                                          columns: clusterSpan > 2.5 ? 10 : 7, rows: clusterSpan > 2.5 ? 14 : 8)
     }
 
     private func clusterButton(_ cluster: StationCluster) -> some View {
@@ -324,15 +329,23 @@ struct TrainMap: View {
             }
         } label: {
             Group {
-                if count == 1 {
+                if clusterSpan > 2.5 {
+                    // Country or state scale: quiet dots sized by how many stations
+                    // they hold, so the network reads as a pattern, not 50 badges.
+                    let size = min(24, 6 + 3.5 * log2(Double(count)))
+                    Circle()
+                        .fill(Color.trainBlue.opacity(0.32))
+                        .overlay(Circle().stroke(Color.trainBlue.opacity(0.6), lineWidth: 1))
+                        .frame(width: size, height: size)
+                } else if count == 1 {
                     PinView(kind: .station(station.code, .trainBlue))
                 } else {
                     Text("\(count)").font(.caption.bold().monospacedDigit())
                         .foregroundStyle(.white)
                         .frame(width: count > 99 ? 40 : 34, height: count > 99 ? 40 : 34)
                         .background(Color(hex: 0x124B89), in: Circle())
-                        .overlay(Circle().stroke(Color.trainBlue, lineWidth: 2))
-                        .shadow(color: .black.opacity(0.45), radius: 3, y: 2)
+                        .overlay(Circle().stroke(Color.trainBlue.opacity(0.7), lineWidth: 1.5))
+                        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
                 }
             }
             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())

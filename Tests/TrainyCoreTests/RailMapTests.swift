@@ -30,7 +30,12 @@ import Testing
         #expect(directory.matching("   ").count == directory.stations.count)
         let clusters = StationCluster.visible(directory.stations, center: Coordinate(latitude: 22, longitude: 83),
                                               latitudeSpan: 34, longitudeSpan: 32, columns: 7, rows: 6)
-        #expect(clusters.count <= 42)
+        #expect(clusters.count <= 2 * 8 * 7)
+        // Fixed to the map: a small pan at the same zoom keeps the same groups.
+        let panned = StationCluster.visible(directory.stations, center: Coordinate(latitude: 22.3, longitude: 83.2),
+                                            latitudeSpan: 34, longitudeSpan: 32, columns: 7, rows: 6)
+        let moved = Set(panned.map(\.id)).subtracting(clusters.map(\.id))
+        #expect(moved.count <= 4)
         #expect(Set(clusters.flatMap(\.stations).map(\.code)).count == 8656)
         #expect(Set(clusters.map(\.id)).count == clusters.count)
     }

@@ -59,18 +59,25 @@ public struct StationCluster: Identifiable, Sendable {
 
     /// Only build annotations inside the current viewport. Recompute after a
     /// gesture ends, keeping MapKit's view count bounded at country scale.
+    ///
+    /// The grid is fixed to the map, not the screen: cell sizes are powers of
+    /// two in degrees and cells start at multiples of that size. Panning at the
+    /// same zoom therefore keeps every group (and its dot) where it was, instead
+    /// of regrouping the stations on each gesture. Each cell is within a factor
+    /// of 1.4 of span / columns by span / rows.
     public static func visible(_ stations: [RailStation], center: Coordinate, latitudeSpan: Double,
                                longitudeSpan: Double, columns: Int, rows: Int) -> [StationCluster] {
         guard latitudeSpan > 0, longitudeSpan > 0, columns > 0, rows > 0 else { return [] }
-        var cells = [Int: [RailStation]]()
+        let cellLat = pow(2, (log2(latitudeSpan / Double(rows))).rounded())
+        let cellLon = pow(2, (log2(longitudeSpan / Double(columns))).rounded())
+        var cells = [String: [RailStation]]()
         for station in stations {
-            guard let p = station.coordinate else { continue }
-            let x = (p.longitude - center.longitude) / longitudeSpan + 0.5
-            let y = (p.latitude - center.latitude) / latitudeSpan + 0.5
-            guard (0...1).contains(x), (0...1).contains(y) else { continue }
-            let column = min(columns - 1, Int(x * Double(columns)))
-            let row = min(rows - 1, Int(y * Double(rows)))
-            cells[row * columns + column, default: []].append(station)
+            guard let p = station.coordinate,
+                  abs(p.latitude - center.latitude) <= latitudeSpan / 2,
+                  abs(p.longitude - center.longitude) <= longitudeSpan / 2 else { continue }
+            let row = Int((p.latitude / cellLat).rounded(.down))
+            let column = Int((p.longitude / cellLon).rounded(.down))
+            cells["\(row):\(column)", default: []].append(station)
         }
         return cells.values.map { group in
             let points = group.compactMap(\.coordinate)
