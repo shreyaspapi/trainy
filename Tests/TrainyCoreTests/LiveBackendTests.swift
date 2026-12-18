@@ -6,7 +6,7 @@ import Testing
 @testable import TrainyCore
 
 /// End-to-end check of the app's client against a running Trainy backend that
-/// serves its sample data. Skipped unless the address is given:
+/// serves its sample data with PNR_PREDICTION=on. Skipped unless the address is given:
 ///
 ///     TRAINY_BACKEND_URL=http://127.0.0.1:8787 TRAINY_CORE_ONLY=1 swift test
 ///
@@ -29,6 +29,10 @@ struct LiveBackendTests {
         #expect(train.stops.filter { $0.status == "next" }.count == 1)
         #expect(train.route.count >= 2)
         #expect(train.live?.status == "running")
+        let running = try await api.runningTrains()
+        let position = try #require(running.first { $0.number == train.number && $0.date == train.date })
+        #expect(position.position != nil)
+        #expect(position.live.estimated == train.live?.estimated)
         #expect(!train.formation.isEmpty)
 
         let pnr = try await api.pnr("852 463 1907")
@@ -109,11 +113,21 @@ struct LiveBackendTests {
         for number in numbers.sorted() {
             // Without a date, as when following from a board: the current run.
             let train = try await api.train(number: number)
-            let trip = TripBuilder.trip(train: train, pnr: nil, now: Date())
+            let now = Date()
+            let trip = TripBuilder.trip(train: train, pnr: nil, now: now)
             #expect(trip.number == number)
             #expect(trip.stops.count >= 3, "\(number)")
             #expect(trip.route.count >= 2, "\(number)")
-            #expect(trip.isLive == (train.live?.status == "running"), "\(number)")
+            // The sample provider has one-off trains. On another date the
+            // timetable can be in progress without any position reading.
+            if let live = train.live {
+                #expect(trip.isLive == (live.status == "running"), "\(number)")
+            } else {
+                let start = try #require(train.stops.first?.scheduledDeparture)
+                let end = try #require(train.stops.last?.scheduledArrival)
+                #expect(trip.isLive == (start <= now && now < end), "\(number)")
+                #expect(RunningTrain(train) == nil)
+            }
             if trip.isLive {
                 #expect(trip.position != nil, "\(number)")
                 #expect(trip.stops.filter { $0.state == .next }.count == 1, "\(number)")

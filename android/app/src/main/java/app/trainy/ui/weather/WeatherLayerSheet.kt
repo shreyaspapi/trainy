@@ -44,20 +44,16 @@ import app.trainy.core.RouteWeather
 import app.trainy.core.Trip
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.IndiaOutline
-import app.trainy.ui.components.ProTag
 import app.trainy.ui.components.SheetHeader
 import app.trainy.ui.components.TrainyCard
 import app.trainy.ui.components.TrainySheet
-import app.trainy.ui.pro.TrainyProScreen
 import app.trainy.ui.theme.TrainyColors
 import java.time.Instant
 
 /**
  * Map controls › Weather on the map (Figma 29): rain and storms along the
- * route, part of Trainy Pro. Port of the iOS `WeatherLayerSheet`.
+ * route. Port of the iOS `WeatherLayerSheet`.
  *
- * Picking a layer as a non-member opens Trainy Pro instead. The choice is
- * kept by [WeatherMapCenter.layer]; the root screen reloads the map from it.
  *
  * @param trip The train the layer follows, for its name and any storm warning.
  */
@@ -66,14 +62,9 @@ fun WeatherLayerSheet(trip: Trip?, onDismiss: () -> Unit) {
     val store = LocalAppStore.current
     val center = WeatherMapCenter
     val haptics = LocalHapticFeedback.current
-    var showPro by rememberSaveable { mutableStateOf(false) }
     val layer = center.layer
 
     fun choose(option: WeatherLayer) {
-        if (option != WeatherLayer.none && !store.isProMember) {
-            showPro = true
-            return
-        }
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         center.layer = option
     }
@@ -86,10 +77,6 @@ fun WeatherLayerSheet(trip: Trip?, onDismiss: () -> Unit) {
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (!store.isProMember) {
-                ProBanner("Rain along your route, and a warning when a storm may slow your train") { showPro = true }
-            }
-
             val warning = RouteWeather.warning(center.readings, now = Instant.now())
             if (warning != null && layer != WeatherLayer.none) {
                 TrainyCard {
@@ -107,8 +94,7 @@ fun WeatherLayerSheet(trip: Trip?, onDismiss: () -> Unit) {
                 for (option in WeatherLayer.entries) {
                     LayerRow(
                         option = option,
-                        selected = layer == option && (option == WeatherLayer.none || store.isProMember),
-                        locked = option != WeatherLayer.none && !store.isProMember,
+                        selected = layer == option,
                         onClick = { choose(option) },
                     )
                 }
@@ -128,27 +114,6 @@ fun WeatherLayerSheet(trip: Trip?, onDismiss: () -> Unit) {
         }
     }
 
-    if (showPro) TrainyProScreen(tripID = null, onDismiss = { showPro = false })
-}
-
-/** The yellow-edged Pro note at the top of the sheet (Figma 29). */
-@Composable
-private fun ProBanner(text: String, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = TrainyColors.Yellow.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, TrainyColors.Yellow.copy(alpha = 0.6f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProTag()
-            Spacer(Modifier.width(12.dp))
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = TrainyColors.Yellow, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = TrainyColors.Yellow)
-        }
-    }
 }
 
 /** Android titles are in sentence case (M3); the Swift ones are title case. */
@@ -160,7 +125,7 @@ private val WeatherLayer.label: String
     }
 
 @Composable
-private fun LayerRow(option: WeatherLayer, selected: Boolean, locked: Boolean, onClick: () -> Unit) {
+private fun LayerRow(option: WeatherLayer, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -178,12 +143,8 @@ private fun LayerRow(option: WeatherLayer, selected: Boolean, locked: Boolean, o
             }
         }
         Spacer(Modifier.width(8.dp))
-        if (locked) {
-            Icon(Icons.Rounded.Lock, contentDescription = "Trainy Pro", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
-        } else {
             // The row is the click target; the radio only shows the state.
             RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(12.dp))
-        }
     }
 }
 

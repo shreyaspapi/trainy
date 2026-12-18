@@ -97,25 +97,6 @@ body {
   -webkit-mask-image: linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%);
 }
 
-/* Pro Season Ticket subtle diagonal specular sheen (matches TrainyProView.swift) */
-@keyframes pro-sheen {
-  0%, 62% {
-    transform: translateX(-160%) rotate(18deg);
-    opacity: 0;
-  }
-  74% {
-    opacity: 0.7;
-  }
-  100% {
-    transform: translateX(260%) rotate(18deg);
-    opacity: 0;
-  }
-}
-
-.animate-pro-sheen {
-  animation: pro-sheen 5.2s ease-in-out infinite;
-}
-
 /* Subtle pulsing live beacon dot */
 @keyframes pulse-ring {
   0% {
@@ -140,7 +121,6 @@ body {
   .animate-marquee-left-slow,
   .animate-marquee-right-slow,
   .animate-marquee-left-med,
-  .animate-pro-sheen,
   .animate-pulse-ring {
     animation: none !important;
   }

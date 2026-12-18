@@ -72,6 +72,7 @@ public struct LiveDTO: Codable, Sendable {
     public let nextStationCode: String?
     public let description: String?
     public let updatedAt: Date?
+    public var estimated: Bool? = nil
 }
 
 public struct TrainDTO: Codable, Sendable {

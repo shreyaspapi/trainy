@@ -5,7 +5,6 @@ import TrainyCore
 struct ProfileView: View {
     @Environment(AppStore.self) private var store
     @State private var confirmReset = false
-    @State private var showPro = false
     @State private var showSettings = false
     @FocusState private var editing: Bool
 
@@ -32,27 +31,6 @@ struct ProfileView: View {
                         .foregroundStyle(Color.secondary)
                 }
             }
-
-            Button { showPro = true } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(Color.onYellow)
-                        .frame(width: 40, height: 40)
-                        .background(Color.trainYellow, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Trainy Pro").font(.headline)
-                        Text(store.isProMember ? "You're a member. Thank you." : "Platform alerts, delay forecasts and more").font(.footnote).foregroundStyle(Color.secondary)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(Color.secondary)
-                }
-                .padding(14)
-                .background(Color.trainYellow.opacity(0.1), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.trainYellow.opacity(0.35), lineWidth: 1))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
 
             // The same Settings as Friends › ⋯, so every avatar reaches it.
             Button { showSettings = true } label: {
@@ -104,7 +82,6 @@ struct ProfileView: View {
                 .foregroundStyle(Color.secondary)
         }
         .scrollDismissesKeyboard(.interactively)
-        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView() }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .confirmationDialog("Erase everything saved on this phone?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Erase", role: .destructive) { store.resetData() }

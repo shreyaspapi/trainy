@@ -31,7 +31,7 @@ final class LiveActivityCenter {
     private(set) var serverTripIDs: Set<String> = []
     /// Trips the server will start by itself, as it last confirmed.
     private(set) var remoteStartTripIDs: Set<String> = []
-    /// Start one by itself for every Pro train leaving within a few hours.
+    /// Start one by itself for every train leaving within a few hours.
     var autoStart: Bool {
         didSet {
             defaults.set(autoStart, forKey: Keys.autoStart)
@@ -339,11 +339,11 @@ final class LiveActivityCenter {
 
     // MARK: Push-to-start
 
-    /// Pro trains set to go live that aren't live yet: the ones the server may start.
+    /// Trains set to go live that aren't live yet: the ones the server may start.
     private func startTrips(_ store: AppStore) -> [ActivityTrip] {
         store.trips
             .filter { !$0.hasArrived && $0.statusValue != "Cancelled" && !$0.journeyDate.isEmpty }
-            .filter { !isActive($0.id) && isPlanned($0.id) && store.hasPro(tripID: $0.id) }
+            .filter { !isActive($0.id) && isPlanned($0.id) }
             .map { ActivityTrip(trainNumber: $0.number, date: $0.journeyDate, fromCode: $0.fromCode, toCode: $0.toCode) }
     }
 
@@ -436,7 +436,7 @@ final class LiveActivityCenter {
     private func startDue(_ store: AppStore, now: Date) {
         guard isEnabled else { return }
         for trip in store.trips where !trip.hasArrived && !isActive(trip.id) && isPlanned(trip.id) {
-            guard store.hasPro(tripID: trip.id), let train = store.train(for: trip.id) else { continue }
+            guard let train = store.train(for: trip.id) else { continue }
             let item = WidgetTrain.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: now)
             let moving = item.state.status == .running || item.state.status == .upcoming
             guard moving, item.departure - now.timeIntervalSince1970 < Self.lead else { continue }
@@ -452,11 +452,10 @@ final class LiveActivityCenter {
     }
 }
 
-/// "Live on Lock Screen" in a train's sheet. Pro; opens the paywall when locked.
+/// "Live on Lock Screen" in a train's sheet.
 struct LiveActivityControl: View {
     @Environment(AppStore.self) private var store
     let trip: Trip
-    @State private var showPro = false
     @State private var startProblem: StartProblem?
 
     /// Why the activity did not start, with the right advice for each.
@@ -498,7 +497,6 @@ struct LiveActivityControl: View {
 
     var body: some View {
         if !trip.hasArrived, trip.statusValue != "Cancelled" {
-            let locked = !store.hasPro(tripID: trip.id)
             let on = center.isActive(trip.id) || (farOff && center.isPlanned(trip.id))
             Button(action: toggle) {
                 HStack(spacing: 12) {
@@ -514,14 +512,10 @@ struct LiveActivityControl: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 6)
-                    if locked {
-                        ProBadge()
-                    } else {
                         Toggle("", isOn: .constant(on))
                             .labelsHidden()
                             .tint(Color.green)
                             .allowsHitTesting(false)
-                    }
                 }
                 .padding(14)
                 .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -529,8 +523,7 @@ struct LiveActivityControl: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            .accessibilityValue(locked ? "Trainy Pro" : (on ? "On" : "Off"))
-            .fullScreenCover(isPresented: $showPro) { TrainyProView(tripID: trip.id) }
+            .accessibilityValue(on ? "On" : "Off")
             .alert(
                 startProblem?.title ?? "",
                 isPresented: Binding(get: { startProblem != nil }, set: { if !$0 { startProblem = nil } }),
@@ -544,10 +537,6 @@ struct LiveActivityControl: View {
     }
 
     private func toggle() {
-        guard store.hasPro(tripID: trip.id) else {
-            showPro = true
-            return
-        }
         if center.isActive(trip.id) {
             Task { await center.stop(tripID: trip.id) }
         } else if farOff {

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="12 December 2026">
+    <LegalPage title="Privacy Policy" updated="17 December 2026">
       <section>
         <p>
           Trainy is an app for following Indian trains, on iPhone and on Android. It has no ads, does not track you
@@ -85,12 +85,8 @@ export default function PrivacyPage() {
       </section>
 
       <section>
-        <h2>Purchases</h2>
-        <p>
-          On iPhone, Trainy Pro is bought through the App Store and payments are handled by Apple. On Android, it is
-          bought through Google Play and payments are handled by Google. Trainy never sees your card or payment details.
-          Whether you have Pro is checked on your phone, from the purchase records Apple or Google provides.
-        </p>
+        <h2>Free access</h2>
+        <p>All features are free. The app does not check purchase records or collect payment details.</p>
       </section>
 
       <section>
@@ -148,7 +144,7 @@ export default function PrivacyPage() {
           limited period for security and to fix problems. Train and PNR information comes from third-party rail data
           providers, which receive the train number, date or PNR being looked up, but nothing that identifies you.
           Weather comes from Apple WeatherKit. Notifications are delivered by Apple (iPhone) and Google Firebase Cloud
-          Messaging (Android). On Android, maps are provided by Google Maps and purchases by Google Play. This website
+          Messaging (Android). On Android, maps are provided by Google Maps. This website
           uses Cloudflare Web Analytics and Rybbit to count visits. Neither uses cookies, and neither is in the app.
         </p>
       </section>

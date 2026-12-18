@@ -44,7 +44,6 @@ import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Train
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -93,7 +92,6 @@ import app.trainy.ui.components.boardStationName
 import app.trainy.ui.panel.LocalPanelLayout
 import app.trainy.ui.panel.PanelLayout
 import app.trainy.ui.panel.PanelScaffold
-import app.trainy.ui.pro.TrainyProScreen
 import app.trainy.ui.search.AddTrainSheet
 import app.trainy.ui.theme.TrainyColors
 import app.trainy.ui.train.BoardingSheet
@@ -111,7 +109,7 @@ import kotlinx.coroutines.launch
  * Picking a train never pushes a screen: the root glides the map to its route,
  * the list panel hides and the train's panel slides up (cross-fades in the
  * side column on a wide screen). While it is open the root's nav bar gives way
- * to the train's floating toolbar (Pro, alerts, more) and a Share FAB.
+ * to the train's floating toolbar (alerts, more) and a Share FAB.
  *
  * @param selectedID the open train; owned by the root, which also draws the map.
  */
@@ -124,7 +122,6 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
 
     var showAlerts by rememberSaveable { mutableStateOf(false) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
-    var showPro by rememberSaveable { mutableStateOf(false) }
     // Kept here, not in the train's panel: the panel is rebuilt when the
     // screen changes shape (rotation, unfolding) and would close its sheet.
     var detailSheet by rememberSaveable(stateSaver = DetailSheetSaver) { mutableStateOf<DetailSheet?>(null) }
@@ -226,7 +223,7 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
                         ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) }
                     },
                 ) {
-                    TrainDetailPanel(trip, onOpen = { detailSheet = it }, onPro = { showPro = true })
+                    TrainDetailPanel(trip, onOpen = { detailSheet = it })
                 }
             } else {
                 Box(Modifier.fillMaxSize())
@@ -282,11 +279,9 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
             if (trip != null) {
                 TrainToolbar(
                     trip = trip,
-                    hasPro = store.hasPro(tripID = trip.id),
                     onOpen = { detailSheet = it },
                     onAlerts = { showAlerts = true },
                     onRemove = { removingID = trip.id },
-                    onPro = { showPro = true },
                 )
             }
         }
@@ -296,7 +291,6 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
 
     if (showAlerts) AlertsSheet(onDismiss = { showAlerts = false })
     if (showAdd) AddTrainSheet(onDismiss = { showAdd = false })
-    if (showPro) TrainyProScreen(tripID = selectedID, onDismiss = { showPro = false })
     trips.firstOrNull { it.id == sharingID }?.let { trip ->
         ShareTripSheet(trip = trip, onDismiss = { sharingID = null })
     }
@@ -421,17 +415,13 @@ private fun TripList(
 
 /**
  * Floats at the bottom while a train is open, where the nav bar usually is
- * (Figma 02): the M3 floating toolbar with Pro (only while this train has
- * no Pro), alerts and the more menu, and a Share FAB beside it.
  */
 @Composable
 private fun TrainToolbar(
     trip: Trip,
-    hasPro: Boolean,
     onOpen: (DetailSheet) -> Unit,
     onAlerts: () -> Unit,
     onRemove: () -> Unit,
-    onPro: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     Row(
@@ -441,12 +431,6 @@ private fun TrainToolbar(
     ) {
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 6.dp) {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Nothing left to buy for this train once it is unlocked.
-                if (!hasPro) {
-                    IconButton(onClick = onPro, modifier = Modifier.semantics { contentDescription = "Trainy Pro" }) {
-                        Icon(Icons.Rounded.WorkspacePremium, null, tint = TrainyColors.Yellow)
-                    }
-                }
                 IconButton(onClick = onAlerts, modifier = Modifier.semantics { contentDescription = "Alerts" }) {
                     Icon(Icons.Rounded.NotificationsNone, null)
                 }
@@ -457,9 +441,8 @@ private fun TrainToolbar(
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         fun pick(action: () -> Unit) { menu = false; action() }
                         MenuItem("Journey timeline", Icons.Rounded.Route) { pick { onOpen(DetailSheet.Timeline) } }
-                        // Where to Stand is Pro, here as in the sheet's own card.
                         MenuItem("Platform & coach", Icons.AutoMirrored.Rounded.DirectionsWalk) {
-                            pick { if (hasPro) onOpen(DetailSheet.Boarding) else onPro() }
+                            pick { onOpen(DetailSheet.Boarding) }
                         }
                         if (trip.hasTicket) {
                             MenuItem("Ticket", Icons.Rounded.ConfirmationNumber) { pick { onOpen(DetailSheet.Ticket) } }

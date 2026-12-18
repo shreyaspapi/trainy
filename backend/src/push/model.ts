@@ -82,14 +82,8 @@ export const freshNotified = (): Notified => ({
 
 export const StoredDeviceTripSchema = PushTripSchema.extend({
   pnr: z.string().regex(/^\d{10}$/).nullable(),
-  /**
-   * Platform alerts (Pro) are unlocked for this trip. They go out only when
-   * this and `prefs.platform` are both true. Records stored before the field
-   * existed followed `prefs.platform` alone.
-   */
-  platform: z.boolean().default(true),
   notified: NotifiedSchema,
-});
+}).strip(); // Discard the per-trip platform flag persisted by older servers.
 export type StoredDeviceTrip = z.infer<typeof StoredDeviceTripSchema>;
 
 /**

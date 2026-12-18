@@ -241,8 +241,6 @@ final class AppStore {
     }
     /// Set while signed in with Apple; everything above then syncs to the account.
     private(set) var session: AccountSession? { didSet { Keychain.setValue(session, Keys.session) } }
-    /// Trainy Pro purchases; see Purchases.swift for `isProMember` and `hasPro(tripID:)`.
-    let purchases = Purchases()
     /// Said once on Profile after the account was signed out from elsewhere.
     var accountNotice: String?
     /// When this phone and the account last agreed.
@@ -1097,9 +1095,7 @@ final class AppStore {
 
     /// What alerts this phone gets about one friend's trains.
     func alertLevel(for id: String) -> FriendAlertLevel {
-        let level = friendAlertLevels[id] ?? friendAlertDefault
-        // Everything is part of Pro; without it a friend gets the basics.
-        return level.needsPro && !isProMember ? .basics : level
+        friendAlertLevels[id] ?? friendAlertDefault
     }
 
     func setAlertLevel(_ level: FriendAlertLevel?, for id: String) {

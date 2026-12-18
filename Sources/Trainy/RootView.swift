@@ -20,6 +20,7 @@ struct RootView: View {
     @State private var focusedFriendID: String?
     @State private var showWeather = false
     @State private var stationsOpen = false
+    @State private var explorer = RailExplorer()
     /// A tapped friend alert whose friend hasn't loaded yet (a cold launch).
     @State private var pendingFriendID: String?
     @AppStorage("weatherLayer") private var weatherLayerRaw = WeatherLayer.none.rawValue
@@ -41,8 +42,11 @@ struct RootView: View {
                     TrainMap(
                         routes: scene.routes,
                         pins: scene.pins,
+                        directory: scene.directory,
+                        onStation: { explorer.station = $0 },
                         region: scene.region,
                         focusID: scene.focusID,
+                        followOnOpen: scene.followOnOpen,
                         bottomInset: insets.bottom,
                         leadingInset: insets.leading,
                         showsControls: scene.showsControls,
@@ -55,7 +59,12 @@ struct RootView: View {
                 .ignoresSafeArea(edges: .bottom)
 
                 if stationsOpen {
-                    StationsPanel { withAnimation(.snappy(duration: 0.35)) { stationsOpen = false } }
+                    StationsPanel(explorer: explorer, onClose: {
+                        withAnimation(.snappy(duration: 0.35)) { stationsOpen = false }
+                    }, onOpenTrain: { id in
+                        stationsOpen = false
+                        selectedTripID = id
+                    })
                         .zIndex(2)
                         .transition(.opacity.combined(with: .offset(y: 36)))
                 }
@@ -76,6 +85,9 @@ struct RootView: View {
             .environment(\.panelLayout, layout)
         }
         .animation(.snappy(duration: 0.35), value: trainOpen)
+        .onChange(of: stationsOpen) { _, open in
+            if !open { explorer.clearSelection() }
+        }
         .sensoryFeedback(.selection, trigger: tab)
         .tint(Color.accentBlue)
         .preferredColorScheme(.dark)
@@ -88,6 +100,7 @@ struct RootView: View {
             // A tapped notification, Live Activity or widget: open that train.
             withAnimation(.snappy(duration: 0.35)) {
                 tab = .trains
+                stationsOpen = false
                 mapTab = .trains
                 selectedTripID = id
             }
@@ -95,6 +108,7 @@ struct RootView: View {
             // A tapped alert about a friend's train: show that friend.
             withAnimation(.snappy(duration: 0.35)) {
                 tab = .friends
+                stationsOpen = false
                 mapTab = .friends
                 if store.friends.contains(where: { $0.id == id }) {
                     focusedFriendID = id
@@ -110,7 +124,7 @@ struct RootView: View {
             withAnimation(.snappy(duration: 0.35)) { focusedFriendID = id }
         }
         .sheet(isPresented: $showWeather) { WeatherLayerSheet(trip: weatherTrip).environment(store) }
-        // Reloads when the train, the layer or Pro changes, and every 20 minutes.
+        // Reloads when the train, or layer changes, and every 20 minutes.
         .task(id: "\(weatherTrip?.id ?? "-")|\(weatherLayer.rawValue)|\(Int(Date().timeIntervalSince1970 / 1200))") {
             await WeatherMapCenter.shared.load(trip: weatherTrip, layer: weatherLayer)
         }
@@ -127,9 +141,8 @@ struct RootView: View {
         }
     }
 
-    /// Weather on the Map is part of Pro; without it the layer is off.
     private var weatherLayer: WeatherLayer {
-        store.isProMember ? WeatherLayer(rawValue: weatherLayerRaw) ?? .none : .none
+        WeatherLayer(rawValue: weatherLayerRaw) ?? .none
     }
 
     /// The train whose route gets the weather: the open one, else the next
@@ -157,14 +170,7 @@ struct RootView: View {
 
     private var scene: MapScene {
         if stationsOpen {
-            let center = StationsCenter.shared
-            let pins = center.stations.compactMap { station -> MapPin? in
-                guard let coordinate = station.coordinate else { return nil }
-                // Names only on the busiest, so the map stays readable.
-                let named = station.severity != .good || station.trains >= 8
-                return MapPin(id: "station-\(station.code)", title: station.name, coordinate: coordinate, kind: .station(named ? station.name : "", station.severity.color))
-            }
-            return MapScene(routes: [], pins: pins, region: MapRegions.india, focusID: "stations-\(center.region.rawValue)")
+            return explorer.scene(store: store)
         }
         switch mapTab {
         case .friends:

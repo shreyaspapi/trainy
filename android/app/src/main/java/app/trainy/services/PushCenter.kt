@@ -221,13 +221,11 @@ object PushCenter {
         val friendTrips = if (notificationsAllowed) store.deviceFriendTrips else emptyList()
         val trips = store.trips.filter { it.journeyDate.isNotEmpty() }.map { trip ->
             val pnr = trip.pnr.filter { it.isDigit() }
-            // Platform alerts are part of Pro, unlocked per train: a Journey Pass covers only its own.
             DeviceTrip(
                 trainNumber = trip.number, date = trip.journeyDate, fromCode = trip.fromCode, toCode = trip.toCode,
-                pnr = pnr.ifEmpty { null }, platform = prefs.platform && store.hasPro(trip.id),
+                pnr = pnr.ifEmpty { null },
             )
         }
-        prefs = prefs.copy(platform = trips.any { it.platform == true })
         return DeviceRegistration(environment = environment, prefs = prefs, trips = trips, friendTrips = friendTrips, platform = PushPlatform.android)
     }
 

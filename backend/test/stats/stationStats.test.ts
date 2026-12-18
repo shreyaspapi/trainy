@@ -126,6 +126,18 @@ function seeded(observations: StationObservation[], now = NOW) {
 }
 
 describe('StationStatsService recording', () => {
+  it('removes a finished run immediately and rejects old projections and missing coordinates', () => {
+    const { stats } = setup();
+    const reading = { ...live(), lat: 22, lon: 73 };
+    stats.recordTrain(train({ live: reading }));
+    expect(stats.runningTrains()).toHaveLength(1);
+    stats.recordTrain(train({ live: live('arrived') }));
+    expect(stats.runningTrains()).toEqual([]);
+    stats.recordTrain(train({ live: { ...reading, estimated: true, updatedAt: at('11:39') } }));
+    stats.recordTrain(train({ live: live() }));
+    expect(stats.runningTrains()).toEqual([]);
+  });
+
   it('records arrivals and departures of a train with a live reading that have happened or are due', () => {
     const { stats, repository } = setup();
     stats.recordTrain(train());

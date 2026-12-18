@@ -102,6 +102,10 @@ public struct TrainyAPI: Sendable {
         try await get("v1/trains/\(number)", query: ["date": date, "from": date == nil ? nil : from?.uppercased()])
     }
 
+    public func runningTrains() async throws -> [RunningTrain] {
+        try await get("v1/trains/running", query: [:])
+    }
+
     public func pnr(_ pnr: String) async throws -> PNRDTO {
         try await get("v1/pnr/\(pnr.filter(\.isNumber))")
     }

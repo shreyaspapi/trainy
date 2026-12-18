@@ -42,46 +42,6 @@ export function nearestPricePoints(points, amount, n = 3) {
 }
 
 /**
- * Compares per-territory prices we want with those that exist.
- * @param {Map<string,string>} wanted   territory -> price point id
- * @param {Map<string,string>} existing territory -> price point id (current prices only)
- */
-export function planTerritoryPrices(wanted, existing) {
-  const create = [];
-  const conflicts = [];
-  let unchanged = 0;
-  for (const [territory, pointId] of wanted) {
-    const have = existing.get(territory);
-    if (!have) create.push({ territory, pointId });
-    else if (have !== pointId) conflicts.push({ territory, have, want: pointId });
-    else unchanged++;
-  }
-  return { create, conflicts, unchanged };
-}
-
-/**
- * Picks the current price per territory from a list of subscriptionPrices:
- * the latest one whose startDate is empty or not in the future, ignoring
- * MONTHLY (12-month commitment) plan prices.
- * @param {any[]} prices  subscriptionPrices with territory and subscriptionPricePoint relationships
- * @param {string} today  YYYY-MM-DD
- */
-export function currentPricesByTerritory(prices, today) {
-  const best = new Map();
-  for (const p of prices) {
-    if (p.attributes?.planType === "MONTHLY") continue;
-    const start = p.attributes?.startDate ?? "";
-    if (start && start > today) continue;
-    const territory = p.relationships?.territory?.data?.id;
-    const point = p.relationships?.subscriptionPricePoint?.data?.id;
-    if (!territory || !point) continue;
-    const prev = best.get(territory);
-    if (!prev || start > prev.start) best.set(territory, { start, point });
-  }
-  return new Map([...best].map(([t, v]) => [t, v.point]));
-}
-
-/**
  * Which capabilities are missing on a bundle ID.
  * @template {{type: string}} T
  * @param {Array<{attributes: {capabilityType: string}}>} existing
@@ -130,27 +90,6 @@ export function planScreenshotSet(files, existing) {
   });
   const kept = new Set(slots.flatMap((s) => ("id" in s ? [s.id] : [])));
   return { action: "replace", slots, remove: existing.filter((s) => !kept.has(s.id)).map((s) => s.id) };
-}
-
-/**
- * For product metadata versions (inAppPurchaseVersions, subscriptionVersions,
- * subscriptionGroupVersions; API 4.4.1+). Decides which version to put
- * localizations on.
- * https://developer.apple.com/documentation/appstoreconnectapi/working-with-in-app-purchase-versions
- *
- * edit:   latest version is a draft; edit its localizations.
- * locked: latest version is in review; leave it alone.
- * live:   latest version is approved/rejected; only create a new draft if the text differs.
- * create: no version yet.
- * @param {Array<{id: string, attributes: {version?: number, state: string}}>} versions
- */
-export function planProductVersion(versions) {
-  if (!versions.length) return { mode: "create" };
-  const latest = [...versions].sort((a, b) => (b.attributes?.version ?? 0) - (a.attributes?.version ?? 0))[0];
-  const state = latest.attributes?.state;
-  if (state === "PREPARE_FOR_SUBMISSION") return { mode: "edit", id: latest.id, state };
-  if (["READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW"].includes(state)) return { mode: "locked", id: latest.id, state };
-  return { mode: "live", id: latest.id, state };
 }
 
 /** Editable App Store version states (appVersionState). */

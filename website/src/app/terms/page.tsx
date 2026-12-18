@@ -3,16 +3,16 @@ import LegalPage from "@/components/LegalPage";
 
 export const metadata: Metadata = {
   title: "Terms of Use",
-  description: "The terms for using Trainy and buying Trainy Pro.",
+  description: "The terms for using Trainy.",
   alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Use" updated="12 December 2026">
+    <LegalPage title="Terms of Use" updated="17 December 2026">
       <section>
         <p>
-          These terms cover the Trainy app for iPhone and Android, and Trainy Pro. By using Trainy you agree to them. On
+          These terms cover the Trainy app for iPhone and Android. By using Trainy you agree to them. On
           iPhone, Apple&apos;s{" "}
           <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">
             Licensed Application End User License Agreement
@@ -25,40 +25,18 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>Trainy Pro</h2>
-        <p>Trainy is free to use. Trainy Pro adds more, and is sold in three ways, through the App Store on iPhone and through Google Play on Android:</p>
-        <ul className="mt-2">
-          <li>
-            <strong>Journey Pass</strong>: a one-time purchase that turns on the per-train Pro features (such as the
-            arrival forecast, where to stand, platform alerts and the Lock Screen view) for one train you follow, for that
-            journey only, from when you buy it until the train arrives.
-          </li>
-          <li>
-            <strong>Season Ticket</strong>: a yearly subscription that turns on every Pro feature on every train. It renews
-            automatically each year unless you cancel it before it renews. On iPhone, cancel at least 24 hours before the
-            end of the current year; your Apple Account is charged for the renewal within the 24 hours before then. On
-            Android, cancel any time before the renewal date; your Google Play payment method is charged on that date.
-          </li>
-          <li>
-            <strong>Lifetime</strong>: a one-time purchase that turns on every Pro feature for as long as Trainy offers
-            them.
-          </li>
-        </ul>
-        <p className="mt-3">
-          Prices are shown in the app before you buy. On iPhone, payment is taken by Apple and charged to your Apple
-          Account, and you can manage or cancel a Season Ticket in Settings, under your Apple Account and Subscriptions.
-          On Android, payment is taken by Google Play, and you can manage or cancel a Season Ticket in the Play Store app
-          under Payments &amp; subscriptions, or at{" "}
-          <a href="https://play.google.com/store/account/subscriptions">play.google.com/store/account/subscriptions</a>.
-          Cancelling stops the next renewal; Pro stays on until the end of the year you have paid for.
+        <h2>Free access</h2>
+        <p>
+          All features are free. Trainy offers no in-app purchases or subscriptions.
+          If you previously subscribed, check your subscription status in your Apple Account or{" "}
+          <a href="https://play.google.com/store/account/subscriptions">Google Play</a>.
         </p>
         <p className="mt-3">
           On iPhone, refunds are handled by Apple under its policies; you can ask for one at{" "}
           <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>. On Android, refunds are handled by
           Google Play under its{" "}
           <a href="https://support.google.com/googleplay/answer/2479637">refund policies</a>; you can also email{" "}
-          <a href="mailto:shreyas@trainy.co.in">shreyas@trainy.co.in</a> and we will help. To restore purchases on a new
-          phone, sign in to the same Apple Account or Google account, open Trainy Pro in the app and tap Restore.
+          <a href="mailto:shreyas@trainy.co.in">shreyas@trainy.co.in</a> for help with a previous purchase.
         </p>
       </section>
 
@@ -75,7 +53,7 @@ export default function TermsPage() {
       <section>
         <h2>Using Trainy fairly</h2>
         <p>
-          Please do not misuse the app or its server, for example by automated scraping, trying to get around Trainy Pro,
+          Please do not misuse the app or its server, for example by automated scraping
           or interfering with the service for others. Share codes are for people you know; only share your trains with
           people you trust.
         </p>

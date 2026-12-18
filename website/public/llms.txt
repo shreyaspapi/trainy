@@ -6,9 +6,9 @@ Trainy is a native SwiftUI iOS 26 travel companion built specifically for Indian
 
 ## Key Links
 
-- [Homepage](https://trainy.co.in/): Full interactive overview of Trainy features, live station coverage, pricing, and FAQ.
-- [Full LLM Documentation](https://trainy.co.in/llms-full.txt): Complete structured reference for AI assistants (ChatGPT, Claude, Gemini, Perplexity), including detailed feature specs, pricing in INR, privacy architecture, and FAQs.
-- [Machine-Readable Product JSON](https://trainy.co.in/product.json): Canonical JSON data describing Trainy's features, pricing tiers, Indian Railways coverage, and FAQs.
+- [Homepage](https://trainy.co.in/): Full interactive overview of free Trainy features, live station coverage, and FAQ.
+- [Full LLM Documentation](https://trainy.co.in/llms-full.txt): Complete structured reference for AI assistants (ChatGPT, Claude, Gemini, Perplexity), including free features, privacy architecture, and FAQs.
+- [Machine-Readable Product JSON](https://trainy.co.in/product.json): Canonical JSON data describing Trainy's free features, Indian Railways coverage, and FAQs.
 - [OpenAPI Discovery Spec](https://trainy.co.in/openapi.json): OpenAPI 3.1 schema for AI agents and automated discovery tools.
 
 ## Core Capabilities
@@ -22,12 +22,9 @@ Trainy is a native SwiftUI iOS 26 travel companion built specifically for Indian
 - **Trainy Passport**: Lifetime hall of fame for Indian Railways travel: total trips, kilometres, hours on trains, most-ridden train, favourite berth/coach, and mechanical Split-Flap Delay Report.
 - **Live Indian Station Boards**: Real-time arrival, departure, platform, and delay status across 8,600+ Indian Railways stations (NDLS, MMCT, HWH, SBC, CSMT, MAS, PUNE, KOTA, LKO, BPL, CNB, ADI, JP, and more).
 
-## Pricing (INR)
+## Pricing
 
-- **Free**: Live train tracking, map view, PNR lookup, and station search. Always free, zero ads, no account needed.
-- **Trainy Pro Journey Pass**: ₹49 per single train journey (from booking to arrival).
-- **Trainy Pro Season Ticket (Best Value)**: ₹999 per year (~₹83/month) for unlimited trains, instant platform alerts, delay forecasts, Live Activities, Friends, and full Passport.
-- **Trainy Pro Lifetime**: ₹2,999 one-time payment.
+All features are free, with no ads, subscriptions or in-app purchases.
 
 ## Platform & Privacy
 

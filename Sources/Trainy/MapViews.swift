@@ -56,6 +56,9 @@ struct MapPin: Identifiable {
     let title: String
     let coordinate: Coordinate
     let kind: Kind
+    var heading: Double?
+    var paint: Color = .trainYellow
+    var action: (() -> Void)?
 
     var isMoving: Bool {
         switch kind {
@@ -87,16 +90,18 @@ struct PinView: View {
             Avatar(initials: initials, color: color, size: 32, ring: true)
                 .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
         case .station(let name, let color):
-            HStack(spacing: 4) {
+            ZStack {
                 Circle()
                     .fill(color)
                     .frame(width: 12, height: 12)
                     .overlay(Circle().stroke(Color.white, lineWidth: 2))
                 if !name.isEmpty {
                     Text(name)
-                        .font(.caption.weight(.semibold))
+                        .font(.caption2.bold())
                         .foregroundStyle(Color.white)
-                        .shadow(color: .black.opacity(0.8), radius: 2)
+                        .padding(.horizontal, 6).padding(.vertical, 3)
+                        .background(.black.opacity(0.72), in: Capsule())
+                        .offset(y: -20)
                 }
             }
         }
@@ -140,8 +145,11 @@ enum MapLook: String, CaseIterable, Identifiable {
 struct TrainMap: View {
     let routes: [RouteLine]
     let pins: [MapPin]
+    let directory: [RailStation]
+    let onStation: (RailStation) -> Void
     let region: MKCoordinateRegion
     let focusID: String
+    let followOnOpen: Bool
     let bottomInset: CGFloat
     let leadingInset: CGFloat
     let showsControls: Bool
@@ -156,6 +164,12 @@ struct TrainMap: View {
 
     @State private var position: MapCameraPosition
     @State private var camera: MapCamera?
+    @State private var modelCamera = RailCamera()
+    @State private var clusters: [StationCluster] = []
+    /// Degrees of latitude on screen when the clusters were last built.
+    @State private var clusterSpan: Double = 0
+    @State private var directoryTarget: RailStation?
+    @State private var overlapping: [RailStation] = []
     @State private var tilted = false
     @State private var followingTrain = false
     @State private var taps = 0
@@ -166,8 +180,11 @@ struct TrainMap: View {
     init(
         routes: [RouteLine],
         pins: [MapPin],
+        directory: [RailStation],
+        onStation: @escaping (RailStation) -> Void,
         region: MKCoordinateRegion,
         focusID: String = "default",
+        followOnOpen: Bool = false,
         bottomInset: CGFloat = 0,
         leadingInset: CGFloat = 0,
         showsControls: Bool = true,
@@ -181,8 +198,11 @@ struct TrainMap: View {
         self.onWeather = onWeather
         self.routes = routes
         self.pins = pins
+        self.directory = directory
+        self.onStation = onStation
         self.region = region
         self.focusID = focusID
+        self.followOnOpen = followOnOpen
         self.bottomInset = bottomInset
         self.leadingInset = leadingInset
         self.showsControls = showsControls
@@ -214,18 +234,30 @@ struct TrainMap: View {
                 }
                 .annotationTitles(.hidden)
             }
-            ForEach(pins) { pin in
-                Annotation(pin.title, coordinate: pin.coordinate.cl, anchor: .center) {
-                    PinView(kind: pin.kind)
+            ForEach(clusters.filter { $0.id != directoryTarget?.code || $0.stations.count > 1 }) { cluster in
+                Annotation("", coordinate: cluster.center.cl) {
+                    clusterButton(cluster)
                 }
+                .annotationTitles(.hidden)
+            }
+            ForEach(displayPins) { pin in
+                Annotation(pin.title, coordinate: pin.coordinate.cl, anchor: .center) {
+                    marker(pin)
+                }
+                .annotationTitles(pin.action == nil && !(tilted && pin.id == target?.id) ? .automatic : .hidden)
             }
             if showsUser {
                 UserAnnotation()
             }
         }
         .mapStyle(look.style)
+        .onMapCameraChange(frequency: .continuous) { context in
+            modelCamera.heading = context.camera.heading
+            modelCamera.pitch = context.camera.pitch
+        }
         .onMapCameraChange(frequency: .onEnd) { context in
             camera = context.camera
+            updateClusters(context.region)
             // Tilting with two fingers counts as 3D too. The flag is never
             // cleared from here: zoomed far out the map flattens by itself,
             // and the button must still offer the way back.
@@ -243,17 +275,139 @@ struct TrainMap: View {
             }
         }
         .sensoryFeedback(.selection, trigger: taps)
-        .onChange(of: focusID) { _, _ in
-            followingTrain = false
-            tilted = false
-            move(to: region)
+        .confirmationDialog("Choose a station", isPresented: Binding(
+            get: { !overlapping.isEmpty }, set: { if !$0 { overlapping = [] } }
+        ), titleVisibility: .visible) {
+            ForEach(overlapping) { station in
+                Button("\(station.name) · \(station.code)") { onStation(station) }
+            }
         }
+        .onChange(of: target?.coordinate) { _, _ in
+            if followingTrain, let target { focus(target) }
+        }
+        .onAppear { updateClusters(region) }
+        .onChange(of: focusID) { _, _ in
+            tilted = false
+            directoryTarget = nil
+            updateClusters(region)
+            followingTrain = followOnOpen && target?.isMoving == true
+            if followingTrain { focus(target) }
+            else { move(to: region) }
+        }
+    }
+
+    private func updateClusters(_ viewport: MKCoordinateRegion) {
+        guard !directory.isEmpty else {
+            if !clusters.isEmpty { clusters = [] }
+            return
+        }
+        let center = Coordinate(latitude: viewport.center.latitude, longitude: viewport.center.longitude)
+        clusterSpan = viewport.span.latitudeDelta
+        clusters = StationCluster.visible(directory, center: center, latitudeSpan: viewport.span.latitudeDelta,
+                                          longitudeSpan: viewport.span.longitudeDelta,
+                                          columns: clusterSpan > 2.5 ? 10 : 7, rows: clusterSpan > 2.5 ? 14 : 8)
+    }
+
+    private func clusterButton(_ cluster: StationCluster) -> some View {
+        let count = cluster.stations.count
+        let station = cluster.stations[0]
+        return Button {
+            if count == 1 {
+                onStation(station)
+            } else {
+                tilted = false
+                followingTrain = false
+                directoryTarget = nil
+                let meters = cluster.stations.compactMap(\.coordinate)
+                    .map { OnBoard.distance($0, cluster.center) }.max() ?? 0
+                if meters < 50 {
+                    overlapping = cluster.stations
+                    return
+                }
+                move(to: MKCoordinateRegion(center: cluster.center.cl, latitudinalMeters: max(500, meters * 3),
+                                             longitudinalMeters: max(500, meters * 3)))
+            }
+        } label: {
+            Group {
+                if clusterSpan > 2.5 {
+                    // Country or state scale: quiet dots sized by how many stations
+                    // they hold, so the network reads as a pattern, not 50 badges.
+                    let size = min(24, 6 + 3.5 * log2(Double(count)))
+                    Circle()
+                        .fill(Color.trainBlue.opacity(0.32))
+                        .overlay(Circle().stroke(Color.trainBlue.opacity(0.6), lineWidth: 1))
+                        .frame(width: size, height: size)
+                } else if count == 1 {
+                    PinView(kind: .station(station.code, .trainBlue))
+                } else {
+                    Text("\(count)").font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(.white)
+                        .frame(width: count > 99 ? 40 : 34, height: count > 99 ? 40 : 34)
+                        .background(Color(hex: 0x124B89), in: Circle())
+                        .overlay(Circle().stroke(Color.trainBlue.opacity(0.7), lineWidth: 1.5))
+                        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                }
+            }
+            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(count == 1 ? station.name : "Zoom to \(count) stations")
+    }
+
+    private var displayPins: [MapPin] {
+        if let directoryTarget, let point = directoryTarget.coordinate, !directory.isEmpty {
+            return [MapPin(id: directoryTarget.code, title: directoryTarget.name, coordinate: point,
+                           kind: .station(directoryTarget.code, .trainBlue), action: { onStation(directoryTarget) })]
+        }
+        return pins
+    }
+
+    @ViewBuilder private func marker(_ pin: MapPin) -> some View {
+        if let action = pin.action {
+            Button(action: action) {
+                pinContent(pin).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityLabel(pin.title)
+        } else {
+            pinContent(pin)
+        }
+    }
+
+    @ViewBuilder private func pinContent(_ pin: MapPin) -> some View {
+        if tilted && pin.id == target?.id {
+            switch pin.kind {
+            case .friend:
+                PinView(kind: pin.kind)
+            case .station(_, let color):
+                model(pin, tint: color)
+            case .train, .stop:
+                model(pin, tint: .trainBlue)
+            }
+        } else if case .train = pin.kind, let heading = pin.heading {
+            DirectionalTrain(camera: modelCamera, bearing: heading, color: pin.paint)
+        } else {
+            PinView(kind: pin.kind)
+        }
+    }
+
+    private func model(_ pin: MapPin, tint: Color) -> some View {
+        Color.clear.frame(width: 54, height: 54)
+            .overlay {
+                RailModel(camera: modelCamera, bearing: pin.heading ?? 90, train: pin.isMoving, tint: tint)
+            }
+            .overlay {
+                if !pin.title.isEmpty {
+                    Text(pin.title).font(.caption.bold()).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(.black.opacity(0.8), in: Capsule()).offset(y: 62)
+                }
+            }
     }
 
     /// What the locate and 3D buttons aim at: the moving train if there is
     /// one, otherwise the first station on the map.
     private var target: MapPin? {
-        pins.first(where: { $0.isMoving }) ?? pins.first
+        displayPins.first(where: { $0.isMoving }) ?? displayPins.first
     }
 
     private func move(to target: MKCoordinateRegion) {
@@ -279,7 +433,7 @@ struct TrainMap: View {
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .circle)
-                    .accessibilityLabel("Stations")
+                    .accessibilityLabel("Stations and running trains")
                 }
 
                 VStack(spacing: 0) {
@@ -316,16 +470,13 @@ struct TrainMap: View {
                 // 3. Jump to the moving train, and back out to the whole route.
                 Button {
                     taps += 1
-                    if !followingTrain, let target {
+                    if !followingTrain, let target = chooseTarget() {
                         followingTrain = true
-                        tilted = false
-                        move(to: MKCoordinateRegion(
-                            center: target.coordinate.cl,
-                            span: MKCoordinateSpan(latitudeDelta: 1.6, longitudeDelta: 1.6)
-                        ))
+                        focus(target)
                     } else {
                         followingTrain = false
                         tilted = false
+                        directoryTarget = nil
                         move(to: region)
                     }
                 } label: {
@@ -359,19 +510,35 @@ struct TrainMap: View {
         if tilted {
             tilted = false
             followingTrain = false
+            directoryTarget = nil
             move(to: region)
             return
         }
-        let center = target?.coordinate.cl ?? camera?.centerCoordinate ?? region.center
-        // From higher than about 150 km the map refuses to tilt.
-        let close = MapCamera(
-            centerCoordinate: center,
-            distance: min(camera?.distance ?? 150_000, 150_000),
-            heading: 0,
-            pitch: 60
-        )
+        let aim = chooseTarget()
         tilted = true
-        followingTrain = false
+        followingTrain = aim != nil
+        focus(aim)
+    }
+
+    private func chooseTarget() -> MapPin? {
+        if !directory.isEmpty, directoryTarget == nil {
+            let middle = camera?.centerCoordinate ?? region.center
+            let center = Coordinate(latitude: middle.latitude, longitude: middle.longitude)
+            directoryTarget = directory.compactMap { station -> (RailStation, Double)? in
+                station.coordinate.map { (station, OnBoard.distance(center, $0)) }
+            }.min { $0.1 < $1.1 }?.0
+        }
+        return target
+    }
+
+    private func focus(_ aim: MapPin?) {
+        let heading = ((aim?.heading ?? 90) + (aim?.isMoving == true ? 245 : 305)).truncatingRemainder(dividingBy: 360)
+        let close = MapCamera(
+            centerCoordinate: aim?.coordinate.cl ?? camera?.centerCoordinate ?? region.center,
+            distance: tilted ? (aim?.isMoving == true ? 2400 : 1250) : 12_000,
+            heading: tilted ? heading : 0,
+            pitch: tilted ? 62 : 0
+        )
         withAnimation(reduceMotion ? nil : .smooth(duration: 1.2)) {
             position = .camera(close)
         }

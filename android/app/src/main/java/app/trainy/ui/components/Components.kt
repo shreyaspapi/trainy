@@ -211,18 +211,6 @@ fun PlatformBadge(platform: String, modifier: Modifier = Modifier, size: Dp = 44
     }
 }
 
-/** Small yellow "PRO" tag. */
-@Composable
-fun ProTag(modifier: Modifier = Modifier) {
-    Text(
-        "PRO",
-        modifier = modifier.clip(RoundedCornerShape(6.dp)).background(TrainyColors.Yellow).padding(horizontal = 6.dp, vertical = 2.dp),
-        color = TrainyColors.OnYellow,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-    )
-}
-
 /**
  * Round close button used at the top right of sheets (Figma 02: tonal circle with ✕).
  * The circle is the M3 default 40dp; the button keeps its 48dp touch target.

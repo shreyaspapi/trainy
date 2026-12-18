@@ -67,7 +67,7 @@ import app.trainy.ui.theme.TrainyColors
 
 // The building blocks of Settings, Profile and the alert pages (iOS
 // SettingsView.swift and AlertSettingsViews.swift). Friends, Alerts and the
-// weather sheet reuse ProBanner, LevelCard and SettingsNotice, as on iOS.
+// weather sheet reuse LevelCard and SettingsNotice, as on iOS.
 
 // MARK: Bars and text
 
@@ -217,33 +217,8 @@ fun ValueLine(label: String, value: String, modifier: Modifier = Modifier) {
     }
 }
 
-// MARK: Pro and level cards
-
-/** "Get Trainy Pro" strip at the top of a page (Figma 28: yellow tint, PRO tag, chevron). */
-@Composable
-fun ProBanner(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(TrainyColors.Yellow.copy(alpha = 0.12f))
-            .border(1.dp, TrainyColors.Yellow.copy(alpha = 0.45f), shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ProTag()
-        Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = TrainyColors.Yellow, modifier = Modifier.weight(1f))
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = TrainyColors.Yellow)
-    }
-}
-
 /**
  * A radio card: icon in a circle, title, grey detail and a check when chosen
- * (iOS `LevelCard`). [locked] shows a lock instead of the radio; the caller
- * opens Trainy Pro from [onClick] then.
  */
 @Composable
 fun LevelCard(
@@ -253,8 +228,6 @@ fun LevelCard(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    pro: Boolean = false,
-    locked: Boolean = false,
 ) {
     val shape = RoundedCornerShape(20.dp)
     Row(
@@ -281,14 +254,12 @@ fun LevelCard(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                if (pro) { Spacer(Modifier.width(6.dp)); ProTag() }
             }
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(8.dp))
         Icon(
             when {
-                locked -> Icons.Rounded.Lock
                 selected -> Icons.Rounded.CheckCircle
                 else -> Icons.Rounded.RadioButtonUnchecked
             },

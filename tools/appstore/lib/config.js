@@ -32,8 +32,6 @@ export const BUNDLE_IDS = [
       // WeatherKit (com.apple.developer.weatherkit) is needed too, but the API
       // has no capability type for it: tick WeatherKit for this App ID by hand
       // in the developer portal, under both Capabilities and App Services.
-      // Usually on by default for explicit App IDs; a failure here is only a warning.
-      { type: "IN_APP_PURCHASE", optional: true },
     ],
   },
   {
@@ -42,44 +40,6 @@ export const BUNDLE_IDS = [
     capabilities: [{ type: "APP_GROUPS" }],
   },
 ];
-
-export const IAP_REVIEW_NOTE =
-  "Trainy Pro unlocks platform alerts, the Lock Screen Live Activity, delay forecasts, where to stand and the full Passport. Following friends is free. Open any train and tap Pro, or Profile > Trainy Pro.";
-
-/** One-time purchases. Prices are in INR in the base territory (India). */
-export const IN_APP_PURCHASES = [
-  {
-    productId: "in.co.trainy.app.pro.journey",
-    referenceName: "Journey Pass",
-    type: "CONSUMABLE",
-    priceInr: 49,
-    displayName: "Journey Pass",
-    description: "Trainy Pro for one train, from booking to arrival.",
-  },
-  {
-    productId: "in.co.trainy.app.pro.lifetime",
-    referenceName: "Lifetime",
-    type: "NON_CONSUMABLE",
-    priceInr: 2999,
-    displayName: "Trainy Pro Lifetime",
-    description: "Every Pro feature, for every train, for good.",
-  },
-];
-
-export const SUBSCRIPTION_GROUP = {
-  referenceName: "Trainy Pro",
-  displayName: "Trainy Pro",
-};
-
-export const SUBSCRIPTION = {
-  productId: "in.co.trainy.app.pro.season",
-  referenceName: "Season Ticket",
-  period: "ONE_YEAR",
-  groupLevel: 1,
-  priceInr: 999,
-  displayName: "Season Ticket",
-  description: "Every Pro feature for a year. Renews yearly.",
-};
 
 export const APP_INFO = {
   subtitle: "Live train status and PNR",
@@ -126,9 +86,6 @@ export const LIMITS = {
   keywords: 100, // bytes, comma separated
   reviewNotes: 4000,
   whatsNew: 4000,
-  iapDisplayName: 35,
-  iapDescription: 55,
-  referenceName: 64,
 };
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -157,11 +114,6 @@ export function validateTexts(listing) {
   for (const k of ["description", "promotionalText", "reviewNotes", "keywords", "whatsNew"]) noEmDash(`listing.${k}`, listing[k]);
 
   check("subtitle", APP_INFO.subtitle, LIMITS.subtitle);
-  for (const p of [...IN_APP_PURCHASES, SUBSCRIPTION]) {
-    check(`${p.productId} display name`, p.displayName, LIMITS.iapDisplayName);
-    check(`${p.productId} description`, p.description, LIMITS.iapDescription);
-    check(`${p.productId} reference name`, p.referenceName, LIMITS.referenceName);
-  }
   return problems;
 }
 

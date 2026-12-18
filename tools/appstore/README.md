@@ -1,6 +1,6 @@
 # App Store Connect setup
 
-Scripts that set Trainy up in App Store Connect through the [App Store Connect API](https://developer.apple.com/documentation/appstoreconnectapi): bundle IDs and capabilities, the listing, price and availability, the three purchases, screenshots, and the review submission.
+Scripts that set Trainy up in App Store Connect through the [App Store Connect API](https://developer.apple.com/documentation/appstoreconnectapi): bundle IDs and capabilities, the listing, price and availability, screenshots, and the review submission.
 
 Every command reads what already exists and changes only what is missing or different, so running a command again is safe. `--dry-run` reads everything and prints the changes it would make, without making them.
 
@@ -35,12 +35,11 @@ node tools/appstore/index.js <command> [--dry-run] [options]
 | Command | What it does |
 |---|---|
 | `check` | Prints the app (id, name, bundle ID, primary locale), its versions and their states, the In-App Purchases and subscriptions, and review submissions. If Apple refuses a read because of a missing agreement, it prints Apple's error code. Read-only. |
-| `bundle-ids` | Makes sure `in.co.trainy.app` ("Trainy") and `in.co.trainy.app.widgets` ("Trainy Widgets") exist for iOS. Turns on Sign in with Apple (as the primary App ID), Push Notifications, App Groups and In-App Purchase for the app, and App Groups for the widgets. |
+| `bundle-ids` | Makes sure `in.co.trainy.app` ("Trainy") and `in.co.trainy.app.widgets` ("Trainy Widgets") exist for iOS. Turns on Sign in with Apple (as the primary App ID), Push Notifications and App Groups for the app, and App Groups for the widgets. |
 | `metadata` | Content rights (uses third-party content). App info: subtitle, privacy policy URL, categories Travel and Navigation. Age rating: every answer None or No, so 4+. Version 1.0: description, keywords and promotional text from `listing.json`, plus support URL, marketing URL, copyright and manual release. App Review contact and notes. Free price with India as the base territory, available in every territory. |
-| `iap --review-shot <png>` | Journey Pass (consumable, ₹49), Lifetime (non-consumable, ₹2,999) and the "Trainy Pro" group with the Season Ticket (1 year, ₹999, equalized prices for every territory). Covers prices, availability in all territories, the en-US name and description, review notes, Family Sharing off, and the review screenshot. |
 | `screenshots --dir <folder>` | Replaces the en-US screenshot sets of version 1.0 with the PNGs in the export folder, in file-name order (details below). `--header <png>` and `--search <png>` also place the product page header and search results artwork. |
-| `submit [--build N]` | Picks build N (or the newest VALID build), sets `usesNonExemptEncryption=false` if it's unset, and attaches the build to 1.0. Then it creates (or reuses) a review submission with the version and the purchases, and submits it. `--draft` stops before submitting, and `--version-only` leaves the purchases out. |
-| `status` | Shows build processing states, each version and its build, review submissions with their items, and the state of each purchase. Read-only. |
+| `submit [--build N]` | Attach the chosen build to the app version and submit it for review. `--draft` stops before submission. The CLI only adds the app version. |
+| `status` | Shows build processing states, each version and its build, review submissions with their items, and review status. Read-only. |
 
 Every command accepts `--version <x.y>` (default `1.0`).
 
@@ -50,11 +49,10 @@ Every command accepts `--version <x.y>` (default `1.0`).
 2. `bundle-ids`
 3. **In the web UI:** create the app record (Apps > + > New App, bundle ID `in.co.trainy.app`, primary language English (U.S.)). The API can't create apps.
 4. `metadata`
-5. `iap --review-shot review.png`. This needs the Paid Apps agreement (see below).
-6. `screenshots --dir "<export folder>"`
-7. Upload a build (the GitHub Actions Mac workflow), then run `status` until it shows `VALID`.
-8. **In the web UI:** fill in App Privacy. The API has no endpoint for it.
-9. `submit --draft`, check the draft, then `submit`.
+5. `screenshots --dir "<export folder>"`
+6. Upload a build (the GitHub Actions Mac workflow), then run `status` until it shows `VALID`.
+7. **In the web UI:** fill in App Privacy. The API has no endpoint for it.
+8. `submit --draft`, check the draft, then `submit`.
 
 ### Screenshot folders
 
@@ -73,10 +71,8 @@ The header and search results artwork go through the App Asset Library, which Ap
 - **App record.** There is no `POST /v1/apps`.
 - **App Group.** The identifier `group.in.co.trainy.app` can't be created through this API, and the API can't assign it to an App ID either. `bundle-ids` only turns on the App Groups capability. Create the group in the developer portal (Certificates, Identifiers & Profiles > Identifiers > App Groups) and assign it to both App IDs. Alternatively, Xcode automatic signing does both.
 - **App Privacy.** The data collection questions and the privacy "nutrition label" have no API.
-- **Agreements, tax and banking.** Paid In-App Purchases need the Paid Apps agreement to be active. The API has no agreements resource. When an agreement is missing, other calls fail with `FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED`, which `check` prints.
 - **EU trader status (Digital Services Act).** This is needed to be available in the EU. Declare it under Business.
 - **"Make available in new territories".** `metadata` turns it on when it creates the availability record. If a record already exists with it off, the API can't change it.
-- **First In-App Purchases.** Apple's [Managing In-App Purchases](https://developer.apple.com/documentation/appstoreconnectapi/managing-in-app-purchases) page says the first In-App Purchase must be submitted with an app version through appstoreconnect.apple.com. `submit` still tries to put the purchases in the same review submission as the version, using `inAppPurchaseVersion`, `subscriptionVersion` and `subscriptionGroupVersion` items. If Apple refuses, `submit` stops before submitting and prints the steps: open each purchase, click Add for Review, choose the existing draft, then Submit for Review.
 
 ## Tests
 

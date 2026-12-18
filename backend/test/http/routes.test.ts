@@ -9,6 +9,7 @@ import {
   ErrorEnvelopeSchema,
   HealthSchema,
   MetaSchema,
+  RunningTrainSchema,
   ShareSchema,
   StationStatsSchema,
   envelopeOf,
@@ -134,6 +135,22 @@ describe('GET /v1/stations/search', () => {
   it('rejects a query shorter than 2 characters', async () => {
     const { get } = start();
     expectError(await get('/v1/stations/search?q=n'), 400, 'bad_request');
+  });
+});
+
+describe('GET /v1/trains/running', () => {
+  it('lists only recently observed runs, once each, without ticket or route data', async () => {
+    const { get, clock } = start();
+    const path = '/v1/trains/running';
+    expect((await get(path)).body.data).toEqual([]);
+    await get('/v1/trains/12951');
+    await get('/v1/trains/12951');
+    await get('/v1/trains/12951?date=2026-12-10');
+    const { body } = await get(path);
+    expect(envelopeOf(RunningTrainSchema.array()).parse(body)).toEqual(body);
+    expect(body.data).toMatchObject([{ number: '12951', date: '2026-12-09', live: { nextStationCode: 'RTM' } }]);
+    clock.advance(20 * 60 * SECOND);
+    expect((await get(path)).body.data).toEqual([]);
   });
 });
 

@@ -207,6 +207,6 @@ function assembleLive(
     nextStationCode: next.code,
     description: live.description ?? fallbackDescription[live.status],
     updatedAt: live.updatedAt ?? toIstIso(liveFetchedAtMs),
-    estimated: live.estimated ?? false,
+    estimated: (live.estimated ?? false) || (live.status === 'running' && !hasPosition),
   };
 }

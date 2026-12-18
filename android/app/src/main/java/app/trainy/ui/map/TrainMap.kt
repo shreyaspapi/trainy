@@ -137,7 +137,7 @@ data class MapPin(val id: String, val title: String, val coordinate: Coordinate,
 }
 
 /**
- * A weather reading drawn on the map (Weather on the Map, a Pro layer): a soft
+ * A weather reading on the map draws a soft
  * circle in [color] when it rains ([level] > 0) and a small label with the
  * conditions' [icon]; a [stormy] one is drawn orange.
  */

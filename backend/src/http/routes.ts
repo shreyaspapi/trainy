@@ -134,6 +134,7 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
   // Station delay stats come only from data already fetched: no upstream request.
   const { stationStats } = deps;
   if (stationStats) {
+    app.get('/v1/trains/running', async () => fresh(stationStats.runningTrains()));
     app.get('/v1/stations/stats', async (request) => {
       const { window, region } = parseRequest(StationStatsQuery, request.query);
       return fresh(stationStats.stats(window, region));

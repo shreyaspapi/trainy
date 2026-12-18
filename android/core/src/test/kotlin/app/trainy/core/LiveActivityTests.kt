@@ -247,18 +247,18 @@ class PushRegistrationTests {
     }
 
     @Test
-    fun platformAccessIsSentPerTrip() {
+    fun platformPreferenceIsOnlySentAtDeviceLevel() {
         val trips = listOf(
-            DeviceTrip(trainNumber = "12951", date = "2026-12-09", fromCode = "MMCT", toCode = "NDLS", pnr = null, platform = true),
-            DeviceTrip(trainNumber = "12002", date = "2026-12-09", fromCode = "NDLS", toCode = "RKMP", pnr = null, platform = false),
+            DeviceTrip(trainNumber = "12951", date = "2026-12-09", fromCode = "MMCT", toCode = "NDLS", pnr = null),
+            DeviceTrip(trainNumber = "12002", date = "2026-12-09", fromCode = "NDLS", toCode = "RKMP", pnr = null),
         )
         val body = DeviceRegistration(
             environment = PushEnvironment.production, prefs = DevicePrefs(platform = true, delays = true, chart = false, arrival = false), trips = trips,
         )
         val obj = TrainyJson.encodeToJsonElement(DeviceRegistration.serializer(), body).jsonObject
         val list = obj["trips"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(setOf("trainNumber", "date", "fromCode", "toCode", "pnr", "platform"), list[0].keys)
-        assertEquals(listOf(true, false), list.map { it["platform"]?.jsonPrimitive?.booleanOrNull })
+        assertEquals(setOf("trainNumber", "date", "fromCode", "toCode", "pnr"), list[0].keys)
+        assertTrue(list.all { "platform" !in it })
     }
 
     @Test

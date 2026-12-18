@@ -252,7 +252,6 @@ struct LiveActivitiesPage: View {
             .tint(Color.green)
 
             SettingsFootnote("Trainy starts the Live Activity about 3 hours before departure, and its server keeps it current while the app is closed. You can also start one from a train's page with Live on Lock Screen.")
-            SettingsFootnote("Live Activities are part of Trainy Pro.")
         }
         .task { enabled = live.isEnabled }
         .onChange(of: scenePhase) { _, phase in
@@ -285,7 +284,7 @@ struct LockScreenWidgetsPage: View {
                     .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
             .buttonStyle(.plain)
-            SettingsFootnote("The widgets show the train in My Trains that is on its way, or the next one to leave. Live Activities are part of Trainy Pro.")
+            SettingsFootnote("The widgets show the train in My Trains that is on its way, or the next one to leave.")
         }
     }
 }

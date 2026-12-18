@@ -51,21 +51,16 @@ public struct DeviceTrip: Codable, Hashable, Sendable {
     public var fromCode: String
     public var toCode: String
     public var pnr: String?
-    /// Platform alerts (Pro) are unlocked for this train. The server sends
-    /// them only when this and `DevicePrefs.platform` are both true; left
-    /// out, it follows `DevicePrefs.platform`.
-    public var platform: Bool?
 
-    public init(trainNumber: String, date: String, fromCode: String, toCode: String, pnr: String?, platform: Bool? = nil) {
+    public init(trainNumber: String, date: String, fromCode: String, toCode: String, pnr: String?) {
         self.trainNumber = trainNumber
         self.date = date
         self.fromCode = fromCode
         self.toCode = toCode
         self.pnr = pnr
-        self.platform = platform
     }
 
-    private enum CodingKeys: String, CodingKey { case trainNumber, date, fromCode, toCode, pnr, platform }
+    private enum CodingKeys: String, CodingKey { case trainNumber, date, fromCode, toCode, pnr }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
@@ -75,7 +70,6 @@ public struct DeviceTrip: Codable, Hashable, Sendable {
         try container.encode(toCode, forKey: .toCode)
         // The contract says `"pnr": null` when there is none, not a missing key.
         try container.encode(pnr, forKey: .pnr)
-        try container.encodeIfPresent(platform, forKey: .platform)
     }
 }
 

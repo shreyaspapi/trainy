@@ -100,37 +100,6 @@ export const STATION_ROWS: Array<Array<{ code: string; status: "good" | "warn" |
   ],
 ];
 
-export const PRICING_PLANS = [
-  {
-    id: "journey",
-    name: "Journey Pass",
-    price: "₹49",
-    numericPrice: 49,
-    per: "/ one train",
-    desc: "Full Pro alerts, coach spot, and Live Activity for a single journey from booking to arrival.",
-    featured: false,
-  },
-  {
-    id: "season",
-    name: "Season Ticket",
-    price: "₹999",
-    numericPrice: 999,
-    per: "/ year",
-    badge: "BEST VALUE",
-    desc: "About ₹83 a month. Every train, platform alert, delay forecast, and full Passport all year.",
-    featured: true,
-  },
-  {
-    id: "lifetime",
-    name: "Lifetime",
-    price: "₹2,999",
-    numericPrice: 2999,
-    per: "/ once",
-    desc: "Pay once and keep Trainy Pro for every journey ahead. No renewals.",
-    featured: false,
-  },
-];
-
 export const FAQS = [
   {
     q: "Where does Trainy’s information come from?",
@@ -146,7 +115,7 @@ export const FAQS = [
   },
   {
     q: "How much does Trainy cost?",
-    a: "Live train tracking, map view, PNR lookup, and station search are free with zero ads. Optional Trainy Pro starts at ₹49 for a single Journey Pass, ₹999/year for a Season Ticket, or ₹2,999 once for Lifetime.",
+    a: "Everything is free on iPhone and Android. That includes platform and coach alerts, delay forecasts, weather, friend alerts and the full Passport. There are no ads, subscriptions or in-app purchases.",
   },
   {
     q: "Where can I download it?",

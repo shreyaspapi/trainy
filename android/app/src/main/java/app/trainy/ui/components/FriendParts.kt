@@ -157,8 +157,7 @@ fun FriendGroupLabel(text: String, modifier: Modifier = Modifier) {
 
 /**
  * A radio card inside a [FriendGroup] (iOS `LevelCard`): icon, title, grey
- * detail and a radio button. The chosen card is tinted. A [locked] card shows
- * a lock instead of the radio button (Pro only); [pro] adds the PRO tag.
+ * detail and a radio button. The chosen card is tinted.
  */
 @Composable
 fun FriendChoiceCard(
@@ -169,8 +168,6 @@ fun FriendChoiceCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    pro: Boolean = false,
-    locked: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -186,16 +183,11 @@ fun FriendChoiceCard(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, color = if (selected) scheme.primary else scheme.onSurface)
-                if (pro) {
-                    Spacer(Modifier.width(8.dp))
-                    ProTag()
-                }
             }
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
         }
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            if (locked) Icon(Icons.Rounded.Lock, "Trainy Pro", tint = scheme.onSurfaceVariant)
-            else RadioButton(selected = selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = scheme.primary))
+            RadioButton(selected = selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = scheme.primary))
         }
     }
 }

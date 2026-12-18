@@ -47,7 +47,13 @@ cd backend && npm test && npm run typecheck                       # backend
 TRAINY_CORE_ONLY=1 swift test --scratch-path ~/trainy-core-build   # core, in WSL
 ```
 
-With the backend running, add `TRAINY_BACKEND_URL=http://<address>:8787` to the second command. That also runs the tests that drive the app's client against the real server, which is what proves both sides agree on the JSON.
+With the sample backend running and `PNR_PREDICTION=on`, add `TRAINY_BACKEND_URL=http://<address>:8787` to the second command. That also runs the tests that drive the app's client against the real server, which is what proves both sides agree on the JSON.
+
+## Stations and running trains
+
+Tap the station icon on My Trains to search all active stations offline, check regional delays or explore recent train positions. Tap a station to open its board or a train to see its route. The 3D control shows a stylized train or platform over MapKit terrain. Dragging the map stops camera tracking.
+
+The station directory ships with the app. Rebuilding it with `backend/scripts/build-stations.mjs` also updates `Sources/Trainy/Stations.txt`. Stations without coordinates are searchable and have no map pin.
 
 ## Releasing to TestFlight
 
@@ -106,7 +112,7 @@ Give the extension's App ID the capabilities its entitlements file asks for (ste
 
 ## App Store Connect
 
-`tools/appstore` sets up the App Store record through the App Store Connect API: bundle IDs, listing, price and availability, the In-App Purchases, screenshots and the review submission. Each command only changes what differs, and `--dry-run` shows the plan first.
+`tools/appstore` sets up the App Store record through the App Store Connect API: bundle IDs, listing, price and availability, screenshots and the review submission. Each command only changes what differs, and `--dry-run` shows the plan first.
 
 ```sh
 cd tools/appstore && npm install

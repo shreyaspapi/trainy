@@ -15,7 +15,6 @@ struct HomeView: View {
     // screen changes shape (rotation, unfolding) and would close its sheet.
     @State private var detailSheet: DetailSheet?
     @State private var removing: Trip?
-    @State private var showPro = false
     @Environment(\.panelLayout) private var layout
 
     private var trips: [Trip] { store.trips }
@@ -37,7 +36,7 @@ struct HomeView: View {
                 PanelScaffold(collapsed: 0.56) {
                     TrainDetailHeader(trip: trip, onClose: close)
                 } panel: {
-                    TrainDetailPanel(trip: trip, onOpen: { detailSheet = $0 }, onPro: { showPro = true })
+                    TrainDetailPanel(trip: trip, onOpen: { detailSheet = $0 })
                 }
                 .id(trip.id)
                 // The side column cross-fades in place; the iPhone sheet rises.
@@ -50,14 +49,12 @@ struct HomeView: View {
                 TrainActionBar(
                     trip: trip,
                     onOpen: { detailSheet = $0 },
-                    onRemove: { removing = trip },
-                    onPro: { showPro = true }
+                    onRemove: { removing = trip }
                 )
                 .panelFooter(layout)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .fullScreenCoverOnPhone(isPresented: $showPro) { TrainyProView(tripID: selectedID) }
         .sensoryFeedback(.selection, trigger: selectedID)
         .onChange(of: tripSet) { _, _ in
             // The open train was removed, or it arrived and moved to the Passport.

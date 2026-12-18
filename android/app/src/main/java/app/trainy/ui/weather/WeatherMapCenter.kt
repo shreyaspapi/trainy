@@ -48,7 +48,7 @@ object WeatherMapCenter {
         prefs.registerOnSharedPreferenceChangeListener(listener)
     }
 
-    /** The layer the user picked, remembered across launches. Pro only; the caller checks membership. */
+    /** The layer the user picked, remembered across launches. */
     var layer: WeatherLayer
         get() = chosen
         set(value) {

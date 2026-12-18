@@ -2,7 +2,6 @@
 
 import { indexIncluded, relId } from "../lib/client.js";
 import { findApp, listVersions, versionState } from "../lib/app.js";
-import { findProductVersions } from "../lib/products.js";
 
 export async function status({ api, log }) {
   const app = await findApp(api);
@@ -39,11 +38,5 @@ export async function status({ api, log }) {
         .map(([k, r]) => `${k} ${/** @type {any} */ (r).data.id}`);
       log(`    item ${it.attributes?.state ?? "?"}  ${kinds.join(", ") || it.id}`);
     }
-  }
-
-  log("Purchases:");
-  for (const p of await findProductVersions(api, app.id)) {
-    if (p.missing) log(`  ${p.label}: not created`);
-    else log(`  ${p.label}: ${p.productState ?? ""}${p.productState ? ", " : ""}metadata version ${p.version?.attributes?.version ?? "-"} ${p.version?.attributes?.state ?? "none"}`);
   }
 }

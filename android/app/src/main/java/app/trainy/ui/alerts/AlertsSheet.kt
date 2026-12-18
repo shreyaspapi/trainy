@@ -145,7 +145,7 @@ private fun AlertsHome(onOpen: (AlertsPage) -> Unit) {
             )
         }
         Text(
-            "Trainy sends these as notifications, even when the app is closed. Platform alerts and the Live Update are part of Trainy Pro.",
+            "Trainy sends these as notifications, even when the app is closed.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),

@@ -70,6 +70,9 @@ export const STATION_ROWS = \`${body}\`;
 `;
 const target = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'stations.generated.ts');
 writeFileSync(target, out);
+// Ship the active subset with the iPhone app for offline map browsing.
+const activeRows = body.split('\n').filter(line => line.endsWith('|1')).map(line => line.slice(0, -2));
+writeFileSync(join(dirname(target), '../../../Sources/Trainy/Stations.txt'), activeRows.join('\n') + '\n');
 console.log(
   `wrote ${sorted.length} station codes (${count((row) => row.active)} active), ${count((row) => row.lat !== null)} with coordinates ` +
     `(${count((row) => row.active && row.lat !== null)} of the active ones) to ${target}`,

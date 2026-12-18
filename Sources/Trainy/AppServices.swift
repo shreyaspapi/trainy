@@ -24,10 +24,7 @@ enum AppServices {
             _ = (store.hasLoaded, store.refreshFailed)
             _ = (store.notifyPlatform, store.notifyDelays, store.notifyChart, store.notifyArrival, store.notifyJourney)
             _ = (store.friendAlertDefault, store.friendAlertLevels, store.friends.count, store.wakeAlarm)
-            // Pro turns friends set to Everything from the basics to everything,
-            // even for someone with no trains of their own.
-            _ = store.isProMember
-            for trip in store.trips { _ = store.hasPro(tripID: trip.id) }
+            _ = store.trips
         } onChange: {
             Task { @MainActor in observe(store) }
         }

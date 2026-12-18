@@ -49,8 +49,6 @@ export const LIVE_ACTIVITY_MAX_MS = 2 * DAY_MS;
 
 export interface DeviceTripInput extends PushTrip {
   pnr: string | null;
-  /** Platform alerts unlocked for this trip (Pro). Left out, it follows `prefs.platform`. */
-  platform?: boolean | undefined;
 }
 
 /** A friend's journey to alert about (see `FriendAlertLevelSchema`). */
@@ -164,7 +162,6 @@ export class PushService {
         fromCode: trip.fromCode,
         toCode: trip.toCode,
         pnr: trip.pnr,
-        platform: trip.platform ?? input.prefs.platform,
         notified,
       });
     }

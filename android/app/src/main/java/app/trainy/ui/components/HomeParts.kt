@@ -60,7 +60,7 @@ import java.time.Instant
 import kotlin.math.PI
 import kotlin.math.sin
 
-// Shared pieces of the Home & train screens (iOS HomeView.swift, ProGate.swift,
+// Shared pieces of the Home & train screens (iOS HomeView.swift,
 // SwipeToDelete.swift and the Trip helpers of TrainDetailView.swift).
 
 // MARK: Trip helpers
@@ -126,50 +126,6 @@ fun WavyProgress(progress: Float, modifier: Modifier = Modifier) {
         }
         // The stop indicator at the end of the line.
         drawCircle(wave, radius = dot, center = Offset(size.width - dot, mid))
-    }
-}
-
-// MARK: Pro
-
-/**
- * Stands in for a locked Pro section: what it is, one line on what it
- * gives, and a button that opens Trainy Pro.
- */
-@Composable
-fun ProTeaser(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, TrainyColors.Yellow.copy(alpha = 0.25f), shape)
-            .clickable(onClickLabel = "Open Trainy Pro", onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "$title, Trainy Pro. $detail" }
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(TrainyColors.Yellow),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = TrainyColors.OnYellow, modifier = Modifier.size(20.dp)) }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
-            }
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            "Pro",
-            modifier = Modifier.clip(CircleShape).background(TrainyColors.Yellow).padding(horizontal = 12.dp, vertical = 6.dp),
-            color = TrainyColors.OnYellow,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-        )
     }
 }
 

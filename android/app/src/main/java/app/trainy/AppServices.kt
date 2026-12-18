@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 /**
  * Plugs the services (push, live updates, widgets, wake alarms, calendar)
  * into the store so they follow its changes. Port of the iOS `AppServices`:
- * each runs again whenever the trains, a load, the alert switches or Pro change.
+ * each runs again whenever the trains, a load or the alert switches change.
  */
 object AppServices {
     private var started = false
@@ -51,11 +51,6 @@ object AppServices {
 
             override suspend fun forgetDevice(store: AppStore) = PushCenter.forgetDevice()
         })
-
-        // Pro bought, restored or expired: platform alerts and Live Updates follow it.
-        scope.launch {
-            snapshotFlow { store.purchases.access }.distinctUntilChanged().drop(1).collect { observe(app, store) }
-        }
 
         // iOS `scenePhase == .active`: notifications or calendar access may have changed in Settings.
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {

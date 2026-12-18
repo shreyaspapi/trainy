@@ -85,7 +85,6 @@ import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.CloseButton
 import app.trainy.ui.components.Overline
 import app.trainy.ui.components.PlatformBadge
-import app.trainy.ui.components.ProTeaser
 import app.trainy.ui.components.WavyProgress
 import app.trainy.ui.components.boardStationCode
 import app.trainy.ui.components.coachPosition
@@ -148,12 +147,10 @@ fun TrainDetailHeader(trip: Trip, onClose: () -> Unit, modifier: Modifier = Modi
  * train usually runs, where your coach is, and the full timetable.
  *
  * @param onOpen opens one of the detail screens; [HomeView] presents it.
- * @param onPro opens Trainy Pro for this train, from a locked section.
  */
 @Composable
-fun TrainDetailPanel(trip: Trip, onOpen: (DetailSheet) -> Unit, onPro: () -> Unit, modifier: Modifier = Modifier) {
+fun TrainDetailPanel(trip: Trip, onOpen: (DetailSheet) -> Unit, modifier: Modifier = Modifier) {
     val store = LocalAppStore.current
-    val pro = store.hasPro(tripID = trip.id)
     var punctuality by remember(trip.number) { mutableStateOf<Punctuality?>(null) }
 
     LaunchedEffect(trip.number) {
@@ -167,7 +164,7 @@ fun TrainDetailPanel(trip: Trip, onOpen: (DetailSheet) -> Unit, onPro: () -> Uni
 
     Column(modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StatusCard(trip, punctuality, onOpen)
-        LiveUpdateControl(trip, onPro)
+        LiveUpdateControl(trip)
         Ends(trip, onOpen)
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val open = { onOpen(if (trip.hasTicket) DetailSheet.Ticket else DetailSheet.AddPNR) }
@@ -189,27 +186,9 @@ fun TrainDetailPanel(trip: Trip, onOpen: (DetailSheet) -> Unit, onPro: () -> Uni
                 modifier = Modifier.weight(1f),
             )
         }
-        if (pro) {
             StandCard(trip) { onOpen(DetailSheet.Boarding) }
-        } else {
-            ProTeaser(
-                icon = Icons.Rounded.Place,
-                title = "Where to stand",
-                detail = "Your coach's spot on the platform, so you wait at the right door.",
-                onClick = onPro,
-            )
-        }
         GoodToKnow(trip, punctuality, onOpen)
-        if (pro) {
             ForecastCard(trip, punctuality) { onOpen(DetailSheet.Punctuality) }
-        } else {
-            ProTeaser(
-                icon = Icons.Rounded.BarChart,
-                title = "Arrival forecast",
-                detail = "How late ${trip.number} is likely to be, from its recent runs.",
-                onClick = onPro,
-            )
-        }
         WhereIsMyTrain(trip)
         Timetable(trip, onOpen)
     }

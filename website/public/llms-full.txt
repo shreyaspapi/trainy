@@ -28,14 +28,9 @@ Passengers can follow any Indian Railways train by 10-digit PNR number, 5-digit 
 
 ---
 
-## 3. Pricing & Plans (Indian Rupees, INR)
+## 3. Pricing
 
-| Plan | Price | Billing | Included |
-| :--- | :--- | :--- | :--- |
-| Free | ₹0 | Forever | Live train tracking, India live map, PNR lookup, station search, zero ads |
-| Journey Pass | ₹49 | One train | Full Trainy Pro alerts, coach spot, delay forecast, and Live Activity for a single journey |
-| Season Ticket (Best Value) | ₹999 | Per year (~₹83/mo) | Unlimited journeys, instant platform alerts, delay forecasts, Lock Screen Live Activities, Friends, and full Passport |
-| Lifetime | ₹2,999 | One-time | Permanent access to every Trainy Pro feature with no recurring renewals |
+All features are free, with no ads, subscriptions or in-app purchases.
 
 ---
 
@@ -51,7 +46,7 @@ A: No. Trainy is an independent iPhone application built for Indian Railways tra
 A: Trainy is private by default and requires no user account. Your trips, PNR history, and Passport stay on your iPhone.
 
 ### Q: How much does Trainy cost?
-A: Core train tracking is free with zero ads. Optional Trainy Pro plans start at ₹49 for a single Journey Pass, ₹999/year for a Season Ticket, or ₹2,999 once for Lifetime access.
+A: Every feature is free. There are no ads, subscriptions or in-app purchases.
 
 ### Q: Where can I download Trainy?
 A: Trainy is on the App Store for iPhone (iOS 26 or later), free to download: https://apps.apple.com/us/app/trainy-indian-rail-tracker/id6845614058
