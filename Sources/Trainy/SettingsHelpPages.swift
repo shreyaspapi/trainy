@@ -190,6 +190,11 @@ struct WhatsNewPage: View {
     }
 
     private let items: [Item] = [
+        Item(symbol: "gift.fill", title: "Free for everyone", detail: "Every feature, including platform and coach alerts, is now free. No purchases, no ads."),
+        Item(symbol: "map.fill", title: "Stations and running trains", detail: "Explore every station on the map, see which ones are running late, and find trains moving right now."),
+        Item(symbol: "cube.fill", title: "Ride in 3D", detail: "Take a running train for a ride through a miniature 3D landscape, and collect tickets on the way."),
+        Item(symbol: "view.3d", title: "3D trains on the map", detail: "Trains point the way they are heading. Tap 3D to see yours as a model on the tilted map."),
+        Item(symbol: "circle.grid.3x3.fill", title: "Calmer station map", detail: "Zoomed out, stations show as soft dots that stay in place as you move the map."),
         Item(symbol: "rectangle.on.rectangle", title: "New widgets and Live Activity", detail: "Redesigned, with your platform, coach and next stop easier to read."),
         Item(symbol: "person.2.fill", title: "Friends tab", detail: "Your friends' trains in one place, with alerts you choose for each friend."),
         Item(symbol: "trophy.fill", title: "Passport leaderboard", detail: "See how your travel compares with your friends', and share your Passport."),
@@ -204,7 +209,7 @@ struct WhatsNewPage: View {
     ]
 
     var body: some View {
-        SettingsPageScaffold(title: "What's New", intro: "Version 1.1.2") {
+        SettingsPageScaffold(title: "What's New", intro: "Version 1.1.3") {
             Card(spacing: 16) {
                 ForEach(items) { item in
                     HStack(alignment: .top, spacing: 14) {
