@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 export const BUNDLE_ID = "in.co.trainy.app";
 export const WIDGETS_BUNDLE_ID = "in.co.trainy.app.widgets";
 export const PLATFORM = "IOS";
-export const DEFAULT_VERSION = "1.1.2";
+export const DEFAULT_VERSION = "1.1.3";
 export const LOCALE = "en-US";
 export const BASE_TERRITORY = "IND";
 
