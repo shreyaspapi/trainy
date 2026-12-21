@@ -819,6 +819,7 @@ struct AddTrainContent: View {
         }
         // A journey that's already over goes straight to the Passport.
         if store.goesToPassport(pending) { return added ? "In Your Passport" : "Add to Passport" }
+        if !added, store.addsBooking(pending) { return "Add Booking to This Train" }
         return added ? "In My Trains" : "Add to My Trains"
     }
 

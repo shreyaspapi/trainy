@@ -377,6 +377,7 @@ private fun addTitle(store: AppStore, pending: PendingTrip, forFriend: Boolean, 
     }
     // A journey that's already over goes straight to the Passport.
     if (store.goesToPassport(pending)) return if (added) "In Your Passport" else "Add to Passport"
+    if (!added && store.addsBooking(pending)) return "Add booking to this train"
     return if (added) "In My Trains" else "Add to My Trains"
 }
 

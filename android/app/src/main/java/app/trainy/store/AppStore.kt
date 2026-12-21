@@ -919,7 +919,19 @@ class AppStore(context: Context) {
     /** The last data loaded for a saved train (for the live update and widget). */
     fun train(tripID: String): TrainDTO? = fetched[tripID]?.train
 
-    fun isFollowing(pending: PendingTrip): Boolean = trips.any { it.id == pending.trip.id }
+    /**
+     * True when the train is in My Trains and, for a booking, already has this
+     * PNR. A PNR found for a train followed without one is still added.
+     */
+    fun isFollowing(pending: PendingTrip): Boolean {
+        if (trips.none { it.id == pending.trip.id }) return false
+        val pnr = pending.saved.pnr ?: return true
+        return saved.any { it.id == pending.saved.id && it.pnr == pnr }
+    }
+
+    /** True when adding `pending` puts its booking on a train already in My Trains. */
+    fun addsBooking(pending: PendingTrip): Boolean =
+        pending.saved.pnr != null && !isFollowing(pending) && trips.any { it.id == pending.trip.id }
 
     /** True when adding `pending` puts it in the Passport rather than My Trains (an old booking). */
     fun goesToPassport(pending: PendingTrip): Boolean {

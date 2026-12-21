@@ -227,6 +227,7 @@ fun CoffeeCard(modifier: Modifier = Modifier) {
 private class NewItem(val icon: ImageVector, val title: String, val detail: String)
 
 private val newItems = listOf(
+    NewItem(Icons.Rounded.ConfirmationNumber, "PNR on a train you follow", "Adding your PNR to a train already in My Trains now saves your booking, coach and seat."),
     NewItem(Icons.Rounded.CardGiftcard, "Free for everyone", "Every feature, including platform and coach alerts and Live Updates, is now free. No purchases, no ads."),
     NewItem(Icons.Rounded.NotificationsActive, "Live Update from the train page", "Start or stop a train's live notification right from its page."),
     NewItem(Icons.Rounded.Alarm, "Alarms survive a restart", "Wake-up alarms are set again after your phone restarts or the app updates."),
@@ -247,7 +248,7 @@ private val newItems = listOf(
 
 @Composable
 fun WhatsNewPage() {
-    SettingsPage(intro = "Version 1.1.3") {
+    SettingsPage(intro = "Version 1.1.4") {
         TrainyCard(shape = cardShape) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 for (item in newItems) {

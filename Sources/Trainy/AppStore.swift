@@ -843,8 +843,17 @@ final class AppStore {
     /// The last data loaded for a saved train (for the Live Activity and widget).
     func train(for tripID: String) -> TrainDTO? { fetched[tripID]?.train }
 
+    /// True when the train is in My Trains and, for a booking, already has
+    /// this PNR. A PNR found for a train followed without one is still added.
     func isFollowing(_ pending: PendingTrip) -> Bool {
-        trips.contains { $0.id == pending.trip.id }
+        guard trips.contains(where: { $0.id == pending.trip.id }) else { return false }
+        guard let pnr = pending.saved.pnr else { return true }
+        return saved.contains { $0.id == pending.saved.id && $0.pnr == pnr }
+    }
+
+    /// True when adding `pending` puts its booking on a train already in My Trains.
+    func addsBooking(_ pending: PendingTrip) -> Bool {
+        pending.saved.pnr != nil && !isFollowing(pending) && trips.contains { $0.id == pending.trip.id }
     }
 
     /// A train that arrived more than three hours ago leaves My Trains for the Passport.
