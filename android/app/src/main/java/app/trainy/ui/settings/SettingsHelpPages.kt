@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.ConfirmationNumber
@@ -226,6 +227,7 @@ fun CoffeeCard(modifier: Modifier = Modifier) {
 private class NewItem(val icon: ImageVector, val title: String, val detail: String)
 
 private val newItems = listOf(
+    NewItem(Icons.Rounded.CardGiftcard, "Free for everyone", "Every feature, including platform and coach alerts and Live Updates, is now free. No purchases, no ads."),
     NewItem(Icons.Rounded.NotificationsActive, "Live Update from the train page", "Start or stop a train's live notification right from its page."),
     NewItem(Icons.Rounded.Alarm, "Alarms survive a restart", "Wake-up alarms are set again after your phone restarts or the app updates."),
     NewItem(Icons.Rounded.Settings, "Settings from your profile", "Open Settings from your profile, and your alerts from My Trains."),
@@ -245,7 +247,7 @@ private val newItems = listOf(
 
 @Composable
 fun WhatsNewPage() {
-    SettingsPage(intro = "Version 1.1.2") {
+    SettingsPage(intro = "Version 1.1.3") {
         TrainyCard(shape = cardShape) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 for (item in newItems) {
