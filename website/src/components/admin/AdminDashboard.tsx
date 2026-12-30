@@ -65,6 +65,17 @@ interface AdminStats {
   builds: Array<{ build: string; clients: number }>;
   recentShares: Array<{ name: string; createdAt: string; updatedAt: string; trips: number; followers: number; passport: boolean }>;
   recentDevices: Array<{ platform: string; createdAt: string; updatedAt: string; trips: number; friendTrips: number; validated: boolean }>;
+  /** Missing from a server that has not been updated yet. */
+  accounts?: Array<{
+    name: string;
+    platform: "ios" | "android";
+    createdAt: string;
+    lastUsedAt: string;
+    trips: number;
+    pastTrips: number;
+    friends: number;
+    sharing: boolean;
+  }>;
   providers: Array<{ name: string; budget: { used: number; limit: number } | null; circuit: "closed" | "open" | "half_open" }>;
 }
 
@@ -458,6 +469,57 @@ function Stats({ stats }: { stats: AdminStats }) {
           </CardContent>
         </Card>
       </div>
+
+      {stats.accounts && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Signed-in accounts</CardTitle>
+            <CardDescription>
+              {stats.accounts.length === totals.accounts
+                ? `All ${totals.accounts}, newest first.`
+                : `The newest ${stats.accounts.length} of ${totals.accounts}.`}{" "}
+              The name is the one they typed into the app. Trainy never collects email addresses.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Signed in on</TableHead>
+                  <TableHead className="hidden sm:table-cell">Joined</TableHead>
+                  <TableHead>Last active</TableHead>
+                  <TableHead className="text-right">Trains</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">Past trips</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">Friends</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {stats.accounts.map((account, i) => (
+                  <TableRow key={`${account.createdAt}-${i}`}>
+                    <TableCell className="max-w-48 truncate">
+                      {account.name || <span className="text-muted-foreground">No name</span>}
+                      {account.sharing && (
+                        <Badge variant="secondary" className="ml-2">
+                          Sharing
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{account.platform === "android" ? "Android" : "iPhone"}</Badge>
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground sm:table-cell">{when(account.createdAt)}</TableCell>
+                    <TableCell className="text-muted-foreground">{when(account.lastUsedAt)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{account.trips}</TableCell>
+                    <TableCell className="hidden text-right tabular-nums sm:table-cell">{account.pastTrips}</TableCell>
+                    <TableCell className="hidden text-right tabular-nums sm:table-cell">{account.friends}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

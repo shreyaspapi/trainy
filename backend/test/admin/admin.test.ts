@@ -45,10 +45,9 @@ describe('UsageTracker', () => {
 });
 
 describe('admin stats', () => {
-  it('counts accounts, devices and shares by day and activity', () => {
-    const now = Date.parse('2026-12-12T12:00:00+05:30');
-    const stats = buildAdminStats({
-      now,
+  const twoAccounts = () =>
+    buildAdminStats({
+      now: Date.parse('2026-12-12T12:00:00+05:30'),
       accounts: [
         {
           id: '00000000-0000-4000-8000-000000000001',
@@ -59,6 +58,23 @@ describe('admin stats', () => {
           clientId: 'in.co.trainy.app',
           data: null,
           dataUpdatedAt: null,
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000002',
+          appleSub: 'y',
+          createdAt: '2026-12-11T10:00:00+05:30',
+          sessions: [],
+          appleRefreshToken: 'secret-refresh-token',
+          clientId: 'in.co.trainy.web',
+          data: {
+            name: ' Asha ',
+            savedTrips: [{ trainNumber: '12951', date: '2026-12-12', pnr: '8524631907' }],
+            friendCodes: ['ABC234', 'DEF567'],
+            friendTrains: [],
+            pastTrips: [{}, {}, {}],
+            myShare: null,
+          },
+          dataUpdatedAt: '2026-12-11T10:05:00+05:30',
         },
       ],
       devices: [
@@ -80,13 +96,28 @@ describe('admin stats', () => {
       shares: [],
       usage: { '2026-12-12': { clients: 5, requests: 40, platforms: { ios: 4, android: 1 }, builds: { 'ios 9': 4, 'android unknown': 1 } } },
       providers: [],
+      androidClientId: 'in.co.trainy.web',
     });
-    expect(stats.totals).toMatchObject({ accounts: 1, devices: 1, iosDevices: 1, validatedDevices: 1, startTokens: 1 });
+
+  it('counts accounts, devices and shares by day and activity', () => {
+    const stats = twoAccounts();
+    expect(stats.totals).toMatchObject({ accounts: 2, devices: 1, iosDevices: 1, validatedDevices: 1, startTokens: 1 });
     expect(stats.active).toMatchObject({ accounts1d: 1, devices1d: 1, clientsToday: 5, clientsPeak7d: 5, trackedDays: 1 });
     expect(stats.daily).toHaveLength(30);
     expect(stats.daily.at(-1)).toMatchObject({ date: '2026-12-12', newDevices: 1, clients: 5, ios: 4, android: 1 });
     expect(stats.daily.find((d) => d.date === '2026-12-10')?.newAccounts).toBe(1);
     expect(stats.builds[0]).toEqual({ build: 'ios 9', clients: 4 });
+  });
+
+  it('lists accounts by name, newest first, without Apple IDs, tokens or PNRs', () => {
+    const stats = twoAccounts();
+    expect(stats.accounts).toEqual([
+      { name: 'Asha', platform: 'android', createdAt: '2026-12-11T10:00:00+05:30', lastUsedAt: '2026-12-11T10:00:00+05:30', trips: 1, pastTrips: 3, friends: 2, sharing: false },
+      { name: '', platform: 'ios', createdAt: '2026-12-10T21:03:00+05:30', lastUsedAt: '2026-12-12T09:00:00+05:30', trips: 0, pastTrips: 0, friends: 0, sharing: false },
+    ]);
+    const text = JSON.stringify(stats);
+    for (const secret of ['secret-refresh-token', '8524631907', 'ABC234', '00000000-0000-4000-8000-000000000002', 'f'.repeat(64)]) expect(text).not.toContain(secret);
+    expect(text).not.toContain('appleSub');
   });
 });
 
