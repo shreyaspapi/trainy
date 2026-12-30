@@ -259,6 +259,7 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
             shares: await shareRepository.list(),
             usage: usage.snapshot(),
             providers: router.status(),
+            androidClientId: config.apple.services?.id,
           }),
       }
     : undefined;
