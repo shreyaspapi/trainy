@@ -206,6 +206,8 @@ describe('PushWatcher alerts', () => {
       pushType: 'alert',
       topic: 'in.co.trainy.app',
       priority: 10,
+      expiresAt: Date.parse(at('2026-12-09T17:35:00')),
+      collapseId: expect.stringMatching(/^[0-9a-f]{32}$/),
       payload: {
         aps: {
           alert: { title: '12951 Mumbai Rajdhani', body: 'Platform 5 at Mumbai Central' },
@@ -224,6 +226,8 @@ describe('PushWatcher alerts', () => {
     s.clock.advance(5 * MINUTE);
     await s.watcher.tick();
     expect(s.sender.bodies()).toEqual(['Platform 5 at Mumbai Central', 'Platform changed to 6 at Mumbai Central']);
+    // The new platform takes the old one's place on the phone.
+    expect(s.sender.sent[1]!.collapseId).toBe(s.sender.sent[0]!.collapseId);
   });
 
   it('does not announce a platform before there is a live reading', async () => {
@@ -379,6 +383,19 @@ describe('PushWatcher alerts', () => {
   });
 });
 
+describe('PushWatcher when sending fails', () => {
+  it('keeps an alert that failed because our own key was refused, and logs why', async () => {
+    const s = setup({ now: '2026-12-09T16:35:00', live: notStarted('5') });
+    await s.register(TOKEN_A);
+    s.sender.respond = () => ({ ok: false, status: 403, reason: 'InvalidProviderToken', unregistered: false });
+    expect(await s.watcher.tick()).toMatchObject({ alerts: 0, failed: 1, failures: { InvalidProviderToken: 1 } });
+    expect(s.logger.warn).toHaveBeenCalledWith(expect.objectContaining({ failures: { InvalidProviderToken: 1 } }), 'push tick');
+    s.sender.respond = () => ({ ok: true });
+    s.clock.advance(MINUTE);
+    expect(await s.watcher.tick()).toMatchObject({ alerts: 1, failed: 0 });
+  });
+});
+
 describe('PushWatcher budget', () => {
   it('reads each run once per tick for every device and Live Activity on it, and the live status only when it is due', async () => {
     const s = setup({ now: '2026-12-09T22:10:00', live: running(0) });
@@ -433,7 +450,7 @@ describe('PushWatcher budget', () => {
     await s.register(TOKEN_A);
     s.watcher.start();
     s.watcher.start();
-    expect(await s.watcher.tick()).toEqual({ runs: 0, alerts: 0, liveActivityUpdates: 0, liveActivityStarts: 0, failed: 0, removed: 0, skippedRuns: 0 });
+    expect(await s.watcher.tick()).toEqual({ runs: 0, alerts: 0, liveActivityUpdates: 0, liveActivityStarts: 0, failed: 0, removed: 0, skippedRuns: 0, failures: {} });
     s.watcher.stop();
     expect(s.provider.getTimetable).not.toHaveBeenCalled();
     expect(s.logger.info).toHaveBeenCalledTimes(1);
@@ -466,6 +483,7 @@ describe('PushWatcher Live Activities', () => {
       pushType: 'liveactivity',
       topic: 'in.co.trainy.app.push-type.liveactivity',
       priority: 10,
+      expiresAt: (now + 30 * 60) * 1000,
       payload: {
         aps: {
           timestamp: now,
@@ -1027,6 +1045,8 @@ describe("PushWatcher friends' trains", () => {
         pushType: 'alert',
         topic: 'in.co.trainy.app',
         priority: 10,
+        expiresAt: Date.parse(at('2026-12-10T20:45:00')),
+        collapseId: expect.stringMatching(/^[0-9a-f]{32}$/),
         payload: {
           aps: {
             alert: { title: "Aarav's train has arrived", body: '12951 Mumbai Rajdhani reached New Delhi at 08:41, 9 min late.' },

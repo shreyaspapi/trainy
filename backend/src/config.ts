@@ -93,6 +93,8 @@ const EnvSchema = z.object({
   RAILRADAR_PER_MINUTE: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(300)),
   RAILRADAR_PACE_BURST: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).optional()),
   IRCTCDEV_API_KEY: z.preprocess(blankAsUnset, z.string().trim().optional()),
+  /** A second key, used together with the first: each has its own `IRCTCDEV_MONTHLY_BUDGET` and rate limits. */
+  IRCTCDEV_API_KEY_2: z.preprocess(blankAsUnset, z.string().trim().optional()),
   IRCTCDEV_BASE_URL: z.preprocess(blankAsUnset, z.url().default('https://api.irctc.dev')),
   IRCTCDEV_MONTHLY_BUDGET: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).default(10_000)),
   IRCTCDEV_TIMEOUT_MS: z.preprocess(blankAsUnset, z.coerce.number().int().min(100).max(60_000).default(5000)),
@@ -103,7 +105,7 @@ const EnvSchema = z.object({
     Object.keys(ORDER_OVERRIDES).map((name) => [`PROVIDER_ORDER_${name}`, z.preprocess(blankAsUnset, providerList.optional())]),
   ),
   /** How often each hub station board is read for the station delay board, in minutes; 0 turns it off. */
-  STATION_POLL_CYCLE_MINUTES: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).max(10_080).default(180)),
+  STATION_POLL_CYCLE_MINUTES: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).max(10_080).default(720)),
   /** Comma-separated station codes to poll instead of the built-in hubs. */
   STATION_POLL_STATIONS: z.preprocess(blankAsUnset, z.string().trim().optional()),
   PROVIDER_ENRICH: z.preprocess(blankAsUnset, z.enum(['true', 'false', '1', '0']).default('true')),
@@ -174,9 +176,10 @@ export interface Config {
    */
   paceBurst: number | undefined;
   irctcdev: {
-    /** `undefined` leaves irctc.dev out. */
-    apiKey: string | undefined;
+    /** Empty leaves irctc.dev out. Several are used together, each within the limits below. */
+    apiKeys: string[];
     baseUrl: string;
+    /** Per key. */
     monthlyBudget: number;
     timeoutMs: number;
     /** Requests allowed in any minute; 0 means no cap. */
@@ -261,7 +264,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     upstreamPerMinute: values.RAILRADAR_PER_MINUTE,
     paceBurst: values.RAILRADAR_PACE_BURST,
     irctcdev: {
-      apiKey: values.IRCTCDEV_API_KEY,
+      apiKeys: [...new Set([values.IRCTCDEV_API_KEY, values.IRCTCDEV_API_KEY_2].filter((key) => key !== undefined))],
       baseUrl: values.IRCTCDEV_BASE_URL,
       monthlyBudget: values.IRCTCDEV_MONTHLY_BUDGET,
       timeoutMs: values.IRCTCDEV_TIMEOUT_MS,

@@ -27,6 +27,7 @@ import type { ProviderName } from './domain/contract.js';
 import { DAY_MS, systemClock, type Clock } from './domain/time.js';
 import type { AppDeps } from './http/app.js';
 import { IrctcDevClient } from './providers/irctcdev/client.js';
+import { IrctcDevKeyPool } from './providers/irctcdev/keyPool.js';
 import { IrctcDevProvider } from './providers/irctcdev/IrctcDevProvider.js';
 import type { Capability } from './providers/RailProvider.js';
 import { RailRadarClient } from './providers/railradar/client.js';
@@ -77,7 +78,7 @@ export interface ContainerOverrides {
 /** The providers to use, in order: keyed real providers from `PROVIDER_ORDER`, else the sample one. */
 export function resolveProviderOrder(config: Config): ProviderName[] {
   const keyed: Record<ProviderName, boolean> = {
-    irctcdev: Boolean(config.irctcdev.apiKey),
+    irctcdev: config.irctcdev.apiKeys.length > 0,
     railradar: Boolean(config.railradarApiKey),
     sample: false,
   };
@@ -122,22 +123,28 @@ export function createContainer(config: Config, overrides: ContainerOverrides = 
   // To add a provider, implement RailProvider, give it a budget here and a name in PROVIDER_ORDER.
   const build: Record<ProviderName, () => RoutedProvider> = {
     irctcdev: () => {
-      const budget = budgetFor({
-        limit: config.irctcdev.monthlyBudget,
-        perMinute: config.irctcdev.perMinute,
-        paceBurst: config.irctcdev.paceBurst,
-        store: overrides.budgetStores?.irctcdev ?? new JsonFileBudgetStore(join(config.dataDir, 'budget-irctcdev.json')),
+      const keys = config.irctcdev.apiKeys.map((apiKey, index) => {
+        // The first key keeps the file it always had.
+        const file = index === 0 ? 'budget-irctcdev.json' : `budget-irctcdev-${index + 1}.json`;
+        const budget = budgetFor({
+          limit: config.irctcdev.monthlyBudget,
+          perMinute: config.irctcdev.perMinute,
+          paceBurst: config.irctcdev.paceBurst,
+          store: (index === 0 ? overrides.budgetStores?.irctcdev : undefined) ?? new JsonFileBudgetStore(join(config.dataDir, file)),
+        });
+        const client = new IrctcDevClient({
+          baseUrl: config.irctcdev.baseUrl,
+          apiKey,
+          fetch: overrides.fetch,
+          timeoutMs: config.irctcdev.timeoutMs,
+          beforeRequest: () => budget.consume(),
+          clock,
+          logger,
+        });
+        return { client, budget };
       });
-      const client = new IrctcDevClient({
-        baseUrl: config.irctcdev.baseUrl,
-        apiKey: config.irctcdev.apiKey as string,
-        fetch: overrides.fetch,
-        timeoutMs: config.irctcdev.timeoutMs,
-        beforeRequest: () => budget.consume(),
-        clock,
-        logger,
-      });
-      return { provider: new IrctcDevProvider(client, clock), budget, circuit: circuit() };
+      const pool = new IrctcDevKeyPool(keys, clock);
+      return { provider: new IrctcDevProvider(pool, clock), budget: pool.budget, circuit: circuit() };
     },
     railradar: () => {
       const client = new RailRadarClient({

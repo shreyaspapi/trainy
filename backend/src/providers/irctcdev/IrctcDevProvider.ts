@@ -18,7 +18,8 @@ import type {
 } from '../../domain/model.js';
 import { addDays, istDateOf, systemClock, type Clock } from '../../domain/time.js';
 import type { Capability, RailProvider } from '../RailProvider.js';
-import { segment, type IrctcDevClient } from './client.js';
+import { segment } from './client.js';
+import type { IrctcDevGetter } from './keyPool.js';
 import {
   mapDisruptions,
   mapLiveStatus,
@@ -59,7 +60,7 @@ export class IrctcDevProvider implements RailProvider {
   readonly name = 'irctcdev' as const;
 
   constructor(
-    private readonly client: IrctcDevClient,
+    private readonly client: IrctcDevGetter,
     private readonly clock: Clock = systemClock,
   ) {}
 

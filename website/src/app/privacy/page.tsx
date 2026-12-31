@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="17 December 2026">
+    <LegalPage title="Privacy Policy" updated="31 December 2026">
       <section>
         <p>
           Trainy is an app for following Indian trains, on iPhone and on Android. It has no ads, does not track you
@@ -97,14 +97,15 @@ export default function PrivacyPage() {
           follow (train number, date, boarding and destination station, and the PNR if you entered one), so it can tell
           you about platforms, delays, chart preparation and arrival. It first checks the token with Apple or Google,
           without showing you anything. This is not linked to your name or account. It is replaced each time the app
-          updates it, and deleted after 30 days without an update, or when you turn alerts off and have no train set to
-          go live.
+          updates it, and deleted after 30 days without an update (or, if you still have a train coming up, once that
+          journey is over, and never later than 120 days), or when you turn alerts off and have no train set to go
+          live.
         </p>
         <p className="mt-3">
           On iPhone, when you put a train on your Lock Screen, the server stores that Live Activity&apos;s push token
           and the one train it shows, without a PNR, and deletes it when the journey ends or after 2 days. When you set
           trains to go live by themselves, it stores a second token from Apple that lets it start a Live Activity, with
-          those trains (no PNR), and deletes it after 30 days without an update.
+          those trains (no PNR), and deletes it on the same terms.
         </p>
         <p className="mt-3">
           On Android, when a train is shown as a Live Update or set to go live, the server stores the list of those
