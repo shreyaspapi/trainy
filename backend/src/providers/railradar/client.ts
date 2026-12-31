@@ -53,6 +53,23 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 /** Encodes one path segment (train number, station code, PNR). */
 export const segment = (value: string): string => encodeURIComponent(value);
 
+/**
+ * Field names and types of a payload, without any of its values, so a changed
+ * format can be read from the logs. Digits in names are masked in case an
+ * object is keyed by a PNR.
+ */
+export function shapeOf(value: unknown, depth = 4): unknown {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return value.length === 0 ? [] : [depth > 0 ? shapeOf(value[0], depth - 1) : '...'];
+  if (typeof value !== 'object') return typeof value;
+  if (depth === 0) return '...';
+  return Object.fromEntries(
+    Object.entries(value)
+      .slice(0, 40)
+      .map(([key, field]) => [key.replace(/\d/g, '#'), shapeOf(field, depth - 1)]),
+  );
+}
+
 export class RailRadarClient {
   private readonly baseUrl: string;
   private readonly apiKey: string;
@@ -120,7 +137,7 @@ export class RailRadarClient {
         if (!data.success) {
           // Log where the payload differs, never the payload itself (it can hold passenger data).
           const issues = data.error.issues.slice(0, 5).map((issue) => `${issue.path.join('.')}: ${issue.code}`);
-          this.logger.warn({ path: safePath, issues }, 'railradar payload does not match the documented shape');
+          this.logger.warn({ path: safePath, issues, shape: shapeOf(envelope.data.data) }, 'railradar payload does not match the documented shape');
           throw new UpstreamUnavailableError('The rail data provider sent a response we could not read.');
         }
         return data.data;

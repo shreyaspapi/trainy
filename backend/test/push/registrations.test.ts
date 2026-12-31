@@ -341,6 +341,22 @@ describe('PushService', () => {
     expect(service.repository.startTokens.size).toBe(0);
   });
 
+  it('keeps a registration until its last trip is over, but not for ever', async () => {
+    const clock = new TestClock(NOW);
+    const service = new PushService({ repository: memoryPushRepository(), clock });
+    const day = (days: number) => new Date(clock.now() + days * DAY).toISOString().slice(0, 10);
+    const inDays = (days: number) => ({ ...journey, date: day(days) });
+    await service.registerDevice(token, { ...input, trips: [{ ...inDays(60), pnr: null }] });
+    service.registerStartToken(START, { environment: 'production', deviceToken: token, trips: [inDays(60)] });
+    await service.registerDevice('9'.repeat(64), { ...input, trips: [{ ...inDays(1000), pnr: null }] });
+    clock.advance(61 * DAY);
+    expect(service.removeExpired()).toBe(0);
+    clock.advance(5 * DAY);
+    expect(service.removeExpired()).toBe(2);
+    clock.advance(55 * DAY);
+    expect(service.removeExpired()).toBe(1);
+  });
+
   it('follows at most 20 Live Activities and one start token per device', async () => {
     const service = new PushService({ repository: memoryPushRepository(), clock: new TestClock(NOW) });
     await service.registerDevice(token, input);

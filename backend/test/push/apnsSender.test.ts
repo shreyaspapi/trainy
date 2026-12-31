@@ -78,6 +78,29 @@ describe('ApnsSender', () => {
     expect(payload.iat).toBe(Date.parse('2026-12-10T12:00:00+05:30') / 1000);
   });
 
+  it('says when a push expires and which one it replaces, only when asked to', async () => {
+    const apns = sender();
+    await apns.send(push);
+    await apns.send({ ...push, expiresAt: Date.parse('2026-12-10T13:00:00+05:30'), collapseId: 'platform-1' });
+    apns.close();
+    expect(received[0]!.headers).not.toHaveProperty('apns-expiration');
+    expect(received[0]!.headers).not.toHaveProperty('apns-collapse-id');
+    expect(received[1]!.headers).toMatchObject({
+      'apns-expiration': String(Date.parse('2026-12-10T13:00:00+05:30') / 1000),
+      'apns-collapse-id': 'platform-1',
+    });
+  });
+
+  it('renews a refused provider token and sends the push again, once', async () => {
+    reply = { status: 403, body: { reason: 'ExpiredProviderToken' } };
+    const clock = new TestClock('2026-12-10T12:00:00+05:30');
+    const apns = sender(clock);
+    expect(await apns.send(push)).toMatchObject({ ok: false, status: 403 });
+    apns.close();
+    expect(received).toHaveLength(2);
+    expect(received[1]!.headers.authorization).not.toBe(received[0]!.headers.authorization);
+  });
+
   it('reuses the provider token for 50 minutes', async () => {
     const clock = new TestClock('2026-12-10T12:00:00+05:30');
     const apns = sender(clock);
