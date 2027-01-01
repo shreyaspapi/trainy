@@ -265,10 +265,29 @@ public struct HealthDTO: Codable, Sendable {
     public let budget: Budget?
 }
 
-/// What the backend says about where an answer came from.
-public struct ResponseMeta: Codable, Sendable {
+/// What the backend says about where an answer came from, and how fresh it is.
+public struct ResponseMeta: Codable, Equatable, Sendable {
     public let source: String?
+    /// When the server last asked the provider for it.
     public let fetchedAt: Date?
+    /// When the reading behind it was taken (a train's live reading); older servers leave it out.
+    public let readingAt: Date?
     public let cached: Bool?
+    /// True when the provider could not be asked and an answer past its time was used instead.
     public let stale: Bool?
+
+    public init(source: String? = nil, fetchedAt: Date?, readingAt: Date?, cached: Bool? = nil, stale: Bool?) {
+        self.source = source
+        self.fetchedAt = fetchedAt
+        self.readingAt = readingAt
+        self.cached = cached
+        self.stale = stale
+    }
+
+    /// When to count the data as read: now for a fresh answer, or when the
+    /// old reading was taken, so it is never passed off as current.
+    public func readingTime(now: Date) -> Date {
+        guard stale == true, let taken = readingAt ?? fetchedAt else { return now }
+        return min(now, taken)
+    }
 }

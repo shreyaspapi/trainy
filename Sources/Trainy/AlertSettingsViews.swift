@@ -43,7 +43,7 @@ struct MyTrainAlertsView: View {
             AlertToggleCard(
                 symbol: "alarm.fill",
                 title: "Wake-up Alarm",
-                detail: "An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode and moves if the train runs late.",
+                detail: "An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode, and moves with delays each time Trainy refreshes your train.",
                 isOn: Binding(
                     get: { store.wakeAlarm },
                     set: { on in
@@ -68,6 +68,14 @@ struct MyTrainAlertsView: View {
                     title: "Alarms are off",
                     message: "Allow Trainy to set alarms in Settings to use the wake-up alarm."
                 ) { openSettings(UIApplication.openSettingsURLString) }
+            }
+            if store.wakeAlarm, !WakeAlarmCenter.shared.failedTripIDs.isEmpty {
+                Card {
+                    Label("Wake-up alarm not set", systemImage: "exclamationmark.triangle.fill").font(.headline).foregroundStyle(Color.orange)
+                    Text("iOS didn't let Trainy set the alarm for one of your trains. Trainy tries again each time your trains refresh; set an alarm yourself if you need one for sure.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.secondary)
+                }
             }
         }
     }

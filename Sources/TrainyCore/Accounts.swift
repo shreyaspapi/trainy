@@ -96,7 +96,9 @@ public struct SyncDataDTO: Codable, Hashable, Sendable {
 
     /// What a phone that was used signed out and a signed-in account become
     /// together: nothing on either side is lost. A train in both keeps the
-    /// PNR from whichever has one; this phone's name and share win when set.
+    /// PNR from whichever has one; this phone's name wins when set, and the
+    /// account's share code wins over one made on this phone, since the
+    /// account's is the one its friends follow.
     public static func merge(local: SyncDataDTO, remote: SyncDataDTO?) -> SyncDataDTO {
         guard let remote else { return local.trimmed() }
 
@@ -128,9 +130,59 @@ public struct SyncDataDTO: Codable, Hashable, Sendable {
             friendCodes: codes,
             friendTrains: friendTrains,
             pastTrips: past,
-            myShare: local.myShare ?? remote.myShare
+            myShare: remote.myShare ?? local.myShare
         ).trimmed()
     }
+
+    /// Joins this phone's unsent changes with what another phone saved since.
+    /// `base` is the account's copy as this phone last read it: whatever this
+    /// phone added or removed since then is done again on top of `remote`, and
+    /// everything else is taken from `remote`, so a train removed on the other
+    /// phone stays removed and one removed here doesn't come back. Without a
+    /// base nothing can be told apart, and the two are joined as `merge` does.
+    public static func merge(base: SyncDataDTO?, local: SyncDataDTO, remote: SyncDataDTO?) -> SyncDataDTO {
+        guard let base, let remote else { return merge(local: local, remote: remote) }
+
+        var trips = Changes.apply(base: base.savedTrips, local: local.savedTrips, to: remote.savedTrips, id: \.id)
+        // A PNR added (or changed) here on a train both still have.
+        for trip in local.savedTrips {
+            let before = base.savedTrips.first { $0.id == trip.id }
+            guard let before, before.pnr != trip.pnr, let index = trips.firstIndex(where: { $0.id == trip.id }) else { continue }
+            trips[index].pnr = trip.pnr ?? trips[index].pnr
+        }
+        let codes = Changes.apply(base: base.friendCodes, local: local.friendCodes, to: remote.friendCodes, id: \.self)
+        let friendTrains = Changes.apply(base: base.friendTrains, local: local.friendTrains, to: remote.friendTrains, id: \.id)
+        var past = Changes.apply(base: base.pastTrips, local: local.pastTrips, to: remote.pastTrips, id: \.id)
+        // This phone's copy of a journey wins: its route line is the full one.
+        past = past.map { trip in local.pastTrips.first { $0.id == trip.id } ?? trip }
+        past.sort { $0.date > $1.date }
+
+        return SyncDataDTO(
+            name: local.name != base.name ? local.name : remote.name,
+            savedTrips: trips,
+            friendCodes: codes,
+            friendTrains: friendTrains,
+            pastTrips: past,
+            myShare: local.myShare != base.myShare ? local.myShare : remote.myShare
+        ).trimmed()
+    }
+}
+
+/// What one side added to and removed from a list since `base`, done again on another copy of it.
+private enum Changes {
+    static func apply<T, ID: Hashable>(base: [T], local: [T], to remote: [T], id: KeyPath<T, ID>) -> [T] {
+        let before = Set(base.map { $0[keyPath: id] })
+        let now = Set(local.map { $0[keyPath: id] })
+        var result = remote.filter { before.contains($0[keyPath: id]) ? now.contains($0[keyPath: id]) : true }
+        var present = Set(result.map { $0[keyPath: id] })
+        for item in local where !before.contains(item[keyPath: id]) && present.insert(item[keyPath: id]).inserted {
+            result.append(item)
+        }
+        return result
+    }
+}
+
+extension SyncDataDTO {
 
     public func trimmed() -> SyncDataDTO {
         var copy = self
@@ -182,6 +234,21 @@ extension TrainyAPI {
 
     public func saveData(_ data: SyncDataDTO, token: String) async throws -> SyncedDTO {
         try await send("PUT", "v1/me/data", data, token: token)
+    }
+
+    /// Saves only over the copy this phone last read: the one saved at
+    /// `updatedAt`, or none yet when it is nil. Throws `.conflict` when
+    /// another phone saved since, so its changes aren't written over.
+    public func saveData(_ data: SyncDataDTO, token: String, replacing updatedAt: String?) async throws -> SyncedDTO {
+        var headers = ["Authorization": "Bearer \(token)"]
+        if let updatedAt {
+            headers["If-Match"] = "\"\(updatedAt)\""
+        } else {
+            headers["If-None-Match"] = "*"
+        }
+        let (body, status) = try await rawRequest("PUT", "v1/me/data", body: try JSONEncoder().encode(data), headers: headers)
+        guard (200..<300).contains(status) else { throw Self.error(from: body, status: status) }
+        return try Self.unwrap(SyncedDTO.self, from: body)
     }
 
     public func signOut(token: String) async throws {

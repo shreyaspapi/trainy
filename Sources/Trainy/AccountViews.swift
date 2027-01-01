@@ -55,6 +55,7 @@ struct AppleSignInButton: View {
 /// The Account card on Profile.
 struct AccountCard: View {
     @Environment(AppStore.self) private var store
+    @State private var confirmSignOut = false
     @State private var confirmDelete = false
     @State private var working = false
     @State private var failure: String?
@@ -79,13 +80,7 @@ struct AccountCard: View {
                     }
                 }
                 Divider()
-                Button {
-                    working = true
-                    Task {
-                        await store.signOut()
-                        working = false
-                    }
-                } label: {
+                Button { confirmSignOut = true } label: {
                     Text("Sign Out")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
@@ -113,6 +108,12 @@ struct AccountCard: View {
                 AppleSignInButton()
             }
         }
+        .confirmationDialog("Sign out of Trainy?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+            Button("Sign Out", role: .destructive) { signOut() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your trains, friends and Passport are backed up, then removed from this iPhone. Sign in again to get them back.")
+        }
         .confirmationDialog("Delete your Trainy account?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Account", role: .destructive) { delete() }
             Button("Cancel", role: .cancel) {}
@@ -124,6 +125,19 @@ struct AccountCard: View {
     private var syncText: String {
         guard let date = store.lastSynced else { return "Backing up your trains, friends and Passport." }
         return "Backed up \(date.formatted(.relative(presentation: .named)))."
+    }
+
+    private func signOut() {
+        working = true
+        failure = nil
+        Task {
+            do {
+                try await store.signOut()
+            } catch {
+                failure = AppStore.describe(error)
+            }
+            working = false
+        }
     }
 
     private func delete() {

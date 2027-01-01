@@ -18,6 +18,8 @@ struct HomeView: View {
     @Environment(\.panelLayout) private var layout
 
     private var trips: [Trip] { store.trips }
+    /// Saved trains with nothing to show yet; listed once the first load is done, so they can be removed.
+    private var unloaded: [UnloadedTrip] { store.hasLoaded ? store.unloadedTrips : [] }
     private var selected: Trip? { trips.first { $0.id == selectedID } }
     /// Changes only when a train is added or removed, not when the list is re-sorted.
     private var tripSet: String { trips.map(\.id).sorted().joined(separator: ",") }
@@ -125,7 +127,7 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(.vertical, 40)
-        } else if trips.isEmpty {
+        } else if trips.isEmpty && unloaded.isEmpty {
             EmptyState(
                 systemImage: "tram.fill",
                 title: "No trains yet",
@@ -150,11 +152,69 @@ struct HomeView: View {
                 .swipeToDelete(label: "Remove from My Trains") {
                     withAnimation(.snappy) { store.remove(tripID: trip.id) }
                 }
-                if trip.id != trips.last?.id {
+                if trip.id != trips.last?.id || !unloaded.isEmpty {
+                    Divider().padding(.leading, 76)
+                }
+            }
+            ForEach(unloaded) { item in
+                UnloadedTripRow(item: item) {
+                    withAnimation(.snappy) { store.remove(tripID: item.id) }
+                }
+                .contextMenu {
+                    Button(role: .destructive) {
+                        withAnimation(.snappy) { store.remove(tripID: item.id) }
+                    } label: {
+                        Label("Remove from My Trains", systemImage: "trash")
+                    }
+                }
+                .swipeToDelete(label: "Remove from My Trains") {
+                    withAnimation(.snappy) { store.remove(tripID: item.id) }
+                }
+                if item.id != unloaded.last?.id {
                     Divider().padding(.leading, 76)
                 }
             }
         }
+    }
+}
+
+/// A saved train with no reading to show: the server can't find the run, or
+/// it hasn't loaded yet. It can't open, but it can be removed.
+struct UnloadedTripRow: View {
+    let item: UnloadedTrip
+    let onRemove: () -> Void
+
+    private var day: String { IST.date(isoDay: item.date).map(IST.shortDate) ?? item.date }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            Image(systemName: item.unavailable ? "calendar.badge.exclamationmark" : "exclamationmark.arrow.trianglehead.2.clockwise.rotate.90")
+                .font(.title2)
+                .foregroundStyle(Color.orange)
+                .frame(width: 62)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Train \(item.trainNumber) · \(day)")
+                    .font(.title3)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(item.unavailable ? "Trainy has no running details for this date." : "Couldn't load this train. Trainy keeps trying.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 6)
+            Button(action: onRemove) {
+                Image(systemName: "trash")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.red)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Remove train \(item.trainNumber) from My Trains")
+        }
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
     }
 }
 

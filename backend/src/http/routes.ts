@@ -338,6 +338,22 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.put('/v1/me/data', { bodyLimit: SYNC_BODY_LIMIT }, async (request) => {
     const account = await accounts.authenticate(bearerToken(request.headers.authorization));
     const data = parseRequest(SyncDataSchema, request.body);
-    return fresh(await accounts.saveData(account, data));
+    return fresh(await accounts.saveData(account, data, expectedCopy(request.headers)));
   });
+}
+
+/**
+ * The backup copy a save replaces, from its conditional headers:
+ * `If-Match: "<updatedAt>"` for the copy saved then, `If-None-Match: *` for
+ * none saved yet. Without either (older apps), any copy is replaced.
+ */
+function expectedCopy(headers: Record<string, string | string[] | undefined>): { updatedAt: string | null } | undefined {
+  const header = (name: string) => {
+    const value = headers[name];
+    return (Array.isArray(value) ? value[0] : value)?.trim();
+  };
+  const match = header('if-match');
+  if (match && match !== '*') return { updatedAt: match.replace(/^W\//, '').replace(/^"(.*)"$/, '$1') };
+  if (header('if-none-match') === '*') return { updatedAt: null };
+  return undefined;
 }
