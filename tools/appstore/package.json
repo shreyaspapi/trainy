@@ -2,6 +2,7 @@
   "name": "trainy-appstore-tools",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Sets up Trainy in App Store Connect through the App Store Connect API.",
   "type": "module",
   "engines": {
