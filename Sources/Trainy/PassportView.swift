@@ -100,7 +100,7 @@ struct PassportView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Share passport")
             } else {
-                ShareLink(item: "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train.") {
+                ShareLink(item: String(localized: "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train.")) {
                     CircleIcon(systemImage: "square.and.arrow.up")
                 }
                 .buttonStyle(.plain)
@@ -125,7 +125,7 @@ struct PassportView: View {
                 Text(Passport.delayLabel(s)).font(.title3.weight(.semibold))
                 Text(s.delayNote).font(.subheadline).opacity(0.72)
             }
-            linkRow("Delay Report", ink: Color.white) { openReport(.delays) }
+            linkRow(String(localized: "Delay Report"), ink: Color.white) { openReport(.delays) }
         }
         .foregroundStyle(Color.white)
         .padding(16)
@@ -155,7 +155,7 @@ struct PassportView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
             .accessibilityHidden(true)
-            linkRow("Train Stats", ink: navy) { openReport(.trains) }
+            linkRow(String(localized: "Train Stats"), ink: navy) { openReport(.trains) }
         }
         .foregroundStyle(navy)
         .padding(16)
@@ -175,7 +175,7 @@ struct PassportView: View {
                     ForEach(PastTripSort.allCases, id: \.self) { option in
                         Button { withAnimation(.snappy) { sort = option } } label: {
                             HStack(spacing: 4) {
-                                Text(option.rawValue)
+                                Text(LocalizedStringKey(option.rawValue))
                                 if option == sort { Image(systemName: "arrow.down").font(.caption.weight(.bold)) }
                             }
                             .font(option == sort ? .subheadline.weight(.semibold) : .subheadline)
@@ -194,7 +194,7 @@ struct PassportView: View {
             HStack {
                 Text("All time").font(.headline)
                 Spacer()
-                Text(list.count == 1 ? "1 TRIP" : "\(list.count) TRIPS").font(.caption.weight(.semibold)).foregroundStyle(Color.secondary)
+                Text(list.count == 1 ? String(localized: "1 TRIP") : String(localized: "\(list.count) TRIPS")).font(.caption.weight(.semibold)).foregroundStyle(Color.secondary)
             }
             if list.isEmpty {
                 Text("Trains you follow move here once they arrive.")
@@ -293,9 +293,9 @@ struct PassportStatsView: View {
 
     private var heading: String {
         switch topic {
-        case .trips: return "Trip Stats"
-        case .delays: return "Delay Stats"
-        case .trains: return "Train Stats"
+        case .trips: return String(localized: "Trip Stats")
+        case .delays: return String(localized: "Delay Stats")
+        case .trains: return String(localized: "Train Stats")
         }
     }
 
@@ -323,26 +323,26 @@ struct PassportStatsView: View {
         let minutes = trips.reduce(0) { $0 + $1.durationMinutes }
         let longest = trips.max { $0.distanceKm < $1.distanceKm }
         HStack(spacing: 8) {
-            Tile(label: "Trips", value: "\(trips.count)")
-            Tile(label: "Distance", value: Format.km(distance))
-            Tile(label: "On trains", value: Format.span(minutes: minutes))
+            Tile(label: String(localized: "Trips"), value: "\(trips.count)")
+            Tile(label: String(localized: "Distance"), value: Format.km(distance))
+            Tile(label: String(localized: "On trains"), value: Format.span(minutes: minutes))
         }
         HStack(spacing: 8) {
-            Tile(label: "Average trip", value: Format.km(distance / max(1, trips.count)))
-            Tile(label: "Longest", value: longest.map { Format.km($0.distanceKm) } ?? "–")
+            Tile(label: String(localized: "Average trip"), value: Format.km(distance / max(1, trips.count)))
+            Tile(label: String(localized: "Longest"), value: longest.map { Format.km($0.distanceKm) } ?? "–")
         }
-        ranking("By year", counts(of: trips.map { String($0.date.prefix(4)) }), unit: "trips", sortByKey: true)
-        ranking("By class", counts(of: trips.map { $0.classCode.isEmpty ? "Unknown" : $0.classCode }), unit: "trips")
-        ranking("Stations visited most", counts(of: trips.flatMap { [$0.fromCity, $0.toCity] }), unit: "visits")
+        ranking(String(localized: "By year"), counts(of: trips.map { String($0.date.prefix(4)) }), unit: String(localized: "trips"), sortByKey: true)
+        ranking(String(localized: "By class"), counts(of: trips.map { $0.classCode.isEmpty ? String(localized: "Unknown") : $0.classCode }), unit: String(localized: "trips"))
+        ranking(String(localized: "Stations visited most"), counts(of: trips.flatMap { [$0.fromCity, $0.toCity] }), unit: String(localized: "visits"))
     }
 
     @ViewBuilder private var delayStats: some View {
         let delayed = trips.filter { $0.delayMinutes > 0 }
         let total = delayed.reduce(0) { $0 + $1.delayMinutes }
         HStack(spacing: 8) {
-            Tile(label: "Lost to delays", value: Format.span(minutes: total))
-            Tile(label: "On time", value: "\(Int((Double(trips.count - delayed.count) / Double(max(1, trips.count)) * 100).rounded()))%")
-            Tile(label: "Average late", value: delayed.isEmpty ? "–" : Format.span(minutes: total / delayed.count))
+            Tile(label: String(localized: "Lost to delays"), value: Format.span(minutes: total))
+            Tile(label: String(localized: "On time"), value: "\(Int((Double(trips.count - delayed.count) / Double(max(1, trips.count)) * 100).rounded()))%")
+            Tile(label: String(localized: "Average late"), value: delayed.isEmpty ? "–" : Format.span(minutes: total / delayed.count))
         }
         if delayed.isEmpty {
             Card {
@@ -373,8 +373,8 @@ struct PassportStatsView: View {
     }
 
     @ViewBuilder private var trainStats: some View {
-        ranking("Trains travelled most", counts(of: trips.map(\.name)), unit: "trips")
-        ranking("By train number", counts(of: trips.map(\.number)), unit: "trips")
+        ranking(String(localized: "Trains travelled most"), counts(of: trips.map(\.name)), unit: String(localized: "trips"))
+        ranking(String(localized: "By train number"), counts(of: trips.map(\.number)), unit: String(localized: "trips"))
     }
 
     private func counts(of values: [String]) -> [String: Int] {
@@ -462,7 +462,7 @@ struct PassportDetailView: View {
                         flatBottom: true
                     )
                     VStack(alignment: .leading, spacing: 0) {
-                        PassportSections(insights: insights, period: year.map(String.init) ?? "all time")
+                        PassportSections(insights: insights, period: year.map(String.init) ?? String(localized: "all time"))
                         moreStats
                     }
                     .background(Color.white)
@@ -507,7 +507,7 @@ struct PassportDetailView: View {
             }
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
-                    chip("All-Time", selected: year == nil) { year = nil }
+                    chip(String(localized: "All-Time"), selected: year == nil) { year = nil }
                     ForEach(Passport.years(allTrips), id: \.self) { value in
                         chip(String(value), selected: year == value) { year = value }
                     }
@@ -530,7 +530,7 @@ struct PassportDetailView: View {
     }
 
     @ViewBuilder private func share(stats: PassportStats) -> some View {
-        let message = "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train."
+        let message = String(localized: "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train.")
         if let card = cardImage {
             ShareLink(item: card, message: Text(message), preview: SharePreview("My Trainy Passport", image: card)) {
                 roundIcon("square.and.arrow.up")
@@ -586,11 +586,11 @@ struct PassportDetailView: View {
             Divider().padding(.horizontal, -20)
             Text("More Stats").font(.title2.bold()).padding(.top, 18)
             VStack(spacing: 0) {
-                statLink("Trip Stats", detail: "By year, class and station", symbol: "tram.fill") { topic = .trips }
+                statLink(String(localized: "Trip Stats"), detail: String(localized: "By year, class and station"), symbol: "tram.fill") { topic = .trips }
                 Divider().padding(.leading, 52)
-                statLink("Delay Report", detail: "Time lost and the most delayed trips", symbol: "clock.badge.exclamationmark") { report = .delays }
+                statLink(String(localized: "Delay Report"), detail: String(localized: "Time lost and the most delayed trips"), symbol: "clock.badge.exclamationmark") { report = .delays }
                 Divider().padding(.leading, 52)
-                statLink("Train Stats", detail: "Trains, classes and berths", symbol: "train.side.front.car") { report = .trains }
+                statLink(String(localized: "Train Stats"), detail: String(localized: "Trains, classes and berths"), symbol: "train.side.front.car") { report = .trains }
             }
             .background(Color.black.opacity(0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
@@ -648,6 +648,9 @@ struct PassportBooklet: View {
     private let ink = Color.white
     private static let violet = Color(hex: 0x7B5CFF)
 
+    /// `period` stays English for the machine-readable strip; this is it on screen.
+    private var periodLabel: String { period == "All-Time" ? String(localized: "All-Time") : period }
+
     private var shape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
             topLeadingRadius: 24,
@@ -703,18 +706,18 @@ struct PassportBooklet: View {
                 }
 
                 HStack(alignment: .top, spacing: 0) {
-                    figure("TRIPS", stats.trips, size: 40)
+                    figure(String(localized: "TRIPS"), stats.trips, size: 40)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    figure("DISTANCE", Format.kmParts(insights.distanceKm).number, unit: Format.kmParts(insights.distanceKm).unit, size: 40)
+                    figure(String(localized: "DISTANCE"), Format.kmParts(insights.distanceKm).number, unit: Format.kmParts(insights.distanceKm).unit, size: 40)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack(alignment: .top, spacing: 0) {
-                    figure("TIME ON TRAINS", stats.time, size: 26)
+                    figure(String(localized: "TIME ON TRAINS"), stats.time, size: 26)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(alignment: .top, spacing: 0) {
-                        figure("STATIONS", stats.stations, size: 26)
+                        figure(String(localized: "STATIONS"), stats.stations, size: 26)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        figure("STATES", stats.states, size: 26)
+                        figure(String(localized: "STATES"), stats.states, size: 26)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxWidth: .infinity)
@@ -741,7 +744,7 @@ struct PassportBooklet: View {
         .clipShape(shape)
         .overlay(shape.stroke(Color.white.opacity(flatBottom ? 0 : 0.1), lineWidth: 1))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Trainy Passport, \(period): \(stats.trips) trips, \(stats.distance), \(stats.time) on trains, \(stats.stations) stations, \(stats.states) states")
+        .accessibilityLabel("Trainy Passport, \(periodLabel): \(stats.trips) trips, \(stats.distance), \(stats.time) on trains, \(stats.stations) stations, \(stats.states) states")
     }
 
     /// Station codes with small train marks between them, running off both edges.
@@ -836,20 +839,22 @@ struct PassportSections: View {
 
     private var tripsSection: some View {
         section(
-            "Trips",
-            share: "I took \(insights.trips) train \(insights.trips == 1 ? "trip" : "trips") (\(period)). Tracked with Trainy."
+            String(localized: "Trips"),
+            share: insights.trips == 1
+                ? String(localized: "I took \(insights.trips) train trip (\(period)). Tracked with Trainy.")
+                : String(localized: "I took \(insights.trips) train trips (\(period)). Tracked with Trainy.")
         ) {
             Text("\(insights.trips)").font(.system(size: 56, weight: .bold).monospacedDigit())
             VStack(alignment: .leading, spacing: 2) {
-                breakdown(insights.dayTrips, "under 8 hours")
-                breakdown(insights.overnight, "overnight")
-                breakdown(insights.multiDay, "longer than a day")
+                breakdown(insights.dayTrips, String(localized: "under 8 hours"))
+                breakdown(insights.overnight, String(localized: "overnight"))
+                breakdown(insights.multiDay, String(localized: "longer than a day"))
             }
             HStack(spacing: 6) {
                 Text("TRIPS PER").font(.caption.weight(.semibold)).kerning(0.6)
                 Spacer().frame(width: 6)
-                toggle("Month", selected: !byWeekday) { byWeekday = false }
-                toggle("Weekday", selected: byWeekday) { byWeekday = true }
+                toggle(String(localized: "Month"), selected: !byWeekday) { byWeekday = false }
+                toggle(String(localized: "Weekday"), selected: byWeekday) { byWeekday = true }
             }
             .padding(.top, 6)
             chart
@@ -857,8 +862,17 @@ struct PassportSections: View {
     }
 
     private var chart: some View {
-        let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-        let months = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
+        let weekdays = [
+            String(localized: "Sun"), String(localized: "Mon"), String(localized: "Tue"), String(localized: "Wed"),
+            String(localized: "Thu"), String(localized: "Fri"), String(localized: "Sat"),
+        ]
+        // Each month's first letter in the app's language (April and August differ in many).
+        let months = [
+            String(localized: "January"), String(localized: "February"), String(localized: "March"),
+            String(localized: "April"), String(localized: "May"), String(localized: "June"),
+            String(localized: "July"), String(localized: "August"), String(localized: "September"),
+            String(localized: "October"), String(localized: "November"), String(localized: "December"),
+        ].map { $0.first.map(String.init) ?? $0 }
         let labels = byWeekday ? weekdays : months
         let values = byWeekday ? insights.perWeekday : insights.perMonth
         // Months repeat letters, so bars are keyed by position and labelled separately.
@@ -892,16 +906,20 @@ struct PassportSections: View {
         }
         .frame(height: 170)
         .animation(.snappy, value: byWeekday)
-        .accessibilityLabel("Trips per \(byWeekday ? "weekday" : "month")")
-        .accessibilityValue(zip(byWeekday ? weekdays : ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], values).map { "\($0) \($1)" }.joined(separator: ", "))
+        .accessibilityLabel(byWeekday ? String(localized: "Trips per weekday") : String(localized: "Trips per month"))
+        .accessibilityValue(zip(byWeekday ? weekdays : [
+            String(localized: "January"), String(localized: "February"), String(localized: "March"), String(localized: "April"),
+            String(localized: "May"), String(localized: "June"), String(localized: "July"), String(localized: "August"),
+            String(localized: "September"), String(localized: "October"), String(localized: "November"), String(localized: "December"),
+        ], values).map { "\($0) \($1)" }.joined(separator: ", "))
     }
 
     // MARK: Distance
 
     private var distanceSection: some View {
         section(
-            "Distance",
-            share: "I travelled \(Format.km(insights.distanceKm)) by train (\(period)), \(Passport.ratio(insights.aroundEarth))× around the Earth. Tracked with Trainy."
+            String(localized: "Distance"),
+            share: String(localized: "I travelled \(Format.km(insights.distanceKm)) by train (\(period)), \(Passport.ratio(insights.aroundEarth))× around the Earth. Tracked with Trainy.")
         ) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Format.kmParts(insights.distanceKm).number).font(.system(size: 56, weight: .bold).monospacedDigit())
@@ -911,18 +929,18 @@ struct PassportSections: View {
             .minimumScaleFactor(0.5)
             Text("Average trip: \(Format.km(insights.averageKm))").font(.subheadline)
             VStack(spacing: 8) {
-                comparison(insights.aroundEarth, "Around Earth", symbol: "globe.asia.australia.fill", tint: Color(hex: 0x4FC3F7))
-                comparison(insights.toMoon, "To the Moon", symbol: "moon.fill", tint: Color(hex: 0xC7C7CC))
-                comparison(insights.aroundSun, "Around the Sun", symbol: "sun.max.fill", tint: Color(hex: 0xFFB300))
+                comparison(insights.aroundEarth, String(localized: "Around Earth"), symbol: "globe.asia.australia.fill", tint: Color(hex: 0x4FC3F7))
+                comparison(insights.toMoon, String(localized: "To the Moon"), symbol: "moon.fill", tint: Color(hex: 0xC7C7CC))
+                comparison(insights.aroundSun, String(localized: "Around the Sun"), symbol: "sun.max.fill", tint: Color(hex: 0xFFB300))
             }
             .padding(.top, 4)
             if let shortest = insights.shortest {
                 Divider().padding(.vertical, 6)
-                extreme("Shortest trip", shortest)
+                extreme(String(localized: "Shortest trip"), shortest)
             }
             if let longest = insights.longest, longest.id != insights.shortest?.id {
                 Divider().padding(.vertical, 6)
-                extreme("Longest trip", longest)
+                extreme(String(localized: "Longest trip"), longest)
             }
         }
     }
@@ -993,8 +1011,8 @@ struct PassportSections: View {
     private var timeSection: some View {
         let hours = insights.minutes / 60, minutes = insights.minutes % 60
         return section(
-            "Time on Trains",
-            share: "I spent \(Format.span(minutes: insights.minutes)) on trains (\(period)). Tracked with Trainy."
+            String(localized: "Time on Trains"),
+            share: String(localized: "I spent \(Format.span(minutes: insights.minutes)) on trains (\(period)). Tracked with Trainy.")
         ) {
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text("\(hours)").font(.system(size: 56, weight: .bold).monospacedDigit())
@@ -1006,12 +1024,12 @@ struct PassportSections: View {
             .minimumScaleFactor(0.5)
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 12) {
                 GridRow {
-                    unit("Days", insights.days)
-                    unit("Weeks", insights.weeks)
+                    unit(String(localized: "Days"), insights.days)
+                    unit(String(localized: "Weeks"), insights.weeks)
                 }
                 GridRow {
-                    unit("Months", insights.months)
-                    unit("Years", insights.years)
+                    unit(String(localized: "Months"), insights.months)
+                    unit(String(localized: "Years"), insights.years)
                 }
             }
             .padding(.top, 6)

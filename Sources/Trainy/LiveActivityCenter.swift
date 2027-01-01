@@ -342,7 +342,7 @@ final class LiveActivityCenter {
     /// Trains set to go live that aren't live yet: the ones the server may start.
     private func startTrips(_ store: AppStore) -> [ActivityTrip] {
         store.trips
-            .filter { !$0.hasArrived && $0.statusValue != "Cancelled" && !$0.journeyDate.isEmpty }
+            .filter { !$0.hasArrived && $0.statusValue != tr("Cancelled") && !$0.journeyDate.isEmpty }
             .filter { !isActive($0.id) && isPlanned($0.id) }
             .map { ActivityTrip(trainNumber: $0.number, date: $0.journeyDate, fromCode: $0.fromCode, toCode: $0.toCode) }
     }
@@ -462,11 +462,11 @@ struct LiveActivityControl: View {
     private enum StartProblem: Identifiable {
         case disabled, failed
         var id: Self { self }
-        var title: String { self == .disabled ? "Live Activities are off" : "Couldn't go live" }
+        var title: String { self == .disabled ? String(localized: "Live Activities are off") : String(localized: "Couldn't go live") }
         var message: String {
             self == .disabled
-                ? "Turn on Live Activities for Trainy in Settings, then try again."
-                : "The Lock Screen card could not be started just now. Try again in a moment."
+                ? String(localized: "Turn on Live Activities for Trainy in Settings, then try again.")
+                : String(localized: "The Lock Screen card could not be started just now. Try again in a moment.")
         }
     }
 
@@ -483,20 +483,20 @@ struct LiveActivityControl: View {
     private var note: String {
         if center.isActive(trip.id) {
             return center.followedByServer(trip.id)
-                ? "Updates as the train moves, even with Trainy closed."
-                : "Updates as the train moves while Trainy is open."
+                ? String(localized: "Updates as the train moves, even with Trainy closed.")
+                : String(localized: "Updates as the train moves while Trainy is open.")
         }
         if farOff, center.isPlanned(trip.id) {
-            if !center.isEnabled { return "Live Activities are off for Trainy in Settings." }
+            if !center.isEnabled { return String(localized: "Live Activities are off for Trainy in Settings.") }
             return center.startsRemotely(trip.id)
-                ? "Goes live by itself about 3 hours before departure."
-                : "Goes live if you open Trainy in the 3 hours before departure."
+                ? String(localized: "Goes live by itself about 3 hours before departure.")
+                : String(localized: "Goes live if you open Trainy in the 3 hours before departure.")
         }
-        return "Follow this train from your Lock Screen and Dynamic Island."
+        return String(localized: "Follow this train from your Lock Screen and Dynamic Island.")
     }
 
     var body: some View {
-        if !trip.hasArrived, trip.statusValue != "Cancelled" {
+        if !trip.hasArrived, trip.statusValue != tr("Cancelled") {
             let on = center.isActive(trip.id) || (farOff && center.isPlanned(trip.id))
             Button(action: toggle) {
                 HStack(spacing: 12) {
@@ -523,7 +523,7 @@ struct LiveActivityControl: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            .accessibilityValue(on ? "On" : "Off")
+            .accessibilityValue(on ? "On" : "Off" as LocalizedStringKey)
             .alert(
                 startProblem?.title ?? "",
                 isPresented: Binding(get: { startProblem != nil }, set: { if !$0 { startProblem = nil } }),

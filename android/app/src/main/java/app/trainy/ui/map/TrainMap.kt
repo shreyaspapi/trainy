@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.trainy.core.Coordinate
+import app.trainy.core.tr
 import app.trainy.ui.theme.TrainyColors
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
@@ -162,8 +163,15 @@ data class MapScene(
 )
 
 /** The look of the map, chosen from the layers button and remembered. */
-enum class MapLook(val title: String) {
-    satellite("Satellite"), hybrid("Satellite with labels"), standard("Standard");
+enum class MapLook {
+    satellite, hybrid, standard;
+
+    val title: String
+        get() = when (this) {
+            satellite -> tr("Satellite")
+            hybrid -> tr("Satellite with labels")
+            standard -> tr("Standard")
+        }
 }
 
 private fun loadLook(context: Context): MapLook =
@@ -353,7 +361,7 @@ private fun MapControls(
     // Each button's touch target is 4dp bigger than its circle all round, so 2dp here looks like 10dp.
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.End) {
         Box {
-            ControlButton(Icons.Rounded.Layers, "Map type", tint = if (weatherOn) TrainyColors.AccentBlue else Color.White) { menu = true }
+            ControlButton(Icons.Rounded.Layers, tr("Map type"), tint = if (weatherOn) TrainyColors.AccentBlue else Color.White) { menu = true }
             DropdownMenu(
                 expanded = menu,
                 onDismissRequest = { menu = false },
@@ -361,7 +369,7 @@ private fun MapControls(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {
                 Text(
-                    "MAP TYPE",
+                    tr("MAP TYPE"),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
@@ -390,7 +398,7 @@ private fun MapControls(
                 if (onWeather != null) {
                     HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     DropdownMenuItem(
-                        text = { Text("Weather on the map") },
+                        text = { Text(tr("Weather on the map")) },
                         leadingIcon = { Icon(Icons.Rounded.Thunderstorm, null) },
                         trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
                         onClick = { menu = false; onWeather() },
@@ -398,11 +406,11 @@ private fun MapControls(
                 }
             }
         }
-        if (onStations != null) ControlButton(Icons.Rounded.AccountBalance, "Stations", onClick = onStations)
-        ControlButton(if (tilted) null else Icons.Rounded.ViewInAr, if (tilted) "Switch to flat map" else "Switch to tilted map", text = if (tilted) "2D" else null, onClick = onTilt)
+        if (onStations != null) ControlButton(Icons.Rounded.AccountBalance, tr("Stations"), onClick = onStations)
+        ControlButton(if (tilted) null else Icons.Rounded.ViewInAr, if (tilted) tr("Switch to flat map") else tr("Switch to tilted map"), text = if (tilted) "2D" else null, onClick = onTilt)
         ControlButton(
             if (following) Icons.Rounded.MyLocation else Icons.Rounded.LocationSearching,
-            if (following) "Show the whole route" else "Zoom to the train",
+            if (following) tr("Show the whole route") else tr("Zoom to the train"),
             tint = if (following) TrainyColors.AccentBlue else Color.White,
             onClick = onLocate,
         )

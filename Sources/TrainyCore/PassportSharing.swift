@@ -47,7 +47,7 @@ public struct PassportSharing: Codable, Hashable, Sendable {
     public var isShared: Bool { audience == .friends && (stats || pastTrips) }
 
     /// Short summary for a settings row: `Friends`, `Only me`.
-    public var summary: String { isShared ? "Friends" : "Only me" }
+    public var summary: String { isShared ? tr("Friends") : tr("Only me") }
 
     /// What friends get of `summary`: nil when they get nothing, and the
     /// share should then remove the Passport the server has.
@@ -93,7 +93,7 @@ public struct LeaderboardEntry: Hashable, Sendable, Identifiable {
     /// This row's distance as a share of the longest, 0...1, for its bar.
     public let share: Double
 
-    public var tripsText: String { trips == 1 ? "1 trip" : "\(trips) trips" }
+    public var tripsText: String { trips == 1 ? tr("1 trip") : tr("%lld trips", trips) }
 }
 
 public enum PassportLeaderboard {
@@ -126,7 +126,7 @@ public enum PassportLeaderboard {
             items.append(Item(id: friend.id, name: first, isMe: false, km: period?.distanceKm ?? 0, trips: period?.trips ?? 0))
         }
         guard !items.isEmpty else { return [] }
-        items.append(Item(id: "me", name: "You", isMe: true, km: me?.distanceKm ?? 0, trips: me?.trips ?? 0))
+        items.append(Item(id: "me", name: tr("You"), isMe: true, km: me?.distanceKm ?? 0, trips: me?.trips ?? 0))
         let sorted = items.sorted { a, b in
             if a.km != b.km { return a.km > b.km }
             if a.trips != b.trips { return a.trips > b.trips }

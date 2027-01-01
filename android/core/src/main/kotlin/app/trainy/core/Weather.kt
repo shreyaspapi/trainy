@@ -69,7 +69,7 @@ object JourneyWeather {
 
     /** "60% rain", or null when rain is unlikely enough not to mention. */
     fun rain(chance: Double): String? =
-        if (chance >= 0.2) "${percent(chance)} rain" else null
+        if (chance >= 0.2) tr("%lld%% rain", percent(chance)) else null
 
     /**
      * One line for Good to Know when the weather calls for something, else null.
@@ -81,33 +81,33 @@ object JourneyWeather {
         if (a != null && a.hour.precipitationChance >= rainLikely) {
             return WeatherAdvice(
                 kind = WeatherAdvice.Kind.rain,
-                title = "Rain likely in ${a.city}",
-                detail = "${percent(a.hour.precipitationChance)} chance around ${IST.time(a.time)}, when you arrive. Keep an umbrella handy.",
+                title = tr("Rain likely in %@", a.city),
+                detail = tr("%lld%% chance around %@, when you arrive. Keep an umbrella handy.", percent(a.hour.precipitationChance), IST.time(a.time)),
             )
         }
         if (d != null && d.hour.precipitationChance >= rainLikely) {
             return WeatherAdvice(
                 kind = WeatherAdvice.Kind.rain,
-                title = "Rain likely in ${d.city}",
-                detail = "${percent(d.hour.precipitationChance)} chance around ${IST.time(d.time)}, when you leave. Give yourself extra time to reach the station.",
+                title = tr("Rain likely in %@", d.city),
+                detail = tr("%lld%% chance around %@, when you leave. Give yourself extra time to reach the station.", percent(d.hour.precipitationChance), IST.time(d.time)),
             )
         }
         if (a != null && a.hour.celsius >= 40) {
-            return WeatherAdvice(kind = WeatherAdvice.Kind.heat, title = "Very hot in ${a.city}", detail = "${degrees(a.hour.celsius)} when you arrive. Carry water.")
+            return WeatherAdvice(kind = WeatherAdvice.Kind.heat, title = tr("Very hot in %@", a.city), detail = tr("%@ when you arrive. Carry water.", degrees(a.hour.celsius)))
         }
         if (d != null && a != null && d.hour.celsius - a.hour.celsius >= 10) {
             val drop = (d.hour.celsius - a.hour.celsius).rounded().toInt()
             return WeatherAdvice(
                 kind = WeatherAdvice.Kind.cold,
-                title = "Colder in ${a.city}",
-                detail = "${degrees(a.hour.celsius)} when you arrive, $drop° colder than ${d.city}. Keep a warm layer handy.",
+                title = tr("Colder in %@", a.city),
+                detail = tr("%@ when you arrive, %lld° colder than %@. Keep a warm layer handy.", degrees(a.hour.celsius), drop, d.city),
             )
         }
         if (a != null && a.hour.celsius <= 8) {
-            return WeatherAdvice(kind = WeatherAdvice.Kind.cold, title = "Cold in ${a.city}", detail = "${degrees(a.hour.celsius)} when you arrive. Keep a warm layer handy.")
+            return WeatherAdvice(kind = WeatherAdvice.Kind.cold, title = tr("Cold in %@", a.city), detail = tr("%@ when you arrive. Keep a warm layer handy.", degrees(a.hour.celsius)))
         }
         return null
     }
 
-    private fun percent(chance: Double): String = "${(chance * 100).rounded().toInt()}%"
+    private fun percent(chance: Double): Int = (chance * 100).rounded().toInt()
 }

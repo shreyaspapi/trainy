@@ -257,7 +257,7 @@ public struct TrainyAPI: Sendable {
 
     private func raw(_ method: String, _ path: String, query: [String: String?] = [:], body: Data? = nil, headers: [String: String] = [:]) async throws -> (Data, Int) {
         guard let request = request(method, path, query: query, body: body, headers: headers) else {
-            throw APIError(kind: .badRequest, message: "The server address is not valid.")
+            throw APIError(kind: .badRequest, message: tr("The server address is not valid."))
         }
         do {
             let (data, status) = try await transport.send(request)
@@ -268,7 +268,7 @@ public struct TrainyAPI: Sendable {
             // The task that asked was cancelled: not a network problem, so not "offline".
             throw CancellationError()
         } catch {
-            throw APIError(kind: .offline, message: "Could not reach the Trainy server.")
+            throw APIError(kind: .offline, message: tr("Could not reach the Trainy server."))
         }
     }
 
@@ -311,7 +311,7 @@ public struct TrainyAPI: Sendable {
         do {
             return try decoder.decode(T.self, from: data)
         } catch {
-            throw APIError(kind: .decoding, message: "The server sent something the app could not read.")
+            throw APIError(kind: .decoding, message: tr("The server sent something the app could not read."))
         }
     }
 
@@ -333,6 +333,6 @@ public struct TrainyAPI: Sendable {
         case ("upstream_unavailable", _), (nil, 502), (nil, 503), (nil, 504): kind = .upstreamUnavailable
         default: kind = .server
         }
-        return APIError(kind: kind, message: body?.error.message ?? "The server answered with an error (\(status)).")
+        return APIError(kind: kind, message: body?.error.message ?? tr("The server answered with an error (%lld).", status))
     }
 }

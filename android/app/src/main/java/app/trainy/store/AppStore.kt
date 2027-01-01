@@ -57,6 +57,7 @@ import app.trainy.core.summary
 import app.trainy.core.syncedData
 import app.trainy.core.thinnedForSync
 import app.trainy.core.timeIntervalSince
+import app.trainy.core.tr
 import app.trainy.core.trimmingWhitespaces
 import app.trainy.core.unhide
 import kotlinx.coroutines.CancellationException
@@ -542,7 +543,7 @@ class AppStore(context: Context) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            status = ServerStatus.offline((e as? APIError)?.message ?: "Trainy can't be reached right now.")
+            status = ServerStatus.offline((e as? APIError)?.message ?: tr("Trainy can't be reached right now."))
             staleSince = oldestReading()
         }
         // Offline, this still shows whatever was loaded before.
@@ -846,32 +847,32 @@ class AppStore(context: Context) {
         val found = mutableListOf<AppAlert>()
         if (notifyPlatform) {
             if (new.isLive && old.arrPlatform != new.arrPlatform && old.arrPlatform != "–" && new.arrPlatform != "–") {
-                found.add(AppAlert(title = "Platform changed", body = "${new.name} now arrives at ${new.toStation} on Platform ${new.arrPlatform}, not Platform ${old.arrPlatform}.", date = now))
+                found.add(AppAlert(title = tr("Platform changed"), body = tr("%@ now arrives at %@ on Platform %@, not Platform %@.", new.name, new.toStation, new.arrPlatform, old.arrPlatform), date = now))
             }
             if (!new.isLive && !new.hasArrived && old.depPlatform != new.depPlatform && old.depPlatform != "–" && new.depPlatform != "–") {
-                found.add(AppAlert(title = "Platform changed", body = "${new.name} now leaves ${new.fromStation} from Platform ${new.depPlatform}, not Platform ${old.depPlatform}.", date = now))
+                found.add(AppAlert(title = tr("Platform changed"), body = tr("%@ now leaves %@ from Platform %@, not Platform %@.", new.name, new.fromStation, new.depPlatform, old.depPlatform), date = now))
             }
         }
         if (notifyDelays) {
             // One alert when the train becomes late (or later by a whole
             // level), not one for every minute the delay changes.
-            val cancelled = new.statusValue == "Cancelled"
-            if (cancelled && old.statusValue != "Cancelled") {
-                found.add(AppAlert(title = "Train cancelled", body = "${new.number} ${new.name} is cancelled.", date = now))
+            val cancelled = new.statusValue == tr("Cancelled")
+            if (cancelled && old.statusValue != tr("Cancelled")) {
+                found.add(AppAlert(title = tr("Train cancelled"), body = tr("%@ %@ is cancelled.", new.number, new.name), date = now))
             } else if (!cancelled && new.isLive && old.statusKind != new.statusKind && (new.statusKind == StatusKind.warn || new.statusKind == StatusKind.bad)) {
-                found.add(AppAlert(title = "Running late", body = "${new.number} ${new.name}: ${new.statusValue}.", date = now))
+                found.add(AppAlert(title = tr("Running late"), body = "${new.number} ${new.name}: ${new.statusValue}.", date = now))
             }
         }
         if (notifyChart) {
             if (!old.chartPrepared && new.chartPrepared) {
-                val seat = new.seat?.let { " Coach ${it.coach}, Berth ${it.berth}." } ?: ""
-                found.add(AppAlert(title = "Chart prepared", body = "${new.number} ${new.name}.$seat", date = now))
-            } else if (old.statusLabel == "Waitlist" && old.statusValue != new.statusValue && !new.isLive) {
-                found.add(AppAlert(title = "Waitlist moved", body = "${new.number} ${new.name}: ${old.statusValue} → ${new.statusValue}.", date = now))
+                val body = new.seat?.let { tr("%@ %@. Coach %@, Berth %@.", new.number, new.name, it.coach, it.berth) } ?: "${new.number} ${new.name}."
+                found.add(AppAlert(title = tr("Chart prepared"), body = body, date = now))
+            } else if (old.statusLabel == tr("Waitlist") && old.statusValue != new.statusValue && !new.isLive) {
+                found.add(AppAlert(title = tr("Waitlist moved"), body = "${new.number} ${new.name}: ${old.statusValue} → ${new.statusValue}.", date = now))
             }
         }
         if (notifyArrival && !old.hasArrived && new.hasArrived) {
-            found.add(AppAlert(title = "Arrived", body = "${new.name} has reached ${new.toStation}.", date = now))
+            found.add(AppAlert(title = tr("Arrived"), body = tr("%@ has reached %@.", new.name, new.toStation), date = now))
         }
         if (found.isEmpty()) return
         ownAlerts = (found + ownAlerts).take(40)
@@ -883,14 +884,14 @@ class AppStore(context: Context) {
     /** Looks a booking up by PNR without adding it yet. */
     suspend fun find(pnr: String): PendingTrip = onMain {
         val digits = pnr.filter { it.isNumber }
-        if (digits.length != 10) throw APIError(APIError.Kind.badRequest, "A PNR has 10 digits.")
+        if (digits.length != 10) throw APIError(APIError.Kind.badRequest, tr("A PNR has 10 digits."))
         val api = api()
         val booking = api.pnr(digits)
         // The booking's date is the day of boarding, which is after the run's
         // start date for a station reached on day 2 or later.
         val boarding = (booking.boarding ?: booking.from).code
         val train = fetchTrain(api, number = booking.trainNumber, date = booking.date, from = boarding, anyRun = true).train
-            ?: throw APIError(APIError.Kind.upstreamUnavailable, "The booking was found, but the train's schedule could not be loaded. Try again.")
+            ?: throw APIError(APIError.Kind.upstreamUnavailable, tr("The booking was found, but the train's schedule could not be loaded. Try again."))
         PendingTrip(
             trip = TripBuilder.trip(train = train, pnr = booking, now = Instant.now()),
             saved = SavedTrip(trainNumber = train.number, date = train.date, pnr = digits),
@@ -906,7 +907,7 @@ class AppStore(context: Context) {
      */
     suspend fun find(train: String, date: Instant?): PendingTrip = onMain {
         val digits = train.filter { it.isNumber }
-        if (digits.length != 5) throw APIError(APIError.Kind.badRequest, "A train number has 5 digits.")
+        if (digits.length != 5) throw APIError(APIError.Kind.badRequest, tr("A train number has 5 digits."))
         val found = api().train(number = digits, date = date?.let { IST.isoDay(it) })
         PendingTrip(
             trip = TripBuilder.trip(train = found, pnr = null, now = Instant.now()),
@@ -970,7 +971,7 @@ class AppStore(context: Context) {
     suspend fun board(station: String, arrivals: Boolean): Loaded<List<BoardRow>> = onMain {
         try {
             val rows = TripBuilder.board(api().board(station = station, arrivals = arrivals), arrivals = arrivals)
-            Loaded(value = rows, message = if (rows.isEmpty()) "No trains in the next 4 hours." else null)
+            Loaded(value = rows, message = if (rows.isEmpty()) tr("No trains in the next 4 hours.") else null)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -981,7 +982,7 @@ class AppStore(context: Context) {
     suspend fun trainsBetween(from: String, to: String, date: Instant): Loaded<List<TrainResult>> = onMain {
         try {
             val list = TripBuilder.results(api().trainsBetween(from = from, to = to, date = IST.isoDay(date)))
-            Loaded(value = list, message = if (list.isEmpty()) "No direct trains found for that day." else null)
+            Loaded(value = list, message = if (list.isEmpty()) tr("No direct trains found for that day.") else null)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1020,10 +1021,10 @@ class AppStore(context: Context) {
 
     /** Follows a friend's trip from the 6-letter code they sent. Returns their name. */
     suspend fun addFriend(code: String): String = onMain {
-        if (!isSignedIn) throw APIError(APIError.Kind.unauthorized, "Sign in with Apple to add friends.")
+        if (!isSignedIn) throw APIError(APIError.Kind.unauthorized, tr("Sign in with Apple to add friends."))
         val clean = code.trim().uppercase()
-        if (clean.characters().size != 6) throw APIError(APIError.Kind.badRequest, "A share code has 6 characters.")
-        if (clean == myShare?.code) throw APIError(APIError.Kind.badRequest, "That's your own code. Send it to a friend instead.")
+        if (clean.characters().size != 6) throw APIError(APIError.Kind.badRequest, tr("A share code has 6 characters."))
+        if (clean == myShare?.code) throw APIError(APIError.Kind.badRequest, tr("That's your own code. Send it to a friend instead."))
         val api = api()
         val share = api.share(clean, myShare?.code, myShare?.key)
         friendData[clean] = FriendData(share, shownTrip(share, api))
@@ -1209,7 +1210,7 @@ class AppStore(context: Context) {
         }
         val request = shareRequest
         if (request.name.isEmpty()) {
-            throw APIError(APIError.Kind.badRequest, "Add your name first, so friends know whose trains these are.")
+            throw APIError(APIError.Kind.badRequest, tr("Add your name first, so friends know whose trains these are."))
         }
         val api = api()
         val created = api.createShare(request)
@@ -1275,7 +1276,7 @@ class AppStore(context: Context) {
      */
     suspend fun signIn(identityToken: String, authorizationCode: String?, givenName: String? = null): Unit = onMain {
         val appleUserID = AppleIdentityToken.subject(identityToken)
-            ?: throw APIError(APIError.Kind.unauthorized, "Sign in with Apple did not finish. Please try again.")
+            ?: throw APIError(APIError.Kind.unauthorized, tr("Sign in with Apple did not finish. Please try again."))
         val api = api()
         val created = api.signInWithApple(identityToken = identityToken, authorizationCode = authorizationCode)
         // The account's copy must be in hand before this phone is signed in:
@@ -1287,7 +1288,7 @@ class AppStore(context: Context) {
             throw e
         } catch (e: Exception) {
             attempt { api.signOut(token = created.token) }
-            throw APIError(APIError.Kind.offline, "Signed in, but your backup could not be loaded. Check your connection and try again.")
+            throw APIError(APIError.Kind.offline, tr("Signed in, but your backup could not be loaded. Check your connection and try again."))
         }
         session = AccountSession(token = created.token, accountID = created.account.id, appleUserID = appleUserID)
         accountNotice = null
@@ -1342,7 +1343,7 @@ class AppStore(context: Context) {
     /** Called when the server no longer accepts the sign-in. */
     private fun sessionExpired() {
         endSession()
-        accountNotice = "You were signed out. Sign in again to keep your trains backed up."
+        accountNotice = tr("You were signed out. Sign in again to keep your trains backed up.")
     }
 
     // Swift `checkAppleSignIn()` is not ported: it asks iOS for the Apple ID
@@ -1539,7 +1540,7 @@ class AppStore(context: Context) {
             return now.timeIntervalSince(end) > 3 * 3600
         }
 
-        fun describe(error: Throwable): String = (error as? APIError)?.message ?: "Something went wrong. Try again."
+        fun describe(error: Throwable): String = (error as? APIError)?.message ?: tr("Something went wrong. Try again.")
 
         /** SHA-256 of the data as JSON, in hex. */
         internal fun fingerprint(data: SyncDataDTO): String {

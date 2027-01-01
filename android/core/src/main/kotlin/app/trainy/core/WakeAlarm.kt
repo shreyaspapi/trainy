@@ -24,5 +24,5 @@ object WakeAlarm {
     }
 
     /** What the alarm says. */
-    fun title(station: String): String = "Wake up: $station in 45 min"
+    fun title(station: String): String = tr("Wake up: %@ in 45 min", station)
 }

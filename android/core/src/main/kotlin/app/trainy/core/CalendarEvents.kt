@@ -24,22 +24,21 @@ data class CalendarEventDraft(
 object CalendarPlan {
     /** `12951 Mumbai Rajdhani · MMCT to NDLS` */
     fun title(number: String, name: String, fromCode: String, toCode: String): String =
-        "$number $name · $fromCode to $toCode"
+        tr("%@ %@ · %@ to %@", number, name, fromCode, toCode)
 
     /**
      * The event's notes: the stations, the booking when there is one, and a
      * line saying the times are the timetable's.
      */
     fun notes(fromStation: String, toStation: String, pnr: String, coach: String?, berth: Int?, berthType: String?): String {
-        val lines = mutableListOf("$fromStation to $toStation")
-        if (pnr.isNotEmpty()) lines.add("PNR $pnr")
+        val lines = mutableListOf(tr("%@ to %@", fromStation, toStation))
+        if (pnr.isNotEmpty()) lines.add(tr("PNR %@", pnr))
         if (coach != null && coach.isNotEmpty()) {
-            var seat = "Coach $coach"
-            if (berth != null) seat += ", Berth $berth"
+            var seat = if (berth != null) tr("Coach %@, Berth %lld", coach, berth) else tr("Coach %@", coach)
             if (berthType != null && berthType.isNotEmpty()) seat += " ($berthType)"
             lines.add(seat)
         }
-        lines.add("Timetable times when this was added. Open Trainy for live running.")
+        lines.add(tr("Timetable times when this was added. Open Trainy for live running."))
         return lines.joinToString("\n")
     }
 

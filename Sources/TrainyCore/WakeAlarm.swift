@@ -20,6 +20,6 @@ public enum WakeAlarm {
 
     /// What the alarm says.
     public static func title(station: String) -> String {
-        "Wake up: \(station) in 45 min"
+        tr("Wake up: %@ in 45 min", station)
     }
 }

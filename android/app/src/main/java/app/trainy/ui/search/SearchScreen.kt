@@ -75,6 +75,7 @@ import app.trainy.core.SampleData
 import app.trainy.core.StationRef
 import app.trainy.core.TrainRef
 import app.trainy.core.Trip
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.CloseButton
 import app.trainy.ui.components.FullScreenPage
@@ -92,7 +93,15 @@ private sealed interface SearchPage : java.io.Serializable {
 }
 
 /** What the filter chips under the field show. None picked shows everything. */
-private enum class SearchFilter(val title: String) { trains("Trains"), stations("Stations"), pnr("PNR") }
+private enum class SearchFilter {
+    trains, stations, pnr;
+
+    val title: String get() = when (this) {
+        trains -> tr("Trains")
+        stations -> tr("Stations")
+        pnr -> "PNR"
+    }
+}
 
 /**
  * Search, as a full-screen M3 search view over the app (Figma 06), in place
@@ -225,7 +234,7 @@ private fun SearchContent(onClose: () -> Unit, onOpenTrain: (String) -> Unit) {
                                 onStation = ::pickStation,
                             )
                             if (shows(SearchFilter.pnr)) {
-                                Overline("Add by PNR", modifier = Modifier.padding(top = 8.dp))
+                                Overline(tr("Add by PNR"), modifier = Modifier.padding(top = 8.dp))
                                 PnrCard(initial = if (digits.length == 10) digits else "", onLookUp = { open(SearchPage.PNR(it)) })
                             }
                         }
@@ -250,17 +259,17 @@ private fun SearchContent(onClose: () -> Unit, onOpenTrain: (String) -> Unit) {
 }
 
 private fun title(page: SearchPage) = when (page) {
-    SearchPage.Route -> "Find trains"
-    is SearchPage.Train -> "Train number"
+    SearchPage.Route -> tr("Find trains")
+    is SearchPage.Train -> tr("Train number")
     is SearchPage.PNR -> "PNR"
-    SearchPage.PickBoard -> "Station board"
+    SearchPage.PickBoard -> tr("Station board")
 }
 
 private fun subtitle(page: SearchPage) = when (page) {
-    SearchPage.Route -> "Direct trains between two stations"
-    is SearchPage.Train -> "Pick the day the train starts"
-    is SearchPage.PNR -> "Brings your coach and berth along"
-    SearchPage.PickBoard -> "Departures and arrivals at a station"
+    SearchPage.Route -> tr("Direct trains between two stations")
+    is SearchPage.Train -> tr("Pick the day the train starts")
+    is SearchPage.PNR -> tr("Brings your coach and berth along")
+    SearchPage.PickBoard -> tr("Departures and arrivals at a station")
 }
 
 // MARK: Top bars
@@ -280,10 +289,10 @@ private fun SearchBarTop(text: String, onText: (String) -> Unit, onBack: () -> U
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close search") }
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Close search")) }
         Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
             if (text.isEmpty()) {
-                Text("Train, station or PNR", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, maxLines = 1)
+                Text(tr("Train, station or PNR"), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, maxLines = 1)
             }
             BasicTextField(
                 value = text,
@@ -296,11 +305,11 @@ private fun SearchBarTop(text: String, onText: (String) -> Unit, onBack: () -> U
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(focusRequester)
-                    .semantics { contentDescription = "Search trains, stations or PNR" },
+                    .semantics { contentDescription = tr("Search trains, stations or PNR") },
             )
         }
         if (text.isNotEmpty()) {
-            IconButton(onClick = { onText("") }) { Icon(Icons.Rounded.Close, "Clear") }
+            IconButton(onClick = { onText("") }) { Icon(Icons.Rounded.Close, tr("Clear")) }
         }
     }
 }
@@ -315,7 +324,7 @@ private fun PageTop(title: String, subtitle: String, onBack: () -> Unit, onClose
             .padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) }
         Spacer(Modifier.width(4.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -371,7 +380,7 @@ private fun FrequentlyUsed(
     }
     val stationRows = if (showStations) uniqueStations.take(4 - minOf(3, trainRows.size) + 1) else emptyList()
 
-    Overline(if (trips.isEmpty()) "Popular" else "Frequently used")
+    Overline(if (trips.isEmpty()) tr("Popular") else tr("Frequently used"))
     RowStack {
         for (trip in trainRows) {
             SearchRow(
@@ -384,20 +393,20 @@ private fun FrequentlyUsed(
             )
         }
         for (station in stationRows) {
-            SearchRow(icon = Icons.Rounded.AccountBalance, title = station.name, detail = "${station.code} · Station board", onClick = { onStation(station) })
+            SearchRow(icon = Icons.Rounded.AccountBalance, title = station.name, detail = tr("%@ · Station board", station.code), onClick = { onStation(station) })
         }
     }
 }
 
 @Composable
 private fun More(onRoute: () -> Unit, onNumber: () -> Unit, onPNR: () -> Unit, onBoard: () -> Unit, onRandom: () -> Unit) {
-    Overline("More", modifier = Modifier.padding(top = 8.dp))
+    Overline(tr("More"), modifier = Modifier.padding(top = 8.dp))
     RowStack {
-        SearchRow(Icons.Rounded.Route, "Find by Route", "Trains between two stations", onRoute)
-        SearchRow(Icons.Rounded.Tag, "Find by Train Number", "Any day, with live status", onNumber)
-        SearchRow(Icons.Rounded.ConfirmationNumber, "Add by PNR", "Your coach, berth and waitlist", onPNR)
-        SearchRow(Icons.AutoMirrored.Rounded.ListAlt, "Station Board", "What leaves and arrives soon", onBoard)
-        SearchRow(Icons.Rounded.Casino, "Random Train", "Take a look at a train somewhere in India", onRandom)
+        SearchRow(Icons.Rounded.Route, tr("Find by Route"), tr("Trains between two stations"), onRoute)
+        SearchRow(Icons.Rounded.Tag, tr("Find by Train Number"), tr("Any day, with live status"), onNumber)
+        SearchRow(Icons.Rounded.ConfirmationNumber, tr("Add by PNR"), tr("Your coach, berth and waitlist"), onPNR)
+        SearchRow(Icons.AutoMirrored.Rounded.ListAlt, tr("Station Board"), tr("What leaves and arrives soon"), onBoard)
+        SearchRow(Icons.Rounded.Casino, tr("Random Train"), tr("Take a look at a train somewhere in India"), onRandom)
     }
 }
 
@@ -416,12 +425,12 @@ private fun Results(
 ) {
     val shownTrains = trains.take(6)
     val shownStations = stations.take(6)
-    if (shownTrains.isNotEmpty() || digits.length == 10 || digits.length == 5) Overline("Trains")
+    if (shownTrains.isNotEmpty() || digits.length == 10 || digits.length == 5) Overline(tr("Trains"))
     RowStack {
         if (digits.length == 10) {
-            SearchRow(Icons.Rounded.ConfirmationNumber, "Look up PNR ${Format.pnr(digits)}", "Booking, coach and berth", onPNR, hint = true)
+            SearchRow(Icons.Rounded.ConfirmationNumber, tr("Look up PNR %@", Format.pnr(digits)), tr("Booking, coach and berth"), onPNR, hint = true)
         } else if (digits.length == 5 && trains.none { it.number == digits }) {
-            SearchRow(Icons.Rounded.Train, "Train $digits", "Look it up", { onTrain(digits) }, hint = true)
+            SearchRow(Icons.Rounded.Train, tr("Train %@", digits), tr("Look it up"), { onTrain(digits) }, hint = true)
         }
         shownTrains.forEachIndexed { index, train ->
             val trip = saved.firstOrNull { it.number == train.number }
@@ -429,23 +438,23 @@ private fun Results(
                 icon = Icons.Rounded.Train,
                 titlePrefix = train.number,
                 title = train.name,
-                detail = trip?.let { "In My Trains · ${it.fromCode} ${it.dep} → ${it.toCode} ${it.arr}" } ?: "Live status and schedule",
+                detail = trip?.let { tr("In My Trains · %@", "${it.fromCode} ${it.dep} → ${it.toCode} ${it.arr}") } ?: tr("Live status and schedule"),
                 onClick = { onTrain(train.number) },
                 trailing = { if (trip != null) OpenIcon() else AddIcon(index == 0 && digits.length < 5) },
             )
         }
     }
     if (shownStations.isNotEmpty()) {
-        Overline("Stations", modifier = Modifier.padding(top = 8.dp))
+        Overline(tr("Stations"), modifier = Modifier.padding(top = 8.dp))
         RowStack {
             for (station in shownStations) {
-                SearchRow(Icons.Rounded.AccountBalance, station.name, "${station.code} · Station board", { onStation(station) })
+                SearchRow(Icons.Rounded.AccountBalance, station.name, tr("%@ · Station board", station.code), { onStation(station) })
             }
         }
     }
     if (trains.isEmpty() && stations.isEmpty() && digits.length != 10 && digits.length != 5 && text.length >= 2) {
         Text(
-            "No trains or stations match “$text”.",
+            tr("No trains or stations match “%@”.", text),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 20.dp),
@@ -456,13 +465,13 @@ private fun Results(
 /** A train already in My Trains: tapping opens it. */
 @Composable
 private fun OpenIcon() =
-    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Open in My Trains", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, tr("Open in My Trains"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** A train to look up and add; [hint] marks the one the Go key opens. */
 @Composable
 private fun AddIcon(hint: Boolean) = Icon(
     Icons.Rounded.Add,
-    if (hint) "Add, opens with Go" else "Add",
+    if (hint) tr("Add, opens with Go") else tr("Add"),
     tint = MaterialTheme.colorScheme.primary,
     modifier = Modifier.size(28.dp),
 )
@@ -484,13 +493,13 @@ private fun PnrCard(initial: String, onLookUp: (String) -> Unit) {
         OutlinedTextField(
             value = pnr,
             onValueChange = { value -> pnr = value.filter { it.isDigit() }.take(10); note = null },
-            label = { Text("PNR number") },
+            label = { Text(tr("PNR number")) },
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { if (pnr.length == 10) onLookUp(pnr) }),
             supportingText = {
-                Text(note ?: "10 digits, from your ticket or SMS. Trainy adds the train, coach and berth.")
+                Text(note ?: tr("10 digits, from your ticket or SMS. Trainy adds the train, coach and berth."))
             },
             isError = note != null,
             modifier = Modifier.fillMaxWidth(),
@@ -499,12 +508,12 @@ private fun PnrCard(initial: String, onLookUp: (String) -> Unit) {
             FilledTonalButton(onClick = { note = ticket.paste { pnr = it } }) {
                 Icon(Icons.Rounded.ContentPaste, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Paste ticket")
+                Text(tr("Paste ticket"))
             }
             Button(onClick = { onLookUp(pnr) }, enabled = pnr.length == 10) {
                 Icon(Icons.Rounded.ConfirmationNumber, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Add ticket")
+                Text(tr("Add ticket"))
             }
         }
     }

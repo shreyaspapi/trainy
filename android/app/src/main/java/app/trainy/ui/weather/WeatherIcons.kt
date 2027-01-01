@@ -29,6 +29,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.trainy.core.WeatherSpot
+import app.trainy.core.tr
 
 /**
  * WeatherKit condition codes (what the backend sends as `conditionCode`, and
@@ -86,14 +87,15 @@ fun WeatherAttribution(modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             buildAnnotatedString {
-                append("Weather data from ${attribution.serviceName} · ")
+                append(tr("Weather data from %@", attribution.serviceName))
+                append(" · ")
                 withLink(
                     LinkAnnotation.Url(
                         // Apple's attribution page, as on iOS and in Settings (the server sends a developer page).
                         app.trainy.ui.settings.TrainyLinks.weatherAttribution,
                         TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
                     )
-                ) { append("Data sources") }
+                ) { append(tr("Data sources")) }
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

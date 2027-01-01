@@ -17,15 +17,15 @@ enum class WeatherLayer(val rawValue: String) {
 
     val title: String
         get() = when (this) {
-            now -> "Rain Now"
-            forecast -> "When You Pass"
-            none -> "None"
+            now -> tr("Rain Now")
+            forecast -> tr("When You Pass")
+            none -> tr("None")
         }
 
     val detail: String
         get() = when (this) {
-            now -> "Rain and storms right now at stations on your route"
-            forecast -> "The weather at each station for the time your train gets there"
+            now -> tr("Rain and storms right now at stations on your route")
+            forecast -> tr("The weather at each station for the time your train gets there")
             none -> ""
         }
 
@@ -118,6 +118,6 @@ object RouteWeather {
      */
     fun warning(spots: List<WeatherSpot>, now: Instant): String? {
         val spot = spots.firstOrNull { it.stormy && it.time > now.addingTimeInterval(-1800.0) } ?: return null
-        return "Storm likely near ${spot.name} around ${IST.time(spot.time)}. It may slow your train."
+        return tr("Storm likely near %@ around %@. It may slow your train.", spot.name, IST.time(spot.time))
     }
 }

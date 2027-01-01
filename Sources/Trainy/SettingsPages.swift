@@ -17,8 +17,8 @@ struct CalendarSyncPage: View {
 
     var body: some View {
         SettingsPageScaffold(
-            title: "Calendar Sync",
-            intro: "Adds each upcoming train in My Trains to your calendar, with the PNR and coach when Trainy knows them."
+            title: String(localized: "Calendar Sync"),
+            intro: String(localized: "Adds each upcoming train in My Trains to your calendar, with the PNR and coach when Trainy knows them.")
         ) {
             Card(spacing: 12) {
                 Toggle(isOn: Binding(get: { sync.isOn }, set: switchTo)) {
@@ -53,8 +53,8 @@ struct CalendarSyncPage: View {
                 }
             }
 
-            SettingsFootnote("Times are the timetable times when a train is added. Trainy can't move an event later if the train runs late, so check Trainy on the day.")
-            SettingsFootnote("Trainy can only add events. It can't see anything in your calendar. Events already added stay if you turn this off; delete them in Calendar.")
+            SettingsFootnote(String(localized: "Times are the timetable times when a train is added. Trainy can't move an event later if the train runs late, so check Trainy on the day."))
+            SettingsFootnote(String(localized: "Trainy can only add events. It can't see anything in your calendar. Events already added stay if you turn this off; delete them in Calendar."))
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { sync.refreshAccess() }
@@ -101,8 +101,8 @@ struct TicketImportPage: View {
 
     var body: some View {
         SettingsPageScaffold(
-            title: "Add from a Ticket",
-            intro: "Paste the SMS or e-ticket email from IRCTC. Trainy finds the PNRs in it and adds each train."
+            title: String(localized: "Add from a Ticket"),
+            intro: String(localized: "Paste the SMS or e-ticket email from IRCTC. Trainy finds the PNRs in it and adds each train.")
         ) {
             HStack {
                 PasteButton(payloadType: String.self) { strings in
@@ -128,11 +128,11 @@ struct TicketImportPage: View {
                 .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
             if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, pnrs.isEmpty {
-                SettingsFootnote("No 10-digit PNR found in this text.")
+                SettingsFootnote(String(localized: "No 10-digit PNR found in this text."))
             }
 
             if !pnrs.isEmpty {
-                SectionLabel(text: pnrs.count == 1 ? "PNR found" : "\(pnrs.count) PNRs found")
+                SectionLabel(text: pnrs.count == 1 ? String(localized: "PNR found") : String(localized: "\(pnrs.count) PNRs found"))
                 Card(padding: 0, spacing: 0) {
                     ForEach(pnrs, id: \.self) { pnr in
                         row(pnr)
@@ -151,7 +151,7 @@ struct TicketImportPage: View {
                 }
             }
 
-            SettingsFootnote("Journeys that are already over go to your Passport. Trainy reads only what you paste here.")
+            SettingsFootnote(String(localized: "Journeys that are already over go to your Passport. Trainy reads only what you paste here."))
         }
     }
 
@@ -196,13 +196,13 @@ struct TicketImportPage: View {
                 let pending = try await store.find(pnr: pnr)
                 let title = "\(pending.trip.number) \(pending.trip.name)"
                 if store.isFollowing(pending) {
-                    results[pnr] = .done(title: title, note: "Already in My Trains")
+                    results[pnr] = .done(title: title, note: String(localized: "Already in My Trains"))
                 } else if store.pastTrips.contains(where: { $0.id == pending.trip.id }) {
-                    results[pnr] = .done(title: title, note: "Already in your Passport")
+                    results[pnr] = .done(title: title, note: String(localized: "Already in your Passport"))
                 } else {
                     let passport = store.goesToPassport(pending)
                     store.add(pending)
-                    results[pnr] = .done(title: title, note: passport ? "Added to your Passport" : "Added to My Trains")
+                    results[pnr] = .done(title: title, note: passport ? String(localized: "Added to your Passport") : String(localized: "Added to My Trains"))
                 }
             } catch {
                 results[pnr] = .failed(AppStore.describe(error))
@@ -223,8 +223,8 @@ struct LiveActivitiesPage: View {
 
     var body: some View {
         SettingsPageScaffold(
-            title: "Live Activities",
-            intro: "Your train on the Lock Screen and in the Dynamic Island: the next stop, your platform and how late it runs, without opening Trainy."
+            title: String(localized: "Live Activities"),
+            intro: String(localized: "Your train on the Lock Screen and in the Dynamic Island: the next stop, your platform and how late it runs, without opening Trainy.")
         ) {
             LockScreenCardPreview()
 
@@ -251,7 +251,7 @@ struct LiveActivitiesPage: View {
             }
             .tint(Color.green)
 
-            SettingsFootnote("Trainy starts the Live Activity about 3 hours before departure, and its server keeps it current while the app is closed. You can also start one from a train's page with Live on Lock Screen.")
+            SettingsFootnote(String(localized: "Trainy starts the Live Activity about 3 hours before departure, and its server keeps it current while the app is closed. You can also start one from a train's page with Live on Lock Screen."))
         }
         .task { enabled = live.isEnabled }
         .onChange(of: scenePhase) { _, phase in
@@ -265,26 +265,26 @@ struct LiveActivitiesPage: View {
 struct LockScreenWidgetsPage: View {
     var body: some View {
         SettingsPageScaffold(
-            title: "Lock Screen Widgets",
-            intro: "How long until your train gets in, and your platform, under the clock."
+            title: String(localized: "Lock Screen Widgets"),
+            intro: String(localized: "How long until your train gets in, and your platform, under the clock.")
         ) {
             LockScreenAccessoryPreview()
             NumberedSteps(steps: [
-                "Touch and hold the Lock Screen, then tap Customise and choose Lock Screen.",
-                "Tap the space under the clock, then find Trainy.",
-                "Add Arrival for the countdown ring or the platform line, and Platform for just your platform.",
+                String(localized: "Touch and hold the Lock Screen, then tap Customise and choose Lock Screen."),
+                String(localized: "Tap the space under the clock, then find Trainy."),
+                String(localized: "Add Arrival for the countdown ring or the platform line, and Platform for just your platform."),
             ])
-            SettingsFootnote("Arrival can also sit next to the date: \"NDLS 08:32 on time\".")
+            SettingsFootnote(String(localized: "Arrival can also sit next to the date: \"NDLS 08:32 on time\"."))
 
-            SectionLabel(text: "Live Activity").padding(.top, 8)
+            SectionLabel(text: String(localized: "Live Activity")).padding(.top, 8)
             LockScreenCardPreview()
             NavigationLink(value: SettingsRoute.liveActivities) {
-                SettingsRowLabel(symbol: "platter.filled.bottom.iphone", title: "Live Activity settings")
+                SettingsRowLabel(symbol: "platter.filled.bottom.iphone", title: String(localized: "Live Activity settings"))
                     .padding(.horizontal, 16)
                     .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
             .buttonStyle(.plain)
-            SettingsFootnote("The widgets show the train in My Trains that is on its way, or the next one to leave.")
+            SettingsFootnote(String(localized: "The widgets show the train in My Trains that is on its way, or the next one to leave."))
         }
     }
 }
@@ -292,8 +292,8 @@ struct LockScreenWidgetsPage: View {
 struct HomeScreenWidgetsPage: View {
     var body: some View {
         SettingsPageScaffold(
-            title: "Home Screen Widgets",
-            intro: "Your train on its way, or the next one you take, at a glance."
+            title: String(localized: "Home Screen Widgets"),
+            intro: String(localized: "Your train on its way, or the next one you take, at a glance.")
         ) {
             HStack(alignment: .top, spacing: 14) {
                 WidgetPreview(size: .small)
@@ -302,12 +302,12 @@ struct HomeScreenWidgetsPage: View {
             WidgetPreview(size: .medium)
             WidgetPreview(size: .large)
             NumberedSteps(steps: [
-                "Touch and hold an empty part of your Home Screen until the apps jiggle.",
-                "Tap Edit at the top, then Add Widget.",
-                "Search for Trainy and choose Next train, or My Trains for the large one.",
-                "Pick a size, then tap Add Widget.",
+                String(localized: "Touch and hold an empty part of your Home Screen until the apps jiggle."),
+                String(localized: "Tap Edit at the top, then Add Widget."),
+                String(localized: "Search for Trainy and choose Next train, or My Trains for the large one."),
+                String(localized: "Pick a size, then tap Add Widget."),
             ])
-            SettingsFootnote("Next train shows the train in My Trains that is on its way now, or else the next one to leave. My Trains adds the ones after it. Both move on by themselves when your train leaves and arrives.")
+            SettingsFootnote(String(localized: "Next train shows the train in My Trains that is on its way now, or else the next one to leave. My Trains adds the ones after it. Both move on by themselves when your train leaves and arrives."))
         }
     }
 }
@@ -437,10 +437,10 @@ struct WidgetPreview: View {
 
     private var label: String {
         switch size {
-        case .small: return "Example of the small widget while a train is on its way"
-        case .smallNext: return "Example of the small widget before the next train"
-        case .medium: return "Example of the medium widget"
-        case .large: return "Example of the large My Trains widget"
+        case .small: return String(localized: "Example of the small widget while a train is on its way")
+        case .smallNext: return String(localized: "Example of the small widget before the next train")
+        case .medium: return String(localized: "Example of the medium widget")
+        case .large: return String(localized: "Example of the large My Trains widget")
         }
     }
 }
@@ -457,10 +457,10 @@ struct UnitsPage: View {
     var body: some View {
         let units = settings.units
         SettingsPageScaffold(
-            title: "Units and Time",
-            intro: "How Trainy shows times and distances. Times are always Indian Standard Time, the time at the station."
+            title: String(localized: "Units and Time"),
+            intro: String(localized: "How Trainy shows times and distances. Times are always Indian Standard Time, the time at the station.")
         ) {
-            SectionLabel(text: "Time")
+            SectionLabel(text: String(localized: "Time"))
             Card(padding: 0, spacing: 0) {
                 choice(ClockStyle.twentyFour.title, example: IST.time(sample, clock: .twentyFour), selected: units.clock == .twentyFour) {
                     var new = units
@@ -475,7 +475,7 @@ struct UnitsPage: View {
                 }
             }
 
-            SectionLabel(text: "Distance")
+            SectionLabel(text: String(localized: "Distance"))
             Card(padding: 0, spacing: 0) {
                 choice(DistanceUnit.km.title, example: Format.distance(km: 1386, unit: .km), selected: units.distance == .km) {
                     var new = units
@@ -490,7 +490,7 @@ struct UnitsPage: View {
                 }
             }
 
-            SettingsFootnote("Used across Trainy, the Home Screen widget and the Lock Screen.")
+            SettingsFootnote(String(localized: "Used across Trainy, the Home Screen widget and the Lock Screen."))
         }
         .sensoryFeedback(.selection, trigger: units)
     }
@@ -528,22 +528,22 @@ struct ImportPastTripsPage: View {
 
     var body: some View {
         SettingsPageScaffold(
-            title: "Import Past Trips",
-            intro: "Add journeys you took before you had Trainy. They go straight to your Passport, with the distance and the line on the map."
+            title: String(localized: "Import Past Trips"),
+            intro: String(localized: "Add journeys you took before you had Trainy. They go straight to your Passport, with the distance and the line on the map.")
         ) {
             Card(padding: 0, spacing: 0) {
-                option(symbol: "ticket", title: "Add by PNR", detail: "Brings the class and berth along, while the railway can still look the booking up.") {
+                option(symbol: "ticket", title: String(localized: "Add by PNR"), detail: String(localized: "Brings the class and berth along, while the railway can still look the booking up.")) {
                     adding = .pnr
                 }
                 Divider().padding(.leading, SettingsRowLabel.textInset + 16)
-                option(symbol: "number", title: "Add by train number and date", detail: "For any journey. Pick the day the train left its first station.") {
+                option(symbol: "number", title: String(localized: "Add by train number and date"), detail: String(localized: "For any journey. Pick the day the train left its first station.")) {
                     adding = .train
                 }
             }
-            SettingsFootnote("When a journey is already over, the button says Add to Passport instead of Add to My Trains.")
+            SettingsFootnote(String(localized: "When a journey is already over, the button says Add to Passport instead of Add to My Trains."))
         }
         .sheet(item: $adding) { mode in
-            SheetScaffold(title: "Add a Past Trip") {
+            SheetScaffold(title: String(localized: "Add a Past Trip")) {
                 AddTrainContent(byPNR: mode == .pnr)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -581,21 +581,21 @@ struct AccountDataPage: View {
 
     var body: some View {
         SettingsPageScaffold(
-            title: "Account Data",
-            intro: "What Trainy keeps for you on this iPhone and, when you sign in, in your backup."
+            title: String(localized: "Account Data"),
+            intro: String(localized: "What Trainy keeps for you on this iPhone and, when you sign in, in your backup.")
         ) {
             Card(spacing: 12) {
-                count("Trains followed", store.trips.count)
+                count(String(localized: "Trains followed"), store.trips.count)
                 Divider()
-                count("Friends", store.friends.count)
+                count(String(localized: "Friends"), store.friends.count)
                 Divider()
-                count("Past trips", store.pastTrips.count)
+                count(String(localized: "Past trips"), store.pastTrips.count)
             }
 
-            SectionLabel(text: "Account")
+            SectionLabel(text: String(localized: "Account"))
             AccountCard()
 
-            SectionLabel(text: "Your data")
+            SectionLabel(text: String(localized: "Your data"))
             Card(spacing: 12) {
                 if let exportFile {
                     ShareLink(item: exportFile) {
@@ -610,7 +610,7 @@ struct AccountDataPage: View {
                 } else {
                     ProgressView()
                 }
-                SettingsFootnote("A JSON file with your trains, past trips, friends' names and settings. It never includes your sign-in or sharing keys.")
+                SettingsFootnote(String(localized: "A JSON file with your trains, past trips, friends' names and settings. It never includes your sign-in or sharing keys."))
                 Divider()
                 Button(role: .destructive) { confirmReset = true } label: {
                     Text("Erase my trains, friends and history")
@@ -636,8 +636,8 @@ struct AccountDataPage: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(store.isSignedIn
-                ? "Your followed trains, friends, alerts and past trips are removed from this phone and from your backup. This cannot be undone."
-                : "Your followed trains, friends, alerts and past trips are removed. This cannot be undone.")
+                ? String(localized: "Your followed trains, friends, alerts and past trips are removed from this phone and from your backup. This cannot be undone.")
+                : String(localized: "Your followed trains, friends, alerts and past trips are removed. This cannot be undone."))
         }
     }
 

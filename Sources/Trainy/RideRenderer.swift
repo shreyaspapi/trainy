@@ -4,6 +4,17 @@ import SwiftUI
 enum RideCamera: String, CaseIterable {
     case lead = "Front", side = "Side", high = "Aerial", driver = "Cab", orbit = "Orbit"
 
+    /// The name on the camera picker.
+    var title: String {
+        switch self {
+        case .lead: String(localized: "Front")
+        case .side: String(localized: "Side")
+        case .high: String(localized: "Aerial")
+        case .driver: String(localized: "Cab")
+        case .orbit: String(localized: "Orbit")
+        }
+    }
+
     var pose: (eye: SIMD3<Float>, target: SIMD3<Float>) {
         switch self {
         case .lead: ([31, 8, 11], [1, 1.6, 0])

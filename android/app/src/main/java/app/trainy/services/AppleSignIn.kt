@@ -6,6 +6,7 @@ import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import app.trainy.BuildConfig
 import app.trainy.store.Prefs
+import app.trainy.core.tr
 import kotlinx.coroutines.CompletableDeferred
 import java.security.SecureRandom
 import android.util.Base64
@@ -76,12 +77,12 @@ object AppleSignIn {
         val error = uri.getQueryParameter("error")
         val token = uri.getQueryParameter("id_token")
         val outcome: Result<Credential> = when {
-            expected == null || uri.getQueryParameter("state") != expected -> Result.failure(Failure("Sign in didn't finish. Please try again."))
+            expected == null || uri.getQueryParameter("state") != expected -> Result.failure(Failure(tr("Sign in didn't finish. Please try again.")))
             error != null -> Result.failure(
                 if (error == "user_cancelled_authorize") kotlinx.coroutines.CancellationException("cancelled")
-                else Failure("Apple couldn't sign you in ($error). Please try again.")
+                else Failure(tr("Apple couldn't sign you in (%@). Please try again.", error))
             )
-            token.isNullOrEmpty() -> Result.failure(Failure("Apple didn't send a sign-in token. Please try again."))
+            token.isNullOrEmpty() -> Result.failure(Failure(tr("Apple didn't send a sign-in token. Please try again.")))
             else -> Result.success(Credential(token, uri.getQueryParameter("code")))
         }
         if (deferred != null) {

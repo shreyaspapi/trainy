@@ -112,18 +112,18 @@ enum class FriendAlertLevel {
 
     val title: String
         get() = when (this) {
-            none -> "None"
-            arrived -> "Just Arrived"
-            basics -> "Basics"
-            everything -> "Everything"
+            none -> tr("None")
+            arrived -> tr("Just Arrived")
+            basics -> tr("Basics")
+            everything -> tr("Everything")
         }
 
     val detail: String
         get() = when (this) {
-            none -> "No alerts. I'll check their trains in the app."
-            arrived -> "Only tell me when they reach."
-            basics -> "Big delays, cancellations, departure, 1 hour before arrival and arrival."
-            everything -> "Every delay, the platform where they arrive, cancellations, departure and arrival."
+            none -> tr("No alerts. I'll check their trains in the app.")
+            arrived -> tr("Only tell me when they reach.")
+            basics -> tr("Big delays, cancellations, departure, 1 hour before arrival and arrival.")
+            everything -> tr("Every delay, the platform where they arrive, cancellations, departure and arrival.")
         }
 
     /** SF Symbol name on iOS; the Android UI maps it to its own icon. */

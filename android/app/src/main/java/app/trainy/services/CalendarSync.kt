@@ -17,6 +17,7 @@ import app.trainy.core.IST
 import app.trainy.store.AppStore
 import app.trainy.store.Defaults
 import app.trainy.store.Prefs
+import app.trainy.core.tr
 import java.time.Instant
 
 /**
@@ -111,7 +112,7 @@ object CalendarSync {
         val pending = CalendarPlan.pending(drafts, added = added, now = Instant.now())
         if (pending.isEmpty()) return
         val calendar = defaultCalendar() ?: run {
-            problem = "There's no calendar to add to. Add an account with a calendar in the Calendar app."
+            problem = tr("There's no calendar to add to. Add an account with a calendar in the Calendar app.")
             return
         }
         for (draft in pending) {
@@ -119,7 +120,7 @@ object CalendarSync {
                 added = added + draft.tripID
                 problem = null
             } else {
-                problem = "${draft.title} couldn't be added to your calendar."
+                problem = tr("%@ couldn't be added to your calendar.", draft.title)
             }
         }
         addedCount = added.size

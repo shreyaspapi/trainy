@@ -73,14 +73,14 @@ struct SearchSheet: View {
     @ViewBuilder private var header: some View {
         HStack(alignment: .top, spacing: 10) {
             if page != nil {
-                GlassIconButton(systemImage: "chevron.left", label: "Back") { open(nil) }
+                GlassIconButton(systemImage: "chevron.left", label: String(localized: "Back")) { open(nil) }
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.6)
                 Text(subtitle).font(.subheadline).foregroundStyle(Color.secondary).lineLimit(1)
             }
             Spacer(minLength: 4)
-            GlassIconButton(systemImage: "xmark", label: "Close") {
+            GlassIconButton(systemImage: "xmark", label: String(localized: "Close")) {
                 focused = false
                 onClose()
             }
@@ -89,23 +89,23 @@ struct SearchSheet: View {
 
     private var title: String {
         switch page {
-        case nil: return "Add Train"
-        case .route: return "Find by Route"
-        case .train: return "Train Number"
-        case .pnr: return "PNR"
+        case nil: return String(localized: "Add Train")
+        case .route: return String(localized: "Find by Route")
+        case .train: return String(localized: "Train Number")
+        case .pnr: return String(localized: "PNR")
         case .board(let station): return station.name
-        case .pickBoard: return "Station Board"
+        case .pickBoard: return String(localized: "Station Board")
         }
     }
 
     private var subtitle: String {
         switch page {
-        case nil: return "Enter a train, station or PNR"
-        case .route: return "Direct trains between two stations"
-        case .train: return "Pick the day the train starts"
-        case .pnr: return "Brings your coach and berth along"
-        case .board(let station): return "\(station.code) · Live board · Next 4 hours"
-        case .pickBoard: return "Departures and arrivals at a station"
+        case nil: return String(localized: "Enter a train, station or PNR")
+        case .route: return String(localized: "Direct trains between two stations")
+        case .train: return String(localized: "Pick the day the train starts")
+        case .pnr: return String(localized: "Brings your coach and berth along")
+        case .board(let station): return String(localized: "\(station.code) · Live board · Next 4 hours")
+        case .pickBoard: return String(localized: "Departures and arrivals at a station")
         }
     }
 
@@ -144,7 +144,7 @@ struct SearchSheet: View {
     @ViewBuilder private var frequentlyUsed: some View {
         let trainRows = Array(uniqueTrains.prefix(3))
         let stationRows = Array(uniqueStations.prefix(4 - min(3, trainRows.count) + 1))
-        SectionLabel(text: store.trips.isEmpty ? "Popular" : "Frequently used").padding(.top, 2)
+        SectionLabel(text: store.trips.isEmpty ? String(localized: "Popular") : String(localized: "Frequently used")).padding(.top, 2)
         VStack(spacing: 0) {
             ForEach(Array(trainRows.enumerated()), id: \.element.number) { index, train in
                 row(symbol: "tram.fill", title: train.name, detail: train.number, hint: index == 0) {
@@ -152,7 +152,7 @@ struct SearchSheet: View {
                 }
             }
             ForEach(stationRows) { station in
-                row(symbol: "building.columns.fill", title: station.name, detail: "\(station.code) · Station board") {
+                row(symbol: "building.columns.fill", title: station.name, detail: String(localized: "\(station.code) · Station board")) {
                     open(.board(station))
                 }
             }
@@ -181,13 +181,13 @@ struct SearchSheet: View {
     }
 
     @ViewBuilder private var more: some View {
-        SectionLabel(text: "More").padding(.top, 8)
+        SectionLabel(text: String(localized: "More")).padding(.top, 8)
         VStack(spacing: 0) {
-            row(symbol: "point.topleft.down.to.point.bottomright.curvepath", title: "Find by Route", detail: "Trains between two stations") { open(.route) }
-            row(symbol: "number", title: "Find by Train Number", detail: "Any day, with live status") { open(.train(number: "")) }
-            row(symbol: "ticket.fill", title: "Add by PNR", detail: "Your coach, berth and waitlist") { open(.pnr("")) }
-            row(symbol: "list.bullet.rectangle.fill", title: "Station Board", detail: "What leaves and arrives soon") { open(.pickBoard) }
-            row(symbol: "dice.fill", title: "Random Train", detail: "Take a look at a train somewhere in India") {
+            row(symbol: "point.topleft.down.to.point.bottomright.curvepath", title: String(localized: "Find by Route"), detail: String(localized: "Trains between two stations")) { open(.route) }
+            row(symbol: "number", title: String(localized: "Find by Train Number"), detail: String(localized: "Any day, with live status")) { open(.train(number: "")) }
+            row(symbol: "ticket.fill", title: String(localized: "Add by PNR"), detail: String(localized: "Your coach, berth and waitlist")) { open(.pnr("")) }
+            row(symbol: "list.bullet.rectangle.fill", title: String(localized: "Station Board"), detail: String(localized: "What leaves and arrives soon")) { open(.pickBoard) }
+            row(symbol: "dice.fill", title: String(localized: "Random Train"), detail: String(localized: "Take a look at a train somewhere in India")) {
                 let numbers = SampleData.trains.map(\.number)
                 if let pick = numbers.randomElement() { open(.train(number: pick)) }
             }
@@ -199,9 +199,9 @@ struct SearchSheet: View {
     @ViewBuilder private var results: some View {
         VStack(spacing: 0) {
             if digits.count == 10 {
-                row(symbol: "ticket.fill", title: "Look up PNR \(Format.pnr(digits))", detail: "Booking, coach and berth", hint: true) { open(.pnr(digits)) }
+                row(symbol: "ticket.fill", title: String(localized: "Look up PNR \(Format.pnr(digits))"), detail: String(localized: "Booking, coach and berth"), hint: true) { open(.pnr(digits)) }
             } else if digits.count == 5, !trains.contains(where: { $0.number == digits }) {
-                row(symbol: "tram.fill", title: "Train \(digits)", detail: "Look it up", hint: true) { open(.train(number: digits)) }
+                row(symbol: "tram.fill", title: String(localized: "Train \(digits)"), detail: String(localized: "Look it up"), hint: true) { open(.train(number: digits)) }
             }
             ForEach(Array(trains.prefix(6).enumerated()), id: \.element.number) { index, train in
                 row(symbol: "tram.fill", title: train.name, detail: train.number, hint: index == 0 && digits.count < 5) {
@@ -209,7 +209,7 @@ struct SearchSheet: View {
                 }
             }
             ForEach(stations.prefix(6)) { station in
-                row(symbol: "building.columns.fill", title: station.name, detail: "\(station.code) · Station board") {
+                row(symbol: "building.columns.fill", title: station.name, detail: String(localized: "\(station.code) · Station board")) {
                     open(.board(station))
                 }
             }
@@ -341,8 +341,8 @@ struct FindTrainsContent: View {
 
     private func dayTitle(_ index: Int) -> String {
         switch index {
-        case 0: return "Today"
-        case 1: return "Tomorrow"
+        case 0: return String(localized: "Today")
+        case 1: return String(localized: "Tomorrow")
         default: return IST.shortDate(days[index])
         }
     }
@@ -351,9 +351,9 @@ struct FindTrainsContent: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 VStack(spacing: 0) {
-                    stationRow(label: "From", station: from) { picking = .from }
+                    stationRow(label: String(localized: "From"), station: from) { picking = .from }
                     Divider()
-                    stationRow(label: "To", station: to) { picking = .to }
+                    stationRow(label: String(localized: "To"), station: to) { picking = .to }
                 }
                 Button {
                     withAnimation(.snappy) {
@@ -396,11 +396,13 @@ struct FindTrainsContent: View {
             .scrollIndicators(.hidden)
 
             if loading && results.isEmpty {
-                LoadingRow(text: "Finding trains…")
+                LoadingRow(text: String(localized: "Finding trains…"))
             } else if results.isEmpty {
-                InlineMessage(text: message ?? "No trains found.", retry: { Task { await load() } })
+                InlineMessage(text: message ?? String(localized: "No trains found."), retry: { Task { await load() } })
             } else {
-                SectionLabel(text: "\(results.count) direct \(results.count == 1 ? "train" : "trains") · sorted by departure")
+                SectionLabel(text: results.count == 1
+                    ? String(localized: "\(results.count) direct train · sorted by departure")
+                    : String(localized: "\(results.count) direct trains · sorted by departure"))
                 if isSample {
                     Text("Sample results. Connect to the Trainy server to search real routes.")
                         .font(.footnote)
@@ -418,7 +420,7 @@ struct FindTrainsContent: View {
         }
         .task(id: "\(from.code)-\(to.code)-\(day)") { await load() }
         .sheet(item: $picking) { slot in
-            StationPicker(title: slot == .from ? "From" : "To") { station in
+            StationPicker(title: slot == .from ? String(localized: "From") : String(localized: "To")) { station in
                 if slot == .from { from = station } else { to = station }
             }
         }
@@ -428,7 +430,7 @@ struct FindTrainsContent: View {
     private func load() async {
         guard from.code != to.code else {
             results = []
-            message = "Pick two different stations."
+            message = String(localized: "Pick two different stations.")
             loading = false
             return
         }
@@ -559,7 +561,7 @@ struct AddTrainView: View {
     var forFriend = false
 
     var body: some View {
-        SheetScaffold(title: forFriend ? "Add a Friend's Train" : "Add Train") {
+        SheetScaffold(title: forFriend ? String(localized: "Add a Friend's Train") : String(localized: "Add Train")) {
             AddTrainContent(forFriend: forFriend)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -617,7 +619,7 @@ struct AddTrainContent: View {
 
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Color.secondary)
-                TextField(byPNR ? "10-digit PNR" : "5-digit train number or name", text: $text)
+                TextField(byPNR ? String(localized: "10-digit PNR") : String(localized: "5-digit train number or name"), text: $text)
                     .keyboardType(byPNR ? .numberPad : .default)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
@@ -691,7 +693,7 @@ struct AddTrainContent: View {
             } label: {
                 HStack {
                     if working { ProgressView() }
-                    Text(working ? "Looking…" : (byPNR ? "Find booking" : "Find train")).font(.headline)
+                    Text(working ? String(localized: "Looking…") : (byPNR ? String(localized: "Find booking") : String(localized: "Find train"))).font(.headline)
                 }
                 .primaryLabel()
             }
@@ -744,7 +746,7 @@ struct AddTrainContent: View {
 
     private func search() async {
         guard canSearch else {
-            message = byPNR ? "A PNR has 10 digits." : "A train number has 5 digits."
+            message = byPNR ? String(localized: "A PNR has 10 digits.") : String(localized: "A train number has 5 digits.")
             return
         }
         focused = false
@@ -773,7 +775,7 @@ struct AddTrainContent: View {
         let trip = pending.trip
         Card {
             HStack {
-                Text(byPNR ? "Booking found" : "Train found").font(.headline)
+                Text(byPNR ? String(localized: "Booking found") : String(localized: "Train found")).font(.headline)
                 Spacer()
                 Pill(text: trip.statusValue, color: trip.statusKind.color)
             }
@@ -783,7 +785,7 @@ struct AddTrainContent: View {
                 EndpointLabel(departing: true, code: trip.fromCode, time: trip.dep, color: Color.green)
                 EndpointLabel(departing: false, code: trip.toCode, time: trip.arr, color: Color.green)
             }
-            Text(trip.seat.map { "\(trip.date) · Coach \($0.coach) · Berth \($0.berth) · \($0.className)" } ?? "\(trip.date) · \(trip.duration)")
+            Text(trip.seat.map { String(localized: "\(trip.date) · Coach \($0.coach) · Berth \($0.berth) · \($0.className)") } ?? "\(trip.date) · \(trip.duration)")
                 .font(.footnote)
                 .foregroundStyle(Color.secondary)
         }
@@ -791,7 +793,7 @@ struct AddTrainContent: View {
         Button {
             if forFriend {
                 guard store.addForFriend(pending, name: cleanName) else {
-                    message = store.isSignedIn ? "This train couldn't be added. Try again." : "Sign in with Apple to add friends."
+                    message = store.isSignedIn ? String(localized: "This train couldn't be added. Try again.") : String(localized: "Sign in with Apple to add friends.")
                     return
                 }
             } else {
@@ -814,13 +816,13 @@ struct AddTrainContent: View {
     private func addTitle(_ pending: PendingTrip) -> String {
         if forFriend {
             let first = cleanName.split(separator: " ").first.map(String.init) ?? ""
-            if added { return "Added to Friends" }
-            return first.isEmpty ? "Add to Friends" : "Add as \(first)'s Train"
+            if added { return String(localized: "Added to Friends") }
+            return first.isEmpty ? String(localized: "Add to Friends") : String(localized: "Add as \(first)'s Train")
         }
         // A journey that's already over goes straight to the Passport.
-        if store.goesToPassport(pending) { return added ? "In Your Passport" : "Add to Passport" }
-        if !added, store.addsBooking(pending) { return "Add Booking to This Train" }
-        return added ? "In My Trains" : "Add to My Trains"
+        if store.goesToPassport(pending) { return added ? String(localized: "In Your Passport") : String(localized: "Add to Passport") }
+        if !added, store.addsBooking(pending) { return String(localized: "Add Booking to This Train") }
+        return added ? String(localized: "In My Trains") : String(localized: "Add to My Trains")
     }
 
 }

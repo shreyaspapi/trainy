@@ -80,8 +80,8 @@ data class TrainLiveState(
     /** `On time`, `25m late`, `1h 5m late`, `Cancelled`. */
     val delayText: String
         get() {
-            if (status == Status.cancelled) return "Cancelled"
-            return if (delayMinutes <= 0) "On time" else "${Format.span(minutes = delayMinutes)} late"
+            if (status == Status.cancelled) return tr("Cancelled")
+            return if (delayMinutes <= 0) tr("On time") else tr("%@ late", Format.span(minutes = delayMinutes))
         }
 
     /** True once there is nothing left to follow. */
@@ -335,7 +335,7 @@ data class WidgetBooking(val text: String, val confirmed: Boolean)
  */
 val Trip.widgetBooking: WidgetBooking?
     get() {
-        if (!(statusLabel == "Seat" || statusLabel == "Waitlist")) return null
+        if (!(statusLabel == tr("Seat") || statusLabel == tr("Waitlist"))) return null
         return WidgetBooking(text = statusValue, confirmed = statusKind == StatusKind.good)
     }
 
@@ -450,7 +450,7 @@ class WidgetLines(
 
     /** `On time`, `25m late`, `Cancelled`, `Arrived`. */
     val status: String
-        get() = if (phase == Phase.arrived && state.delayMinutes <= 0) "Arrived" else state.delayText
+        get() = if (phase == Phase.arrived && state.delayMinutes <= 0) tr("Arrived") else state.delayText
 
     /** What the countdown counts to: leaving before departure, arriving after. */
     val countdownTarget: Instant?
@@ -463,10 +463,10 @@ class WidgetLines(
     /** `Leaves in`, `Arrives in`. */
     val countdownLabel: String
         get() = when (phase) {
-            Phase.upcoming -> "Leaves in"
-            Phase.running -> "Arrives in"
-            Phase.arrived -> "Arrived"
-            Phase.cancelled -> "Cancelled"
+            Phase.upcoming -> tr("Leaves in")
+            Phase.running -> tr("Arrives in")
+            Phase.arrived -> tr("Arrived")
+            Phase.cancelled -> tr("Cancelled")
         }
 
     /** `10h 22m`, `1d 18h`, `14m`, `Now`; `–` when there is nothing to count to. */
@@ -481,24 +481,24 @@ class WidgetLines(
         get() {
             val departure = departure ?: return ""
             val time = IST.time(instantSince1970(departure))
-            return if (phase == Phase.upcoming) "Leaves $time" else "Left $time"
+            return if (phase == Phase.upcoming) tr("Leaves %@", time) else tr("Left %@", time)
         }
 
     /** `Arrives 08:32`, `Arrived 08:32`, `Not running`. */
     val arrivalLine: String
         get() = when (phase) {
-            Phase.cancelled -> "Not running"
-            Phase.arrived -> "Arrived ${IST.time(state.destinationDate)}"
-            Phase.upcoming, Phase.running -> "Arrives ${IST.time(state.destinationDate)}"
+            Phase.cancelled -> tr("Not running")
+            Phase.arrived -> tr("Arrived %@", IST.time(state.destinationDate))
+            Phase.upcoming, Phase.running -> tr("Arrives %@", IST.time(state.destinationDate))
         }
 
     /** The first departure-board cell's heading. */
     val stopLabel: String
         get() = when (phase) {
-            Phase.upcoming -> "Boarding"
-            Phase.running -> "Next stop"
-            Phase.arrived -> "Arrived at"
-            Phase.cancelled -> "Status"
+            Phase.upcoming -> tr("Boarding")
+            Phase.running -> tr("Next stop")
+            Phase.arrived -> tr("Arrived at")
+            Phase.cancelled -> tr("Status")
         }
 
     /** `Ratlam Jn 00:25`, or just `New Delhi` when the next stop is yours. */
@@ -515,16 +515,16 @@ class WidgetLines(
                 }
             }
             Phase.arrived -> info.toName
-            Phase.cancelled -> "Not running"
+            Phase.cancelled -> tr("Not running")
         }
 
     /** The small line under a small widget's track: `Next Ratlam Jn 00:25`. */
     val nextLine: String
         get() = when (phase) {
             Phase.upcoming -> departureLine
-            Phase.running -> if (stop == info.toName) "Next ${info.toName}" else "Next $stop"
+            Phase.running -> if (stop == info.toName) tr("Next %@", info.toName) else tr("Next %@", stop)
             Phase.arrived -> arrivalLine
-            Phase.cancelled -> "This train is not running"
+            Phase.cancelled -> tr("This train is not running")
         }
 
     /** Before departure your boarding platform; after, your arrival platform. */
@@ -542,24 +542,28 @@ class WidgetLines(
     val platformLine: String
         get() {
             val moving = phase == Phase.upcoming || phase == Phase.running
-            val due = countdown == "Now"
+            val due = countdown == tr("Now")
             val platform = platform
             val whenText = if (!moving) {
                 status
             } else if (platform == null) {
-                if (due) (if (phase == Phase.upcoming) "Leaving now" else "Arriving now") else "$countdownLabel $countdown"
+                if (due) {
+                    if (phase == Phase.upcoming) tr("Leaving now") else tr("Arriving now")
+                } else {
+                    if (phase == Phase.upcoming) tr("Leaves in %@", countdown) else tr("Arrives in %@", countdown)
+                }
             } else {
-                if (due) "now" else "in $countdown"
+                if (due) tr("now") else tr("in %@", countdown)
             }
             if (platform == null) return whenText
-            return "Platform $platform · $whenText"
+            return tr("Platform %@ · %@", platform, whenText)
         }
 
     companion object {
-        /** `10h 22m` from `now` to `date`, `Now` once it has come. */
+        /** `10h 22m` from `now` to `date`, `Now` once it has come. `Now` stays English: the apps compare `countdown` with it. */
         fun span(from: Instant, to: Instant): String {
             val minutes = (to.timeIntervalSince(from) / 60).rounded().toInt()
-            return if (minutes <= 0) "Now" else Format.span(minutes = minutes)
+            return if (minutes <= 0) tr("Now") else Format.span(minutes = minutes)
         }
     }
 }

@@ -58,6 +58,7 @@ import app.trainy.ui.components.SettingsNotice
 import app.trainy.ui.components.icon
 import app.trainy.ui.components.rememberNotificationAccess
 import app.trainy.ui.theme.TrainyColors
+import app.trainy.core.tr
 
 // Port of AlertSettingsViews.swift: Settings › Alerts › My Trains and
 // Friends' Trains, and one friend's alerts (opened from Manage Friends).
@@ -96,59 +97,59 @@ fun MyTrainAlertsPage(modifier: Modifier = Modifier) {
         if (on) notifications.ask()
     }
 
-    SettingsPage(intro = "Pick the alerts you get for your trains.", modifier = modifier) {
+    SettingsPage(intro = tr("Pick the alerts you get for your trains."), modifier = modifier) {
         AlertToggleCard(
             icon = Icons.Rounded.Notifications,
             tint = MaterialTheme.colorScheme.primary,
-            title = "Basics",
-            detail = "Delays, cancellations and the chart being prepared.",
+            title = tr("Basics"),
+            detail = tr("Delays, cancellations and the chart being prepared."),
             checked = store.notifyDelays || store.notifyChart,
             onCheckedChange = { on -> turned(on) { store.notifyDelays = it; store.notifyChart = it } },
         )
         AlertToggleCard(
             icon = Icons.Rounded.Signpost,
             tint = TrainyColors.Yellow,
-            title = "Platform and Coach",
-            detail = "Your platform as soon as it's announced or changed, and where your coach stops.",
+            title = tr("Platform and Coach"),
+            detail = tr("Your platform as soon as it's announced or changed, and where your coach stops."),
             checked = store.notifyPlatform,
             onCheckedChange = { on -> turned(on) { store.notifyPlatform = it } },
         )
         AlertToggleCard(
             icon = Icons.Rounded.Route,
             tint = Color(0xFFC6A8FF),
-            title = "Along the Way",
-            detail = "When your train leaves your station, and when your stop is next.",
+            title = tr("Along the Way"),
+            detail = tr("When your train leaves your station, and when your stop is next."),
             checked = store.notifyJourney,
             onCheckedChange = { on -> turned(on) { store.notifyJourney = it } },
         )
         AlertToggleCard(
             icon = Icons.Rounded.Flag,
             tint = TrainyColors.Late,
-            title = "Arrival",
-            detail = "30 minutes before your stop, and when you arrive.",
+            title = tr("Arrival"),
+            detail = tr("30 minutes before your stop, and when you arrive."),
             checked = store.notifyArrival,
             onCheckedChange = { on -> turned(on) { store.notifyArrival = it } },
         )
         AlertToggleCard(
             icon = Icons.Rounded.Alarm,
             tint = TrainyColors.OnTime,
-            title = "Wake-up Alarm",
-            detail = "An alarm 45 minutes before your stop on overnight trains. It rings even on silent and moves if the train runs late.",
+            title = tr("Wake-up Alarm"),
+            detail = tr("An alarm 45 minutes before your stop on overnight trains. It rings even on silent and moves if the train runs late."),
             checked = store.wakeAlarm,
             onCheckedChange = alarm::set,
         )
 
         if (notifications.isDenied) {
             SettingsNotice(
-                title = "Notifications are off",
-                message = "Turn on notifications for Trainy in Settings to get these alerts while the app is closed.",
+                title = tr("Notifications are off"),
+                message = tr("Turn on notifications for Trainy in Settings to get these alerts while the app is closed."),
                 onClick = notifications::openSettings,
             )
         }
         if (alarm.showDenied) {
             SettingsNotice(
-                title = "Alarms are off",
-                message = "Allow Trainy to set alarms and reminders in Settings to use the wake-up alarm.",
+                title = tr("Alarms are off"),
+                message = tr("Allow Trainy to set alarms and reminders in Settings to use the wake-up alarm."),
                 onClick = alarm::openSettings,
             )
         }
@@ -266,7 +267,7 @@ fun FriendAlertsPage(modifier: Modifier = Modifier) {
     val store = LocalAppStore.current
     val notifications = rememberNotificationAccess()
     SettingsPage(
-        intro = "Pick the alerts you get about friends' trains.\nChange it for one friend in Manage Friends.",
+        intro = tr("Pick the alerts you get about friends' trains.\nChange it for one friend in Manage Friends."),
         modifier = modifier,
     ) {
         FriendLevelPicker(selected = store.friendAlertDefault) { level ->
@@ -277,7 +278,7 @@ fun FriendAlertsPage(modifier: Modifier = Modifier) {
 }
 
 /** The title for [FriendAlertLevelPage]'s top bar: "Aditi's Alerts". */
-fun friendAlertLevelTitle(name: String): String = "${firstName(name)}'s Alerts"
+fun friendAlertLevelTitle(name: String): String = tr("%@'s Alerts", firstName(name))
 
 private fun firstName(name: String) = name.split(" ").firstOrNull { it.isNotEmpty() } ?: name
 
@@ -292,11 +293,11 @@ fun FriendAlertLevelPage(friendID: String, name: String, modifier: Modifier = Mo
     val notifications = rememberNotificationAccess()
     val own = store.ownAlertLevel(friendID)
     val first = firstName(name)
-    SettingsPage(intro = "What Trainy tells you about $first's trains.", modifier = modifier) {
+    SettingsPage(intro = tr("What Trainy tells you about %@'s trains.", first), modifier = modifier) {
         LevelCard(
             icon = Icons.AutoMirrored.Rounded.Undo,
-            title = "Use My Default",
-            detail = "Same as your other friends: ${store.friendAlertDefault.title}.",
+            title = tr("Use My Default"),
+            detail = tr("Same as your other friends: %@.", store.friendAlertDefault.title),
             selected = own == null,
             onClick = { store.setAlertLevel(null, friendID) },
         )

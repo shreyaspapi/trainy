@@ -74,6 +74,7 @@ import app.trainy.core.IST
 import app.trainy.core.StationRef
 import app.trainy.core.TrainRef
 import app.trainy.core.TrainResult
+import app.trainy.core.tr
 import app.trainy.store.AppStore
 import app.trainy.store.LocalAppStore
 import app.trainy.store.PendingTrip
@@ -92,7 +93,15 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-private enum class AddMode(val title: String) { pnr("PNR"), train("Train no."), route("Route") }
+private enum class AddMode {
+    pnr, train, route;
+
+    val title: String get() = when (this) {
+        pnr -> "PNR"
+        train -> tr("Train no.")
+        route -> tr("Route")
+    }
+}
 
 /**
  * Add a train (iOS `AddTrainView`, Figma 14): by PNR, which brings the coach
@@ -106,7 +115,7 @@ fun AddTrainSheet(onDismiss: () -> Unit, startWithPNR: Boolean = false, forFrien
     var mode by rememberSaveable { mutableStateOf(if (startWithPNR) AddMode.pnr else AddMode.train) }
     val modes = if (forFriend) listOf(AddMode.pnr, AddMode.train) else AddMode.entries
     TrainySheet(onDismiss = onDismiss) { close ->
-        SheetHeader(title = if (forFriend) "Add a friend's train" else "Add train", onClose = close)
+        SheetHeader(title = if (forFriend) tr("Add a friend's train") else tr("Add train"), onClose = close)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             modes.forEachIndexed { index, item ->
                 SegmentedButton(
@@ -178,7 +187,7 @@ internal fun AddTrainContent(
     fun search() {
         val number = text.filter { it.isDigit() }
         if (working || number.length != (if (byPNR) 10 else 5)) {
-            message = if (byPNR) "A PNR has 10 digits." else "A train number has 5 digits."
+            message = if (byPNR) tr("A PNR has 10 digits.") else tr("A train number has 5 digits.")
             return
         }
         focus.clearFocus()
@@ -222,14 +231,14 @@ internal fun AddTrainContent(
             TrainyTextField(
                 value = friendName,
                 onValueChange = { friendName = it.take(40); added = false },
-                label = "Friend's name",
+                label = tr("Friend's name"),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
 
         if (showPicker) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(true to "PNR", false to "Train number").forEachIndexed { index, (value, title) ->
+                listOf(true to "PNR", false to tr("Train number")).forEachIndexed { index, (value, title) ->
                     SegmentedButton(
                         selected = byPNR == value,
                         onClick = {
@@ -249,7 +258,7 @@ internal fun AddTrainContent(
         PillField(
             value = text,
             onValueChange = ::setText,
-            placeholder = if (byPNR) "10-digit PNR" else "5-digit train number or name",
+            placeholder = if (byPNR) tr("10-digit PNR") else tr("5-digit train number or name"),
             keyboardType = if (byPNR) KeyboardType.Number else KeyboardType.Text,
             imeAction = ImeAction.Search,
             monospaced = true,
@@ -258,7 +267,7 @@ internal fun AddTrainContent(
                 {
                     IconButton(onClick = {
                         ticket.paste { setText(it); search() }?.let { message = it }
-                    }) { Icon(Icons.Rounded.ContentPaste, "Paste ticket", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }) { Icon(Icons.Rounded.ContentPaste, tr("Paste ticket"), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             } else null,
         )
@@ -276,7 +285,7 @@ internal fun AddTrainContent(
             ) {
                 Icon(Icons.Rounded.CalendarMonth, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(16.dp))
-                Text("Journey starts", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(tr("Journey starts"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Text(IST.shortDate(date), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
             if (pending == null && suggestions.isNotEmpty() && digits.length != 5) {
@@ -303,7 +312,7 @@ internal fun AddTrainContent(
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 Spacer(Modifier.width(10.dp))
             }
-            Text(if (working) "Looking…" else if (byPNR) "Find booking" else "Find train")
+            Text(if (working) tr("Looking…") else if (byPNR) tr("Find booking") else tr("Find train"))
         }
 
         message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = TrainyColors.Late) }
@@ -316,7 +325,7 @@ internal fun AddTrainContent(
                     if (openable) { onOpenTrain?.invoke(found.trip.id); return@PrimaryButton }
                     if (forFriend) {
                         if (!store.addForFriend(found, name = cleanName)) {
-                            message = if (store.isSignedIn) "This train couldn't be added. Try again." else "Sign in with Apple to add friends."
+                            message = if (store.isSignedIn) tr("This train couldn't be added. Try again.") else tr("Sign in with Apple to add friends.")
                             return@PrimaryButton
                         }
                     } else {
@@ -338,10 +347,10 @@ internal fun AddTrainContent(
                     null,
                 )
                 Spacer(Modifier.width(10.dp))
-                Text(if (openable) "Open in My Trains" else addTitle(store, found, forFriend, cleanName, added))
+                Text(if (openable) tr("Open in My Trains") else addTitle(store, found, forFriend, cleanName, added))
             }
             if (forFriend && cleanName.isEmpty()) {
-                Text("Add your friend's name first.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Add your friend's name first."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -362,23 +371,23 @@ internal fun AddTrainContent(
                         date = picked
                     }
                     pickingDate = false
-                }) { Text("OK") }
+                }) { Text(tr("OK")) }
             },
-            dismissButton = { TextButton(onClick = { pickingDate = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pickingDate = false }) { Text(tr("Cancel")) } },
         ) { DatePicker(state) }
     }
 }
 
 private fun addTitle(store: AppStore, pending: PendingTrip, forFriend: Boolean, name: String, added: Boolean): String {
     if (forFriend) {
-        if (added) return "Added to Friends"
+        if (added) return tr("Added to Friends")
         val first = name.split(" ").firstOrNull().orEmpty()
-        return if (first.isEmpty()) "Add to Friends" else "Add as $first's Train"
+        return if (first.isEmpty()) tr("Add to Friends") else tr("Add as %@'s Train", first)
     }
     // A journey that's already over goes straight to the Passport.
-    if (store.goesToPassport(pending)) return if (added) "In Your Passport" else "Add to Passport"
-    if (!added && store.addsBooking(pending)) return "Add booking to this train"
-    return if (added) "In My Trains" else "Add to My Trains"
+    if (store.goesToPassport(pending)) return if (added) tr("In Your Passport") else tr("Add to Passport")
+    if (!added && store.addsBooking(pending)) return tr("Add booking to this train")
+    return if (added) tr("In My Trains") else tr("Add to My Trains")
 }
 
 @Composable
@@ -406,7 +415,7 @@ private fun FoundCard(pending: PendingTrip, byPNR: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.CheckCircle, null, tint = TrainyColors.OnTime, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Overline(if (byPNR) "Booking found" else "Train found", color = TrainyColors.OnTime, modifier = Modifier.weight(1f))
+            Overline(if (byPNR) tr("Booking found") else tr("Train found"), color = TrainyColors.OnTime, modifier = Modifier.weight(1f))
             Text(trip.statusValue, style = MaterialTheme.typography.labelLarge, color = statusColor(trip.statusKind), maxLines = 1)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -437,7 +446,7 @@ private fun FoundCard(pending: PendingTrip, byPNR: Boolean) {
         }
         val seat = trip.seat
         Text(
-            if (seat != null) "${trip.date} · Coach ${seat.coach} · Berth ${seat.berth} · ${seat.className}" else "${trip.date} · ${trip.duration}",
+            if (seat != null) tr("%@ · Coach %@ · Berth %@ · %@", trip.date, seat.coach, seat.berth, seat.className) else "${trip.date} · ${trip.duration}",
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
@@ -486,15 +495,15 @@ internal fun FindTrainsContent() {
     val today = Instant.now().atZone(IST.zone).toLocalDate()
     val days = (0 until 7).map { today.plusDays(it.toLong()).atStartOfDay(IST.zone).toInstant() }
     fun dayTitle(index: Int) = when (index) {
-        0 -> "Today"
-        1 -> "Tomorrow"
+        0 -> tr("Today")
+        1 -> tr("Tomorrow")
         else -> IST.shortDate(days[index])
     }
 
     LaunchedEffect(from.code, to.code, day, reload) {
         if (from.code == to.code) {
             results = emptyList()
-            message = "Pick two different stations."
+            message = tr("Pick two different stations.")
             loading = false
             return@LaunchedEffect
         }
@@ -518,15 +527,15 @@ internal fun FindTrainsContent() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                StationSlot("From", from) { picking = Slot.from }
+                StationSlot(tr("From"), from) { picking = Slot.from }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                StationSlot("To", to) { picking = Slot.to }
+                StationSlot(tr("To"), to) { picking = Slot.to }
             }
             Spacer(Modifier.width(8.dp))
             FilledTonalIconButton(
                 onClick = { val previous = from; from = to; to = previous },
                 modifier = Modifier.size(44.dp),
-            ) { Icon(Icons.Rounded.SwapVert, "Swap stations") }
+            ) { Icon(Icons.Rounded.SwapVert, tr("Swap stations")) }
         }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -541,13 +550,13 @@ internal fun FindTrainsContent() {
         }
 
         when {
-            loading && results.isEmpty() -> LoadingRow("Finding trains…")
-            results.isEmpty() -> InlineMessage(message ?: "No trains found.", retry = { reload++ })
+            loading && results.isEmpty() -> LoadingRow(tr("Finding trains…"))
+            results.isEmpty() -> InlineMessage(message ?: tr("No trains found."), retry = { reload++ })
             else -> {
-                Overline("${results.size} direct ${if (results.size == 1) "train" else "trains"} · sorted by departure")
+                Overline(if (results.size == 1) tr("%lld direct train · sorted by departure", results.size) else tr("%lld direct trains · sorted by departure", results.size))
                 if (isSample) {
                     Text(
-                        "Sample results. Connect to the Trainy server to search real routes.",
+                        tr("Sample results. Connect to the Trainy server to search real routes."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -563,7 +572,7 @@ internal fun FindTrainsContent() {
 
     picking?.let { slot ->
         StationPickerSheet(
-            title = if (slot == Slot.from) "From" else "To",
+            title = if (slot == Slot.from) tr("From") else tr("To"),
             onPick = { if (slot == Slot.from) from = it else to = it },
             onDismiss = { picking = null },
         )
@@ -574,7 +583,7 @@ internal fun FindTrainsContent() {
 @Composable
 private fun StationSlot(label: String, station: StationRef, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClickLabel = "Choose another station", onClick = onClick).padding(vertical = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClickLabel = tr("Choose another station"), onClick = onClick).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(56.dp))

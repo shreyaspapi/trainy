@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.selection.toggleable
 import app.trainy.core.Trip
 import app.trainy.core.rounded
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.Pill
 import app.trainy.ui.components.ProgressBar
@@ -46,7 +47,7 @@ fun TicketSheet(trip: Trip, onDismiss: () -> Unit) {
     val store = LocalAppStore.current
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     TrainySheet(onDismiss = onDismiss) { close ->
-        SheetHeader("Ticket", onClose = close, subtitle = "PNR ${trip.pnr}")
+        SheetHeader(tr("Ticket"), onClose = close, subtitle = tr("PNR %@", trip.pnr))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TrainyCard {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -61,7 +62,7 @@ fun TicketSheet(trip: Trip, onDismiss: () -> Unit) {
                             modifier = Modifier.weight(1f),
                         )
                         Pill(
-                            "Chart ${trip.chart.lowercase()}",
+                            if (trip.chartPrepared) tr("Chart prepared") else tr("Chart not prepared"),
                             color = if (trip.chartPrepared) TrainyColors.OnTime else TrainyColors.Late,
                         )
                     }
@@ -89,7 +90,7 @@ fun TicketSheet(trip: Trip, onDismiss: () -> Unit) {
                 TrainyCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Confirmation chance", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Text(tr("Confirmation chance"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                             Text(
                                 "${(chance * 100).rounded().toInt()}%",
                                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
@@ -98,7 +99,7 @@ fun TicketSheet(trip: Trip, onDismiss: () -> Unit) {
                         }
                         ProgressBar(chance, color = color)
                         Text(
-                            if (likely) "Likely to confirm before the chart is prepared" else "May not confirm. Consider a backup",
+                            if (likely) tr("Likely to confirm before the chart is prepared") else tr("May not confirm. Consider a backup"),
                             style = MaterialTheme.typography.bodySmall,
                             color = muted,
                         )
@@ -123,7 +124,7 @@ fun TicketSheet(trip: Trip, onDismiss: () -> Unit) {
                 }
             }
 
-            TileRow("Fare" to trip.fare, "Boarding" to trip.fromCode, "Platform" to trip.depPlatform)
+            TileRow(tr("Fare") to trip.fare, tr("Boarding") to trip.fromCode, tr("Platform") to trip.depPlatform)
 
             TrainyCard {
                 Row(
@@ -133,8 +134,8 @@ fun TicketSheet(trip: Trip, onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Status alerts", style = MaterialTheme.typography.bodyLarge)
-                        Text("Waitlist moves, chart, coach & berth", style = MaterialTheme.typography.bodySmall, color = muted)
+                        Text(tr("Status alerts"), style = MaterialTheme.typography.bodyLarge)
+                        Text(tr("Waitlist moves, chart, coach & berth"), style = MaterialTheme.typography.bodySmall, color = muted)
                     }
                     Switch(checked = store.notifyChart, onCheckedChange = null)
                 }

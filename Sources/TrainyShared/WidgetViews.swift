@@ -78,7 +78,7 @@ public struct WidgetRouteTrack: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(from) to \(to)")
-        .accessibilityValue(marker ? "\(Int((clamped * 100).rounded())) percent of the way" : "")
+        .accessibilityValue(marker ? String(localized: "\(Int((clamped * 100).rounded())) percent of the way") : "")
     }
 
     private var clamped: Double { min(1, max(0, progress)) }
@@ -241,7 +241,7 @@ public struct WidgetBoardCells: View {
                 WidgetCell(lines.countdownLabel, value: countdown)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            WidgetCell("Platform", lines.platform ?? "–", tint: lines.platform == nil ? .white : TrainyPalette.yellow)
+            WidgetCell(String(localized: "Platform"), lines.platform ?? "–", tint: lines.platform == nil ? .white : TrainyPalette.yellow)
                 .fixedSize()
         }
     }
@@ -345,7 +345,7 @@ public struct MyTrainsWidgetView: View {
                 WidgetTramBadge(size: 26)
                 Text("My Trains").font(.headline)
                 Spacer()
-                Text(count == 1 ? "1 train" : "\(count) trains").font(.subheadline).foregroundStyle(Color.white.opacity(0.55))
+                Text(count == 1 ? String(localized: "1 train") : String(localized: "\(count) trains")).font(.subheadline).foregroundStyle(Color.white.opacity(0.55))
             }
             if let current {
                 WidgetJourneyCard(lines: current.lines(at: now), codeSize: 30, spacing: 8)
@@ -384,7 +384,7 @@ public struct MyTrainsWidgetView: View {
             }
             Spacer(minLength: 4)
             if train.state.status == .cancelled {
-                WidgetStatusPill("Cancelled", color: TrainyPalette.bad)
+                WidgetStatusPill(String(localized: "Cancelled"), color: TrainyPalette.bad)
             } else if let booking = train.booking {
                 WidgetStatusPill(booking, color: train.bookingConfirmed == true ? TrainyPalette.good : TrainyPalette.warn)
             }
@@ -442,7 +442,7 @@ public enum WidgetSample {
                 status: .upcoming, delayMinutes: 0, nextStopName: "New Delhi", nextStopArrival: t + 42 * 3600,
                 destinationArrival: t + (59 * 60 + 5) * 60, platform: "9", progress: 0, updatedAt: t
             ),
-            booking: "Confirmed",
+            booking: String(localized: "Confirmed"),
             bookingConfirmed: true
         )
     }

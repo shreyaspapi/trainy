@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import app.trainy.core.Trip
 import app.trainy.core.WidgetTrain
 import app.trainy.core.timeIntervalSince1970
+import app.trainy.core.tr
 import app.trainy.services.LiveUpdateCenter
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.rememberNotificationAccess
@@ -41,9 +42,21 @@ import app.trainy.ui.theme.TrainyColors
 import java.time.Instant
 
 /** Why a Live Update did not start, with the right advice for each. */
-private enum class StartProblem(val title: String, val message: String) {
-    disabled("Live updates are off", "Turn on notifications for Trainy, and its Live updates channel, in Settings. Then try again."),
-    failed("Couldn't go live", "The live update could not be started just now. Try again in a moment."),
+private enum class StartProblem {
+    disabled,
+    failed;
+
+    val title: String
+        get() = when (this) {
+            disabled -> tr("Live updates are off")
+            failed -> tr("Couldn't go live")
+        }
+
+    val message: String
+        get() = when (this) {
+            disabled -> tr("Turn on notifications for Trainy, and its Live updates channel, in Settings. Then try again.")
+            failed -> tr("The live update could not be started just now. Try again in a moment.")
+        }
 }
 
 /**
@@ -53,7 +66,7 @@ private enum class StartProblem(val title: String, val message: String) {
  */
 @Composable
 internal fun LiveUpdateControl(trip: Trip) {
-    if (trip.hasArrived || trip.statusValue == "Cancelled") return
+    if (trip.hasArrived || trip.statusValue == tr("Cancelled")) return
     val store = LocalAppStore.current
     val center = LiveUpdateCenter
     val notifications = rememberNotificationAccess()
@@ -71,12 +84,12 @@ internal fun LiveUpdateControl(trip: Trip) {
 
     // Says only what will happen: the server's part only once it has confirmed it.
     val note = when {
-        active && center.followedByServer(trip.id) -> "Updates as the train moves, even with Trainy closed."
-        active -> "Updates as the train moves while Trainy is open."
-        farOff && planned && !center.isEnabled -> "Live updates are off for Trainy in Settings."
-        farOff && planned && center.startsRemotely(trip.id) -> "Goes live by itself about 3 hours before departure."
-        farOff && planned -> "Goes live if you open Trainy in the 3 hours before departure."
-        else -> "Follow this train from your status bar and lock screen."
+        active && center.followedByServer(trip.id) -> tr("Updates as the train moves, even with Trainy closed.")
+        active -> tr("Updates as the train moves while Trainy is open.")
+        farOff && planned && !center.isEnabled -> tr("Live updates are off for Trainy in Settings.")
+        farOff && planned && center.startsRemotely(trip.id) -> tr("Goes live by itself about 3 hours before departure.")
+        farOff && planned -> tr("Goes live if you open Trainy in the 3 hours before departure.")
+        else -> tr("Follow this train from your status bar and lock screen.")
     }
 
     fun toggle() {
@@ -110,7 +123,7 @@ internal fun LiveUpdateControl(trip: Trip) {
         Icon(Icons.Rounded.ScreenLockPortrait, null, tint = TrainyColors.Yellow, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text("Live on lock screen", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Live on lock screen"), style = MaterialTheme.typography.titleMedium)
             Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(8.dp))
@@ -124,12 +137,12 @@ internal fun LiveUpdateControl(trip: Trip) {
             text = { Text(shown.message) },
             confirmButton = {
                 if (shown == StartProblem.disabled) {
-                    TextButton(onClick = { problem = null; notifications.openSettings() }) { Text("Open Settings") }
+                    TextButton(onClick = { problem = null; notifications.openSettings() }) { Text(tr("Open Settings")) }
                 } else {
-                    TextButton(onClick = { problem = null }) { Text("OK") }
+                    TextButton(onClick = { problem = null }) { Text(tr("OK")) }
                 }
             },
-            dismissButton = if (shown == StartProblem.disabled) ({ TextButton(onClick = { problem = null }) { Text("Not now") } }) else null,
+            dismissButton = if (shown == StartProblem.disabled) ({ TextButton(onClick = { problem = null }) { Text(tr("Not now")) } }) else null,
         )
     }
 }

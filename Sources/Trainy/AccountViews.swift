@@ -31,7 +31,7 @@ struct AppleSignInButton: View {
                     }
                 case .failure(let error):
                     if (error as? ASAuthorizationError)?.code != .canceled {
-                        failure = "Sign in with Apple did not finish. Please try again."
+                        failure = String(localized: "Sign in with Apple did not finish. Please try again.")
                     }
                 }
             }
@@ -122,8 +122,8 @@ struct AccountCard: View {
     }
 
     private var syncText: String {
-        guard let date = store.lastSynced else { return "Backing up your trains, friends and Passport." }
-        return "Backed up \(date.formatted(.relative(presentation: .named)))."
+        guard let date = store.lastSynced else { return String(localized: "Backing up your trains, friends and Passport.") }
+        return String(localized: "Backed up \(date.formatted(.relative(presentation: .named))).")
     }
 
     private func delete() {
@@ -167,7 +167,7 @@ struct WelcomeView: View {
         }
         .safeAreaInset(edge: .bottom) {
             Button { store.hasOnboarded = true } label: {
-                Text(store.isSignedIn ? "Done" : "Continue")
+                Text(store.isSignedIn ? String(localized: "Done") : String(localized: "Continue"))
                     .primaryLabel()
             }
             .buttonStyle(.glassProminent)

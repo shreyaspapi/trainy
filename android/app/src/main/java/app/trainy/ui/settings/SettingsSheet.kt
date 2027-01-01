@@ -1,5 +1,6 @@
 package app.trainy.ui.settings
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,23 +64,43 @@ import app.trainy.ui.components.SwitchRow
 import app.trainy.ui.components.TrainySheet
 import app.trainy.ui.components.rememberNotificationAccess
 import app.trainy.ui.theme.TrainyColors
+import app.trainy.core.tr
+import java.util.Locale
 
 /** The pages Settings opens (iOS `SettingsRoute`), with their titles. */
-enum class SettingsRoute(val title: String) {
-    root("Settings"),
-    myTrainAlerts("My Train Alerts"),
-    friendAlerts("Friends' Train Alerts"),
-    calendar("Calendar Sync"),
-    ticket("Add from a Ticket"),
-    liveUpdates("Live Updates"),
-    homeScreen("Home Screen Widgets"),
-    units("Units and Time"),
-    importPast("Import Past Trips"),
-    account("Account Data"),
-    faq("FAQ"),
-    contact("Contact Us"),
-    whatsNew("What's New"),
-    about("About"),
+enum class SettingsRoute {
+    root,
+    myTrainAlerts,
+    friendAlerts,
+    calendar,
+    ticket,
+    liveUpdates,
+    homeScreen,
+    units,
+    importPast,
+    account,
+    faq,
+    contact,
+    whatsNew,
+    about;
+
+    val title: String
+        get() = when (this) {
+            root -> tr("Settings")
+            myTrainAlerts -> tr("My Train Alerts")
+            friendAlerts -> tr("Friends' Train Alerts")
+            calendar -> tr("Calendar Sync")
+            ticket -> tr("Add from a Ticket")
+            liveUpdates -> tr("Live Updates")
+            homeScreen -> tr("Home Screen Widgets")
+            units -> tr("Units and Time")
+            importPast -> tr("Import Past Trips")
+            account -> tr("Account Data")
+            faq -> tr("FAQ")
+            contact -> tr("Contact Us")
+            whatsNew -> tr("What's New")
+            about -> tr("About")
+        }
 }
 
 /**
@@ -133,10 +155,10 @@ private fun SettingsList(open: (SettingsRoute) -> Unit) {
 
     SettingsPage {
 
-        SettingsGroup(title = "Alerts") {
-            SettingsRow("My trains", icon = Icons.Rounded.Notifications, detail = "Departures, platforms, delays and arrivals", onClick = { open(SettingsRoute.myTrainAlerts) })
+        SettingsGroup(title = tr("Alerts")) {
+            SettingsRow(tr("My trains"), icon = Icons.Rounded.Notifications, detail = tr("Departures, platforms, delays and arrivals"), onClick = { open(SettingsRoute.myTrainAlerts) })
             SettingsRow(
-                "Friends' trains",
+                tr("Friends' trains"),
                 icon = Icons.Rounded.Group,
                 value = store.friendAlertDefault.title,
                 valueColor = MaterialTheme.colorScheme.primary,
@@ -144,54 +166,62 @@ private fun SettingsList(open: (SettingsRoute) -> Unit) {
                 onClick = { open(SettingsRoute.friendAlerts) },
             )
             SwitchRow(
-                "Wake-up alarm",
+                tr("Wake-up alarm"),
                 checked = store.wakeAlarm,
                 onCheckedChange = alarm::set,
                 icon = Icons.Rounded.Alarm,
-                detail = "Before your stop, even on silent",
+                detail = tr("Before your stop, even on silent"),
             )
         }
 
-        SettingsGroup(title = "Automations") {
-            SettingsRow("Calendar sync", icon = Icons.Rounded.CalendarMonth, detail = "Add trips to your calendar", value = if (CalendarSync.isOn) "On" else "Off", onClick = { open(SettingsRoute.calendar) })
-            SettingsRow("Add from a ticket", icon = Icons.Rounded.ConfirmationNumber, detail = "Paste an IRCTC SMS or email to add its trains", onClick = { open(SettingsRoute.ticket) })
+        SettingsGroup(title = tr("Automations")) {
+            SettingsRow(tr("Calendar sync"), icon = Icons.Rounded.CalendarMonth, detail = tr("Add trips to your calendar"), value = if (CalendarSync.isOn) tr("On") else tr("Off"), onClick = { open(SettingsRoute.calendar) })
+            SettingsRow(tr("Add from a ticket"), icon = Icons.Rounded.ConfirmationNumber, detail = tr("Paste an IRCTC SMS or email to add its trains"), onClick = { open(SettingsRoute.ticket) })
         }
 
-        SettingsGroup(title = "Extensions") {
+        SettingsGroup(title = tr("Extensions")) {
             SettingsRow(
-                "Live updates",
+                tr("Live updates"),
                 icon = Icons.Rounded.Bolt,
-                detail = "Journey progress in the status bar and on the lock screen",
-                value = if (LiveUpdateCenter.autoStart) "On" else "Off",
+                detail = tr("Journey progress in the status bar and on the lock screen"),
+                value = if (LiveUpdateCenter.autoStart) tr("On") else tr("Off"),
                 onClick = { open(SettingsRoute.liveUpdates) },
             )
-            SettingsRow("Home screen widgets", icon = Icons.Rounded.Widgets, detail = "Live train, next trip and My Trains", onClick = { open(SettingsRoute.homeScreen) })
+            SettingsRow(tr("Home screen widgets"), icon = Icons.Rounded.Widgets, detail = tr("Live train, next trip and My Trains"), onClick = { open(SettingsRoute.homeScreen) })
         }
 
-        SettingsGroup(title = "Customise") {
-            SettingsRow("Units and time", icon = Icons.Rounded.Schedule, detail = UnitsSettings.shared.units.summary, onClick = { open(SettingsRoute.units) })
+        SettingsGroup(title = tr("Customise")) {
+            SettingsRow(tr("Units and time"), icon = Icons.Rounded.Schedule, detail = UnitsSettings.shared.units.summary, onClick = { open(SettingsRoute.units) })
+            SettingsRow(
+                tr("Language"),
+                icon = Icons.Rounded.Translate,
+                detail = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) tr("Trainy follows your phone's language. Pick another just for Trainy here.") else tr("Trainy follows your phone's language."),
+                value = currentLanguageName(),
+                accessory = RowAccessory.external,
+                onClick = { context.openLanguageSettings() },
+            )
         }
 
-        SettingsGroup(title = "Manage") {
-            SettingsRow("Import past trips", icon = Icons.Rounded.History, detail = "Journeys from before you had Trainy", onClick = { open(SettingsRoute.importPast) })
-            SettingsRow("Account data", icon = Icons.Rounded.Lock, detail = "Export or erase your data", onClick = { open(SettingsRoute.account) })
+        SettingsGroup(title = tr("Manage")) {
+            SettingsRow(tr("Import past trips"), icon = Icons.Rounded.History, detail = tr("Journeys from before you had Trainy"), onClick = { open(SettingsRoute.importPast) })
+            SettingsRow(tr("Account data"), icon = Icons.Rounded.Lock, detail = tr("Export or erase your data"), onClick = { open(SettingsRoute.account) })
         }
 
-        SettingsGroup(title = "Help centre") {
-            SettingsRow("FAQ", icon = Icons.AutoMirrored.Rounded.HelpOutline, onClick = { open(SettingsRoute.faq) })
-            SettingsRow("Contact us", icon = Icons.Rounded.Mail, onClick = { open(SettingsRoute.contact) })
-            SettingsRow("What's new", icon = Icons.Rounded.AutoAwesome, onClick = { open(SettingsRoute.whatsNew) })
+        SettingsGroup(title = tr("Help centre")) {
+            SettingsRow(tr("FAQ"), icon = Icons.AutoMirrored.Rounded.HelpOutline, onClick = { open(SettingsRoute.faq) })
+            SettingsRow(tr("Contact us"), icon = Icons.Rounded.Mail, onClick = { open(SettingsRoute.contact) })
+            SettingsRow(tr("What's new"), icon = Icons.Rounded.AutoAwesome, onClick = { open(SettingsRoute.whatsNew) })
         }
 
-        SettingsGroup(title = "More") {
-            SettingsRow("Buy Me a Coffee", icon = Icons.Rounded.Coffee, iconTint = Coffee, accessory = RowAccessory.external, onClick = { context.openLink(TrainyLinks.coffee) })
-            SettingsRow("Invite family", icon = Icons.Rounded.FamilyRestroom, accessory = RowAccessory.none, onClick = { context.shareText(inviteMessage(store.myShare?.code)) })
-            SettingsRow("Rate Trainy", icon = Icons.Rounded.StarOutline, detail = "On Google Play", accessory = RowAccessory.external, onClick = { context.openPlayStore() })
-            SettingsRow("About", icon = Icons.Rounded.Info, detail = "Version ${AppVersion.version} · Android", onClick = { open(SettingsRoute.about) })
+        SettingsGroup(title = tr("More")) {
+            SettingsRow(tr("Buy Me a Coffee"), icon = Icons.Rounded.Coffee, iconTint = Coffee, accessory = RowAccessory.external, onClick = { context.openLink(TrainyLinks.coffee) })
+            SettingsRow(tr("Invite family"), icon = Icons.Rounded.FamilyRestroom, accessory = RowAccessory.none, onClick = { context.shareText(inviteMessage(store.myShare?.code)) })
+            SettingsRow(tr("Rate Trainy"), icon = Icons.Rounded.StarOutline, detail = tr("On Google Play"), accessory = RowAccessory.external, onClick = { context.openPlayStore() })
+            SettingsRow(tr("About"), icon = Icons.Rounded.Info, detail = tr("Version %@ · Android", AppVersion.version), onClick = { open(SettingsRoute.about) })
         }
 
         Text(
-            "Chai at every station, Trainy on every journey.",
+            tr("Chai at every station, Trainy on every journey."),
             style = MaterialTheme.typography.bodySmall,
             fontStyle = FontStyle.Italic,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -206,7 +236,11 @@ private fun SettingsList(open: (SettingsRoute) -> Unit) {
  * to add you as a friend.
  */
 private fun inviteMessage(code: String?): String {
-    var text = "I use Trainy to follow my trains live in India. Get it here: ${TrainyLinks.playStore}"
-    if (code != null) text += "\nThen open Friends, tap Add Friend and enter my code $code."
+    var text = tr("I use Trainy to follow my trains live in India. Get it here: %@", TrainyLinks.playStore)
+    if (code != null) text += "\n" + tr("Then open Friends, tap Add Friend and enter my code %@.", code)
     return text
 }
+
+/** The app's current language in its own name ("हिन्दी", "English"). */
+private fun currentLanguageName(): String =
+    Locale.getDefault().let { locale -> locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) } }

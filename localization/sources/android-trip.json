@@ -1,0 +1,905 @@
+[
+  {
+    "key": "Add train",
+    "note": "Floating button and button label on My Trains; keep short."
+  },
+  {
+    "key": "Back to My Trains"
+  },
+  {
+    "key": "My Trains",
+    "note": "Name of the tab and list of trains the user follows."
+  },
+  {
+    "key": "Alerts",
+    "note": "Bell button / page title for train notifications."
+  },
+  {
+    "key": "Share my trains"
+  },
+  {
+    "key": "Loading your trains…"
+  },
+  {
+    "key": "No trains yet"
+  },
+  {
+    "key": "Add a train with your PNR or its number and it shows up here with live status, platform and coach position."
+  },
+  {
+    "key": "Add a train"
+  },
+  {
+    "key": "Remove from My Trains"
+  },
+  {
+    "key": "Open",
+    "note": "Accessibility action: open this train."
+  },
+  {
+    "key": "More actions"
+  },
+  {
+    "key": "Journey timeline"
+  },
+  {
+    "key": "Platform & coach"
+  },
+  {
+    "key": "Ticket",
+    "note": "Menu item and sheet title: the PNR ticket."
+  },
+  {
+    "key": "Add PNR"
+  },
+  {
+    "key": "Punctuality",
+    "note": "Menu item and sheet title: how often this train runs late."
+  },
+  {
+    "key": "Station board",
+    "note": "Live departures/arrivals board of a station."
+  },
+  {
+    "key": "Share",
+    "note": "Button: share via the phone's share sheet."
+  },
+  {
+    "key": "Remove from My Trains?"
+  },
+  {
+    "key": "%@ %@ will no longer be tracked.",
+    "note": "Train number, then train name."
+  },
+  {
+    "key": "Remove",
+    "note": "Dialog button: stop tracking the train."
+  },
+  {
+    "key": "Keep",
+    "note": "Dialog button: keep tracking the train."
+  },
+  {
+    "key": "Live updates are off",
+    "note": "Dialog title: the app's live notification channel is off."
+  },
+  {
+    "key": "Couldn't go live",
+    "note": "Dialog title: the live lock-screen notification could not start."
+  },
+  {
+    "key": "Turn on notifications for Trainy, and its Live updates channel, in Settings. Then try again."
+  },
+  {
+    "key": "The live update could not be started just now. Try again in a moment."
+  },
+  {
+    "key": "Updates as the train moves, even with Trainy closed."
+  },
+  {
+    "key": "Updates as the train moves while Trainy is open."
+  },
+  {
+    "key": "Live updates are off for Trainy in Settings."
+  },
+  {
+    "key": "Goes live by itself about 3 hours before departure."
+  },
+  {
+    "key": "Goes live if you open Trainy in the 3 hours before departure."
+  },
+  {
+    "key": "Follow this train from your status bar and lock screen."
+  },
+  {
+    "key": "Live on lock screen",
+    "note": "Switch title: show the train's live status on the lock screen."
+  },
+  {
+    "key": "Open Settings"
+  },
+  {
+    "key": "OK",
+    "note": "Dialog button."
+  },
+  {
+    "key": "Not now"
+  },
+  {
+    "key": "%@ to %@",
+    "note": "From city, to city (e.g. Mumbai to Delhi)."
+  },
+  {
+    "key": "PNR %@",
+    "note": "PNR is the Indian Railways booking number; keep 'PNR'."
+  },
+  {
+    "key": "Booking (PNR)",
+    "note": "Tile title when no PNR has been added."
+  },
+  {
+    "key": "Tap to add"
+  },
+  {
+    "key": "ADD",
+    "note": "Small badge on a tile; all caps, very short."
+  },
+  {
+    "key": "Seat",
+    "note": "Seat (chair car) or seat tile title."
+  },
+  {
+    "key": "Not given yet",
+    "note": "Seat: no coach/berth assigned yet."
+  },
+  {
+    "key": "Comes with your PNR"
+  },
+  {
+    "key": "You're on board"
+  },
+  {
+    "key": "On its way. See the journey"
+  },
+  {
+    "key": "Arrived. See how the journey went"
+  },
+  {
+    "key": "This train is usually on time"
+  },
+  {
+    "key": "Usually %@ late at %@",
+    "note": "Duration (e.g. '25m'), then destination city."
+  },
+  {
+    "key": "See how often this train runs late"
+  },
+  {
+    "key": "Departed",
+    "note": "The train has left this station."
+  },
+  {
+    "key": "%@ · Scheduled",
+    "note": "Day (e.g. 'Tue 9 Dec'), then 'Scheduled' meaning the timetable time (no live data yet)."
+  },
+  {
+    "key": "Open the station board"
+  },
+  {
+    "key": "Platform %@",
+    "note": "Platform number at the station."
+  },
+  {
+    "key": "Platform",
+    "note": "Small label over the platform number."
+  },
+  {
+    "key": "near the engine",
+    "note": "Fills %@ in 'Coach %@ stops %@: ...'."
+  },
+  {
+    "key": "in the middle",
+    "note": "Fills %@ in 'Coach %@ stops %@: ...'."
+  },
+  {
+    "key": "towards the rear",
+    "note": "Fills %@ in 'Coach %@ stops %@: ...'."
+  },
+  {
+    "key": "Coach %@ stops %@: coach %lld of %lld from the engine",
+    "note": "Coach code (e.g. B4), where on the platform ('near the engine' etc.), its position, total coaches."
+  },
+  {
+    "key": "Where to stand"
+  },
+  {
+    "key": "Platform %@ at %@. See the coach order",
+    "note": "Platform number, station name."
+  },
+  {
+    "key": "Platforms can change on the day. Trainy tells you when it does."
+  },
+  {
+    "key": "Arriving on Platform %@"
+  },
+  {
+    "key": "Expected %@. Trainy tells you if the platform changes.",
+    "note": "%@ is the expected arrival time."
+  },
+  {
+    "key": "Chart prepared",
+    "note": "Indian Railways reservation chart is final; berths are allotted."
+  },
+  {
+    "key": "Your coach and berth are final."
+  },
+  {
+    "key": "%lld%% chance to confirm",
+    "note": "Percent chance a waitlisted ticket gets confirmed."
+  },
+  {
+    "key": "Based on how this waitlist usually moves. The chart is prepared about 4 hours before departure."
+  },
+  {
+    "key": "Chart not prepared yet",
+    "note": "The reservation chart is not final yet."
+  },
+  {
+    "key": "It is usually prepared about 4 hours before departure."
+  },
+  {
+    "key": "Overnight journey"
+  },
+  {
+    "key": "Leaves on %@ at %@, arrives on %@ at %@.",
+    "note": "Departure day, departure time, arrival day, arrival time."
+  },
+  {
+    "key": "Same-day journey"
+  },
+  {
+    "key": "Leaves at %@ and arrives the same day at %@.",
+    "note": "Departure time, arrival time."
+  },
+  {
+    "key": "Good to know"
+  },
+  {
+    "key": "Leaving %@ · %@",
+    "note": "Small caps label on the weather card: station code, time."
+  },
+  {
+    "key": "Arriving %@ · %@",
+    "note": "Small caps label on the weather card: station code, time."
+  },
+  {
+    "key": "Arrival forecast"
+  },
+  {
+    "key": "%@ over its last %lld runs",
+    "note": "Train number, number of journeys observed."
+  },
+  {
+    "key": "Late",
+    "note": "Label over a percentage: share of runs that arrived late."
+  },
+  {
+    "key": "Average late",
+    "note": "Label over a duration: average delay when late."
+  },
+  {
+    "key": "Observed",
+    "note": "Label over a count of runs that were observed."
+  },
+  {
+    "key": "%lld runs",
+    "note": "Number of journeys of this train."
+  },
+  {
+    "key": "%@: %lld percent",
+    "note": "Accessibility: delay band label (e.g. 'On time'), percent."
+  },
+  {
+    "key": "Where's my train?"
+  },
+  {
+    "key": "%lld coaches · %@",
+    "note": "Coach count, then train name."
+  },
+  {
+    "key": "Next · %@",
+    "note": "Next stop, then when it is due (e.g. 'in 12m')."
+  },
+  {
+    "key": "Coach %@ of %lld",
+    "note": "Accessibility: your coach code, total coaches."
+  },
+  {
+    "key": "%lld coaches"
+  },
+  {
+    "key": "Detailed timetable"
+  },
+  {
+    "key": "Scheduled times, with delays and platforms"
+  },
+  {
+    "key": "Station",
+    "note": "Column header in the timetable; keep short."
+  },
+  {
+    "key": "Time",
+    "note": "Column header in the timetable; keep short."
+  },
+  {
+    "key": "Status",
+    "note": "Column header in the timetable (delay); keep short."
+  },
+  {
+    "key": "PF",
+    "note": "Abbreviation of 'Platform' as a narrow column header; 2-3 characters."
+  },
+  {
+    "key": "Full journey timeline"
+  },
+  {
+    "key": "Data by RailRadar",
+    "note": "RailRadar is a brand name; keep it."
+  },
+  {
+    "key": "Stops",
+    "note": "Stations where the train stops."
+  },
+  {
+    "key": "PF %@",
+    "note": "Short for 'Platform %@'; keep very short."
+  },
+  {
+    "key": "Next stop",
+    "note": "The train's next scheduled stop."
+  },
+  {
+    "key": "LIVE",
+    "note": "Badge: the train is running and tracked live; all caps, very short."
+  },
+  {
+    "key": "LIVE · %@",
+    "note": "Badge with where the train is now (e.g. 'Near Surat'); all caps 'LIVE', keep short."
+  },
+  {
+    "key": "Arriving",
+    "note": "Sheet title: about arriving at your destination."
+  },
+  {
+    "key": "Boarding",
+    "note": "Sheet title / tile label: about boarding at your station."
+  },
+  {
+    "key": "%@ · Arrivals",
+    "note": "Station name, then its arrivals board."
+  },
+  {
+    "key": "%@ · Departures",
+    "note": "Station name, then its departures board."
+  },
+  {
+    "key": "Scheduled",
+    "note": "Timetable time, no live data yet."
+  },
+  {
+    "key": "Platform not announced yet"
+  },
+  {
+    "key": "%@ · Platform %@",
+    "note": "Station name, platform number."
+  },
+  {
+    "key": "Coach %lld of %lld from engine",
+    "note": "Your coach's position counted from the engine, total coaches."
+  },
+  {
+    "key": "The coach order for this train is not available yet."
+  },
+  {
+    "key": "Seat not assigned yet"
+  },
+  {
+    "key": "Your coach and berth appear here once the ticket is confirmed or the chart is prepared."
+  },
+  {
+    "key": "Platforms can change. Trainy adds an alert when yours does."
+  },
+  {
+    "key": "Coach",
+    "note": "Railway coach (carriage) label over e.g. 'B4'."
+  },
+  {
+    "key": "Berth",
+    "note": "Sleeper berth label over a number."
+  },
+  {
+    "key": "Class",
+    "note": "Travel class label over e.g. 'AC 3 Tier'."
+  },
+  {
+    "key": "Your bay",
+    "note": "The group of berths around yours in a sleeper coach."
+  },
+  {
+    "key": "Berth %lld",
+    "note": "Berth number."
+  },
+  {
+    "key": "Berth %lld · %@",
+    "note": "Berth number, berth type (e.g. 'Side Lower')."
+  },
+  {
+    "key": "Your seat"
+  },
+  {
+    "key": "Seat %lld · %@",
+    "note": "Seat number, seat type (e.g. 'Window')."
+  },
+  {
+    "key": "Journey",
+    "note": "Sheet title: the whole journey of the train."
+  },
+  {
+    "key": "Timeline",
+    "note": "Tab: the list of stops."
+  },
+  {
+    "key": "Coaches",
+    "note": "Tab / label: the train's coaches."
+  },
+  {
+    "key": "Details",
+    "note": "Tab: the journey's figures."
+  },
+  {
+    "key": "Coach order"
+  },
+  {
+    "key": "Engine at the front. Order is the same at every station unless the train reverses."
+  },
+  {
+    "key": "Distance"
+  },
+  {
+    "key": "Duration"
+  },
+  {
+    "key": "Departs",
+    "note": "Label over station code and time."
+  },
+  {
+    "key": "Arrives",
+    "note": "Label over station code and time."
+  },
+  {
+    "key": "%@ · Platform %@ · %@",
+    "note": "Station code, platform number, distance (e.g. '412 km')."
+  },
+  {
+    "key": "Hide these stations"
+  },
+  {
+    "key": "Show these stations"
+  },
+  {
+    "key": "Shown",
+    "note": "Accessibility state of a group of stations that is expanded."
+  },
+  {
+    "key": "Hidden",
+    "note": "Accessibility state of a group of stations that is collapsed."
+  },
+  {
+    "key": "Next station · no stop",
+    "note": "The next station the train passes through without stopping."
+  },
+  {
+    "key": "Passed",
+    "note": "The train has run through this station without stopping; short."
+  },
+  {
+    "key": "Passes",
+    "note": "The train will run through this station without stopping; short."
+  },
+  {
+    "key": "Live position",
+    "note": "Where the train is now, under a line like 'Near Surat · 92 km/h'."
+  },
+  {
+    "key": "%@ %@ · Recent runs",
+    "note": "Train number, train name."
+  },
+  {
+    "key": "Loading delay history…"
+  },
+  {
+    "key": "No delay history for this train yet."
+  },
+  {
+    "key": "Sample figures. Connect to the Trainy server for this train's real history."
+  },
+  {
+    "key": "Average arrival delay at %@",
+    "note": "Station name."
+  },
+  {
+    "key": "min · on time",
+    "note": "Unit next to a big '0': minutes, on time."
+  },
+  {
+    "key": "min late",
+    "note": "Unit next to a big number of minutes."
+  },
+  {
+    "key": "On time",
+    "note": "Status / label: not late (within 15 minutes)."
+  },
+  {
+    "key": "Runs shown",
+    "note": "Label over a count of journeys."
+  },
+  {
+    "key": "Slowest stop",
+    "note": "Label over the station with the most delay."
+  },
+  {
+    "key": "Average delay by station"
+  },
+  {
+    "key": "on arrival",
+    "note": "Delays measured when arriving at each station."
+  },
+  {
+    "key": "%@, %lld minutes late on average",
+    "note": "Accessibility: station name, minutes."
+  },
+  {
+    "key": "%lld min",
+    "note": "Minutes; keep very short."
+  },
+  {
+    "key": "Last %lld runs",
+    "note": "Number of recent journeys."
+  },
+  {
+    "key": "minutes late at destination"
+  },
+  {
+    "key": "No disruptions reported"
+  },
+  {
+    "key": "Cancellations and diversions show up here."
+  },
+  {
+    "key": "%@ %@, %@ to %@. %@.",
+    "note": "Shared text: train number, train name, from city, to city, then its status line (e.g. 'On time')."
+  },
+  {
+    "key": "Share trip",
+    "note": "Sheet title."
+  },
+  {
+    "key": "Send the status"
+  },
+  {
+    "key": "Share as text"
+  },
+  {
+    "key": "Let friends follow live"
+  },
+  {
+    "key": "Friends type your code in their Friends tab and see this train, and the rest of My Trains, move on their map."
+  },
+  {
+    "key": "Share code %@",
+    "note": "Accessibility: the user's friend code read letter by letter."
+  },
+  {
+    "key": "Copy code"
+  },
+  {
+    "key": "Follow my trains on Trainy: open Friends, tap Add Friend and enter %@. %@",
+    "note": "Shared text: share code, then the train status summary. 'Friends' and 'Add Friend' are app screen/button names."
+  },
+  {
+    "key": "Send code"
+  },
+  {
+    "key": "Your first name"
+  },
+  {
+    "key": "Creating code…"
+  },
+  {
+    "key": "Create my code",
+    "note": "Button: create the user's friend share code."
+  },
+  {
+    "key": "%@ · Live board · Next 4 hours",
+    "note": "Station code."
+  },
+  {
+    "key": "Departures"
+  },
+  {
+    "key": "Arrivals"
+  },
+  {
+    "key": "All",
+    "note": "Filter chip: both departures and arrivals."
+  },
+  {
+    "key": "Loading the board…"
+  },
+  {
+    "key": "No trains to show."
+  },
+  {
+    "key": "Sample board. Connect to the Trainy server for the live one."
+  },
+  {
+    "key": "Chart not prepared",
+    "note": "Short pill: the reservation chart is not final yet."
+  },
+  {
+    "key": "Confirmation chance",
+    "note": "Chance a waitlisted ticket gets a confirmed seat."
+  },
+  {
+    "key": "Likely to confirm before the chart is prepared"
+  },
+  {
+    "key": "May not confirm. Consider a backup"
+  },
+  {
+    "key": "Fare",
+    "note": "Ticket price label."
+  },
+  {
+    "key": "Status alerts",
+    "note": "Switch title: notifications about the ticket's status."
+  },
+  {
+    "key": "Waitlist moves, chart, coach & berth",
+    "note": "What the status alerts cover."
+  },
+  {
+    "key": "Satellite",
+    "note": "Map style."
+  },
+  {
+    "key": "Satellite with labels",
+    "note": "Map style."
+  },
+  {
+    "key": "Standard",
+    "note": "Map style (plain map)."
+  },
+  {
+    "key": "Map type",
+    "note": "Accessibility: map style button."
+  },
+  {
+    "key": "MAP TYPE",
+    "note": "All caps heading in the map style menu."
+  },
+  {
+    "key": "Weather on the map"
+  },
+  {
+    "key": "Stations",
+    "note": "Button / panel title: how stations across India are running."
+  },
+  {
+    "key": "Switch to flat map",
+    "note": "Accessibility: map button."
+  },
+  {
+    "key": "Switch to tilted map",
+    "note": "Accessibility: map button (3D tilt)."
+  },
+  {
+    "key": "Show the whole route"
+  },
+  {
+    "key": "Zoom to the train"
+  },
+  {
+    "key": "Collapse panel"
+  },
+  {
+    "key": "Expand panel"
+  },
+  {
+    "key": "Search friends or trains"
+  },
+  {
+    "key": "Search trains, stations or PNR"
+  },
+  {
+    "key": "Search stations"
+  },
+  {
+    "key": "Friends",
+    "note": "Tab name."
+  },
+  {
+    "key": "Passport",
+    "note": "Tab name: the user's travel history and stats."
+  },
+  {
+    "key": "Search",
+    "note": "Accessibility: search button."
+  },
+  {
+    "key": "Profile and settings"
+  },
+  {
+    "key": "Sign in with Apple didn't finish. Please try again.",
+    "note": "'Sign in with Apple' is Apple's product name."
+  },
+  {
+    "key": "For you",
+    "note": "Section title: stations on the user's own trains."
+  },
+  {
+    "key": "Stations on your trains"
+  },
+  {
+    "key": "From the live boards of India's busiest stations and the trains Trainy follows, so smaller stations may be missing. On time means within 15 minutes."
+  },
+  {
+    "key": "Choose when",
+    "note": "Accessibility: pick the time window (e.g. 'Last 3 hours')."
+  },
+  {
+    "key": "Indian Railways stations are running well right now, says Trainy."
+  },
+  {
+    "key": "Delays right now at %@, says Trainy.",
+    "note": "Shared text: list of station names."
+  },
+  {
+    "key": "Nothing to show yet"
+  },
+  {
+    "key": "Trainy reads the live boards of India's busiest stations through the day, so this fills in soon. Try Today, or another region."
+  },
+  {
+    "key": "Open the live board",
+    "note": "Accessibility action on a station row."
+  },
+  {
+    "key": "%lld%% on time",
+    "note": "Percent of trains on time."
+  },
+  {
+    "key": "Avg. delay",
+    "note": "Small column header; abbreviation of 'Average delay', keep short."
+  },
+  {
+    "key": "Cancelled",
+    "note": "Small column header: share of trains cancelled."
+  },
+  {
+    "key": "Departures: %lld%% on time, average delay %@, %lld%% cancelled",
+    "note": "Accessibility: on-time percent, average delay (e.g. '12m'), cancelled percent."
+  },
+  {
+    "key": "Arrivals: %lld%% on time, average delay %@, %lld%% cancelled",
+    "note": "Accessibility: on-time percent, average delay (e.g. '12m'), cancelled percent."
+  },
+  {
+    "key": "Weather data from %@",
+    "note": "Weather service name (Apple Weather); legally required attribution."
+  },
+  {
+    "key": "Data sources",
+    "note": "Link to the weather data sources page."
+  },
+  {
+    "key": "See rain along your route. It refreshes on its own and works on every map style."
+  },
+  {
+    "key": "Storm on the way"
+  },
+  {
+    "key": "Showing %@ %@, %@ to %@. Open another train to see its route.",
+    "note": "Train number, train name, from station code, to station code."
+  },
+  {
+    "key": "Add a train to My Trains to see the weather along its route."
+  },
+  {
+    "key": "Rain now",
+    "note": "Weather layer option: current rain."
+  },
+  {
+    "key": "When you pass",
+    "note": "Weather layer option: the forecast for when your train passes each place."
+  },
+  {
+    "key": "None",
+    "note": "Weather layer option: off."
+  },
+  {
+    "key": "My Train Alerts",
+    "note": "Page title: alert settings for your own trains."
+  },
+  {
+    "key": "Friends' Trains",
+    "note": "Alert settings for trains your friends are on."
+  },
+  {
+    "key": "Back"
+  },
+  {
+    "key": "Close"
+  },
+  {
+    "key": "Lock screen preview"
+  },
+  {
+    "key": "Recent",
+    "note": "Section heading: recent alerts."
+  },
+  {
+    "key": "Clear",
+    "note": "Button: clear the recent alerts."
+  },
+  {
+    "key": "Nothing yet"
+  },
+  {
+    "key": "When a platform changes, a train runs late, a chart is prepared or you arrive, it is listed here."
+  },
+  {
+    "key": "Settings"
+  },
+  {
+    "key": "Live updates",
+    "note": "Section heading: Android's live notification for a running train."
+  },
+  {
+    "key": "Show a Live Update a few hours before my train leaves",
+    "note": "'Live Update' is Android's live progress notification."
+  },
+  {
+    "key": "Trainy sends these as notifications, even when the app is closed."
+  },
+  {
+    "key": "Notifications are off"
+  },
+  {
+    "key": "Turn on notifications for Trainy in Settings to get these alerts while the app is closed."
+  },
+  {
+    "key": "now",
+    "note": "Alert time: just now; very short."
+  },
+  {
+    "key": "%lldm ago",
+    "note": "Minutes ago; very short (e.g. '5m ago')."
+  },
+  {
+    "key": "%lldh ago",
+    "note": "Hours ago; very short (e.g. '2h ago')."
+  },
+  {
+    "key": "Yesterday",
+    "note": "Alert time."
+  },
+  {
+    "key": "%lldd ago",
+    "note": "Days ago; very short (e.g. '3d ago')."
+  },
+  {
+    "key": "Arriving at %@ in",
+    "note": "Followed by a big countdown (e.g. '2h 10m'); station name."
+  }
+]

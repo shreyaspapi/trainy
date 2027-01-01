@@ -259,14 +259,14 @@ class TrainyAPI(
         method: String, path: String, query: Map<String, String?> = emptyMap(), body: ByteArray? = null, headers: Map<String, String> = emptyMap(),
     ): TransportResponse {
         val request = request(method, path, query, body, headers)
-            ?: throw APIError(APIError.Kind.badRequest, "The server address is not valid.")
+            ?: throw APIError(APIError.Kind.badRequest, tr("The server address is not valid."))
         try {
             return transport.send(request, timeout)
         } catch (e: CancellationException) {
             // The coroutine that asked was cancelled: not a network problem, so not "offline".
             throw e
         } catch (e: Exception) {
-            throw APIError(APIError.Kind.offline, "Could not reach the Trainy server.")
+            throw APIError(APIError.Kind.offline, tr("Could not reach the Trainy server."))
         }
     }
 
@@ -320,7 +320,7 @@ class TrainyAPI(
             try {
                 return TrainyJson.decodeFromString(type, from.decodeToString())
             } catch (e: Exception) {
-                throw APIError(APIError.Kind.decoding, "The server sent something the app could not read.")
+                throw APIError(APIError.Kind.decoding, tr("The server sent something the app could not read."))
             }
         }
 
@@ -351,7 +351,7 @@ class TrainyAPI(
                 code == "upstream_unavailable" || (code == null && status in setOf(502, 503, 504)) -> APIError.Kind.upstreamUnavailable
                 else -> APIError.Kind.server
             }
-            return APIError(kind, body?.error?.message ?: "The server answered with an error ($status).")
+            return APIError(kind, body?.error?.message ?: tr("The server answered with an error (%lld).", status))
         }
     }
 }

@@ -44,6 +44,7 @@ import app.trainy.core.timeIntervalSince1970
 import app.trainy.core.unregisterLiveUpdates
 import app.trainy.store.AppConfig
 import app.trainy.store.AppStore
+import app.trainy.core.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -451,7 +452,7 @@ object LiveUpdateCenter {
     /** Trains set to go live that aren't live yet: the ones the server may start. */
     private fun startTrips(store: AppStore): List<ActivityTrip> =
         store.trips
-            .filter { !it.hasArrived && it.statusValue != "Cancelled" && it.journeyDate.isNotEmpty() }
+            .filter { !it.hasArrived && it.statusValue != tr("Cancelled") && it.journeyDate.isNotEmpty() }
             .filter { !isActive(it.id) && isPlanned(it.id) }
             .map { ActivityTrip(trainNumber = it.number, date = it.journeyDate, fromCode = it.fromCode, toCode = it.toCode) }
 
@@ -624,16 +625,16 @@ object LiveUpdateCenter {
             builder.setOngoing(false).setAutoCancel(true).setTimeoutAfter(endTimeout(record))
         } else {
             builder.setOngoing(true)
-            builder.addAction(R.drawable.ic_action_share, "Share trip", shareIntent(tripID, record, fields))
-            builder.addAction(R.drawable.ic_action_stop, "Stop live updates", broadcast(ACTION_STOP, tripID))
+            builder.addAction(R.drawable.ic_action_share, tr("Share trip"), shareIntent(tripID, record, fields))
+            builder.addAction(R.drawable.ic_action_stop, tr("Stop live updates"), broadcast(ACTION_STOP, tripID))
         }
         return builder.build()
     }
 
     @SuppressLint("NewApi")
     private fun actions(tripID: String, record: Record, fields: LiveUpdateFields): List<Notification.Action> = listOf(
-        Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_action_share), "Share trip", shareIntent(tripID, record, fields)).build(),
-        Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_action_stop), "Stop live updates", broadcast(ACTION_STOP, tripID)).build(),
+        Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_action_share), tr("Share trip"), shareIntent(tripID, record, fields)).build(),
+        Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_action_stop), tr("Stop live updates"), broadcast(ACTION_STOP, tripID)).build(),
     )
 
     /**
@@ -658,9 +659,9 @@ object LiveUpdateCenter {
 
     private fun shareIntent(tripID: String, record: Record, fields: LiveUpdateFields): PendingIntent {
         val info = record.info
-        val text = "${fields.subText}, ${info.fromName} to ${info.toName}: ${fields.title} (${fields.text})"
+        val text = tr("%@, %@ to %@: %@ (%@)", fields.subText, info.fromName, info.toName, fields.title, fields.text)
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-        val chooser = Intent.createChooser(send, "Share trip").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val chooser = Intent.createChooser(send, tr("Share trip")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(context, notificationID(tripID) xor 0x5A5A, chooser, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
@@ -682,7 +683,7 @@ object LiveUpdateCenter {
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         paint.textSize = 11 * density
-        canvas.drawText("PF", size / 2f, size * 0.36f, paint)
+        canvas.drawText(tr("PF"), size / 2f, size * 0.36f, paint)
         paint.textSize = (if (platform.length > 2) 15 else 22) * density
         canvas.drawText(platform.take(4), size / 2f, size * 0.82f, paint)
         return bitmap

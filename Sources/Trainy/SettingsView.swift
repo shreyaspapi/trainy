@@ -15,51 +15,59 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
-                    SettingsSection(title: "Alerts") {
-                        link(.myTrainAlerts, "tram", "My Trains")
-                        link(.friendAlerts, "person.2", "Friends' Trains")
+                    SettingsSection(title: String(localized: "Alerts")) {
+                        link(.myTrainAlerts, "tram", String(localized: "My Trains"))
+                        link(.friendAlerts, "person.2", String(localized: "Friends' Trains"))
                     }
 
-                    SettingsSection(title: "Automations") {
-                        link(.calendar, "calendar.badge.plus", "Calendar Sync", value: CalendarSync.shared.isOn ? "On" : "Off")
-                        link(.ticket, "ticket", "Add from a Ticket")
+                    SettingsSection(title: String(localized: "Automations")) {
+                        link(.calendar, "calendar.badge.plus", String(localized: "Calendar Sync"), value: CalendarSync.shared.isOn ? String(localized: "On") : String(localized: "Off"))
+                        link(.ticket, "ticket", String(localized: "Add from a Ticket"))
                     }
 
-                    SettingsSection(title: "Extensions") {
-                        link(.liveActivities, "platter.filled.bottom.iphone", "Live Activities")
-                        link(.lockScreen, "lock.iphone", "Lock Screen Widgets")
-                        link(.homeScreen, "apps.iphone", "Home Screen Widgets")
+                    SettingsSection(title: String(localized: "Extensions")) {
+                        link(.liveActivities, "platter.filled.bottom.iphone", String(localized: "Live Activities"))
+                        link(.lockScreen, "lock.iphone", String(localized: "Lock Screen Widgets"))
+                        link(.homeScreen, "apps.iphone", String(localized: "Home Screen Widgets"))
                     }
 
-                    SettingsSection(title: "Customise") {
-                        link(.units, "clock", "Units and Time", value: UnitsSettings.shared.units.summary)
+                    VStack(alignment: .leading, spacing: 8) {
+                        SettingsSection(title: String(localized: "Customise")) {
+                            link(.units, "clock", String(localized: "Units and Time"), value: UnitsSettings.shared.units.summary)
+                            // iOS keeps the per-app language on Trainy's page in Settings.
+                            Button { openAppSettings(openURL) } label: {
+                                SettingsRowLabel(symbol: "globe", title: String(localized: "Language"), value: languageName, accessory: .external)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        SettingsFootnote(String(localized: "Trainy follows your iPhone's language. To pick another, open Settings, then Language. If it isn't listed, add it under General > Language & Region first."))
                     }
 
-                    SettingsSection(title: "Manage") {
-                        link(.importPast, "clock.arrow.circlepath", "Import Past Trips")
-                        link(.account, "person.crop.circle", "Account Data")
+                    SettingsSection(title: String(localized: "Manage")) {
+                        link(.importPast, "clock.arrow.circlepath", String(localized: "Import Past Trips"))
+                        link(.account, "person.crop.circle", String(localized: "Account Data"))
                     }
 
-                    SettingsSection(title: "Help Centre") {
-                        link(.faq, "questionmark.circle", "FAQ")
-                        link(.contact, "envelope", "Contact Us")
-                        link(.whatsNew, "sparkles", "What's New")
+                    SettingsSection(title: String(localized: "Help Centre")) {
+                        link(.faq, "questionmark.circle", String(localized: "FAQ"))
+                        link(.contact, "envelope", String(localized: "Contact Us"))
+                        link(.whatsNew, "sparkles", String(localized: "What's New"))
                     }
 
-                    SettingsSection(title: "More") {
+                    SettingsSection(title: String(localized: "More")) {
                         Button { openURL(TrainyLinks.coffee) } label: {
-                            SettingsRowLabel(symbol: "cup.and.saucer.fill", title: "Buy Me a Coffee", tint: .coffee, accessory: .external)
+                            SettingsRowLabel(symbol: "cup.and.saucer.fill", title: String(localized: "Buy Me a Coffee"), tint: .coffee, accessory: .external)
                         }
                         .buttonStyle(.plain)
                         ShareLink(item: inviteMessage) {
-                            SettingsRowLabel(symbol: "figure.2.and.child.holdinghands", title: "Invite Family")
+                            SettingsRowLabel(symbol: "figure.2.and.child.holdinghands", title: String(localized: "Invite Family"))
                         }
                         .buttonStyle(.plain)
                         Button { requestReview() } label: {
-                            SettingsRowLabel(symbol: "star", title: "Rate Trainy", accessory: .none)
+                            SettingsRowLabel(symbol: "star", title: String(localized: "Rate Trainy"), accessory: .none)
                         }
                         .buttonStyle(.plain)
-                        link(.about, "info.circle", "About")
+                        link(.about, "info.circle", String(localized: "About"))
                     }
 
                     Text("Chai at every station, Trainy on every journey.")
@@ -91,11 +99,18 @@ struct SettingsView: View {
     /// What Invite Family shares: the app's link and, when there is one, the
     /// code to add you as a friend.
     private var inviteMessage: String {
-        var text = "I use Trainy to follow my trains live in India. Get it here: \(TrainyLinks.appStore.absoluteString)"
+        var text = String(localized: "I use Trainy to follow my trains live in India. Get it here: \(TrainyLinks.appStore.absoluteString)")
         if let code = store.myShare?.code {
-            text += "\nThen open Friends, tap Add Friend and enter my code \(code)."
+            text += "\n" + String(localized: "Then open Friends, tap Add Friend and enter my code \(code).")
         }
         return text
+    }
+
+    /// The app's language in its own name ("हिन्दी"), for the Language row.
+    private var languageName: String {
+        guard let code = Locale.current.language.languageCode?.identifier,
+              let name = Locale(identifier: code).localizedString(forLanguageCode: code) else { return "English" }
+        return name.capitalized(with: Locale(identifier: code))
     }
 
     private func link(_ route: SettingsRoute, _ symbol: String, _ title: String, value: String? = nil) -> some View {

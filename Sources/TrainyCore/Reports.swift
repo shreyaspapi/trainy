@@ -17,6 +17,22 @@ public enum TrainKind: String, CaseIterable, Sendable {
     case express = "Express"
     case local = "Passenger"
 
+    /// The kind's name on screen (`rawValue` stays English).
+    public var title: String {
+        switch self {
+        case .rajdhani: return tr("Rajdhani")
+        case .vandeBharat: return tr("Vande Bharat")
+        case .shatabdi: return tr("Shatabdi")
+        case .duronto: return tr("Duronto")
+        case .tejas: return tr("Tejas")
+        case .humsafar: return tr("Humsafar")
+        case .garibRath: return tr("Garib Rath")
+        case .superfast: return tr("Superfast")
+        case .express: return tr("Express")
+        case .local: return tr("Passenger")
+        }
+    }
+
     public static func of(name: String, number: String) -> TrainKind {
         let n = name.lowercased()
         let byName: [(String, TrainKind)] = [
@@ -104,18 +120,18 @@ public struct DelayReport: Sendable {
 
         let cancelled = trips.count - ran.count
         let ranges: [(String, ClosedRange<Int>, DelayBand.Tone)] = [
-            ("On Time", 0...Self.lateAfterMinutes, .good),
-            ("Up to 15m", (Self.lateAfterMinutes + 1)...15, .warn),
-            ("15–60m Late", 16...60, .warn),
-            ("1–3h Late", 61...180, .bad),
-            ("3h+ Late", 181...Int.max, .worst),
+            (tr("On Time"), 0...Self.lateAfterMinutes, .good),
+            (tr("Up to 15m"), (Self.lateAfterMinutes + 1)...15, .warn),
+            (tr("15–60m Late"), 16...60, .warn),
+            (tr("1–3h Late"), 61...180, .bad),
+            (tr("3h+ Late"), 181...Int.max, .worst),
         ]
         let total = max(trips.count, 1)
         let pct = { (n: Int) in Int((Double(n) / Double(total) * 100).rounded()) }
         bands = ranges.map { label, range, tone in
             let n = ran.filter { range.contains($0.delayMinutes) }.count
             return DelayBand(label: label, count: n, percent: pct(n), tone: tone)
-        } + [DelayBand(label: "Cancelled", count: cancelled, percent: pct(cancelled), tone: .muted)]
+        } + [DelayBand(label: tr("Cancelled"), count: cancelled, percent: pct(cancelled), tone: .muted)]
 
         let trains = Dictionary(grouping: ran, by: \.number)
         mostDelayed = trains.map { number, list in
@@ -182,13 +198,13 @@ public struct TrainStats: Sendable {
     /// "57% Rajdhani": the most common kind of train, by journeys.
     public var topKindShare: String? {
         guard let top = kinds.first, journeys > 0 else { return nil }
-        return "\(Int((Double(top.journeys) / Double(journeys) * 100).rounded()))% \(top.kind.rawValue)"
+        return tr("%lld%% %@", Int((Double(top.journeys) / Double(journeys) * 100).rounded()), top.kind.title)
     }
 
-    public static let classNames: [(code: String, name: String)] = [
-        ("1A", "First AC"), ("2A", "Second AC"), ("3A", "Third AC"), ("3E", "AC Economy"),
-        ("EC", "Executive Chair"), ("CC", "AC Chair Car"), ("SL", "Sleeper"), ("2S", "Second Sitting"),
-    ]
+    public static var classNames: [(code: String, name: String)] { [
+        ("1A", tr("First AC")), ("2A", tr("Second AC")), ("3A", tr("Third AC")), ("3E", tr("AC Economy")),
+        ("EC", tr("Executive Chair")), ("CC", tr("AC Chair Car")), ("SL", tr("Sleeper")), ("2S", tr("Second Sitting")),
+    ] }
     public static let berthNames = ["Lower", "Middle", "Upper", "Side Lower", "Side Upper", "Seat"]
 
     public init(_ all: [PastTrip]) {
@@ -219,7 +235,7 @@ public struct TrainStats: Sendable {
         classes = Self.classNames.map { Tally(name: "\($0.name) (\($0.code))", count: byClass[$0.code] ?? 0, percent: pct(byClass[$0.code] ?? 0)) }
 
         let byBerth = Dictionary(grouping: trips.compactMap { Self.berth($0.berthType) }) { $0 }.mapValues(\.count)
-        berths = Self.berthNames.map { Tally(name: $0, count: byBerth[$0] ?? 0, percent: pct(byBerth[$0] ?? 0)) }
+        berths = Self.berthNames.map { Tally(name: Self.berthTitle($0), count: byBerth[$0] ?? 0, percent: pct(byBerth[$0] ?? 0)) }
 
         let timed = trips.filter { $0.durationMinutes > 0 }
         longest = timed.max { $0.durationMinutes < $1.durationMinutes }
@@ -238,6 +254,19 @@ public struct TrainStats: Sendable {
         case "SU", "SUB", "SIDEUPPER": return "Side Upper"
         case "WS", "MS", "AS", "CB", "WINDOW", "AISLE", "SEAT", "WINDOWSEAT", "AISLESEAT", "MIDDLESEAT": return "Seat"
         default: return nil
+        }
+    }
+
+    /// A name from `berthNames` in the app's language.
+    public static func berthTitle(_ name: String) -> String {
+        switch name {
+        case "Lower": return tr("Lower")
+        case "Middle": return tr("Middle")
+        case "Upper": return tr("Upper")
+        case "Side Lower": return tr("Side Lower")
+        case "Side Upper": return tr("Side Upper")
+        case "Seat": return tr("Seat")
+        default: return name
         }
     }
 }

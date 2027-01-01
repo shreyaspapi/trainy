@@ -17,14 +17,14 @@ struct AlertsView: View {
     private var liveTrip: Trip? { store.trips.first { $0.isLive } }
 
     var body: some View {
-        SheetScaffold(title: "Alerts") {
+        SheetScaffold(title: String(localized: "Alerts")) {
             if let trip = liveTrip {
-                SectionLabel(text: "Lock screen preview")
+                SectionLabel(text: String(localized: "Lock screen preview"))
                 liveActivity(trip)
             }
 
             HStack {
-                SectionLabel(text: "Recent")
+                SectionLabel(text: String(localized: "Recent"))
                 if !store.alerts.isEmpty {
                     Button("Clear") { withAnimation(.snappy) { store.clearAlerts() } }
                         .font(.footnote.weight(.semibold))
@@ -58,17 +58,17 @@ struct AlertsView: View {
                 .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
 
-            SettingsSection(title: "Settings") {
+            SettingsSection(title: String(localized: "Settings")) {
                 NavigationLink { MyTrainAlertsView() } label: {
-                    SettingsRowLabel(symbol: "tram", title: "My Trains")
+                    SettingsRowLabel(symbol: "tram", title: String(localized: "My Trains"))
                 }
                 .buttonStyle(.plain)
                 NavigationLink { FriendAlertsView() } label: {
-                    SettingsRowLabel(symbol: "person.2", title: "Friends' Trains", value: store.friendAlertDefault.title)
+                    SettingsRowLabel(symbol: "person.2", title: String(localized: "Friends' Trains"), value: store.friendAlertDefault.title)
                 }
                 .buttonStyle(.plain)
                 NavigationLink { LiveActivitiesPage() } label: {
-                    SettingsRowLabel(symbol: "platter.filled.bottom.iphone", title: "Live Activities", value: live.autoStart ? "On" : "Off")
+                    SettingsRowLabel(symbol: "platter.filled.bottom.iphone", title: String(localized: "Live Activities"), value: live.autoStart ? String(localized: "On") : String(localized: "Off"))
                 }
                 .buttonStyle(.plain)
             }
@@ -76,8 +76,8 @@ struct AlertsView: View {
 
             if push.authorization == .denied {
                 SettingsNotice(
-                    title: "Notifications are off",
-                    message: "Turn on notifications for Trainy in Settings to get these alerts while the app is closed."
+                    title: String(localized: "Notifications are off"),
+                    message: String(localized: "Turn on notifications for Trainy in Settings to get these alerts while the app is closed.")
                 ) {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
                 }
@@ -87,11 +87,11 @@ struct AlertsView: View {
 
     static func age(of date: Date) -> String {
         let seconds = Date().timeIntervalSince(date)
-        if seconds < 60 { return "now" }
-        if seconds < 3600 { return "\(Int(seconds / 60))m ago" }
-        if seconds < 86_400 { return "\(Int(seconds / 3600))h ago" }
-        if seconds < 172_800 { return "Yesterday" }
-        return "\(Int(seconds / 86_400))d ago"
+        if seconds < 60 { return String(localized: "now") }
+        if seconds < 3600 { return String(localized: "\(Int(seconds / 60))m ago") }
+        if seconds < 86_400 { return String(localized: "\(Int(seconds / 3600))h ago") }
+        if seconds < 172_800 { return String(localized: "Yesterday") }
+        return String(localized: "\(Int(seconds / 86_400))d ago")
     }
 
     /// The Lock Screen card for the train on its way, as the Live Activity draws it.

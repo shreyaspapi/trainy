@@ -75,6 +75,7 @@ import app.trainy.core.Passport
 import app.trainy.core.PassportInsights
 import app.trainy.core.PassportStats
 import app.trainy.core.TrainKind
+import app.trainy.core.tr
 import app.trainy.ui.theme.TrainyColors
 import java.io.File
 import java.time.Instant
@@ -141,7 +142,7 @@ fun PassportBooklet(
             }
             .then(if (flatBottom) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = 0.1f), shape))
             .clearAndSetSemantics {
-                contentDescription = "Trainy Passport, $period: ${stats.trips} trips, ${stats.distance}, ${stats.time} on trains, ${stats.stations} stations, ${stats.states} states"
+                contentDescription = tr("Trainy Passport, %@: %@ trips, %@, %@ on trains, %@ stations, %@ states", period, stats.trips, stats.distance, stats.time, stats.stations, stats.states)
             },
     ) {
         StationTrail(insights.stationTrail, Modifier.padding(top = 14.dp, bottom = 16.dp))
@@ -159,10 +160,10 @@ fun PassportBooklet(
         Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    FitText("MY TRAINY PASSPORT", TextStyle(fontSize = 21.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.2.sp), color = Color.White)
+                    FitText(tr("MY TRAINY PASSPORT"), TextStyle(fontSize = 21.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.2.sp), color = Color.White)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Rounded.Badge, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(12.dp))
-                        Text("PASSPORT · RAIL PASS · पासपोर्ट", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp, maxLines = 1)
+                        Text(tr("PASSPORT · RAIL PASS · पासपोर्ट"), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp, maxLines = 1)
                     }
                 }
                 Box(
@@ -176,14 +177,14 @@ fun PassportBooklet(
 
             val km = Format.kmParts(insights.distanceKm)
             Row {
-                BookletFigure("TRIPS", stats.trips, size = 40, modifier = Modifier.weight(1f))
-                BookletFigure("DISTANCE", km.number, unit = km.unit, size = 40, modifier = Modifier.weight(1f))
+                BookletFigure(tr("TRIPS"), stats.trips, size = 40, modifier = Modifier.weight(1f))
+                BookletFigure(tr("DISTANCE"), km.number, unit = km.unit, size = 40, modifier = Modifier.weight(1f))
             }
             Row {
-                BookletFigure("TIME ON TRAINS", stats.time, size = 26, modifier = Modifier.weight(1f))
+                BookletFigure(tr("TIME ON TRAINS"), stats.time, size = 26, modifier = Modifier.weight(1f))
                 Row(Modifier.weight(1f)) {
-                    BookletFigure("STATIONS", stats.stations, size = 26, modifier = Modifier.weight(1f))
-                    BookletFigure("STATES", stats.states, size = 26, modifier = Modifier.weight(1f))
+                    BookletFigure(tr("STATIONS"), stats.stations, size = 26, modifier = Modifier.weight(1f))
+                    BookletFigure(tr("STATES"), stats.states, size = 26, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -324,7 +325,7 @@ fun PeriodChips(
     unselectedInk: Color = ink.copy(alpha = 0.7f),
 ) {
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PeriodChip("All-Time", year == null, ink, unselectedInk, selectedFill) { onYear(null) }
+        PeriodChip(tr("All-Time"), year == null, ink, unselectedInk, selectedFill) { onYear(null) }
         for (value in years) PeriodChip(value.toString(), year == value, ink, unselectedInk, selectedFill) { onYear(value) }
     }
 }

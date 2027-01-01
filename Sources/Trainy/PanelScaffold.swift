@@ -352,7 +352,7 @@ private struct BottomSheet<Header: View, Content: View>: View {
             .contentShape(Rectangle())
             .onTapGesture { settle(expand: !expanded) }
             .gesture(grabberDrag)
-            .accessibilityLabel(expanded ? "Collapse panel" : "Expand panel")
+            .accessibilityLabel(expanded ? "Collapse panel" : "Expand panel" as LocalizedStringKey)
             .accessibilityAddTraits(.isButton)
     }
 }

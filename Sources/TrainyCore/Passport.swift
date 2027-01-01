@@ -41,35 +41,35 @@ public enum Passport {
 
         let around = Double(distance) / earthCircumferenceKm
         let aroundText = around >= 0.995
-            ? String(format: "%.1f× around the Earth", around)
-            : String(format: "%.2f× around the Earth", around)
+            ? tr("%.1f× around the Earth", around)
+            : tr("%.2f× around the Earth", around)
 
         return PassportStats(
-            title: year.map { "\($0) TRAINY PASSPORT" } ?? "ALL-TIME TRAINY PASSPORT",
+            title: year.map { tr("%lld TRAINY PASSPORT", $0) } ?? tr("ALL-TIME TRAINY PASSPORT"),
             trips: "\(trips.count)",
-            tripsNote: trips.isEmpty ? "No trips yet" : "Longest \(Format.km(longest))",
+            tripsNote: trips.isEmpty ? tr("No trips yet") : tr("Longest %@", Format.km(longest)),
             distance: Format.km(distance),
-            distanceNote: trips.isEmpty ? "Add a train to start" : aroundText,
+            distanceNote: trips.isEmpty ? tr("Add a train to start") : aroundText,
             time: Format.span(minutes: minutes),
             stations: "\(stationCodes.count)",
             states: "\(states.count)",
-            delayHours: delayMinutes >= 60 ? "\(delayMinutes / 60)" : "\(delayMinutes)m",
+            delayHours: delayMinutes >= 60 ? "\(delayMinutes / 60)" : tr("%lldm", delayMinutes),
             delayNote: delayed.isEmpty
-                ? "No delayed trains so far"
-                : "Delayed trains averaged \(Format.span(minutes: delayMinutes / delayed.count)) late",
+                ? tr("No delayed trains so far")
+                : tr("Delayed trains averaged %@ late", Format.span(minutes: delayMinutes / delayed.count)),
             topTrain: top?.key ?? "–",
-            topTrainTrips: top.map { $0.value == 1 ? "1 trip" : "\($0.value) trips" } ?? "No trips yet"
+            topTrainTrips: top.map { $0.value == 1 ? tr("1 trip") : tr("%lld trips", $0.value) } ?? tr("No trips yet")
         )
     }
 
     /// True when the delay figure is in whole hours (the card says "hours lost"), false for minutes.
-    public static func delayIsInHours(_ stats: PassportStats) -> Bool { !stats.delayHours.hasSuffix("m") }
+    public static func delayIsInHours(_ stats: PassportStats) -> Bool { stats.delayHours.allSatisfy(\.isNumber) }
 
     /// The words under the delay figure: "hour lost to delays" for 1, "hours lost
     /// to delays" for more, and "lost to delays" when the figure is in minutes.
     public static func delayLabel(_ stats: PassportStats) -> String {
-        guard delayIsInHours(stats) else { return "lost to delays" }
-        return stats.delayHours == "1" ? "hour lost to delays" : "hours lost to delays"
+        guard delayIsInHours(stats) else { return tr("lost to delays") }
+        return stats.delayHours == "1" ? tr("hour lost to delays") : tr("hours lost to delays")
     }
 
     /// The trips that actually ran.

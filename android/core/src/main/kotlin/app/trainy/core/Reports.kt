@@ -19,6 +19,21 @@ enum class TrainKind(val rawValue: String) {
     express("Express"),
     local("Passenger");
 
+    /** The kind's name on screen (`rawValue` stays English). */
+    val title: String
+        get() = when (this) {
+            rajdhani -> tr("Rajdhani")
+            vandeBharat -> tr("Vande Bharat")
+            shatabdi -> tr("Shatabdi")
+            duronto -> tr("Duronto")
+            tejas -> tr("Tejas")
+            humsafar -> tr("Humsafar")
+            garibRath -> tr("Garib Rath")
+            superfast -> tr("Superfast")
+            express -> tr("Express")
+            local -> tr("Passenger")
+        }
+
     companion object {
         fun fromRawValue(rawValue: String): TrainKind? = entries.firstOrNull { it.rawValue == rawValue }
 
@@ -116,18 +131,18 @@ class DelayReport(all: List<PastTrip>) {
 
         val cancelled = trips.size - ran.size
         val ranges = listOf(
-            Triple("On Time", 0..lateAfterMinutes, DelayBand.Tone.good),
-            Triple("Up to 15m", (lateAfterMinutes + 1)..15, DelayBand.Tone.warn),
-            Triple("15–60m Late", 16..60, DelayBand.Tone.warn),
-            Triple("1–3h Late", 61..180, DelayBand.Tone.bad),
-            Triple("3h+ Late", 181..Int.MAX_VALUE, DelayBand.Tone.worst),
+            Triple(tr("On Time"), 0..lateAfterMinutes, DelayBand.Tone.good),
+            Triple(tr("Up to 15m"), (lateAfterMinutes + 1)..15, DelayBand.Tone.warn),
+            Triple(tr("15–60m Late"), 16..60, DelayBand.Tone.warn),
+            Triple(tr("1–3h Late"), 61..180, DelayBand.Tone.bad),
+            Triple(tr("3h+ Late"), 181..Int.MAX_VALUE, DelayBand.Tone.worst),
         )
         val total = max(trips.size, 1)
         val pct = { n: Int -> (n.toDouble() / total.toDouble() * 100).rounded().toInt() }
         bands = ranges.map { (label, range, tone) ->
             val n = ran.count { it.delayMinutes in range }
             DelayBand(label = label, count = n, percent = pct(n), tone = tone)
-        } + DelayBand(label = "Cancelled", count = cancelled, percent = pct(cancelled), tone = DelayBand.Tone.muted)
+        } + DelayBand(label = tr("Cancelled"), count = cancelled, percent = pct(cancelled), tone = DelayBand.Tone.muted)
 
         val trains = ran.groupBy { it.number }
         mostDelayed = trains.map { (number, list) ->
@@ -211,7 +226,7 @@ class TrainStats(all: List<PastTrip>) {
         get() {
             val top = kinds.firstOrNull() ?: return null
             if (journeys <= 0) return null
-            return "${(top.journeys.toDouble() / journeys.toDouble() * 100).rounded().toInt()}% ${top.kind.rawValue}"
+            return tr("%lld%% %@", (top.journeys.toDouble() / journeys.toDouble() * 100).rounded().toInt(), top.kind.title)
         }
 
     init {
@@ -247,7 +262,7 @@ class TrainStats(all: List<PastTrip>) {
         classes = classNames.map { Tally(name = "${it.name} (${it.code})", count = byClass[it.code] ?: 0, percent = pct(byClass[it.code] ?: 0)) }
 
         val byBerth = trips.mapNotNull { berth(it.berthType) }.groupingBy { it }.eachCount()
-        berths = berthNames.map { Tally(name = it, count = byBerth[it] ?: 0, percent = pct(byBerth[it] ?: 0)) }
+        berths = berthNames.map { Tally(name = berthTitle(it), count = byBerth[it] ?: 0, percent = pct(byBerth[it] ?: 0)) }
 
         val timed = trips.filter { it.durationMinutes > 0 }
         longest = timed.maxWithOrNull(compareBy { it.durationMinutes })
@@ -258,10 +273,11 @@ class TrainStats(all: List<PastTrip>) {
     data class ClassName(val code: String, val name: String)
 
     companion object {
-        val classNames: List<ClassName> = listOf(
-            ClassName("1A", "First AC"), ClassName("2A", "Second AC"), ClassName("3A", "Third AC"), ClassName("3E", "AC Economy"),
-            ClassName("EC", "Executive Chair"), ClassName("CC", "AC Chair Car"), ClassName("SL", "Sleeper"), ClassName("2S", "Second Sitting"),
-        )
+        val classNames: List<ClassName>
+            get() = listOf(
+                ClassName("1A", tr("First AC")), ClassName("2A", tr("Second AC")), ClassName("3A", tr("Third AC")), ClassName("3E", tr("AC Economy")),
+                ClassName("EC", tr("Executive Chair")), ClassName("CC", tr("AC Chair Car")), ClassName("SL", tr("Sleeper")), ClassName("2S", tr("Second Sitting")),
+            )
         val berthNames: List<String> = listOf("Lower", "Middle", "Upper", "Side Lower", "Side Upper", "Seat")
 
         /** Reads the berth the way PNRs write it ("LB", "SU", "Side Lower", "WS"…). */
@@ -277,5 +293,17 @@ class TrainStats(all: List<PastTrip>) {
                 else -> null
             }
         }
+
+        /** A name from [berthNames] in the app's language. */
+        fun berthTitle(name: String): String =
+            when (name) {
+                "Lower" -> tr("Lower")
+                "Middle" -> tr("Middle")
+                "Upper" -> tr("Upper")
+                "Side Lower" -> tr("Side Lower")
+                "Side Upper" -> tr("Side Upper")
+                "Seat" -> tr("Seat")
+                else -> name
+            }
     }
 }

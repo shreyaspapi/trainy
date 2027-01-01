@@ -75,6 +75,7 @@ import app.trainy.core.PastTrip
 import app.trainy.core.Tally
 import app.trainy.core.TrainKind
 import app.trainy.core.TrainStats
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.FitText
 import app.trainy.ui.components.FullScreenPage
@@ -125,11 +126,11 @@ fun DelayReportView(onDismiss: () -> Unit) {
     var year by rememberSaveable { mutableStateOf<Int?>(null) }
     val trips = yearTrips(store.pastTrips, year)
     val report = remember(trips) { DelayReport(trips) }
-    val period = year?.toString() ?: "All-Time"
+    val period = year?.toString() ?: tr("All-Time")
     val bar = rgbHex(0x2C0709)
 
     ReportScaffold(
-        title = "Delay report",
+        title = tr("Delay report"),
         ink = Color.White,
         barBackground = bar,
         buttonFill = Color.White.copy(alpha = 0.18f),
@@ -153,7 +154,7 @@ private fun DelayHero(r: DelayReport, period: String) {
         Column {
             Row(Modifier.padding(bottom = 10.dp)) {
                 val style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, color = Amber)
-                Text("TRAINY · DELAY BOARD", style = style, modifier = Modifier.weight(1f))
+                Text(tr("TRAINY · DELAY BOARD"), style = style, modifier = Modifier.weight(1f))
                 Text(period.uppercase(), style = style)
             }
             Box(Modifier.fillMaxWidth().height(2.dp).background(Amber))
@@ -162,10 +163,10 @@ private fun DelayHero(r: DelayReport, period: String) {
         if (r.journeys == 0) {
             LostBoard(r)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(if (r.unknown > 0) "No delays known yet" else "No journeys yet", color = Color.White, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold))
+                Text(if (r.unknown > 0) tr("No delays known yet") else tr("No journeys yet"), color = Color.White, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold))
                 Text(
-                    if (r.unknown > 0) "Trains added after they ran have no live record, so how late they were isn't known. Follow a train before it leaves and its delay shows here."
-                    else "Trains you follow move here once they arrive, with how late they ran.",
+                    if (r.unknown > 0) tr("Trains added after they ran have no live record, so how late they were isn't known. Follow a train before it leaves and its delay shows here.")
+                    else tr("Trains you follow move here once they arrive, with how late they ran."),
                     color = Blush,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -173,12 +174,12 @@ private fun DelayHero(r: DelayReport, period: String) {
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("${r.latePercent}%", color = Color.White, fontSize = 54.sp, lineHeight = 58.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.5).sp)
-                Text("of my trains arrived late", color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold))
-                Text("${r.late} of ${r.journeys} journeys reached after the scheduled time", color = Blush, style = MaterialTheme.typography.bodyMedium)
+                Text(tr("of my trains arrived late"), color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold))
+                Text(tr("%lld of %lld journeys reached after the scheduled time", r.late, r.journeys), color = Blush, style = MaterialTheme.typography.bodyMedium)
                 if (r.unknown > 0) {
                     Text(
-                        if (r.unknown == 1) "1 journey added after it ran is left out: its delay isn't known."
-                        else "${r.unknown} journeys added after they ran are left out: their delays aren't known.",
+                        if (r.unknown == 1) tr("1 journey added after it ran is left out: its delay isn't known.")
+                        else tr("%lld journeys added after they ran are left out: their delays aren't known.", r.unknown),
                         color = Blush.copy(alpha = 0.8f),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 4.dp),
@@ -190,16 +191,17 @@ private fun DelayHero(r: DelayReport, period: String) {
 
             r.worst?.let { worst ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Worst delay", color = Color.White, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
+                    Text(tr("Worst delay"), color = Color.White, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
                     BoxWithConstraints(
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
                             .background(BoardBlack)
                             .padding(horizontal = 14.dp, vertical = 12.dp)
-                            .clearAndSetSemantics { contentDescription = "${Format.span(minutes = worst.delayMinutes)} late on ${worst.number}, ${worst.fromCode} to ${worst.toCode}" },
+                            .clearAndSetSemantics { contentDescription = tr("%@ late on %@, %@ to %@", Format.span(minutes = worst.delayMinutes), worst.number, worst.fromCode, worst.toCode) },
                     ) {
-                        val texts = listOf(Format.span(minutes = worst.delayMinutes), worst.number, "${worst.fromCode}-${worst.toCode}")
+                        // The lamps only have Latin letters and digits, so the board stays in English.
+                        val texts = listOf(ledSpan(worst.delayMinutes), worst.number, "${worst.fromCode}-${worst.toCode}")
                         // The biggest lamps that fit on one line.
                         val pitch = listOf(2.6.dp, 2.2.dp, 1.8.dp).firstOrNull { p -> texts.fold(24.dp) { w, t -> w + ledWidth(t, p) } <= maxWidth } ?: 1.8.dp
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -224,9 +226,9 @@ private fun LostBoard(r: DelayReport) {
     val hours = String.format(Locale.ROOT, "%02d", r.lateMinutes / 60)
     val minutes = String.format(Locale.ROOT, "%02d", r.lateMinutes % 60)
     val caption = when {
-        r.journeys == 0 -> "NOTHING LOST TO DELAYS YET"
-        r.late == 0 -> "LOST TO DELAYS · EVERY TRAIN ON TIME"
-        else -> "LOST TO DELAYS · LATE TRAINS AVERAGED ${Format.span(minutes = r.averageLateMinutes).uppercase()}"
+        r.journeys == 0 -> tr("NOTHING LOST TO DELAYS YET")
+        r.late == 0 -> tr("LOST TO DELAYS · EVERY TRAIN ON TIME")
+        else -> tr("LOST TO DELAYS · LATE TRAINS AVERAGED %@", Format.span(minutes = r.averageLateMinutes).uppercase())
     }
     Column(
         Modifier
@@ -235,7 +237,7 @@ private fun LostBoard(r: DelayReport) {
             .background(BoardBlack)
             .border(2.dp, Color.Black.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
             .padding(16.dp)
-            .clearAndSetSemantics { contentDescription = "${Format.span(minutes = r.lateMinutes)} lost to delays" },
+            .clearAndSetSemantics { contentDescription = tr("%@ lost to delays", Format.span(minutes = r.lateMinutes)) },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -262,8 +264,8 @@ private fun MostDelayed(r: DelayReport) {
     val longest = maxOf(most.minutes, 1).toFloat()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Most delayed train", color = Color.White, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
-            Text("${most.name} · ${Format.span(minutes = most.minutes)} late in total", color = Blush, style = MaterialTheme.typography.bodyMedium)
+            Text(tr("Most delayed train"), color = Color.White, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
+            Text(tr("%@ · %@ late in total", most.name, Format.span(minutes = most.minutes)), color = Blush, style = MaterialTheme.typography.bodyMedium)
         }
         for (train in r.mostDelayed) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -282,14 +284,14 @@ private fun MostDelayed(r: DelayReport) {
 
 @Composable
 private fun DelaySections(r: DelayReport, period: String) {
-    ReportSection("My punctuality", share = "My trains ran ${Format.span(minutes = r.lateMinutes)} late in total ($period). Tracked with Trainy.") {
-        BigStat(Format.span(minutes = r.lateMinutes), "late", note = "across every arrival")
+    ReportSection(tr("My punctuality"), share = tr("My trains ran %@ late in total (%@). Tracked with Trainy.", Format.span(minutes = r.lateMinutes), period)) {
+        BigStat(Format.span(minutes = r.lateMinutes), tr("late"), note = tr("across every arrival"))
         Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             for (band in r.bands) BandBar(band.label, band.percent, tone(band.tone))
         }
     }
-    ReportSection("Train performance", share = "${r.latePercent}% of my trains arrived late ($period). Tracked with Trainy.") {
-        BigStat("${r.latePercent}%", "late arrivals")
+    ReportSection(tr("Train performance"), share = tr("%lld%% of my trains arrived late (%@). Tracked with Trainy.", r.latePercent, period)) {
+        BigStat("${r.latePercent}%", tr("late arrivals"))
         Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             for (share in r.byTrain) {
                 val kind = TrainKind.of(name = share.name, number = share.code)
@@ -298,16 +300,16 @@ private fun DelaySections(r: DelayReport, period: String) {
         }
     }
     r.worstStation?.let { worst ->
-        ReportSection("Station performance", share = "${worst.percent}% of my trains reached ${worst.name} late. Tracked with Trainy.") {
-            BigStat("${worst.percent}%", "late at ${worst.name}")
+        ReportSection(tr("Station performance"), share = tr("%lld%% of my trains reached %@ late. Tracked with Trainy.", worst.percent, worst.name)) {
+            BigStat("${worst.percent}%", tr("late at %@", worst.name))
             Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 for (share in r.byStation) ShareBar(share.code, rgbHex(0x3A3F4B), share.name, share)
             }
         }
     }
     if (r.lateTrips.isNotEmpty()) {
-        ReportSection("Late arrivals", share = "${r.lateTrips.size} late arrivals, worst ${Format.span(minutes = r.lateTrips[0].delayMinutes)}. Tracked with Trainy.") {
-            BigStat("${r.lateTrips.size}", "total")
+        ReportSection(tr("Late arrivals"), share = tr("%lld late arrivals, worst %@. Tracked with Trainy.", r.lateTrips.size, Format.span(minutes = r.lateTrips[0].delayMinutes))) {
+            BigStat("${r.lateTrips.size}", tr("total"))
             Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (trip in r.lateTrips) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -331,10 +333,26 @@ private fun tone(tone: DelayBand.Tone): Color = when (tone) {
 }
 
 private fun delaySummary(r: DelayReport, period: String): String {
-    if (r.journeys == 0) return "My Trainy Delay Report"
-    var text = "My Trainy Delay Report ($period): ${r.latePercent}% of my trains arrived late, ${Format.span(minutes = r.lateMinutes)} lost to delays."
-    r.worst?.let { text += " Worst: ${Format.span(minutes = it.delayMinutes)} on ${it.number}." }
-    return text
+    if (r.journeys == 0) return tr("My Trainy Delay Report")
+    val lost = Format.span(minutes = r.lateMinutes)
+    val worst = r.worst ?: return tr("My Trainy Delay Report (%@): %lld%% of my trains arrived late, %@ lost to delays.", period, r.latePercent, lost)
+    return tr(
+        "My Trainy Delay Report (%@): %lld%% of my trains arrived late, %@ lost to delays. Worst: %@ on %@.",
+        period, r.latePercent, lost, Format.span(minutes = worst.delayMinutes), worst.number,
+    )
+}
+
+/** [Format.span] in English ("1d 18h", "10h 22m", "14m") for the dot-matrix lamps. */
+private fun ledSpan(minutes: Int): String {
+    val total = maxOf(0, minutes)
+    val days = total / 1440
+    val hours = (total % 1440) / 60
+    val mins = total % 60
+    return when {
+        days > 0 -> if (hours > 0) "${days}d ${hours}h" else "${days}d"
+        hours > 0 -> if (mins > 0) "${hours}h ${mins}m" else "${hours}h"
+        else -> "${mins}m"
+    }
 }
 
 // MARK: Train Stats
@@ -342,7 +360,15 @@ private fun delaySummary(r: DelayReport, period: String): String {
 private val Navy = rgbHex(0x16235C)
 private val Lavender = rgbHex(0xDCD3FF)
 
-private enum class Metric(val title: String) { journeys("Journeys"), hours("Hours"), distance("Distance") }
+private enum class Metric {
+    journeys, hours, distance;
+
+    val title: String get() = when (this) {
+        journeys -> tr("Journeys")
+        hours -> tr("Hours")
+        distance -> tr("Distance")
+    }
+}
 
 /**
  * The trains, classes and berths you travel in (Figma 46): a lavender hero
@@ -356,10 +382,10 @@ fun TrainStatsView(onDismiss: () -> Unit) {
     var year by rememberSaveable { mutableStateOf<Int?>(null) }
     val trips = yearTrips(store.pastTrips, year)
     val stats = remember(trips) { TrainStats(trips) }
-    val period = year?.toString() ?: "All-Time"
+    val period = year?.toString() ?: tr("All-Time")
 
     ReportScaffold(
-        title = "Train stats",
+        title = tr("Train stats"),
         ink = Navy,
         barBackground = Lavender,
         buttonFill = Color.White.copy(alpha = 0.55f),
@@ -370,8 +396,8 @@ fun TrainStatsView(onDismiss: () -> Unit) {
         years = Passport.years(store.pastTrips),
         year = year,
         onYear = { year = it },
-        shareText = stats.mostRidden?.let { "My Trainy Train Stats ($period): ${stats.trains.size} trains over ${stats.journeys} journeys. Most ridden: ${it.number} ${it.name}." }
-            ?: "My Trainy Train Stats",
+        shareText = stats.mostRidden?.let { tr("My Trainy Train Stats (%@): %lld trains over %lld journeys. Most ridden: %@ %@.", period, stats.trains.size, stats.journeys, it.number, it.name) }
+            ?: tr("My Trainy Train Stats"),
         onDismiss = onDismiss,
         hero = { TrainHero(stats) },
         sections = { TrainSections(stats) },
@@ -383,9 +409,9 @@ private fun TrainHero(s: TrainStats) {
     Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         if (s.journeys == 0) {
             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("No trains yet", color = Navy, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold))
+                Text(tr("No trains yet"), color = Navy, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold))
                 Text(
-                    "Every train you finish a journey on shows up here: the kind of train, your class and your berth.",
+                    tr("Every train you finish a journey on shows up here: the kind of train, your class and your berth."),
                     color = Navy.copy(alpha = 0.75f),
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -393,16 +419,16 @@ private fun TrainHero(s: TrainStats) {
             Track(44.dp) { RakeView(TrainKind.express, cars = 3, height = 44.dp, modifier = Modifier.padding(start = 20.dp).alpha(0.35f)) }
         } else {
             Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Headline("Total Trains", "${s.trains.size}", if (s.journeys == 1) "1 journey" else "${s.journeys} journeys", s.topKindShare, Modifier.weight(1f))
-                s.longest?.let { Headline("Longest Ride", Format.span(minutes = it.durationMinutes), "${it.fromCode} → ${it.toCode}", it.number, Modifier.weight(1f)) }
-                s.shortest?.let { Headline("Shortest Ride", Format.span(minutes = it.durationMinutes), "${it.fromCode} → ${it.toCode}", it.number, Modifier.weight(1f)) }
+                Headline(tr("Total Trains"), "${s.trains.size}", if (s.journeys == 1) tr("1 journey") else tr("%lld journeys", s.journeys), s.topKindShare, Modifier.weight(1f))
+                s.longest?.let { Headline(tr("Longest Ride"), Format.span(minutes = it.durationMinutes), "${it.fromCode} → ${it.toCode}", it.number, Modifier.weight(1f)) }
+                s.shortest?.let { Headline(tr("Shortest Ride"), Format.span(minutes = it.durationMinutes), "${it.fromCode} → ${it.toCode}", it.number, Modifier.weight(1f)) }
             }
             s.mostRidden?.let { top ->
                 Column(Modifier.padding(horizontal = 20.dp)) {
-                    Text("Most ridden train", color = Navy, style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Most ridden train"), color = Navy, style = MaterialTheme.typography.titleMedium)
                     FitText(top.name, TextStyle(fontSize = 40.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.8).sp), color = Navy, minScale = 0.6f)
                     Text(
-                        "${top.number} · ${if (top.journeys == 1) "1 journey" else "${top.journeys} journeys"} · ${Format.span(minutes = top.minutes)}",
+                        "${top.number} · ${if (top.journeys == 1) tr("1 journey") else tr("%lld journeys", top.journeys)} · ${Format.span(minutes = top.minutes)}",
                         color = rgbHex(0x2C4FA8),
                         style = MaterialTheme.typography.bodyLarge,
                     )
@@ -446,7 +472,7 @@ private fun RailYard(s: TrainStats) {
                 Row(Modifier.padding(start = 20.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.width(140.dp).padding(bottom = 6.dp)) {
                         Text("${train.number} ${train.name}", color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                        Text(if (train.journeys == 1) "1 journey" else "${train.journeys} journeys", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
+                        Text(if (train.journeys == 1) tr("1 journey") else tr("%lld journeys", train.journeys), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
                     }
                     RakeView(train.kind, cars = 3, height = 38.dp)
                 }
@@ -470,8 +496,8 @@ private fun Track(height: Dp, content: @Composable () -> Unit) {
 @Composable
 private fun TrainSections(s: TrainStats) {
     var metric by rememberSaveable { mutableStateOf(Metric.journeys) }
-    ReportSection("Train types", share = "${s.kinds.size} kinds of train so far. Tracked with Trainy.") {
-        BigStat("${s.kinds.size}", if (s.kinds.size == 1) "kind of train" else "kinds of train", note = "Grouped by Indian Railways service")
+    ReportSection(tr("Train types"), share = tr("%lld kinds of train so far. Tracked with Trainy.", s.kinds.size)) {
+        BigStat("${s.kinds.size}", if (s.kinds.size == 1) tr("kind of train") else tr("kinds of train"), note = tr("Grouped by Indian Railways service"))
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             Metric.entries.forEachIndexed { index, m ->
                 SegmentedButton(
@@ -499,7 +525,7 @@ private fun TrainSections(s: TrainStats) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for ((kind, value, _) in values) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(kind.rawValue, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), modifier = Modifier.width(104.dp))
+                    Text(kind.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), modifier = Modifier.width(104.dp))
                     BoxWithConstraints(Modifier.weight(1f).height(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))) {
                         Box(Modifier.width(maxOf(8.dp, maxWidth * (value / top))).height(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
                     }
@@ -513,11 +539,11 @@ private fun TrainSections(s: TrainStats) {
     val berths = s.berths.filter { it.count > 0 }
     val topClass = classes.maxByOrNull { it.count }
     ReportSection(
-        "Class and berth",
-        share = topClass?.let { "I travel ${it.name} most often (${it.percent}%). Tracked with Trainy." } ?: "Tracked with Trainy.",
+        tr("Class and berth"),
+        share = topClass?.let { tr("I travel %@ most often (%lld%%). Tracked with Trainy.", it.name, it.percent) } ?: tr("Tracked with Trainy."),
     ) {
         if (classes.isEmpty() && berths.isEmpty()) {
-            Text("Add trains with their PNR to see your classes and berths.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Add trains with their PNR to see your classes and berths."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (classes.isNotEmpty()) Legend(classes, listOf(0x0B2E6B, 0x1F5BD8, 0x4C8DF6, 0x8CC0FF, 0xC9DEFF, 0x6D8FD6, 0x3346A3, 0xA9B8DA))
         if (classes.isNotEmpty() && berths.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 4.dp))
@@ -526,19 +552,19 @@ private fun TrainSections(s: TrainStats) {
 
     val regular = s.regulars.firstOrNull()
     ReportSection(
-        "Your regulars",
-        share = regular?.let { "I've taken ${it.number} ${it.name} ${it.journeys} times. Tracked with Trainy." } ?: "Tracked with Trainy.",
+        tr("Your regulars"),
+        share = regular?.let { tr("I've taken %@ %@ %lld times. Tracked with Trainy.", it.number, it.name, it.journeys) } ?: tr("Tracked with Trainy."),
     ) {
-        if (regular != null) BigStat(regular.number, "× ${regular.journeys}", note = "${regular.name} is your most repeated train")
-        else BigStat("None", "", note = "No repeat trains yet.")
+        if (regular != null) BigStat(regular.number, "× ${regular.journeys}", note = tr("%@ is your most repeated train", regular.name))
+        else BigStat(tr("None"), "", note = tr("No repeat trains yet."))
     }
 
     s.longest?.let { longest ->
-        ReportSection("Longest and shortest", share = "Longest train ride: ${Format.span(minutes = longest.durationMinutes)} on ${longest.number}. Tracked with Trainy.") {
+        ReportSection(tr("Longest and shortest"), share = tr("Longest train ride: %@ on %@. Tracked with Trainy.", Format.span(minutes = longest.durationMinutes), longest.number)) {
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RideCard("Longest ride", longest, Modifier.weight(1f))
+                RideCard(tr("Longest ride"), longest, Modifier.weight(1f))
                 val shortest = s.shortest
-                if (shortest != null) RideCard("Shortest ride", shortest, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+                if (shortest != null) RideCard(tr("Shortest ride"), shortest, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -626,9 +652,9 @@ fun ReportScaffold(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RoundBarButton(Icons.Rounded.Close, "Close", buttonFill, ink, onDismiss)
+                    RoundBarButton(Icons.Rounded.Close, tr("Close"), buttonFill, ink, onDismiss)
                     Text(title, color = ink, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                    RoundBarButton(Icons.Rounded.Share, "Share $title", buttonFill, ink) { shareText(context, shareText, title) }
+                    RoundBarButton(Icons.Rounded.Share, tr("Share %@", title), buttonFill, ink) { shareText(context, shareText, title) }
                 }
                 PeriodChips(years, year, onYear, ink = ink, selectedFill = chipFill, modifier = Modifier.padding(horizontal = 4.dp))
             }
@@ -684,7 +710,7 @@ fun ReportSection(title: String, share: String, content: @Composable ColumnScope
             ) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     androidx.compose.material3.Icon(Icons.Rounded.Share, null, modifier = Modifier.size(16.dp))
-                    Text("Share", style = MaterialTheme.typography.labelLarge)
+                    Text(tr("Share"), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

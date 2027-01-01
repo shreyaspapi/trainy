@@ -50,6 +50,7 @@ import app.trainy.core.WidgetSnapshot
 import app.trainy.core.WidgetTrain
 import app.trainy.core.instantSince1970
 import app.trainy.core.timeIntervalSince1970
+import app.trainy.core.tr
 import java.time.Instant
 
 // The home-screen widgets (Figma 12 and 65), drawn with Glance from the
@@ -200,7 +201,7 @@ private fun Track(lines: WidgetLines, width: Dp, codeSp: Int, marker: Boolean = 
     )
     Image(
         provider = ImageProvider(bitmap),
-        contentDescription = "${lines.info.fromCode} to ${lines.info.toCode}",
+        contentDescription = tr("%@ to %@", lines.info.fromCode, lines.info.toCode),
         modifier = GlanceModifier.width(width).height(height),
     )
 }
@@ -251,12 +252,12 @@ private fun JourneyCard(lines: WidgetLines, width: Dp, boxedCells: Boolean, show
                 val platform = lines.platform
                 if (platform != null) {
                     Cell(
-                        "Platform", platform,
+                        tr("Platform"), platform,
                         GlanceModifier.defaultWeight().background(WidgetColors.yellow).cornerRadius(12.dp).padding(horizontal = 10.dp, vertical = 8.dp),
                         valueColor = WidgetColors.onYellow, labelColor = WidgetColors.onYellow,
                     )
                 } else {
-                    Cell("Platform", "–", GlanceModifier.defaultWeight().background(WidgetColors.card).cornerRadius(12.dp).padding(horizontal = 10.dp, vertical = 8.dp))
+                    Cell(tr("Platform"), "–", GlanceModifier.defaultWeight().background(WidgetColors.card).cornerRadius(12.dp).padding(horizontal = 10.dp, vertical = 8.dp))
                 }
             }
         } else {
@@ -265,7 +266,7 @@ private fun JourneyCard(lines: WidgetLines, width: Dp, boxedCells: Boolean, show
             Row(modifier = GlanceModifier.fillMaxWidth()) {
                 Cell(lines.stopLabel, lines.stop, GlanceModifier.defaultWeight())
                 if (lines.countdownTarget != null) Cell(lines.countdownLabel, lines.countdown, GlanceModifier.defaultWeight())
-                Cell("Platform", lines.platform ?: "–", GlanceModifier, valueColor = if (lines.platform == null) WidgetColors.white else WidgetColors.yellow)
+                Cell(tr("Platform"), lines.platform ?: "–", GlanceModifier, valueColor = if (lines.platform == null) WidgetColors.white else WidgetColors.yellow)
             }
         }
     }
@@ -301,7 +302,7 @@ private fun SmallNextTrip(train: WidgetTrain, lines: WidgetLines) {
             Text(IST.weekday(train.departureDate), style = medium(12, WidgetColors.secondary), maxLines = 1)
         }
         Spacer(GlanceModifier.defaultWeight())
-        Text("NEXT TRIP", style = medium(11, WidgetColors.tertiary), maxLines = 1)
+        Text(tr("NEXT TRIP"), style = medium(11, WidgetColors.tertiary), maxLines = 1)
         Text(lines.countdown, style = style(30, bold = true), maxLines = 1)
         Text("${train.info.fromCode} → ${train.info.toCode}", style = style(15, bold = true), maxLines = 1)
         Row(modifier = GlanceModifier.fillMaxWidth()) {
@@ -312,7 +313,7 @@ private fun SmallNextTrip(train: WidgetTrain, lines: WidgetLines) {
         }
         val booking = train.booking
         when {
-            lines.phase == WidgetLines.Phase.cancelled -> Text("Cancelled", style = medium(12, WidgetColors.bad), maxLines = 1)
+            lines.phase == WidgetLines.Phase.cancelled -> Text(tr("Cancelled"), style = medium(12, WidgetColors.bad), maxLines = 1)
             booking != null -> Text(booking, style = medium(12, if (train.bookingConfirmed == true) WidgetColors.good else WidgetColors.warn), maxLines = 1)
             else -> {}
         }
@@ -323,12 +324,13 @@ private fun SmallNextTrip(train: WidgetTrain, lines: WidgetLines) {
 @Composable
 private fun SmallPlatform(train: WidgetTrain, lines: WidgetLines) {
     Column(modifier = GlanceModifier.fillMaxSize().background(WidgetColors.yellow).cornerRadius(24.dp).padding(16.dp)) {
-        Text("PLATFORM", style = medium(11, WidgetColors.onYellow), maxLines = 1)
+        Text(tr("PLATFORM"), style = medium(11, WidgetColors.onYellow), maxLines = 1)
         Text(lines.platform ?: "–", style = style(52, WidgetColors.onYellow, bold = true), maxLines = 1)
         Spacer(GlanceModifier.defaultWeight())
         Text("${train.info.fromCode} · ${IST.time(train.departureDate)}", style = style(13, WidgetColors.onYellow, bold = true), maxLines = 1)
-        val due = lines.countdown == "Now"
-        Text(if (due) "Departs now" else "Departs in ${lines.countdown}", style = style(12, WidgetColors.onYellow), maxLines = 1)
+        // WidgetLines says "Now" (in the app's language) once the time has come.
+        val due = lines.countdown == WidgetLines.span(Instant.EPOCH, Instant.EPOCH)
+        Text(if (due) tr("Departs now") else tr("Departs in %@", lines.countdown), style = style(12, WidgetColors.onYellow), maxLines = 1)
     }
 }
 
@@ -338,8 +340,8 @@ private fun EmptyTrains() {
     Column(modifier = GlanceModifier.fillMaxSize().padding(16.dp)) {
         Image(provider = ImageProvider(R.drawable.ic_live_tracker), contentDescription = null, modifier = GlanceModifier.size(28.dp))
         Spacer(GlanceModifier.defaultWeight())
-        Text("No trains coming up", style = style(16, bold = true), maxLines = 2)
-        Text("Add one in Trainy and it shows here.", style = style(12, WidgetColors.secondary), maxLines = 2)
+        Text(tr("No trains coming up"), style = style(16, bold = true), maxLines = 2)
+        Text(tr("Add one in Trainy and it shows here."), style = style(12, WidgetColors.secondary), maxLines = 2)
     }
 }
 
@@ -351,8 +353,8 @@ private fun MyTrainsLarge(snapshot: WidgetSnapshot, current: WidgetTrain?, count
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Image(provider = ImageProvider(R.drawable.ic_live_tracker), contentDescription = null, modifier = GlanceModifier.size(28.dp))
             Spacer(GlanceModifier.width(10.dp))
-            Text("My Trains", style = style(18, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
-            Text(if (count == 1) "1 train" else "$count trains", style = style(13, WidgetColors.tertiary), maxLines = 1)
+            Text(tr("My Trains"), style = style(18, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+            Text(if (count == 1) tr("1 train") else tr("%lld trains", count), style = style(13, WidgetColors.tertiary), maxLines = 1)
         }
         Spacer(GlanceModifier.height(10.dp))
         if (current != null) {
@@ -364,7 +366,7 @@ private fun MyTrainsLarge(snapshot: WidgetSnapshot, current: WidgetTrain?, count
             LaterRow(train, now)
         }
         Spacer(GlanceModifier.defaultWeight())
-        Text("Updated ${IST.time(instantSince1970(snapshot.writtenAt))}", style = style(11, WidgetColors.faint), maxLines = 1)
+        Text(tr("Updated %@", IST.time(instantSince1970(snapshot.writtenAt))), style = style(11, WidgetColors.faint), maxLines = 1)
     }
 }
 
@@ -390,7 +392,7 @@ private fun LaterRow(train: WidgetTrain, now: Instant) {
         }
         val booking = train.booking
         if (train.state.status == TrainLiveState.Status.cancelled) {
-            StatusPill("Cancelled", WidgetColors.bad)
+            StatusPill(tr("Cancelled"), WidgetColors.bad)
         } else if (booking != null) {
             StatusPill(booking, if (train.bookingConfirmed == true) WidgetColors.good else WidgetColors.warn)
         }
@@ -403,7 +405,7 @@ private fun MyTrainsList(trains: List<WidgetTrain>, now: Instant, rows: Int) {
     val context = LocalContext.current
     Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("My Trains", style = style(16, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+            Text(tr("My Trains"), style = style(16, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
             Text("+", style = style(22, Color(0xFFADC6FF)), maxLines = 1, modifier = GlanceModifier.padding(horizontal = 6.dp).clickable(openAdd(context)))
         }
         Spacer(GlanceModifier.height(6.dp))
@@ -435,7 +437,7 @@ private fun ListRow(train: WidgetTrain, now: Instant) {
         }
         val booking = train.booking
         when {
-            train.state.status == TrainLiveState.Status.cancelled -> Text("Cancelled", style = medium(12, WidgetColors.bad), maxLines = 1)
+            train.state.status == TrainLiveState.Status.cancelled -> Text(tr("Cancelled"), style = medium(12, WidgetColors.bad), maxLines = 1)
             booking != null && lines.phase == WidgetLines.Phase.upcoming ->
                 Text(booking, style = medium(12, if (train.bookingConfirmed == true) WidgetColors.good else WidgetColors.warn), maxLines = 1)
             else -> Text(lines.status, style = medium(12, statusColor(train.state)), maxLines = 1)

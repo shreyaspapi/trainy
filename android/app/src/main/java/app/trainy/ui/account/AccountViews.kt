@@ -53,6 +53,7 @@ import app.trainy.store.AppStore
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.TrainyCard
 import app.trainy.ui.theme.TrainyColors
+import app.trainy.core.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -88,7 +89,7 @@ fun SignInWithAppleButton(onSignedIn: () -> Unit, modifier: Modifier = Modifier)
             } catch (_: CancellationException) {
                 // The user closed Apple's page.
             } catch (e: AppleSignIn.Failure) {
-                failure = e.message ?: "Sign in with Apple did not finish. Please try again."
+                failure = e.message ?: tr("Sign in with Apple did not finish. Please try again.")
             } catch (e: Exception) {
                 failure = AppStore.describe(e)
             }
@@ -103,13 +104,13 @@ fun SignInWithAppleButton(onSignedIn: () -> Unit, modifier: Modifier = Modifier)
                 .height(56.dp)
                 .clip(CircleShape)
                 .background(Color.White)
-                .clickable(enabled = !working, role = Role.Button, onClickLabel = "Sign in with Apple", onClick = ::signIn),
+                .clickable(enabled = !working, role = Role.Button, onClickLabel = tr("Sign in with Apple"), onClick = ::signIn),
             contentAlignment = Alignment.Center,
         ) {
             Row(Modifier.alpha(if (working) 0.4f else 1f), verticalAlignment = Alignment.CenterVertically) {
                 Icon(AppleLogo, null, tint = Color.Black, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Sign in with Apple", color = Color.Black, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                Text(tr("Sign in with Apple"), color = Color.Black, fontSize = 17.sp, fontWeight = FontWeight.Medium)
             }
             if (working) CircularProgressIndicator(Modifier.size(24.dp), color = Color.Black, strokeWidth = 2.5.dp)
         }
@@ -147,12 +148,12 @@ fun AccountCard(modifier: Modifier = Modifier) {
                 ) { Icon(Icons.Rounded.Verified, null, tint = TrainyColors.OnTime) }
                 Spacer(Modifier.width(14.dp))
                 Column {
-                    Text("Signed in with Apple", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Signed in with Apple"), style = MaterialTheme.typography.titleMedium)
                     Text(syncText(store.lastSynced), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             HorizontalDivider(Modifier.padding(top = 12.dp))
-            CardAction("Sign out", MaterialTheme.colorScheme.primary, enabled = !working) {
+            CardAction(tr("Sign out"), MaterialTheme.colorScheme.primary, enabled = !working) {
                 working = true
                 scope.launch {
                     withContext(NonCancellable) { store.signOut() }
@@ -160,12 +161,12 @@ fun AccountCard(modifier: Modifier = Modifier) {
                 }
             }
             HorizontalDivider()
-            CardAction("Delete account", MaterialTheme.colorScheme.error, enabled = !working) { confirmDelete = true }
+            CardAction(tr("Delete account"), MaterialTheme.colorScheme.error, enabled = !working) { confirmDelete = true }
             failure?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         } else {
-            Text("Account", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Account"), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Back up your trains, friends and Passport, and get them back on a new phone.",
+                tr("Back up your trains, friends and Passport, and get them back on a new phone."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
@@ -212,11 +213,11 @@ private fun CardAction(text: String, color: Color, enabled: Boolean, onClick: ()
 
 /** "Backed up 2 minutes ago." */
 private fun syncText(date: Instant?): String {
-    date ?: return "Backing up your trains, friends and Passport."
+    date ?: return tr("Backing up your trains, friends and Passport.")
     val now = System.currentTimeMillis()
     val millis = date.toEpochMilli()
-    if (now - millis < DateUtils.MINUTE_IN_MILLIS) return "Backed up just now."
-    return "Backed up ${DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS)}."
+    if (now - millis < DateUtils.MINUTE_IN_MILLIS) return tr("Backed up just now.")
+    return tr("Backed up %@.", DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS).toString())
 }
 
 /** Figma 58: deleting the account, which can't be undone. */
@@ -225,14 +226,14 @@ private fun DeleteAccountDialog(onDismiss: () -> Unit, onDelete: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text("Delete your Trainy account?") },
+        title = { Text(tr("Delete your Trainy account?")) },
         text = {
-            Text("Your backed-up trains, friends, Passport and share code are deleted from Trainy's server, and friends stop seeing your trains. What's on this phone stays. This cannot be undone.")
+            Text(tr("Your backed-up trains, friends, Passport and share code are deleted from Trainy's server, and friends stop seeing your trains. What's on this phone stays. This cannot be undone."))
         },
         confirmButton = {
-            TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Delete account") }
+            TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(tr("Delete account")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -246,20 +247,20 @@ internal fun EraseDataDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text("Erase everything saved on this phone?") },
+        title = { Text(tr("Erase everything saved on this phone?")) },
         text = {
             Text(
-                if (store.isSignedIn) "Your followed trains, friends, alerts and past trips are removed from this phone and from your backup. This cannot be undone."
-                else "Your followed trains, friends, alerts and past trips are removed. This cannot be undone.",
+                if (store.isSignedIn) tr("Your followed trains, friends, alerts and past trips are removed from this phone and from your backup. This cannot be undone.")
+                else tr("Your followed trains, friends, alerts and past trips are removed. This cannot be undone."),
             )
         },
         confirmButton = {
             TextButton(
                 onClick = { store.resetData(); onDismiss() },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text("Erase") }
+            ) { Text(tr("Erase")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -276,7 +277,7 @@ internal fun EraseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text("Erase data on this phone")
+        Text(tr("Erase data on this phone"))
     }
 }
 

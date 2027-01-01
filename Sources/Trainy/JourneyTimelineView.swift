@@ -8,7 +8,7 @@ struct JourneyTimelineView: View {
     @State private var openGroups: Set<Int> = []
 
     var body: some View {
-        SheetScaffold(title: "Journey", subtitle: "\(trip.number) · \(trip.name)") {
+        SheetScaffold(title: String(localized: "Journey"), subtitle: "\(trip.number) · \(trip.name)") {
             Picker("Section", selection: $section) {
                 Text("Timeline").tag(0)
                 Text("Coaches").tag(1)
@@ -66,9 +66,9 @@ struct JourneyTimelineView: View {
             }
             if let seat = trip.seat {
                 HStack(spacing: 8) {
-                    Tile(label: "Coach", value: seat.coach)
-                    Tile(label: "Berth", value: "\(seat.berth)")
-                    Tile(label: "Class", value: seat.className)
+                    Tile(label: String(localized: "Coach"), value: seat.coach)
+                    Tile(label: String(localized: "Berth"), value: "\(seat.berth)")
+                    Tile(label: String(localized: "Class"), value: seat.className)
                 }
             }
         }
@@ -77,16 +77,16 @@ struct JourneyTimelineView: View {
     private var details: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                Tile(label: "Distance", value: trip.distance)
-                Tile(label: "Duration", value: trip.duration)
+                Tile(label: String(localized: "Distance"), value: trip.distance)
+                Tile(label: String(localized: "Duration"), value: trip.duration)
             }
             HStack(spacing: 8) {
-                Tile(label: "Stops", value: "\(trip.stops.count)")
-                Tile(label: "Coaches", value: trip.formation.isEmpty ? "–" : "\(trip.coaches.count)")
+                Tile(label: String(localized: "Stops"), value: "\(trip.stops.count)")
+                Tile(label: String(localized: "Coaches"), value: trip.formation.isEmpty ? "–" : "\(trip.coaches.count)")
             }
             HStack(spacing: 8) {
-                Tile(label: "Departs", value: "\(trip.fromCode) \(trip.dep)")
-                Tile(label: "Arrives", value: "\(trip.toCode) \(trip.arr)")
+                Tile(label: String(localized: "Departs"), value: "\(trip.fromCode) \(trip.dep)")
+                Tile(label: String(localized: "Arrives"), value: "\(trip.toCode) \(trip.arr)")
             }
         }
     }
@@ -191,7 +191,7 @@ struct PassingToggleRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Passing.summary(count: count))
-        .accessibilityHint(expanded ? "Hides these stations" : "Shows these stations")
+        .accessibilityHint(expanded ? "Hides these stations" : "Shows these stations" as LocalizedStringKey)
     }
 }
 
@@ -234,7 +234,7 @@ struct PassingStationRow: View {
                 }
             }
             Spacer(minLength: 4)
-            Text(done ? "Passed" : "Passes")
+            Text(done ? "Passed" : "Passes" as LocalizedStringKey)
                 .font(.caption2)
                 .foregroundStyle(Color.secondary)
         }
@@ -279,16 +279,16 @@ struct LivePositionRow: View {
 func coachClass(_ code: String) -> String {
     let code = code.uppercased()
     switch code {
-    case "ENG", "LOCO": return "Loco"
-    case "PC", "WCB": return "Pantry"
-    case "LPR", "EOG": return "Power"
-    case "VP", "VPH": return "Parcel"
-    case "SLR", "SLRD", "LSLRD": return "Guard"
-    case "GEN", "UR": return "Gen"
+    case "ENG", "LOCO": return String(localized: "Loco")
+    case "PC", "WCB": return String(localized: "Pantry")
+    case "LPR", "EOG": return String(localized: "Power")
+    case "VP", "VPH": return String(localized: "Parcel")
+    case "SLR", "SLRD", "LSLRD": return String(localized: "Guard")
+    case "GEN", "UR": return String(localized: "Gen")
     default: break
     }
     // Whole codes above, then the class letter the number follows.
-    if code.hasPrefix("GS") || code.hasPrefix("UR") { return "Gen" }
+    if code.hasPrefix("GS") || code.hasPrefix("UR") { return String(localized: "Gen") }
     if code.hasPrefix("HA") { return "1A/2A" }
     if code.hasPrefix("HB") { return "1A/3A" }
     if code.hasPrefix("AB") { return "2A/3A" }
@@ -334,7 +334,7 @@ struct CoachStrip: View {
                             let mine = code == highlight
                             VStack(spacing: 0) {
                                 Text(code).font(.subheadline.weight(.semibold))
-                                Text(mine ? "You" : coachClass(code))
+                                Text(mine ? String(localized: "You") : coachClass(code))
                                     .font(.caption2)
                                     .foregroundStyle(mine ? Color.white : Color.secondary)
                             }

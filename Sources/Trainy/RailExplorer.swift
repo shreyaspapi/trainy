@@ -9,6 +9,15 @@ import TrainyCore
 final class RailExplorer {
     enum Mode: String, CaseIterable {
         case stations = "All stations", delays = "Delays", trains = "Running"
+
+        /// The name on the picker.
+        var title: String {
+            switch self {
+            case .stations: String(localized: "All stations")
+            case .delays: String(localized: "Delays")
+            case .trains: String(localized: "Running")
+            }
+        }
     }
 
     var mode: Mode = .stations {
@@ -87,7 +96,7 @@ final class RailExplorer {
             let id = "\(train.number):\(train.date)"
             network.removeAll { $0.id == id }
             guard let run = RunningTrain(train), !RunningTrain.current([run], now: now).isEmpty else {
-                lookupError = "\(train.name) has no recent running position."
+                lookupError = String(localized: "\(train.name) has no recent running position.")
                 return
             }
             selectedID = id
@@ -97,7 +106,7 @@ final class RailExplorer {
     }
 
     func named(_ code: String?) -> String {
-        guard let code else { return "Unknown station" }
+        guard let code else { return String(localized: "Unknown station") }
         return directory?.byCode[code]?.name ?? code
     }
 

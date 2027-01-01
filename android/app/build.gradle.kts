@@ -60,6 +60,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // The languages in res/values-*/ (from localization/, see tools/l10n/build.mjs)
+    // are listed for Android's per-app language setting.
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

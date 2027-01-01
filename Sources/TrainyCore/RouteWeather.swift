@@ -9,16 +9,16 @@ public enum WeatherLayer: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .now: return "Rain Now"
-        case .forecast: return "When You Pass"
-        case .none: return "None"
+        case .now: return tr("Rain Now")
+        case .forecast: return tr("When You Pass")
+        case .none: return tr("None")
         }
     }
 
     public var detail: String {
         switch self {
-        case .now: return "Rain and storms right now at stations on your route"
-        case .forecast: return "The weather at each station for the time your train gets there"
+        case .now: return tr("Rain and storms right now at stations on your route")
+        case .forecast: return tr("The weather at each station for the time your train gets there")
         case .none: return ""
         }
     }
@@ -116,6 +116,6 @@ public enum RouteWeather {
     /// the first stormy station the train has yet to reach, or nil.
     public static func warning(_ spots: [WeatherSpot], now: Date) -> String? {
         guard let spot = spots.first(where: { $0.stormy && $0.time > now.addingTimeInterval(-1800) }) else { return nil }
-        return "Storm likely near \(spot.name) around \(IST.time(spot.time)). It may slow your train."
+        return tr("Storm likely near %@ around %@. It may slow your train.", spot.name, IST.time(spot.time))
     }
 }

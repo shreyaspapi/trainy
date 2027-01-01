@@ -9,7 +9,7 @@ enum class ClockStyle(val rawValue: String) {
     @SerialName("24h") twentyFour("24h"),
     @SerialName("12h") twelve("12h");
 
-    val title: String get() = if (this == twentyFour) "24-hour" else "12-hour"
+    val title: String get() = if (this == twentyFour) tr("24-hour") else tr("12-hour")
 
     companion object {
         /** Swift `ClockStyle(rawValue:)`. */
@@ -23,8 +23,8 @@ enum class DistanceUnit(val rawValue: String) {
     km("km"),
     miles("miles");
 
-    val title: String get() = if (this == km) "Kilometres" else "Miles"
-    val short: String get() = if (this == km) "km" else "miles"
+    val title: String get() = if (this == km) tr("Kilometres") else tr("Miles")
+    val short: String get() = if (this == km) tr("km") else tr("miles")
 
     companion object {
         internal const val milesPerKm = 0.621371

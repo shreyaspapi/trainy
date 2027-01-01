@@ -30,6 +30,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.trainy.core.StatusKind
 import app.trainy.core.Trip
+import app.trainy.core.tr
 import app.trainy.ui.components.WavyProgress
 import app.trainy.ui.components.statusColor
 import app.trainy.ui.theme.TrainyColors
@@ -93,7 +94,7 @@ fun TripRow(trip: Trip, modifier: Modifier = Modifier) {
                     Spacer(Modifier.size(6.dp).clip(CircleShape).background(TrainyColors.OnTime))
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        if (trip.liveText.isEmpty()) "LIVE" else "LIVE · ${trip.liveText}",
+                        if (trip.liveText.isEmpty()) tr("LIVE") else tr("LIVE · %@", trip.liveText),
                         style = MaterialTheme.typography.labelMedium,
                         color = TrainyColors.OnTime,
                         maxLines = 1,

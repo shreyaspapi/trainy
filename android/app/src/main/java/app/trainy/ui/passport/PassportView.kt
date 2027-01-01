@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -76,6 +77,7 @@ import app.trainy.core.PastTrip
 import app.trainy.core.PastTripSort
 import app.trainy.core.TrainKind
 import app.trainy.core.rounded
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.Avatar
 import app.trainy.ui.components.BottomBarSpace
@@ -130,31 +132,31 @@ fun PassportView(onProfile: () -> Unit) {
 
     val content: @Composable ColumnScope.() -> Unit = {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Passport", style = MaterialTheme.typography.displaySmall, modifier = Modifier.weight(1f))
+            Text(tr("Passport"), style = MaterialTheme.typography.displaySmall, modifier = Modifier.weight(1f))
             IconButton(onClick = {
                 scope.launch {
                     shareImage(
                         context,
                         capture.bitmap(marginPx),
-                        text = "My Trainy Passport: ${stats.trips} trips, ${stats.distance} by train.",
-                        title = "My Trainy Passport",
+                        text = tr("My Trainy Passport: %@ trips, %@ by train.", stats.trips, stats.distance),
+                        title = tr("My Trainy Passport"),
                     )
                 }
-            }) { Icon(Icons.Rounded.Share, "Share passport") }
+            }) { Icon(Icons.Rounded.Share, tr("Share passport")) }
             Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onProfile).semantics { contentDescription = "Profile and settings" },
+                Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onProfile).semantics { contentDescription = tr("Profile and settings") },
                 contentAlignment = Alignment.Center,
             ) { Avatar(store.initials, PassportColors.Me, size = 40.dp) }
         }
 
         PressableCard(
             onClick = { showDetail = true },
-            hint = "Opens every passport stat",
+            hint = tr("Opens every passport stat"),
         ) {
             PassportBooklet(
                 stats = stats,
                 insights = insights,
-                period = "All-Time",
+                period = tr("All-Time"),
                 name = store.userName,
                 firstTrip = firstTrip,
                 modifier = Modifier.capturedBy(capture),
@@ -170,7 +172,7 @@ fun PassportView(onProfile: () -> Unit) {
             )
         }
         DelayCard(stats) {
-            LinkRow("Delay Report", ink = Color.White) { openReport(ReportPage.delays) }
+            LinkRow(tr("Delay Report"), ink = Color.White) { openReport(ReportPage.delays) }
         }
         MostTravelledCard(stats) { openReport(ReportPage.trains) }
         PastTripsSection(shownTrips, sort, onSort = { sort = it })
@@ -240,7 +242,7 @@ internal fun DelayCard(stats: PassportStats, modifier: Modifier = Modifier, foot
         Column {
             Text(stats.delayHours, color = Color.White, fontSize = 60.sp, lineHeight = 64.sp, fontWeight = FontWeight.Bold)
             Text(
-                if (Passport.delayIsInHours(stats)) "hours lost to delays" else "lost to delays",
+                if (Passport.delayIsInHours(stats)) tr("hours lost to delays") else tr("lost to delays"),
                 color = Color.White,
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             )
@@ -263,7 +265,7 @@ private fun MostTravelledCard(stats: PassportStats, onStats: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.padding(horizontal = 16.dp)) {
-            Text("Most travelled train", color = navy, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
+            Text(tr("Most travelled train"), color = navy, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
             FitText(stats.topTrain, TextStyle(fontSize = 30.sp), color = navy, minScale = 0.6f)
             Text(stats.topTrainTrips, color = navy.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyMedium)
         }
@@ -274,7 +276,7 @@ private fun MostTravelledCard(stats: PassportStats, onStats: () -> Unit) {
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(2.dp).background(navy.copy(alpha = 0.25f)))
         }
-        Box(Modifier.padding(horizontal = 16.dp)) { LinkRow("Train Stats", ink = navy, onClick = onStats) }
+        Box(Modifier.padding(horizontal = 16.dp)) { LinkRow(tr("Train Stats"), ink = navy, onClick = onStats) }
     }
 }
 
@@ -305,26 +307,26 @@ internal fun LinkRow(title: String, ink: Color, onClick: () -> Unit) {
 @Composable
 private fun PastTripsSection(list: List<PastTrip>, sort: PastTripSort, onSort: (PastTripSort) -> Unit) {
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Past trips", style = MaterialTheme.typography.headlineSmall)
+        Text(tr("Past trips"), style = MaterialTheme.typography.headlineSmall)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (option in PastTripSort.entries) {
                 val selected = option == sort
                 FilterChip(
                     selected = selected,
                     onClick = { onSort(option) },
-                    label = { Text(option.rawValue) },
+                    label = { Text(tr(option.rawValue)) },
                     leadingIcon = if (selected) ({ Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) }) else null,
-                    trailingIcon = if (selected) ({ Icon(Icons.Rounded.ArrowDownward, "sorted", Modifier.size(16.dp)) }) else null,
+                    trailingIcon = if (selected) ({ Icon(Icons.Rounded.ArrowDownward, tr("sorted"), Modifier.size(16.dp)) }) else null,
                 )
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("All time", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Overline(if (list.size == 1) "1 trip" else "${list.size} trips")
+            Text(tr("All time"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Overline(if (list.size == 1) tr("1 trip") else tr("%lld trips", list.size))
         }
         if (list.isEmpty()) {
             Text(
-                "Trains you follow move here once they arrive.",
+                tr("Trains you follow move here once they arrive."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 12.dp),
@@ -366,17 +368,28 @@ fun PastTripRow(trip: PastTrip, modifier: Modifier = Modifier) {
                 Text("${trip.fromCode} → ${trip.toCode}", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.38f), maxLines = 1, modifier = Modifier.weight(1f))
                 Text(passportDay(trip.date), style = MaterialTheme.typography.bodyMedium, color = secondary, maxLines = 1)
             }
-            val title = buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(trip.fromCity) }
-                append(" to ")
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(trip.toCity) }
-            }
+            val title = boldPair("%@ to %@", trip.fromCity, trip.toCity, SpanStyle(fontWeight = FontWeight.SemiBold))
             androidx.compose.foundation.text.BasicText(
                 title,
                 style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 maxLines = 1,
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 17.sp, maxFontSize = 22.sp, stepSize = 0.5.sp),
             )
+        }
+    }
+}
+
+/**
+ * The translated [key] (two `%@`) with [first] and [second] in [bold], in
+ * whichever order the language puts them ("Delhi to Agra").
+ */
+internal fun boldPair(key: String, first: String, second: String, bold: SpanStyle): AnnotatedString {
+    val text = tr(key, "\u0001", "\u0002")
+    return buildAnnotatedString {
+        for (c in text) when (c) {
+            '\u0001' -> withStyle(bold) { append(first) }
+            '\u0002' -> withStyle(bold) { append(second) }
+            else -> append(c)
         }
     }
 }
@@ -397,25 +410,25 @@ enum class PassportTopic { trips, delays, trains }
 @Composable
 fun PassportStatsSheet(topic: PassportTopic, trips: List<PastTrip>, title: String, onDismiss: () -> Unit) {
     val heading = when (topic) {
-        PassportTopic.trips -> "Trip Stats"
-        PassportTopic.delays -> "Delay Stats"
-        PassportTopic.trains -> "Train Stats"
+        PassportTopic.trips -> tr("Trip Stats")
+        PassportTopic.delays -> tr("Delay Stats")
+        PassportTopic.trains -> tr("Train Stats")
     }
     app.trainy.ui.components.TrainySheet(onDismiss = onDismiss) { close ->
         app.trainy.ui.components.SheetHeader(heading, onClose = close, subtitle = title)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (trips.isEmpty()) {
                 app.trainy.ui.components.TrainyCard {
-                    Text("No trips yet", style = MaterialTheme.typography.titleMedium)
-                    Text("Stats appear after your first followed train arrives.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("No trips yet"), style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Stats appear after your first followed train arrives."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 when (topic) {
                     PassportTopic.trips -> TripStats(trips)
                     PassportTopic.delays -> DelayStats(trips)
                     PassportTopic.trains -> {
-                        Ranking("Trains travelled most", counts(trips.map { it.name }), unit = "trips")
-                        Ranking("By train number", counts(trips.map { it.number }), unit = "trips")
+                        Ranking(tr("Trains travelled most"), counts(trips.map { it.name }), unit = tr("trips"))
+                        Ranking(tr("By train number"), counts(trips.map { it.number }), unit = tr("trips"))
                     }
                 }
             }
@@ -429,17 +442,17 @@ private fun TripStats(trips: List<PastTrip>) {
     val minutes = trips.sumOf { it.durationMinutes }
     val longest = trips.maxByOrNull { it.distanceKm }
     app.trainy.ui.components.TileRow(
-        "Trips" to "${trips.size}",
-        "Distance" to Format.km(distance),
-        "On trains" to Format.span(minutes = minutes),
+        tr("Trips") to "${trips.size}",
+        tr("Distance") to Format.km(distance),
+        tr("On trains") to Format.span(minutes = minutes),
     )
     app.trainy.ui.components.TileRow(
-        "Average trip" to Format.km(distance / maxOf(1, trips.size)),
-        "Longest" to (longest?.let { Format.km(it.distanceKm) } ?: "–"),
+        tr("Average trip") to Format.km(distance / maxOf(1, trips.size)),
+        tr("Longest") to (longest?.let { Format.km(it.distanceKm) } ?: "–"),
     )
-    Ranking("By year", counts(trips.map { it.date.take(4) }), unit = "trips", sortByKey = true)
-    Ranking("By class", counts(trips.map { it.classCode.ifEmpty { "Unknown" } }), unit = "trips")
-    Ranking("Stations visited most", counts(trips.flatMap { listOf(it.fromCity, it.toCity) }), unit = "visits")
+    Ranking(tr("By year"), counts(trips.map { it.date.take(4) }), unit = tr("trips"), sortByKey = true)
+    Ranking(tr("By class"), counts(trips.map { it.classCode.ifEmpty { tr("Unknown") } }), unit = tr("trips"))
+    Ranking(tr("Stations visited most"), counts(trips.flatMap { listOf(it.fromCity, it.toCity) }), unit = tr("visits"))
 }
 
 @Composable
@@ -448,24 +461,24 @@ private fun DelayStats(trips: List<PastTrip>) {
     val total = delayed.sumOf { it.delayMinutes }
     val onTime = ((trips.size - delayed.size).toDouble() / maxOf(1, trips.size) * 100)
     app.trainy.ui.components.TileRow(
-        "Lost to delays" to Format.span(minutes = total),
-        "On time" to "${onTime.rounded().toInt()}%",
-        "Average late" to (if (delayed.isEmpty()) "–" else Format.span(minutes = total / delayed.size)),
+        tr("Lost to delays") to Format.span(minutes = total),
+        tr("On time") to "${onTime.rounded().toInt()}%",
+        tr("Average late") to (if (delayed.isEmpty()) "–" else Format.span(minutes = total / delayed.size)),
     )
     app.trainy.ui.components.TrainyCard {
         if (delayed.isEmpty()) {
-            Text("Every trip arrived on time.", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Every trip arrived on time."), style = MaterialTheme.typography.titleMedium)
         } else {
-            Text("Most delayed trips", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 6.dp))
+            Text(tr("Most delayed trips"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 6.dp))
             val worst = delayed.sortedByDescending { it.delayMinutes }.take(8)
             worst.forEachIndexed { index, trip ->
                 Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("${trip.fromCity} to ${trip.toCity}", style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                        Text(tr("%@ to %@", trip.fromCity, trip.toCity), style = MaterialTheme.typography.titleSmall, maxLines = 1)
                         Text("${trip.number} · ${passportDay(trip.date)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(
-                        "${Format.span(minutes = trip.delayMinutes)} late",
+                        tr("%@ late", Format.span(minutes = trip.delayMinutes)),
                         style = MaterialTheme.typography.titleSmall,
                         color = if (trip.delayMinutes >= 60) app.trainy.ui.theme.TrainyColors.Cancelled else app.trainy.ui.theme.TrainyColors.Late,
                     )

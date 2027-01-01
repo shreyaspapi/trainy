@@ -57,6 +57,7 @@ import app.trainy.core.PassingStation
 import app.trainy.core.Stop
 import app.trainy.core.StopState
 import app.trainy.core.Trip
+import app.trainy.core.tr
 import app.trainy.ui.components.CoachStrip
 import app.trainy.ui.components.FitText
 import app.trainy.ui.components.SheetHeader
@@ -80,13 +81,13 @@ import app.trainy.ui.theme.TrainyColors
 fun JourneyTimelineSheet(trip: Trip, onDismiss: () -> Unit) {
     var section by rememberSaveable { mutableIntStateOf(0) }
     TrainySheet(onDismiss = onDismiss) { close ->
-        SheetHeader("Journey", onClose = close, subtitle = "${trip.number} · ${trip.name}")
+        SheetHeader(tr("Journey"), onClose = close, subtitle = "${trip.number} · ${trip.name}")
         PrimaryTabRow(
             selectedTabIndex = section,
             containerColor = Color.Transparent,
             divider = { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) },
         ) {
-            listOf("Timeline", "Coaches", "Details").forEachIndexed { index, title ->
+            listOf(tr("Timeline"), tr("Coaches"), tr("Details")).forEachIndexed { index, title ->
                 Tab(
                     selected = section == index,
                     onClick = { section = index },
@@ -140,10 +141,10 @@ private fun Coaches(trip: Trip) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TrainyCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Coach order", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Coach order"), style = MaterialTheme.typography.titleMedium)
                 if (trip.formation.isEmpty()) {
                     Text(
-                        "The coach order for this train is not available yet.",
+                        tr("The coach order for this train is not available yet."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -151,14 +152,14 @@ private fun Coaches(trip: Trip) {
                     CoachStrip(trip.formation, highlight = trip.seat?.coach)
                 }
                 Text(
-                    "Engine at the front. Order is the same at every station unless the train reverses.",
+                    tr("Engine at the front. Order is the same at every station unless the train reverses."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         trip.seat?.let { seat ->
-            TileRow("Coach" to seat.coach, "Berth" to "${seat.berth}", "Class" to seat.className)
+            TileRow(tr("Coach") to seat.coach, tr("Berth") to "${seat.berth}", tr("Class") to seat.className)
         }
     }
 }
@@ -166,9 +167,9 @@ private fun Coaches(trip: Trip) {
 @Composable
 private fun Details(trip: Trip) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TileRow("Distance" to trip.distance, "Duration" to trip.duration)
-        TileRow("Stops" to "${trip.stops.size}", "Coaches" to if (trip.formation.isEmpty()) "–" else "${trip.coaches.size}")
-        TileRow("Departs" to "${trip.fromCode} ${trip.dep}", "Arrives" to "${trip.toCode} ${trip.arr}")
+        TileRow(tr("Distance") to trip.distance, tr("Duration") to trip.duration)
+        TileRow(tr("Stops") to "${trip.stops.size}", tr("Coaches") to if (trip.formation.isEmpty()) "–" else "${trip.coaches.size}")
+        TileRow(tr("Departs") to "${trip.fromCode} ${trip.dep}", tr("Arrives") to "${trip.toCode} ${trip.arr}")
     }
 }
 
@@ -219,7 +220,7 @@ private fun StopRow(stop: Stop, isFirst: Boolean, isLast: Boolean) {
         Column(Modifier.weight(1f)) {
             FitText(stop.name, MaterialTheme.typography.titleMedium, minScale = 0.8f)
             FitText(
-                "${stop.code} · Platform ${stop.platform} · ${Format.km(stop.km)}",
+                tr("%@ · Platform %@ · %@", stop.code, stop.platform, Format.km(stop.km)),
                 MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 minScale = 0.8f,
@@ -258,10 +259,10 @@ private fun PassingToggleRow(count: Int, expanded: Boolean, done: Boolean, onCli
             Modifier
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(role = Role.Button, onClickLabel = if (expanded) "Hide these stations" else "Show these stations", onClick = onClick)
+                .clickable(role = Role.Button, onClickLabel = if (expanded) tr("Hide these stations") else tr("Show these stations"), onClick = onClick)
                 .semantics(mergeDescendants = true) {
                     contentDescription = summary
-                    stateDescription = if (expanded) "Shown" else "Hidden"
+                    stateDescription = if (expanded) tr("Shown") else tr("Hidden")
                 }
                 .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -314,11 +315,11 @@ private fun PassingStationRow(station: PassingStation, highlighted: Boolean) {
                 minScale = 0.8f,
             )
             if (highlighted) {
-                Text("Next station · no stop", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Next station · no stop"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Text(
-            if (done) "Passed" else "Passes",
+            if (done) tr("Passed") else tr("Passes"),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -344,7 +345,7 @@ private fun LivePositionRow(text: String) {
         }
         Column(Modifier.weight(1f)) {
             FitText(text, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = TrainyColors.Yellow, minScale = 0.8f)
-            Text("Live position", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Live position"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -19,21 +19,20 @@ public struct CalendarEventDraft: Hashable, Sendable {
 public enum CalendarPlan {
     /// `12951 Mumbai Rajdhani · MMCT to NDLS`
     public static func title(number: String, name: String, fromCode: String, toCode: String) -> String {
-        "\(number) \(name) · \(fromCode) to \(toCode)"
+        tr("%@ %@ · %@ to %@", number, name, fromCode, toCode)
     }
 
     /// The event's notes: the stations, the booking when there is one, and a
     /// line saying the times are the timetable's.
     public static func notes(fromStation: String, toStation: String, pnr: String, coach: String?, berth: Int?, berthType: String?) -> String {
-        var lines = ["\(fromStation) to \(toStation)"]
-        if !pnr.isEmpty { lines.append("PNR \(pnr)") }
+        var lines = [tr("%@ to %@", fromStation, toStation)]
+        if !pnr.isEmpty { lines.append(tr("PNR %@", pnr)) }
         if let coach, !coach.isEmpty {
-            var seat = "Coach \(coach)"
-            if let berth { seat += ", Berth \(berth)" }
+            var seat = berth.map { tr("Coach %@, Berth %lld", coach, $0) } ?? tr("Coach %@", coach)
             if let berthType, !berthType.isEmpty { seat += " (\(berthType))" }
             lines.append(seat)
         }
-        lines.append("Timetable times when this was added. Open Trainy for live running.")
+        lines.append(tr("Timetable times when this was added. Open Trainy for live running."))
         return lines.joined(separator: "\n")
     }
 

@@ -1,6 +1,8 @@
 package app.trainy
 
 import android.app.Application
+import app.trainy.core.L10n
+import app.trainy.l10n.L10nIds
 import app.trainy.services.LocationCenter
 import app.trainy.services.WakeAlarmCenter
 import app.trainy.store.AppStore
@@ -21,6 +23,8 @@ class TrainyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // Text goes through app.trainy.core.tr; this finds it in the app's language.
+        L10n.lookup = { key -> L10nIds.id(key)?.let { resources.getString(it) } }
         WakeAlarmCenter.createChannel(this)
         store = AppStore(this)
         location = LocationCenter(this)

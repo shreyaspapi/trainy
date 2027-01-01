@@ -134,14 +134,14 @@ object TripBuilder {
         val countdown: Format.Countdown
         val headline: String
         if (cancelled) {
-            countdown = Format.Countdown("–", "CANCELLED")
-            headline = "Cancelled"
+            countdown = Format.Countdown("–", tr("CANCELLED"))
+            headline = tr("Cancelled")
         } else if (hasArrived) {
-            countdown = Format.Countdown("✓", "ARRIVED")
-            headline = arrExpected?.let { "Arrived at ${IST.time(it)}" } ?: "Arrived"
+            countdown = Format.Countdown("✓", tr("ARRIVED"))
+            headline = arrExpected?.let { tr("Arrived at %@", IST.time(it)) } ?: tr("Arrived")
         } else {
             countdown = Format.countdown(minutes = minutesLeft)
-            headline = "${if (isLive) "Arrives" else "Departs"} in ${Format.span(minutes = minutesLeft)}"
+            headline = if (isLive) tr("Arrives in %@", Format.span(minutes = minutesLeft)) else tr("Departs in %@", Format.span(minutes = minutesLeft))
         }
 
         // Status shown on the right of a row.
@@ -150,31 +150,32 @@ object TripBuilder {
         val statusValue: String
         val statusKind: StatusKind
         if (cancelled) {
-            statusLabel = "Status"; statusValue = "Cancelled"; statusKind = StatusKind.bad
+            // The apps compare these three words with tr("…"), never with English.
+            statusLabel = tr("Status"); statusValue = tr("Cancelled"); statusKind = StatusKind.bad
         } else if (hasArrived || isLive) {
-            val label = if (hasArrived) "Arrived" else "Arrives"
+            val label = if (hasArrived) tr("Arrived") else tr("Arrives")
             if (delay <= 0) {
-                statusLabel = label; statusValue = "On Time"; statusKind = StatusKind.good
+                statusLabel = label; statusValue = tr("On Time"); statusKind = StatusKind.good
             } else {
                 statusLabel = label
-                statusValue = "${Format.span(minutes = delay)} Late"
+                statusValue = tr("%@ Late", Format.span(minutes = delay))
                 statusKind = if (delay >= 60) StatusKind.bad else StatusKind.warn
             }
         } else if (pnr != null && pnr.passengers.isNotEmpty()) {
             if (allConfirmed) {
-                statusLabel = "Seat"; statusValue = "Confirmed"; statusKind = StatusKind.good
+                statusLabel = tr("Seat"); statusValue = tr("Confirmed"); statusKind = StatusKind.good
             } else {
                 val current = pnr.passengers.firstOrNull { !it.confirmed }?.currentStatus?.uppercase() ?: "WL"
-                statusLabel = if (current.startsWith("WL")) "Waitlist" else "Seat"
+                statusLabel = if (current.startsWith("WL")) tr("Waitlist") else tr("Seat")
                 statusValue = current
                 statusKind = StatusKind.warn
             }
         } else if (origin?.delayMinutes != null && origin.delayMinutes >= 1) {
-            statusLabel = "Departs"
-            statusValue = "${Format.span(minutes = origin.delayMinutes.rounded().toInt())} Late"
+            statusLabel = tr("Departs")
+            statusValue = tr("%@ Late", Format.span(minutes = origin.delayMinutes.rounded().toInt()))
             statusKind = StatusKind.warn
         } else {
-            statusLabel = "Departs"
+            statusLabel = tr("Departs")
             statusValue = depScheduled?.let { IST.time(it) } ?: "–"
             statusKind = StatusKind.neutral
         }
@@ -187,12 +188,12 @@ object TripBuilder {
             if (description != null && description.isNotEmpty()) {
                 liveText = description
             } else if (lastDeparted != null && nextIndex != null) {
-                liveText = "Between ${stops[lastDeparted].name} and ${stops[nextIndex].name}"
+                liveText = tr("Between %@ and %@", stops[lastDeparted].name, stops[nextIndex].name)
             }
             if (nextIndex != null) {
                 val next = stops[nextIndex]
                 val time = (next.expectedArrival ?: next.scheduledArrival ?: next.scheduledDeparture)?.let { IST.time(it) } ?: ""
-                nextText = "Next ${next.name} $time".trimmingWhitespaces()
+                nextText = if (time.isEmpty()) tr("Next %@", next.name) else tr("Next %@ %@", next.name, time)
             }
         }
 
@@ -226,8 +227,8 @@ object TripBuilder {
         }
         val passengers = (pnr?.passengers ?: emptyList()).map { passenger ->
             Passenger(
-                name = "Passenger ${passenger.index}",
-                booked = "Booked ${passenger.bookingStatus}",
+                name = tr("Passenger %lld", passenger.index),
+                booked = tr("Booked %@", passenger.bookingStatus),
                 current = run {
                     val coach = passenger.coach
                     val berth = passenger.berth
@@ -287,7 +288,7 @@ object TripBuilder {
             date = depScheduled?.let { IST.longDate(it) } ?: train.date,
             duration = Format.span(minutes = durationMinutes),
             distance = Format.km(segmentKm.rounded().toInt()),
-            chart = if (pnr == null) "–" else (if (pnr.chartPrepared) "Prepared" else "Not prepared"),
+            chart = if (pnr == null) "–" else (if (pnr.chartPrepared) tr("Prepared") else tr("Not prepared")),
             chartPrepared = pnr?.chartPrepared ?: false,
             confirmChance = if (allConfirmed) null else pnr?.confirmationChance,
             fare = pnr?.fare?.let { Format.rupees(it.rounded().toInt()) } ?: "–",
@@ -325,26 +326,26 @@ object TripBuilder {
         val delayText: String
         val delayKind: StatusKind
         if (cancelled) {
-            delayText = "Cancelled"; delayKind = StatusKind.bad
+            delayText = tr("Cancelled"); delayKind = StatusKind.bad
         } else if (notStarted) {
-            delayText = "Scheduled"; delayKind = StatusKind.neutral
+            delayText = tr("Scheduled"); delayKind = StatusKind.neutral
         } else if (state == StopState.next && expected != null) {
-            delayText = "ETA ${IST.time(expected)}"
+            delayText = tr("ETA %@", IST.time(expected))
             delayKind = if (delayMinutes > 5) StatusKind.warn else StatusKind.good
         } else if (delayMinutes > 0) {
-            delayText = "+$delayMinutes min"; delayKind = StatusKind.warn
+            delayText = tr("+%lld min", delayMinutes); delayKind = StatusKind.warn
         } else {
-            delayText = "On time"; delayKind = StatusKind.good
+            delayText = tr("On time"); delayKind = StatusKind.good
         }
 
         var eta = ""
         if (state == StopState.departed) {
-            eta = "Departed"
+            eta = tr("Departed")
         } else if (!cancelled) {
             val target = dto.expectedArrival ?: dto.scheduledArrival ?: dto.expectedDeparture ?: dto.scheduledDeparture
             if (target != null) {
                 val minutes = (target.timeIntervalSince(now) / 60).rounded().toInt()
-                eta = if (minutes > 0) "in ${Format.span(minutes = minutes)}" else "Due"
+                eta = if (minutes > 0) tr("in %@", Format.span(minutes = minutes)) else tr("Due")
             }
         }
 
@@ -402,17 +403,17 @@ object TripBuilder {
         dto.rows.map { row ->
             val shown = row.expectedTime ?: row.scheduledTime
             val delay = (row.delayMinutes ?: 0.0).rounded().toInt()
-            val place = if (arrivals) "from ${row.origin?.name ?: "–"}" else "to ${row.destination?.name ?: "–"}"
-            var status = "On Time"
+            val place = if (arrivals) tr("from %@", row.origin?.name ?: "–") else tr("to %@", row.destination?.name ?: "–")
+            var status = tr("On Time")
             var kind = StatusKind.good
             var hot = false
             var cancelled = false
             when (row.status) {
-                "cancelled" -> { status = "Cancelled"; kind = StatusKind.bad; cancelled = true }
-                "boarding" -> { status = "Boarding now"; kind = StatusKind.hot; hot = true }
-                "arrived" -> { status = "Arrived ${IST.time(shown)}"; kind = StatusKind.good }
-                "departed" -> { status = "Departed ${IST.time(shown)}"; kind = StatusKind.neutral }
-                "late" -> { status = "Expected ${IST.time(shown)} · ${Format.span(minutes = delay)} late"; kind = StatusKind.warn }
+                "cancelled" -> { status = tr("Cancelled"); kind = StatusKind.bad; cancelled = true }
+                "boarding" -> { status = tr("Boarding now"); kind = StatusKind.hot; hot = true }
+                "arrived" -> { status = tr("Arrived %@", IST.time(shown)); kind = StatusKind.good }
+                "departed" -> { status = tr("Departed %@", IST.time(shown)); kind = StatusKind.neutral }
+                "late" -> { status = tr("Expected %@ · %@ late", IST.time(shown), Format.span(minutes = delay)); kind = StatusKind.warn }
                 else -> {}
             }
             BoardRow(
@@ -438,12 +439,12 @@ object TripBuilder {
             val average = item.averageDelayMinutes?.rounded()?.toInt()
             punctuality = if (average != null) {
                 if (average <= 5) {
-                    "Usually on time" to StatusKind.good
+                    tr("Usually on time") to StatusKind.good
                 } else {
-                    "Avg ${Format.span(minutes = average)} late" to (if (average <= 20) StatusKind.good else StatusKind.warn)
+                    tr("Avg %@ late", Format.span(minutes = average)) to (if (average <= 20) StatusKind.good else StatusKind.warn)
                 }
             } else {
-                "No delay data" to StatusKind.neutral
+                tr("No delay data") to StatusKind.neutral
             }
             TrainResult(
                 number = item.number,
@@ -510,7 +511,7 @@ object TripBuilder {
             name = share.name,
             initials = Format.initials(share.name),
             colorHex = color(share.code),
-            train = "No trains shared right now",
+            train = tr("No trains shared right now"),
             fromCode = "–", dep = "–", toCode = "–", arr = "–",
             status = "",
             kind = StatusKind.neutral,
@@ -549,17 +550,18 @@ object TripBuilder {
         val detail: String
         val status: String
         if (cancelled) {
-            detail = "Cancelled"
-            status = "Cancelled"
+            detail = tr("Cancelled")
+            status = tr("Cancelled")
         } else if (trip.isLive) {
             detail = trip.liveText
             status = trip.statusValue
         } else if (trip.hasArrived) {
-            detail = "Arrived"
-            status = "Arrived"
+            detail = tr("Arrived")
+            status = tr("Arrived")
         } else {
             detail = trip.date
-            status = trip.headline.replace("Departs ", "")
+            // The headline without "Departs ": "in 5h 20m".
+            status = tr("in %@", Format.span(minutes = trip.depTime?.let { (it.timeIntervalSince(now) / 60).rounded().toInt() } ?: 0))
         }
         return FriendTrip(
             id = id,

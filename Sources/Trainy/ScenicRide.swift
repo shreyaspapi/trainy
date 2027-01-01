@@ -53,13 +53,13 @@ private struct ScenicRide: View {
             }
             VStack(spacing: 12) {
                 HStack(spacing: 12) {
-                    GlassIconButton(systemImage: "xmark", label: "Close ride") { dismiss() }
+                    GlassIconButton(systemImage: "xmark", label: String(localized: "Close ride")) { dismiss() }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.headline).lineLimit(1)
                         Text("Illustrated ride · \(Format.speed(kmh: velocity))").font(.caption.weight(.medium))
                     }.shadow(radius: 3)
                     Spacer(minLength: 0)
-                    GlassIconButton(systemImage: night ? "sun.max.fill" : "moon.stars.fill", label: night ? "Day" : "Night") {
+                    GlassIconButton(systemImage: night ? "sun.max.fill" : "moon.stars.fill", label: night ? String(localized: "Day") : String(localized: "Night")) {
                         night.toggle()
                     }
                 }
@@ -98,7 +98,7 @@ private struct ScenicRide: View {
                     pause
                 }
                 Picker("Camera", selection: $camera) {
-                    ForEach(RideCamera.allCases, id: \.self) { angle in Text(angle.rawValue).tag(angle) }
+                    ForEach(RideCamera.allCases, id: \.self) { angle in Text(angle.title).tag(angle) }
                 }
                 .pickerStyle(.segmented)
             } else if game.finished {
@@ -112,7 +112,7 @@ private struct ScenicRide: View {
                 HStack {
                     Button("End game") { playing = false; paused = reduceMotion }.buttonStyle(.glass)
                     Spacer()
-                    Text(stopped ? "Paused" : "\(game.secondsLeft)s").font(.headline.monospacedDigit())
+                    Text(stopped ? String(localized: "Paused") : String(localized: "\(game.secondsLeft)s")).font(.headline.monospacedDigit())
                     pause
                 }
             }
@@ -122,7 +122,7 @@ private struct ScenicRide: View {
     }
 
     private var pause: some View {
-        GlassIconButton(systemImage: paused ? "play.fill" : "pause.fill", label: paused ? "Play" : "Pause") {
+        GlassIconButton(systemImage: paused ? "play.fill" : "pause.fill", label: paused ? String(localized: "Play") : String(localized: "Pause")) {
             paused.toggle()
         }
     }
@@ -131,7 +131,7 @@ private struct ScenicRide: View {
         HStack {
             Label("\(game.score)", systemImage: "ticket.fill").foregroundStyle(Color.trainYellow)
             Spacer()
-            Text(game.streak > 1 ? "\(game.streak) in a row" : "Tap the gold tickets")
+            Text(game.streak > 1 ? String(localized: "\(game.streak) in a row") : String(localized: "Tap the gold tickets"))
             Spacer()
             Text("Best \(best)")
         }
@@ -165,7 +165,7 @@ private struct ScenicRide: View {
                         .shadow(color: .orange, radius: 10)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(game.caught ? "Collected" : "Collect ticket")
+                .accessibilityLabel(game.caught ? "Collected" : "Collect ticket" as LocalizedStringKey)
                 .disabled(game.caught)
                 .position(x: geo.size.width * (x - drift), y: geo.size.height * y)
             }

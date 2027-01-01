@@ -28,8 +28,8 @@ struct ManageFriendsView: View {
                     if friends.isEmpty {
                         EmptyState(
                             systemImage: "person.2.fill",
-                            title: "No friends yet",
-                            message: "Friends you follow show up here, with what they can see of your trains."
+                            title: String(localized: "No friends yet"),
+                            message: String(localized: "Friends you follow show up here, with what they can see of your trains.")
                         )
                     } else {
                         VStack(spacing: 0) {
@@ -52,14 +52,14 @@ struct ManageFriendsView: View {
                             }
                         }
                     }
-                    SettingsSection(title: "Your Passport") {
+                    SettingsSection(title: String(localized: "Your Passport")) {
                         Button { showSharing = true } label: {
-                            SettingsRowLabel(symbol: "book.closed", title: "Passport Sharing", value: store.passportSharing.summary)
+                            SettingsRowLabel(symbol: "book.closed", title: String(localized: "Passport Sharing"), value: store.passportSharing.summary)
                         }
                         .buttonStyle(.plain)
                     }
                     .padding(.top, 10)
-                    SettingsFootnote("Friends see your trains once they add your code. You can hide your trains and Passport from anyone.")
+                    SettingsFootnote(String(localized: "Friends see your trains once they add your code. You can hide your trains and Passport from anyone."))
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 32)
@@ -88,10 +88,10 @@ struct ManageFriendsView: View {
     private func subtitle(_ friend: FriendTrip) -> String {
         guard let code = friend.shareCode else {
             let count = 1 + friend.moreTrips
-            return "Added by you · \(count == 1 ? "1 train" : "\(count) trains")"
+            return count == 1 ? String(localized: "Added by you · 1 train") : String(localized: "Added by you · \(count) trains")
         }
-        if store.hiddenFriends.contains(code) { return "Shares with you · Your trains are hidden" }
-        return store.sharesBothWays(code) ? "Sharing both ways" : "Shares with you · Can't see yours"
+        if store.hiddenFriends.contains(code) { return String(localized: "Shares with you · Your trains are hidden") }
+        return store.sharesBothWays(code) ? String(localized: "Sharing both ways") : String(localized: "Shares with you · Can't see yours")
     }
 }
 
@@ -114,7 +114,7 @@ struct ManageFriendView: View {
             if let friend {
                 content(friend)
             } else {
-                EmptyState(systemImage: "person.fill.questionmark", title: "Friend removed", message: "This friend is no longer on your list.")
+                EmptyState(systemImage: "person.fill.questionmark", title: String(localized: "Friend removed"), message: String(localized: "This friend is no longer on your list."))
             }
         }
         .fullScreenCover(isPresented: $showPassport) {
@@ -125,11 +125,11 @@ struct ManageFriendView: View {
     }
 
     private func content(_ friend: FriendTrip) -> some View {
-        SettingsPageScaffold(title: "Manage Friend") {
+        SettingsPageScaffold(title: String(localized: "Manage Friend")) {
             VStack(spacing: 6) {
                 Avatar(initials: friend.initials, color: Color(hex: friend.colorHex), size: 72)
                 Text(friend.name).font(.title2.bold()).multilineTextAlignment(.center)
-                Text(friend.shareCode == nil ? "Trains you added for them" : "Sharing their trains with you")
+                Text(friend.shareCode == nil ? String(localized: "Trains you added for them") : String(localized: "Sharing their trains with you"))
                     .font(.subheadline)
                     .foregroundStyle(Color.secondary)
             }
@@ -138,19 +138,19 @@ struct ManageFriendView: View {
 
             if let code = friend.shareCode {
                 let hidden = store.hiddenFriends.contains(code)
-                SectionLabel(text: "Your Trains")
+                SectionLabel(text: String(localized: "Your Trains"))
                 Button { Task { await setHidden(true, code) } } label: {
-                    LevelCard(symbol: "eye.slash.fill", title: "None", detail: "\(friend.firstName) can't see your trains or Passport", selected: hidden)
+                    LevelCard(symbol: "eye.slash.fill", title: String(localized: "None"), detail: String(localized: "\(friend.firstName) can't see your trains or Passport"), selected: hidden)
                 }
                 .buttonStyle(.plain)
                 .disabled(working)
                 Button { Task { await setHidden(false, code) } } label: {
                     LevelCard(
                         symbol: "tram.fill",
-                        title: store.passportSharing.isShared ? "Trains and Passport" : "Trains",
+                        title: store.passportSharing.isShared ? String(localized: "Trains and Passport") : String(localized: "Trains"),
                         detail: store.passportSharing.isShared
-                            ? "\(friend.firstName) sees your trains and your Passport"
-                            : "\(friend.firstName) sees your trains. Your Passport is set to Only me.",
+                            ? String(localized: "\(friend.firstName) sees your trains and your Passport")
+                            : String(localized: "\(friend.firstName) sees your trains. Your Passport is set to Only me."),
                         selected: !hidden
                     )
                 }
@@ -159,22 +159,22 @@ struct ManageFriendView: View {
                 if working { ProgressView().frame(maxWidth: .infinity) }
                 if let message { Text(message).font(.footnote).foregroundStyle(Color.orange) }
                 if hidden {
-                    SettingsFootnote("Older versions of Trainy, and anyone who only follows without a code of their own, can still see your trains (never your Passport). To stop everyone, use Stop Sharing and send a new code to the friends you want.")
+                    SettingsFootnote(String(localized: "Older versions of Trainy, and anyone who only follows without a code of their own, can still see your trains (never your Passport). To stop everyone, use Stop Sharing and send a new code to the friends you want."))
                 } else if store.sharesBothWays(code) {
-                    SettingsFootnote("New trains you add show up for \(friend.firstName) too.")
+                    SettingsFootnote(String(localized: "New trains you add show up for \(friend.firstName) too."))
                 } else {
-                    SettingsFootnote("\(friend.firstName) hasn't added your code, so they can't see your trains yet.")
+                    SettingsFootnote(String(localized: "\(friend.firstName) hasn't added your code, so they can't see your trains yet."))
                 }
             }
 
-            SettingsSection(title: "For \(friend.firstName)") {
+            SettingsSection(title: String(localized: "For \(friend.firstName)")) {
                 NavigationLink { FriendAlertLevelView(friendID: friend.id, name: friend.name) } label: {
-                    SettingsRowLabel(symbol: "bell", title: "Alerts", value: store.alertLevel(for: friend.id).title)
+                    SettingsRowLabel(symbol: "bell", title: String(localized: "Alerts"), value: store.alertLevel(for: friend.id).title)
                 }
                 .buttonStyle(.plain)
                 if friend.shareCode != nil {
                     Button { showPassport = true } label: {
-                        SettingsRowLabel(symbol: "book.closed", title: "Passport", value: "Open")
+                        SettingsRowLabel(symbol: "book.closed", title: String(localized: "Passport"), value: String(localized: "Open"))
                     }
                     .buttonStyle(.plain)
                 }
@@ -194,8 +194,8 @@ struct ManageFriendView: View {
                 }
             } message: {
                 Text(friend.shareCode == nil
-                     ? "The trains you added for them are removed from this phone."
-                     : "You stop seeing their trains, and your trains and Passport are hidden from them.")
+                     ? String(localized: "The trains you added for them are removed from this phone.")
+                     : String(localized: "You stop seeing their trains, and your trains and Passport are hidden from them."))
             }
         }
     }
@@ -256,8 +256,8 @@ struct FriendPassportView: View {
                 Spacer()
                 EmptyState(
                     systemImage: "book.closed",
-                    title: "No Passport yet",
-                    message: "\(firstName)'s Passport shows here once they update Trainy and finish a journey."
+                    title: String(localized: "No Passport yet"),
+                    message: String(localized: "\(firstName)'s Passport shows here once they update Trainy and finish a journey.")
                 )
                 Spacer()
                 closeBar(compare: nil)
@@ -278,7 +278,7 @@ struct FriendPassportView: View {
             if let passport, !passport.years.isEmpty {
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
-                        chip("All-Time", selected: year == nil) { year = nil }
+                        chip(String(localized: "All-Time"), selected: year == nil) { year = nil }
                         ForEach(passport.years, id: \.self) { value in
                             chip(String(value), selected: year == value) { year = value }
                         }
@@ -352,11 +352,11 @@ struct FriendPassportView: View {
 
     private func comparison(mine: PassportPeriodDTO, theirs: PassportPeriodDTO) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            heading("You vs \(firstName)")
+            heading(String(localized: "You vs \(firstName)"))
             if let headline = PassportComparison.headline(mine: mine, theirs: theirs, name: firstName) {
                 Text(headline).font(.title3.bold())
             }
-            ForEach(PassportComparison.rows(mine: mine, theirs: theirs).filter { $0.label != "Lost to delays" || theirs.knownDelays > 0 }, id: \.label) { row in
+            ForEach(PassportComparison.rows(mine: mine, theirs: theirs).filter { $0.label != tr("Lost to delays") || theirs.knownDelays > 0 }, id: \.label) { row in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text(row.mine).font(.subheadline.weight(.semibold))
@@ -377,7 +377,7 @@ struct FriendPassportView: View {
                 .accessibilityLabel("\(row.label): you \(row.mine), \(firstName) \(row.theirs)")
             }
             HStack(spacing: 14) {
-                legend(Color(hex: 0x7B5CFF), "You")
+                legend(Color(hex: 0x7B5CFF), String(localized: "You"))
                 legend(color, firstName)
             }
             .font(.footnote)
@@ -388,7 +388,7 @@ struct FriendPassportView: View {
     @ViewBuilder private func recent(_ trips: [PassportRecentDTO]) -> some View {
         if !trips.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                heading("Recent Trips")
+                heading(String(localized: "Recent Trips"))
                 let months = trips.reduce(into: [String]()) { if $0.last != $1.month { $0.append($1.month) } }
                 ForEach(months, id: \.self) { month in
                     Text(Self.monthTitle(month)).font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary).padding(.top, 4)
@@ -479,9 +479,9 @@ struct FriendPassportView: View {
     }
 
     static func delayText(_ trip: PassportRecentDTO) -> String {
-        if trip.cancelled { return "Cancelled" }
+        if trip.cancelled { return String(localized: "Cancelled") }
         guard let delay = trip.delayMinutes else { return "–" }
-        return delay <= 0 ? "On time" : "\(Format.span(minutes: delay)) late"
+        return delay <= 0 ? String(localized: "On time") : String(localized: "\(Format.span(minutes: delay)) late")
     }
 
     private static let monthParser: DateFormatter = {

@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.trainy.core.FriendTrip
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.account.ProfileSheet
 import app.trainy.ui.components.Avatar
@@ -133,8 +134,8 @@ fun FriendsView(focusedID: String?, onFocus: (String?) -> Unit) {
 
     PanelScaffold {
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Friends", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-            IconButton(onClick = { showShare = true }, modifier = Modifier.semantics { contentDescription = "Share my trains" }) {
+            Text(tr("Friends"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = { showShare = true }, modifier = Modifier.semantics { contentDescription = tr("Share my trains") }) {
                 Icon(Icons.Rounded.Share, null)
             }
             MoreMenu(
@@ -152,10 +153,10 @@ fun FriendsView(focusedID: String?, onFocus: (String?) -> Unit) {
         when {
             friends.isEmpty() -> CenteredState(
                 icon = Icons.Rounded.Group,
-                title = "No one is travelling yet",
-                message = "Tap Add friend and enter the code a friend sent you, or share your own trains with the button at the top.",
+                title = tr("No one is travelling yet"),
+                message = tr("Tap Add friend and enter the code a friend sent you, or share your own trains with the button at the top."),
             ) {
-                Button(onClick = { showAdd = true }, modifier = Modifier.padding(top = 8.dp)) { Text("Add friend") }
+                Button(onClick = { showAdd = true }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Add friend")) }
             }
 
             focused != null && focused.route.isEmpty() -> IdleCard(
@@ -168,11 +169,11 @@ fun FriendsView(focusedID: String?, onFocus: (String?) -> Unit) {
                 if (friends.none { it.travelling }) {
                     NobodyTravelling(withPassports, onPassport = { passportFriendID = it.id })
                 }
-                Section("Travelling now", friends.filter { it.travelling }, focused, onTap = ::toggle,
+                Section(tr("Travelling now"), friends.filter { it.travelling }, focused, onTap = ::toggle,
                     onPassport = { passportFriendID = it.id }, onManage = { manageID = it.id },
                     onRemove = ::stopFollowing)
                 // Friends with nothing coming up stay in the chips above.
-                Section("Upcoming", friends.filter { !it.travelling && it.route.isNotEmpty() }, focused, onTap = ::toggle,
+                Section(tr("Upcoming"), friends.filter { !it.travelling && it.route.isNotEmpty() }, focused, onTap = ::toggle,
                     onPassport = { passportFriendID = it.id }, onManage = { manageID = it.id },
                     onRemove = ::stopFollowing)
             }
@@ -218,7 +219,7 @@ private fun MoreMenu(onProfile: () -> Unit, onManage: () -> Unit, onSettings: ()
     var open by remember { mutableStateOf(false) }
     val name = store.userName.trim()
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = "More" }) {
+        IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = tr("More") }) {
             Icon(Icons.Rounded.MoreVert, null)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = RoundedCornerShape(16.dp)) {
@@ -227,7 +228,7 @@ private fun MoreMenu(onProfile: () -> Unit, onManage: () -> Unit, onSettings: ()
                     Column {
                         if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            "Edit profile",
+                            tr("Edit profile"),
                             style = if (name.isEmpty()) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodySmall,
                             color = if (name.isEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -238,12 +239,12 @@ private fun MoreMenu(onProfile: () -> Unit, onManage: () -> Unit, onSettings: ()
             )
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text("Manage friends") },
+                text = { Text(tr("Manage friends")) },
                 leadingIcon = { Icon(Icons.Rounded.ManageAccounts, null) },
                 onClick = { open = false; onManage() },
             )
             DropdownMenuItem(
-                text = { Text("Settings") },
+                text = { Text(tr("Settings")) },
                 leadingIcon = { Icon(Icons.Rounded.Settings, null) },
                 onClick = { open = false; onSettings() },
             )
@@ -277,13 +278,13 @@ private fun Chips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FriendChip("Everyone", selected = focused == null, onClick = onEveryone)
+        FriendChip(tr("Everyone"), selected = focused == null, onClick = onEveryone)
         for (friend in friends) {
             FriendChip(friend.firstName, selected = focused?.id == friend.id, onClick = { onFriend(friend) })
         }
         AssistChip(
             onClick = onAdd,
-            label = { Text("Add friend") },
+            label = { Text(tr("Add friend")) },
             leadingIcon = { Icon(Icons.Rounded.Add, null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
         )
     }
@@ -328,30 +329,30 @@ private fun Section(
                     modifier = Modifier
                         .background(if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer)
                         .combinedClickable(
-                            onClickLabel = if (selected) "Show all friends on the map" else "Show this friend's train on the map",
-                            onLongClickLabel = "More",
+                            onClickLabel = if (selected) tr("Show all friends on the map") else tr("Show this friend's train on the map"),
+                            onLongClickLabel = tr("More"),
                             onLongClick = { menu = true },
                             onClick = { onTap(friend) },
                         )
-                        .semantics { if (selected) stateDescription = "Selected" },
+                        .semantics { if (selected) stateDescription = tr("Selected") },
                 )
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(16.dp)) {
                     if (friend.shareCode != null) {
                         DropdownMenuItem(
-                            text = { Text("${friend.firstName}'s Passport") },
+                            text = { Text(tr("%@'s Passport", friend.firstName)) },
                             leadingIcon = { Icon(Icons.Rounded.Badge, null) },
                             onClick = { menu = false; onPassport(friend) },
                         )
                     }
                     if (friend.isReal) {
                         DropdownMenuItem(
-                            text = { Text("Manage ${friend.firstName}") },
+                            text = { Text(tr("Manage %@", friend.firstName)) },
                             leadingIcon = { Icon(Icons.Rounded.ManageAccounts, null) },
                             onClick = { menu = false; onManage(friend) },
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Stop following", color = TrainyColors.Cancelled) },
+                        text = { Text(tr("Stop following"), color = TrainyColors.Cancelled) },
                         leadingIcon = { Icon(Icons.Rounded.PersonRemove, null, tint = TrainyColors.Cancelled) },
                         onClick = { menu = false; onRemove(friend) },
                     )
@@ -370,9 +371,9 @@ private fun IdleCard(friend: FriendTrip, onPassport: () -> Unit, onManage: () ->
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Avatar(friend.initials, friend.color(), size = 56.dp)
-        Text("${friend.firstName} has no upcoming trains", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(tr("%@ has no upcoming trains", friend.firstName), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
-            "Their next train shows up here as soon as they add it.",
+            tr("Their next train shows up here as soon as they add it."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -381,10 +382,10 @@ private fun IdleCard(friend: FriendTrip, onPassport: () -> Unit, onManage: () ->
             FilledTonalButton(onClick = onPassport, modifier = Modifier.padding(top = 8.dp)) {
                 Icon(Icons.Rounded.Badge, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Explore ${friend.firstName}'s Passport")
+                Text(tr("Explore %@'s Passport", friend.firstName))
             }
         }
-        if (friend.isReal) TextButton(onClick = onManage) { Text("Manage ${friend.firstName}") }
+        if (friend.isReal) TextButton(onClick = onManage) { Text(tr("Manage %@", friend.firstName)) }
     }
 }
 
@@ -393,9 +394,9 @@ private fun IdleCard(friend: FriendTrip, onPassport: () -> Unit, onManage: () ->
 private fun NobodyTravelling(withPassports: List<FriendTrip>, onPassport: (FriendTrip) -> Unit) {
     CenteredState(
         icon = Icons.Rounded.Group,
-        title = "No one is travelling",
-        message = "Tap Add friend to follow someone's train." +
-            if (withPassports.isNotEmpty()) " Or explore your friends' latest Passports." else "",
+        title = tr("No one is travelling"),
+        message = tr("Tap Add friend to follow someone's train.") +
+            if (withPassports.isNotEmpty()) " " + tr("Or explore your friends' latest Passports.") else "",
     ) {
         if (withPassports.isNotEmpty()) {
             Row(
@@ -407,8 +408,8 @@ private fun NobodyTravelling(withPassports: List<FriendTrip>, onPassport: (Frien
                         Modifier
                             .width(72.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable(onClickLabel = "Open Passport") { onPassport(friend) }
-                            .semantics(mergeDescendants = true) { contentDescription = "${friend.firstName}'s Passport" }
+                            .clickable(onClickLabel = tr("Open Passport")) { onPassport(friend) }
+                            .semantics(mergeDescendants = true) { contentDescription = tr("%@'s Passport", friend.firstName) }
                             .padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {

@@ -74,6 +74,7 @@ import androidx.compose.ui.window.DialogProperties
 import app.trainy.core.StatusKind
 import app.trainy.ui.theme.TrainyColors
 import app.trainy.ui.theme.TrainyType
+import app.trainy.core.tr
 import kotlinx.coroutines.launch
 
 // MARK: Colours
@@ -202,11 +203,11 @@ fun PlatformBadge(platform: String, modifier: Modifier = Modifier, size: Dp = 44
             .size(size, size + 4.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(fill)
-            .semantics(mergeDescendants = true) { contentDescription = "Platform ${platform.ifEmpty { "–" }}" },
+            .semantics(mergeDescendants = true) { contentDescription = tr("Platform %@", platform.ifEmpty { "–" }) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("PF", color = if (hot) TrainyColors.OnYellowSoft else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium, lineHeight = 11.sp)
+        Text(tr("PF"), color = if (hot) TrainyColors.OnYellowSoft else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium, lineHeight = 11.sp)
         Text(platform.ifEmpty { "–" }, color = if (hot) TrainyColors.OnYellow else MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp, maxLines = 1, overflow = TextOverflow.Clip)
     }
 }
@@ -216,7 +217,7 @@ fun PlatformBadge(platform: String, modifier: Modifier = Modifier, size: Dp = 44
  * The circle is the M3 default 40dp; the button keeps its 48dp touch target.
  */
 @Composable
-fun CloseButton(onClick: () -> Unit, modifier: Modifier = Modifier, description: String = "Close") {
+fun CloseButton(onClick: () -> Unit, modifier: Modifier = Modifier, description: String = tr("Close")) {
     FilledTonalIconButton(
         onClick = onClick,
         modifier = modifier.semantics { contentDescription = description },
@@ -265,7 +266,7 @@ fun TrainySheet(
 fun SheetHeader(title: String, onClose: (() -> Unit)?, modifier: Modifier = Modifier, subtitle: String? = null, onBack: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = "Back" }) {
+            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = tr("Back") }) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, null)
             }
             Spacer(Modifier.width(4.dp))

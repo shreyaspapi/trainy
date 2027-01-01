@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.trainy.core.Punctuality
 import app.trainy.core.Trip
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.FitText
 import app.trainy.ui.components.InlineMessage
@@ -71,12 +72,12 @@ fun PunctualitySheet(trip: Trip, onDismiss: () -> Unit) {
     }
 
     TrainySheet(onDismiss = onDismiss) { close ->
-        SheetHeader("Punctuality", onClose = close, subtitle = "${trip.number} ${trip.name} · Recent runs")
+        SheetHeader(tr("Punctuality"), onClose = close, subtitle = tr("%@ %@ · Recent runs", trip.number, trip.name))
         val loaded = data
         when {
             loaded != null -> PunctualityContent(trip, loaded, isSample)
-            loading -> LoadingRow("Loading delay history…")
-            else -> InlineMessage(message ?: "No delay history for this train yet.", retry = { reloads++ })
+            loading -> LoadingRow(tr("Loading delay history…"))
+            else -> InlineMessage(message ?: tr("No delay history for this train yet."), retry = { reloads++ })
         }
     }
 }
@@ -90,18 +91,18 @@ private fun PunctualityContent(trip: Trip, data: Punctuality, isSample: Boolean)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (isSample) {
             Text(
-                "Sample figures. Connect to the Trainy server for this train's real history.",
+                tr("Sample figures. Connect to the Trainy server for this train's real history."),
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
             )
         }
 
         TrainyCard {
-            Text("Average arrival delay at ${trip.toStation}", style = MaterialTheme.typography.bodyMedium, color = muted)
+            Text(tr("Average arrival delay at %@", trip.toStation), style = MaterialTheme.typography.bodyMedium, color = muted)
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${data.averageDelay}", fontSize = 52.sp, lineHeight = 56.sp, modifier = Modifier.alignByBaseline())
                 Text(
-                    if (data.averageDelay == 0) "min · on time" else "min late",
+                    if (data.averageDelay == 0) tr("min · on time") else tr("min late"),
                     style = MaterialTheme.typography.titleLarge,
                     color = muted,
                     modifier = Modifier.alignByBaseline(),
@@ -110,21 +111,21 @@ private fun PunctualityContent(trip: Trip, data: Punctuality, isSample: Boolean)
         }
 
         TileRow(
-            "On time" to (data.onTimePercent?.let { "$it%" } ?: "–"),
-            "Runs shown" to "${data.lastRuns.size}",
-            "Slowest stop" to (slowest?.name ?: "–"),
+            tr("On time") to (data.onTimePercent?.let { "$it%" } ?: "–"),
+            tr("Runs shown") to "${data.lastRuns.size}",
+            tr("Slowest stop") to (slowest?.name ?: "–"),
         )
 
         if (data.stations.isNotEmpty()) {
             TrainyCard {
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Average delay by station", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        Text("on arrival", style = MaterialTheme.typography.bodyMedium, color = muted)
+                        Text(tr("Average delay by station"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text(tr("on arrival"), style = MaterialTheme.typography.bodyMedium, color = muted)
                     }
                     for (item in data.stations) {
                         Row(
-                            Modifier.clearAndSetSemantics { contentDescription = "${item.name}, ${item.minutes} minutes late on average" },
+                            Modifier.clearAndSetSemantics { contentDescription = tr("%@, %lld minutes late on average", item.name, item.minutes) },
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -134,7 +135,7 @@ private fun PunctualityContent(trip: Trip, data: Punctuality, isSample: Boolean)
                                 Box(Modifier.width(width).height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
                             }
                             Text(
-                                "${item.minutes} min",
+                                tr("%lld min", item.minutes),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = muted,
                                 textAlign = TextAlign.End,
@@ -150,8 +151,8 @@ private fun PunctualityContent(trip: Trip, data: Punctuality, isSample: Boolean)
             TrainyCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Last ${data.lastRuns.size} runs", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        FitText("minutes late at destination", MaterialTheme.typography.bodyMedium, color = muted, minScale = 0.8f)
+                        Text(tr("Last %lld runs", data.lastRuns.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        FitText(tr("minutes late at destination"), MaterialTheme.typography.bodyMedium, color = muted, minScale = 0.8f)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         for (run in data.lastRuns) {
@@ -178,7 +179,7 @@ private fun PunctualityContent(trip: Trip, data: Punctuality, isSample: Boolean)
         }
 
         if (data.disruptions.isEmpty()) {
-            Disruption("No disruptions reported", "Cancellations and diversions show up here.", calm = true)
+            Disruption(tr("No disruptions reported"), tr("Cancellations and diversions show up here."), calm = true)
         } else {
             for (item in data.disruptions) {
                 Disruption(item.title, item.detail, calm = item.title.lowercase().startsWith("no "))

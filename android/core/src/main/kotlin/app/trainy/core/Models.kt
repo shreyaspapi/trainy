@@ -150,7 +150,7 @@ data class Trip(
     val nextStationText: String
         get() {
             val station = nextPassingStation ?: return ""
-            return if (station.time == "–") "Next station: ${station.name}" else "Next station: ${station.name} · ${station.time}"
+            return if (station.time == "–") tr("Next station: %@", station.name) else tr("Next station: %@ · %@", station.name, station.time)
         }
 
     /** Where to draw the train on the map. */
@@ -317,11 +317,11 @@ class ArrivalForecast(delays: List<Int>) {
         fun share(test: (Int) -> Boolean): Double =
             if (delays.isEmpty()) 0.0 else delays.count(test).toDouble() / delays.size.toDouble()
         bands = listOf(
-            Band(label = "On time", share = share { it <= 5 }, kind = StatusKind.good),
-            Band(label = "Up to 15m late", share = share { it in 6..15 }, kind = StatusKind.warn),
-            Band(label = "15–30m late", share = share { it in 16..30 }, kind = StatusKind.warn),
-            Band(label = "30–60m late", share = share { it in 31..60 }, kind = StatusKind.bad),
-            Band(label = "Over 1h late", share = share { it > 60 }, kind = StatusKind.bad),
+            Band(label = tr("On time"), share = share { it <= 5 }, kind = StatusKind.good),
+            Band(label = tr("Up to 15m late"), share = share { it in 6..15 }, kind = StatusKind.warn),
+            Band(label = tr("15–30m late"), share = share { it in 16..30 }, kind = StatusKind.warn),
+            Band(label = tr("30–60m late"), share = share { it in 31..60 }, kind = StatusKind.bad),
+            Band(label = tr("Over 1h late"), share = share { it > 60 }, kind = StatusKind.bad),
         )
     }
 }

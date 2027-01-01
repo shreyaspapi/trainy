@@ -15,6 +15,7 @@ struct TrainyWidgetBundle: WidgetBundle {
     init() {
         // 24 or 12-hour times, as picked in the app's Settings > Units and Time.
         SharedContainer.loadDisplayUnits()
+        AppLocalization.install()
     }
 
     var body: some Widget {
@@ -52,6 +53,7 @@ struct TrainsProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<TrainsEntry>) -> Void) {
         // The app reloads timelines when Units and Time changes; pick it up.
         SharedContainer.loadDisplayUnits()
+        AppLocalization.install()
         let now = Date()
         let snapshot = SharedContainer.readSnapshot()
         // Redraw every minute at first, and when a train should leave and arrive.

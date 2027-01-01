@@ -215,6 +215,29 @@ jobs:
             || { echo "::error::The archive is not an iOS app archive (no ApplicationProperties)"; exit 1; }
           echo "ARCHIVED_APP=$archive/Products/$app_path" >> "$GITHUB_ENV"
 
+      # SwiftPM targets cannot add .lproj folders to the app bundle itself, and
+      # SwiftUI's Text("…") reads Bundle.main. So the translations generated in
+      # localization/ios (tools/l10n/build.mjs) go into the app and each
+      # extension here, before anything is signed.
+      - name: Add translations
+        run: |
+          shopt -s nullglob
+          lprojs=(localization/ios/*.lproj)
+          [[ ${#lprojs[@]} -gt 0 ]] || { echo "::error::No translations in localization/ios"; exit 1; }
+          targets=("$ARCHIVED_APP")
+          while IFS= read -r -d '' appex; do targets+=("$appex"); done < <(find "$ARCHIVED_APP" -name '*.appex' -print0)
+          for target in "${targets[@]}"; do
+            for lproj in "${lprojs[@]}"; do
+              name=$(basename "$lproj")
+              mkdir -p "$target/$name"
+              cp "$lproj/Localizable.strings" "$target/$name/"
+              # Permission prompts are the app's own Info.plist keys only.
+              [[ "$target" == "$ARCHIVED_APP" ]] && cp "$lproj/InfoPlist.strings" "$target/$name/"
+              plutil -lint "$target/$name/Localizable.strings" > /dev/null
+            done
+          done
+          echo "Added ${#lprojs[@]} languages to ${#targets[@]} bundles"
+
       # Export keeps the entitlements of the archived signature, and the archive is
       # unsigned, so sign each bundle (no certificate needed) with its entitlements.
       # Inner bundles first: extensions, then the app.

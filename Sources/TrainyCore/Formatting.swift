@@ -65,9 +65,9 @@ public enum Format {
         let days = total / 1440
         let hours = (total % 1440) / 60
         let mins = total % 60
-        if days > 0 { return hours > 0 ? "\(days)d \(hours)h" : "\(days)d" }
-        if hours > 0 { return mins > 0 ? "\(hours)h \(mins)m" : "\(hours)h" }
-        return "\(mins)m"
+        if days > 0 { return hours > 0 ? tr("%lldd %lldh", days, hours) : tr("%lldd", days) }
+        if hours > 0 { return mins > 0 ? tr("%lldh %lldm", hours, mins) : tr("%lldh", hours) }
+        return tr("%lldm", mins)
     }
 
     /// The two-line countdown in a trip row: (`10h`, `22 MINUTES`).
@@ -76,9 +76,9 @@ public enum Format {
         let days = total / 1440
         let hours = (total % 1440) / 60
         let mins = total % 60
-        if days > 0 { return ("\(days)d", hours == 1 ? "1 HOUR" : "\(hours) HOURS") }
-        if hours > 0 { return ("\(hours)h", mins == 1 ? "1 MINUTE" : "\(mins) MINUTES") }
-        return ("\(mins)m", "TO GO")
+        if days > 0 { return (tr("%lldd", days), hours == 1 ? tr("1 HOUR") : tr("%lld HOURS", hours)) }
+        if hours > 0 { return (tr("%lldh", hours), mins == 1 ? tr("1 MINUTE") : tr("%lld MINUTES", mins)) }
+        return (tr("%lldm", mins), tr("TO GO"))
     }
 
     /// `1,386` with Indian-style grouping not used on purpose: railway
@@ -101,16 +101,16 @@ public enum Format {
     /// `("1,386", "km")` or `("861", "mi")`.
     public static func kmParts(_ value: Int) -> (number: String, unit: String) {
         switch DisplayUnits.current.distance {
-        case .km: return (grouped(value), "km")
-        case .miles: return (grouped(Int((Double(value) * DistanceUnit.milesPerKm).rounded())), "mi")
+        case .km: return (grouped(value), tr("km"))
+        case .miles: return (grouped(Int((Double(value) * DistanceUnit.milesPerKm).rounded())), tr("mi"))
         }
     }
 
     /// `1,386 km` or `861 mi`.
     public static func distance(km value: Int, unit: DistanceUnit) -> String {
         switch unit {
-        case .km: return "\(grouped(value)) km"
-        case .miles: return "\(grouped(Int((Double(value) * DistanceUnit.milesPerKm).rounded()))) mi"
+        case .km: return tr("%@ km", grouped(value))
+        case .miles: return tr("%@ mi", grouped(Int((Double(value) * DistanceUnit.milesPerKm).rounded())))
         }
     }
 
@@ -119,8 +119,8 @@ public enum Format {
 
     public static func speed(kmh: Double, unit: DistanceUnit) -> String {
         switch unit {
-        case .km: return "\(Int(kmh.rounded())) km/h"
-        case .miles: return "\(Int((kmh * DistanceUnit.milesPerKm).rounded())) mph"
+        case .km: return tr("%lld km/h", Int(kmh.rounded()))
+        case .miles: return tr("%lld mph", Int((kmh * DistanceUnit.milesPerKm).rounded()))
         }
     }
 

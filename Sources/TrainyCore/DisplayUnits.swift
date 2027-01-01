@@ -5,7 +5,7 @@ public enum ClockStyle: String, Codable, CaseIterable, Sendable {
     case twentyFour = "24h"
     case twelve = "12h"
 
-    public var title: String { self == .twentyFour ? "24-hour" : "12-hour" }
+    public var title: String { self == .twentyFour ? tr("24-hour") : tr("12-hour") }
 }
 
 /// Kilometres or miles, for distances and speeds.
@@ -13,8 +13,8 @@ public enum DistanceUnit: String, Codable, CaseIterable, Sendable {
     case km
     case miles
 
-    public var title: String { self == .km ? "Kilometres" : "Miles" }
-    public var short: String { self == .km ? "km" : "miles" }
+    public var title: String { self == .km ? tr("Kilometres") : tr("Miles") }
+    public var short: String { self == .km ? tr("km") : tr("miles") }
 
     static let milesPerKm = 0.621371
 }

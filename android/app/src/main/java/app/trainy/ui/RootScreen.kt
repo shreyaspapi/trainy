@@ -70,6 +70,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.trainy.core.PanelGeometry
+import app.trainy.core.tr
 import app.trainy.services.LocationCenter
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.account.ProfileSheet
@@ -273,7 +274,7 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
                             },
                         ) {
                             MapSearchBar(
-                                placeholder = if (tab == AppTab.friends) "Search friends or trains" else "Search trains, stations or PNR",
+                                placeholder = if (tab == AppTab.friends) tr("Search friends or trains") else tr("Search trains, stations or PNR"),
                                 initials = store.initials,
                                 onSearch = { searchOpen = true },
                                 onProfile = { profileOpen = true },
@@ -306,7 +307,7 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(end = 16.dp, bottom = bars.calculateBottomPadding() + 16.dp)
-                                    .semantics { contentDescription = "Search stations" },
+                                    .semantics { contentDescription = tr("Search stations") },
                             ) { Icon(Icons.Rounded.Search, null) }
                         }
                     }
@@ -385,10 +386,10 @@ private fun TabPage(active: Boolean, content: @Composable () -> Unit) {
 
 private data class TabItem(val tab: AppTab, val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
-private val tabItems = listOf(
-    TabItem(AppTab.trains, "My Trains", Icons.Rounded.Train),
-    TabItem(AppTab.friends, "Friends", Icons.Rounded.Group),
-    TabItem(AppTab.passport, "Passport", Icons.Rounded.Badge),
+private val tabItems get() = listOf(
+    TabItem(AppTab.trains, tr("My Trains"), Icons.Rounded.Train),
+    TabItem(AppTab.friends, tr("Friends"), Icons.Rounded.Group),
+    TabItem(AppTab.passport, tr("Passport"), Icons.Rounded.Badge),
 )
 
 @Composable
@@ -412,14 +413,14 @@ private fun TrainyRail(selection: AppTab, onSelect: (AppTab) -> Unit, onSearch: 
     NavigationRail(
         containerColor = MaterialTheme.colorScheme.surface,
         header = {
-            androidx.compose.material3.IconButton(onClick = onSearch, modifier = Modifier.semantics { contentDescription = "Search" }) {
+            androidx.compose.material3.IconButton(onClick = onSearch, modifier = Modifier.semantics { contentDescription = tr("Search") }) {
                 Icon(Icons.Rounded.Search, null)
             }
             FloatingActionButton(
                 onClick = onAdd,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.semantics { contentDescription = "Add train" },
+                modifier = Modifier.semantics { contentDescription = tr("Add train") },
             ) { Icon(Icons.Rounded.Add, null) }
             Spacer(Modifier.height(24.dp))
         },
@@ -450,7 +451,7 @@ fun MapSearchBar(placeholder: String, initials: String, onSearch: () -> Unit, on
             Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1)
             // A 48dp touch target round the 32dp avatar.
             Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onProfile).semantics { contentDescription = "Profile and settings" },
+                Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onProfile).semantics { contentDescription = tr("Profile and settings") },
                 contentAlignment = Alignment.Center,
             ) {
                 if (initials.isBlank() || initials == "?") {

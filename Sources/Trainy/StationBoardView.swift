@@ -6,7 +6,7 @@ struct StationBoardView: View {
     var name: String?
 
     var body: some View {
-        SheetScaffold(title: name ?? SampleData.stationName(code), subtitle: "\(code) · Live board · Next 4 hours") {
+        SheetScaffold(title: name ?? SampleData.stationName(code), subtitle: String(localized: "\(code) · Live board · Next 4 hours")) {
             StationBoardContent(code: code)
         }
     }
@@ -33,9 +33,9 @@ struct StationBoardContent: View {
             .pickerStyle(.segmented)
 
             if loading && rows.isEmpty {
-                LoadingRow(text: "Loading the board…")
+                LoadingRow(text: String(localized: "Loading the board…"))
             } else if rows.isEmpty {
-                InlineMessage(text: message ?? "No trains to show.", retry: { Task { await load() } })
+                InlineMessage(text: message ?? String(localized: "No trains to show."), retry: { Task { await load() } })
             } else {
                 if isSample {
                     Text("Sample board. Connect to the Trainy server for the live one.")
@@ -92,7 +92,7 @@ struct FollowPrompt {
     /// the way now (a train on a board may have set off yesterday).
     var date: Date?
     /// Title of the confirm button; nil when the train cannot be followed.
-    var action: String? = "Follow in My Trains"
+    var action: String? = String(localized: "Follow in My Trains")
 
     init(run: RunningTrain) {
         number = run.number
@@ -115,7 +115,7 @@ struct FollowPrompt {
         // A train reaching the station on day 2 started the day before:
         // follow that run, not the one starting on the picked day.
         self.date = result.startDate.flatMap(IST.date(isoDay:)) ?? date
-        action = "Follow on \(dayTitle)"
+        action = String(localized: "Follow on \(dayTitle)")
     }
 }
 
@@ -169,14 +169,14 @@ private struct FollowPromptModifier: ViewModifier {
         do {
             let pending = try await store.find(train: item.number, date: item.date)
             if store.isFollowing(pending) {
-                result = Outcome(title: "Already in My Trains", text: "You are already following \(item.name).")
+                result = Outcome(title: String(localized: "Already in My Trains"), text: String(localized: "You are already following \(item.name)."))
             } else {
                 store.add(pending)
                 added += 1
-                result = Outcome(title: "Added to My Trains", text: "\(item.number) \(item.name) now shows on the My Trains tab.")
+                result = Outcome(title: String(localized: "Added to My Trains"), text: String(localized: "\(item.number) \(item.name) now shows on the My Trains tab."))
             }
         } catch {
-            result = Outcome(title: "Could not add the train", text: AppStore.describe(error))
+            result = Outcome(title: String(localized: "Could not add the train"), text: AppStore.describe(error))
         }
         // Let the first alert finish closing before the next one opens.
         try? await Task.sleep(for: .milliseconds(400))

@@ -114,39 +114,40 @@ public enum TripBuilder {
         let countdown: (big: String, small: String)
         let headline: String
         if cancelled {
-            countdown = ("–", "CANCELLED")
-            headline = "Cancelled"
+            countdown = ("–", tr("CANCELLED"))
+            headline = tr("Cancelled")
         } else if hasArrived {
-            countdown = ("✓", "ARRIVED")
-            headline = arrExpected.map { "Arrived at \(IST.time($0))" } ?? "Arrived"
+            countdown = ("✓", tr("ARRIVED"))
+            headline = arrExpected.map { tr("Arrived at %@", IST.time($0)) } ?? tr("Arrived")
         } else {
             countdown = Format.countdown(minutes: minutesLeft)
-            headline = "\(isLive ? "Arrives" : "Departs") in \(Format.span(minutes: minutesLeft))"
+            headline = isLive ? tr("Arrives in %@", Format.span(minutes: minutesLeft)) : tr("Departs in %@", Format.span(minutes: minutesLeft))
         }
 
         // Status shown on the right of a row.
         let allConfirmed = pnr.map { !$0.passengers.isEmpty && $0.passengers.allSatisfy(\.confirmed) } ?? false
         let status: (label: String, value: String, kind: StatusKind)
         if cancelled {
-            status = ("Status", "Cancelled", .bad)
+            // The apps compare these three words with tr("…"), never with English.
+            status = (tr("Status"), tr("Cancelled"), .bad)
         } else if hasArrived || isLive {
-            let label = hasArrived ? "Arrived" : "Arrives"
+            let label = hasArrived ? tr("Arrived") : tr("Arrives")
             if delay <= 0 {
-                status = (label, "On Time", .good)
+                status = (label, tr("On Time"), .good)
             } else {
-                status = (label, "\(Format.span(minutes: delay)) Late", delay >= 60 ? .bad : .warn)
+                status = (label, tr("%@ Late", Format.span(minutes: delay)), delay >= 60 ? .bad : .warn)
             }
         } else if let pnr, !pnr.passengers.isEmpty {
             if allConfirmed {
-                status = ("Seat", "Confirmed", .good)
+                status = (tr("Seat"), tr("Confirmed"), .good)
             } else {
                 let current = pnr.passengers.first { !$0.confirmed }?.currentStatus.uppercased() ?? "WL"
-                status = (current.hasPrefix("WL") ? "Waitlist" : "Seat", current, .warn)
+                status = (current.hasPrefix("WL") ? tr("Waitlist") : tr("Seat"), current, .warn)
             }
         } else if let originDelay = origin?.delayMinutes, originDelay >= 1 {
-            status = ("Departs", "\(Format.span(minutes: Int(originDelay.rounded()))) Late", .warn)
+            status = (tr("Departs"), tr("%@ Late", Format.span(minutes: Int(originDelay.rounded()))), .warn)
         } else {
-            status = ("Departs", depScheduled.map(IST.time) ?? "–", .neutral)
+            status = (tr("Departs"), depScheduled.map(IST.time) ?? "–", .neutral)
         }
 
         // Live strip under the progress bar.
@@ -156,12 +157,12 @@ public enum TripBuilder {
             if let description = train.live?.description, !description.isEmpty {
                 liveText = description
             } else if let lastDeparted, let nextIndex {
-                liveText = "Between \(stops[lastDeparted].name) and \(stops[nextIndex].name)"
+                liveText = tr("Between %@ and %@", stops[lastDeparted].name, stops[nextIndex].name)
             }
             if let nextIndex {
                 let next = stops[nextIndex]
                 let time = (next.expectedArrival ?? next.scheduledArrival ?? next.scheduledDeparture).map(IST.time) ?? ""
-                nextText = "Next \(next.name) \(time)".trimmingCharacters(in: .whitespaces)
+                nextText = time.isEmpty ? tr("Next %@", next.name) : tr("Next %@ %@", next.name, time)
             }
         }
 
@@ -187,8 +188,8 @@ public enum TripBuilder {
         }
         let passengers = (pnr?.passengers ?? []).map { passenger in
             Passenger(
-                name: "Passenger \(passenger.index)",
-                booked: "Booked \(passenger.bookingStatus)",
+                name: tr("Passenger %lld", passenger.index),
+                booked: tr("Booked %@", passenger.bookingStatus),
                 current: {
                     if let coach = passenger.coach, let berth = passenger.berth { return "\(coach) · \(berth)" }
                     return passenger.currentStatus
@@ -247,7 +248,7 @@ public enum TripBuilder {
             date: depScheduled.map(IST.longDate) ?? train.date,
             duration: Format.span(minutes: durationMinutes),
             distance: Format.km(Int(segmentKm.rounded())),
-            chart: pnr == nil ? "–" : (pnr?.chartPrepared == true ? "Prepared" : "Not prepared"),
+            chart: pnr == nil ? "–" : (pnr?.chartPrepared == true ? tr("Prepared") : tr("Not prepared")),
             chartPrepared: pnr?.chartPrepared ?? false,
             confirmChance: allConfirmed ? nil : pnr?.confirmationChance,
             fare: pnr?.fare.map { Format.rupees(Int($0.rounded())) } ?? "–",
@@ -282,23 +283,23 @@ public enum TripBuilder {
         let expected = dto.expectedArrival ?? dto.expectedDeparture
         let delay: (text: String, kind: StatusKind)
         if cancelled {
-            delay = ("Cancelled", .bad)
+            delay = (tr("Cancelled"), .bad)
         } else if notStarted {
-            delay = ("Scheduled", .neutral)
+            delay = (tr("Scheduled"), .neutral)
         } else if state == .next, let expected {
-            delay = ("ETA \(IST.time(expected))", delayMinutes > 5 ? .warn : .good)
+            delay = (tr("ETA %@", IST.time(expected)), delayMinutes > 5 ? .warn : .good)
         } else if delayMinutes > 0 {
-            delay = ("+\(delayMinutes) min", .warn)
+            delay = (tr("+%lld min", delayMinutes), .warn)
         } else {
-            delay = ("On time", .good)
+            delay = (tr("On time"), .good)
         }
 
         var eta = ""
         if state == .departed {
-            eta = "Departed"
+            eta = tr("Departed")
         } else if !cancelled, let target = dto.expectedArrival ?? dto.scheduledArrival ?? dto.expectedDeparture ?? dto.scheduledDeparture {
             let minutes = Int((target.timeIntervalSince(now) / 60).rounded())
-            eta = minutes > 0 ? "in \(Format.span(minutes: minutes))" : "Due"
+            eta = minutes > 0 ? tr("in %@", Format.span(minutes: minutes)) : tr("Due")
         }
 
         return Stop(
@@ -351,23 +352,23 @@ public enum TripBuilder {
             let shown = row.expectedTime ?? row.scheduledTime
             let delay = Int((row.delayMinutes ?? 0).rounded())
             let place = arrivals
-                ? "from \(row.origin?.name ?? "–")"
-                : "to \(row.destination?.name ?? "–")"
-            var status = "On Time"
+                ? tr("from %@", row.origin?.name ?? "–")
+                : tr("to %@", row.destination?.name ?? "–")
+            var status = tr("On Time")
             var kind = StatusKind.good
             var hot = false
             var cancelled = false
             switch row.status {
             case "cancelled":
-                status = "Cancelled"; kind = .bad; cancelled = true
+                status = tr("Cancelled"); kind = .bad; cancelled = true
             case "boarding":
-                status = "Boarding now"; kind = .hot; hot = true
+                status = tr("Boarding now"); kind = .hot; hot = true
             case "arrived":
-                status = "Arrived \(IST.time(shown))"; kind = .good
+                status = tr("Arrived %@", IST.time(shown)); kind = .good
             case "departed":
-                status = "Departed \(IST.time(shown))"; kind = .neutral
+                status = tr("Departed %@", IST.time(shown)); kind = .neutral
             case "late":
-                status = "Expected \(IST.time(shown)) · \(Format.span(minutes: delay)) late"; kind = .warn
+                status = tr("Expected %@ · %@ late", IST.time(shown), Format.span(minutes: delay)); kind = .warn
             default:
                 break
             }
@@ -394,12 +395,12 @@ public enum TripBuilder {
             let punctuality: (String, StatusKind)
             if let average = item.averageDelayMinutes.map({ Int($0.rounded()) }) {
                 if average <= 5 {
-                    punctuality = ("Usually on time", .good)
+                    punctuality = (tr("Usually on time"), .good)
                 } else {
-                    punctuality = ("Avg \(Format.span(minutes: average)) late", average <= 20 ? .good : .warn)
+                    punctuality = (tr("Avg %@ late", Format.span(minutes: average)), average <= 20 ? .good : .warn)
                 }
             } else {
-                punctuality = ("No delay data", .neutral)
+                punctuality = (tr("No delay data"), .neutral)
             }
             return TrainResult(
                 number: item.number,
@@ -470,7 +471,7 @@ public enum TripBuilder {
             name: share.name,
             initials: Format.initials(share.name),
             colorHex: color(for: share.code),
-            train: "No trains shared right now",
+            train: tr("No trains shared right now"),
             fromCode: "–", dep: "–", toCode: "–", arr: "–",
             status: "",
             kind: .neutral,
@@ -523,17 +524,18 @@ public enum TripBuilder {
         let detail: String
         let status: String
         if cancelled {
-            detail = "Cancelled"
-            status = "Cancelled"
+            detail = tr("Cancelled")
+            status = tr("Cancelled")
         } else if trip.isLive {
             detail = trip.liveText
             status = trip.statusValue
         } else if trip.hasArrived {
-            detail = "Arrived"
-            status = "Arrived"
+            detail = tr("Arrived")
+            status = tr("Arrived")
         } else {
             detail = trip.date
-            status = trip.headline.replacingOccurrences(of: "Departs ", with: "")
+            // The headline without "Departs ": "in 5h 20m".
+            status = tr("in %@", Format.span(minutes: trip.depTime.map { Int(($0.timeIntervalSince(now) / 60).rounded()) } ?? 0))
         }
         return FriendTrip(
             id: id,

@@ -68,6 +68,7 @@ import app.trainy.ui.components.SettingsRow
 import app.trainy.ui.components.SettingsSectionLabel
 import app.trainy.ui.components.TrainyCard
 import app.trainy.ui.theme.TrainyColors
+import app.trainy.core.tr
 
 // The Help Centre pages and About in Settings (SettingsHelpPages.swift).
 
@@ -80,38 +81,38 @@ private val cardShape = RoundedCornerShape(20.dp)
 
 private class FAQEntry(val question: String, val answer: String)
 
-private val faqEntries = listOf(
+private val faqEntries get() = listOf(
     FAQEntry(
-        "Where does Trainy get its train data?",
-        "From Indian Railways' running information, which Trainy reads through data providers that collect it from the railway's systems. Trainy's server checks it often and sends it to your phone. Trainy is not an official Indian Railways app.",
+        tr("Where does Trainy get its train data?"),
+        tr("From Indian Railways' running information, which Trainy reads through data providers that collect it from the railway's systems. Trainy's server checks it often and sends it to your phone. Trainy is not an official Indian Railways app."),
     ),
     FAQEntry(
-        "How accurate are the delays?",
-        "As accurate as the railway's reports. A train reports at stations, so between two stations Trainy estimates where it is. A delay can jump when a new report comes in.",
+        tr("How accurate are the delays?"),
+        tr("As accurate as the railway's reports. A train reports at stations, so between two stations Trainy estimates where it is. A delay can jump when a new report comes in."),
     ),
     FAQEntry(
-        "Why is my platform missing or different?",
-        "Stations announce platforms, often only a short while before the train comes in, and they can change. Trainy shows a platform once the railway publishes it. When it differs from the station's announcement, go by the station.",
+        tr("Why is my platform missing or different?"),
+        tr("Stations announce platforms, often only a short while before the train comes in, and they can change. Trainy shows a platform once the railway publishes it. When it differs from the station's announcement, go by the station."),
     ),
     FAQEntry(
-        "How do friends and share codes work?",
-        "Sign in with Apple and you get a 6-letter share code. Enter a friend's code and you become friends both ways: each of you sees the other's upcoming trains. Remove a friend at any time and they stop seeing yours. Friends are free.",
+        tr("How do friends and share codes work?"),
+        tr("Sign in with Apple and you get a 6-letter share code. Enter a friend's code and you become friends both ways: each of you sees the other's upcoming trains. Remove a friend at any time and they stop seeing yours. Friends are free."),
     ),
     FAQEntry(
-        "What does Trainy keep about me?",
-        "Your first name, the trains you follow, your friends and your past trips. They stay on this phone, and if you sign in with Apple they're backed up so you get them back on a new phone. Trainy gets no email from Apple, and your location never leaves your phone. You can export or erase everything in Account Data.",
+        tr("What does Trainy keep about me?"),
+        tr("Your first name, the trains you follow, your friends and your past trips. They stay on this phone, and if you sign in with Apple they're backed up so you get them back on a new phone. Trainy gets no email from Apple, and your location never leaves your phone. You can export or erase everything in Account Data."),
     ),
     FAQEntry(
-        "Why isn't my train on the lock screen?",
-        "Check that notifications are on for Trainy in the Settings app. Trainy starts a live update by itself about 3 hours before departure, or straight away from the train's page.",
+        tr("Why isn't my train on the lock screen?"),
+        tr("Check that notifications are on for Trainy in the Settings app. Trainy starts a live update by itself about 3 hours before departure, or straight away from the train's page."),
     ),
     FAQEntry(
-        "What is the Passport?",
-        "Every journey you finish is kept in your Passport: the distance, time on trains, stations and states, and a map of the lines you've travelled. Add older journeys from Import Past Trips.",
+        tr("What is the Passport?"),
+        tr("Every journey you finish is kept in your Passport: the distance, time on trains, stations and states, and a map of the lines you've travelled. Add older journeys from Import Past Trips."),
     ),
     FAQEntry(
-        "Does Trainy work without internet?",
-        "It shows the last update it loaded and says how old it is. Once you're back online it catches up by itself.",
+        tr("Does Trainy work without internet?"),
+        tr("It shows the last update it loaded and says how old it is. Once you're back online it catches up by itself."),
     ),
 )
 
@@ -119,14 +120,14 @@ private val faqEntries = listOf(
 @Composable
 fun FAQPage() {
     val open = remember { mutableStateListOf<Int>() }
-    SettingsPage(intro = "How Trainy works, in short.") {
+    SettingsPage(intro = tr("How Trainy works, in short.")) {
         SettingsGroup {
             faqEntries.forEachIndexed { index, entry ->
                 val expanded = index in open
                 FAQRow(entry, expanded) { if (expanded) open.remove(index) else open.add(index) }
             }
         }
-        SettingsFootnote("Something else? Write to us from Contact Us.")
+        SettingsFootnote(tr("Something else? Write to us from Contact Us."))
     }
 }
 
@@ -139,7 +140,7 @@ private fun FAQRow(entry: FAQEntry, expanded: Boolean, onToggle: () -> Unit) {
             .clip(RoundedCornerShape(4.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onToggle)
-            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
+            .semantics { stateDescription = if (expanded) tr("Expanded") else tr("Collapsed") }
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -164,13 +165,13 @@ private fun FAQRow(entry: FAQEntry, expanded: Boolean, onToggle: () -> Unit) {
 @Composable
 fun ContactPage() {
     val context = LocalContext.current
-    SettingsPage(intro = "A question, an idea, or a train that looks wrong? Write or call Shreyas, who builds Trainy.") {
+    SettingsPage(intro = tr("A question, an idea, or a train that looks wrong? Write or call Shreyas, who builds Trainy.")) {
         SettingsGroup {
-            ContactRow(Icons.Rounded.Mail, MaterialTheme.colorScheme.onSurfaceVariant, "Email", TrainyLinks.email) { context.writeEmail(TrainyLinks.email) }
+            ContactRow(Icons.Rounded.Mail, MaterialTheme.colorScheme.onSurfaceVariant, tr("Email"), TrainyLinks.email) { context.writeEmail(TrainyLinks.email) }
             ContactRow(Icons.AutoMirrored.Rounded.Chat, TrainyColors.OnTime, "WhatsApp", TrainyLinks.phone) { context.openLink(TrainyLinks.whatsApp) }
-            ContactRow(Icons.Rounded.Call, MaterialTheme.colorScheme.onSurfaceVariant, "Call", TrainyLinks.phone) { context.dial(TrainyLinks.call) }
+            ContactRow(Icons.Rounded.Call, MaterialTheme.colorScheme.onSurfaceVariant, tr("Call"), TrainyLinks.phone) { context.dial(TrainyLinks.call) }
         }
-        SettingsFootnote("Include the train number and date when something looks wrong.")
+        SettingsFootnote(tr("Include the train number and date when something looks wrong."))
         Spacer(Modifier.height(8.dp))
         CoffeeCard()
     }
@@ -204,10 +205,10 @@ fun CoffeeCard(modifier: Modifier = Modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Coffee, null, tint = Coffee)
             Spacer(Modifier.width(12.dp))
-            Text("Enjoying Trainy?", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Enjoying Trainy?"), style = MaterialTheme.typography.titleMedium)
         }
         Text(
-            "Trainy is built by one person. A coffee keeps the trains running.",
+            tr("Trainy is built by one person. A coffee keeps the trains running."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
@@ -217,7 +218,7 @@ fun CoffeeCard(modifier: Modifier = Modifier) {
             onClick = { context.openLink(TrainyLinks.coffee) },
             colors = ButtonDefaults.buttonColors(containerColor = Coffee, contentColor = Color.Black),
         ) {
-            Text("Buy Me a Coffee", modifier = Modifier.padding(horizontal = 8.dp))
+            Text(tr("Buy Me a Coffee"), modifier = Modifier.padding(horizontal = 8.dp))
         }
     }
 }
@@ -226,29 +227,29 @@ fun CoffeeCard(modifier: Modifier = Modifier) {
 
 private class NewItem(val icon: ImageVector, val title: String, val detail: String)
 
-private val newItems = listOf(
-    NewItem(Icons.Rounded.ConfirmationNumber, "PNR on a train you follow", "Adding your PNR to a train already in My Trains now saves your booking, coach and seat."),
-    NewItem(Icons.Rounded.CardGiftcard, "Free for everyone", "Every feature, including platform and coach alerts and Live Updates, is now free. No purchases, no ads."),
-    NewItem(Icons.Rounded.NotificationsActive, "Live Update from the train page", "Start or stop a train's live notification right from its page."),
-    NewItem(Icons.Rounded.Alarm, "Alarms survive a restart", "Wake-up alarms are set again after your phone restarts or the app updates."),
-    NewItem(Icons.Rounded.Settings, "Settings from your profile", "Open Settings from your profile, and your alerts from My Trains."),
-    NewItem(Icons.Rounded.Group, "Friends are free", "Anyone signed in can add friends."),
-    NewItem(Icons.Rounded.SwapHoriz, "Friends both ways", "Add a friend's code and you're friends with each other."),
-    NewItem(Icons.AutoMirrored.Rounded.MenuBook, "Friends' Passports", "See where your friends have travelled."),
-    NewItem(Icons.Rounded.NotificationsActive, "Manage friends", "Remove friends and choose alerts for each one."),
-    NewItem(Icons.Rounded.WbSunny, "Weather at both ends", "Good to Know shows the weather where you leave and arrive."),
-    NewItem(Icons.Rounded.Settings, "Settings", "Everything in one place, with help and ways to reach us."),
-    NewItem(Icons.Rounded.CalendarMonth, "Calendar Sync", "Your upcoming trains in your calendar."),
-    NewItem(Icons.Rounded.ConfirmationNumber, "Add from a Ticket", "Paste an IRCTC SMS or email to add its trains."),
-    NewItem(Icons.Rounded.Schedule, "Units and Time", "12 or 24-hour times, kilometres or miles."),
-    NewItem(Icons.Rounded.Alarm, "Wake-up alarm", "An alarm before your stop, so you don't sleep past it."),
-    NewItem(Icons.Rounded.TableRows, "Stations delay board", "How late trains are running at a station."),
-    NewItem(Icons.Rounded.Coffee, "Contact and Buy Me a Coffee", "Write, call or send a coffee to the person who builds Trainy."),
+private val newItems get() = listOf(
+    NewItem(Icons.Rounded.ConfirmationNumber, tr("PNR on a train you follow"), tr("Adding your PNR to a train already in My Trains now saves your booking, coach and seat.")),
+    NewItem(Icons.Rounded.CardGiftcard, tr("Free for everyone"), tr("Every feature, including platform and coach alerts and Live Updates, is now free. No purchases, no ads.")),
+    NewItem(Icons.Rounded.NotificationsActive, tr("Live Update from the train page"), tr("Start or stop a train's live notification right from its page.")),
+    NewItem(Icons.Rounded.Alarm, tr("Alarms survive a restart"), tr("Wake-up alarms are set again after your phone restarts or the app updates.")),
+    NewItem(Icons.Rounded.Settings, tr("Settings from your profile"), tr("Open Settings from your profile, and your alerts from My Trains.")),
+    NewItem(Icons.Rounded.Group, tr("Friends are free"), tr("Anyone signed in can add friends.")),
+    NewItem(Icons.Rounded.SwapHoriz, tr("Friends both ways"), tr("Add a friend's code and you're friends with each other.")),
+    NewItem(Icons.AutoMirrored.Rounded.MenuBook, tr("Friends' Passports"), tr("See where your friends have travelled.")),
+    NewItem(Icons.Rounded.NotificationsActive, tr("Manage friends"), tr("Remove friends and choose alerts for each one.")),
+    NewItem(Icons.Rounded.WbSunny, tr("Weather at both ends"), tr("Good to Know shows the weather where you leave and arrive.")),
+    NewItem(Icons.Rounded.Settings, tr("Settings"), tr("Everything in one place, with help and ways to reach us.")),
+    NewItem(Icons.Rounded.CalendarMonth, tr("Calendar Sync"), tr("Your upcoming trains in your calendar.")),
+    NewItem(Icons.Rounded.ConfirmationNumber, tr("Add from a Ticket"), tr("Paste an IRCTC SMS or email to add its trains.")),
+    NewItem(Icons.Rounded.Schedule, tr("Units and Time"), tr("12 or 24-hour times, kilometres or miles.")),
+    NewItem(Icons.Rounded.Alarm, tr("Wake-up alarm"), tr("An alarm before your stop, so you don't sleep past it.")),
+    NewItem(Icons.Rounded.TableRows, tr("Stations delay board"), tr("How late trains are running at a station.")),
+    NewItem(Icons.Rounded.Coffee, tr("Contact and Buy Me a Coffee"), tr("Write, call or send a coffee to the person who builds Trainy.")),
 )
 
 @Composable
 fun WhatsNewPage() {
-    SettingsPage(intro = "Version 1.1.4") {
+    SettingsPage(intro = tr("Version %@", AppVersion.version)) {
         TrainyCard(shape = cardShape) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 for (item in newItems) {
@@ -275,31 +276,31 @@ fun AboutPage() {
     SettingsPage {
         TrainyCard(shape = cardShape) {
             Text("Trainy", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Version ${AppVersion.text}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Version %@ (%@)", AppVersion.version, AppVersion.build), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "Follow Indian trains live, with your platform, your coach and your friends' journeys.",
+                tr("Follow Indian trains live, with your platform, your coach and your friends' journeys."),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
 
-        SettingsSectionLabel("Where the data comes from")
+        SettingsSectionLabel(tr("Where the data comes from"))
         TrainyCard(shape = cardShape) {
-            DataSource(Icons.Rounded.Train, "Train running", "Indian Railways' running information, through data providers. Times are Indian Standard Time.")
-            SourceLink("Data by RailRadar") { context.openLink(TrainyLinks.railRadar) }
+            DataSource(Icons.Rounded.Train, tr("Train running"), tr("Indian Railways' running information, through data providers. Times are Indian Standard Time."))
+            SourceLink(tr("Data by RailRadar")) { context.openLink(TrainyLinks.railRadar) }
             HorizontalDivider(Modifier.padding(vertical = 10.dp))
-            DataSource(Icons.Rounded.Cloud, "Weather", "Apple Weather.")
-            SourceLink("Weather data sources") { context.openLink(TrainyLinks.weatherAttribution) }
+            DataSource(Icons.Rounded.Cloud, tr("Weather"), tr("Apple Weather."))
+            SourceLink(tr("Weather data sources")) { context.openLink(TrainyLinks.weatherAttribution) }
         }
 
         SettingsGroup {
-            SettingsRow("Website", accessory = RowAccessory.external, onClick = { context.openLink(TrainyLinks.website) })
-            SettingsRow("Privacy Policy", accessory = RowAccessory.external, onClick = { context.openLink(TrainyLinks.privacy) })
-            SettingsRow("Support", accessory = RowAccessory.external, onClick = { context.openLink(TrainyLinks.support) })
-            SettingsRow("Write a Review", accessory = RowAccessory.external, onClick = { context.openPlayStore() })
+            SettingsRow(tr("Website"), accessory = RowAccessory.external, onClick = { context.openLink(TrainyLinks.website) })
+            SettingsRow(tr("Privacy Policy"), accessory = RowAccessory.external, onClick = { context.openLink(TrainyLinks.privacy) })
+            SettingsRow(tr("Support"), accessory = RowAccessory.external, onClick = { context.openLink(TrainyLinks.support) })
+            SettingsRow(tr("Write a Review"), accessory = RowAccessory.external, onClick = { context.openPlayStore() })
         }
 
-        SettingsFootnote("Trainy is not affiliated with Indian Railways or IRCTC.")
+        SettingsFootnote(tr("Trainy is not affiliated with Indian Railways or IRCTC."))
     }
 }
 

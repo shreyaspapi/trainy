@@ -85,6 +85,7 @@ import app.trainy.ui.components.IndiaOutline
 import app.trainy.ui.components.PrimaryButton
 import app.trainy.ui.components.TrainyTextField
 import app.trainy.ui.theme.TrainyColors
+import app.trainy.core.tr
 import kotlin.random.Random
 
 /**
@@ -119,7 +120,7 @@ fun WelcomeScreen(onDone: () -> Unit) {
                     WelcomeMap(Modifier.fillMaxWidth().height(mapHeight))
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "WELCOME ABOARD",
+                        tr("WELCOME ABOARD"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.6.sp,
@@ -127,14 +128,14 @@ fun WelcomeScreen(onDone: () -> Unit) {
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "Welcome to Trainy",
+                        tr("Welcome to Trainy"),
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.semantics { heading() },
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "Follow your trains live, share them with friends and keep every journey in your Passport.",
+                        tr("Follow your trains live, share them with friends and keep every journey in your Passport."),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -142,10 +143,10 @@ fun WelcomeScreen(onDone: () -> Unit) {
                     TrainyTextField(
                         value = store.userName,
                         onValueChange = { store.userName = it },
-                        label = "Your first name",
-                        placeholder = "Name",
+                        label = tr("Your first name"),
+                        placeholder = tr("Name"),
                         leadingIcon = { Icon(Icons.Outlined.Person, null) },
-                        supportingText = "Friends see this when you share your trains.",
+                        supportingText = tr("Friends see this when you share your trains."),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                         modifier = Modifier.fillMaxWidth(),
@@ -167,7 +168,7 @@ fun WelcomeScreen(onDone: () -> Unit) {
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp, vertical = 12.dp),
                 ) {
-                    Text(if (store.isSignedIn) "Done" else "Continue")
+                    Text(if (store.isSignedIn) tr("Done") else tr("Continue"))
                     if (!store.isSignedIn) {
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, modifier = Modifier.size(20.dp))
@@ -187,7 +188,7 @@ private fun SignInPart() {
             Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp).size(14.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                "Optional. Keeps your trains, friends and Passport when you change phones. Trainy gets no email, only an ID from Apple.",
+                tr("Optional. Keeps your trains, friends and Passport when you change phones. Trainy gets no email, only an ID from Apple."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -213,8 +214,8 @@ private fun SignedInCard() {
         }
         Spacer(Modifier.width(14.dp))
         Column {
-            Text("Signed in with Apple", style = MaterialTheme.typography.titleMedium)
-            Text("Your trains, friends and Passport are backed up.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Signed in with Apple"), style = MaterialTheme.typography.titleMedium)
+            Text(tr("Your trains, friends and Passport are backed up."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

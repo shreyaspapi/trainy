@@ -95,7 +95,7 @@ struct LockScreenLiveView: View {
         // The Lock Screen gives a Live Activity at most 160 points of height.
         WidgetJourneyCard(
             lines: lines, countdown: countdown(lines), codeSize: 32, showsName: true, spacing: 8,
-            note: isStale ? "Updated \(IST.time(state.updatedDate))" : nil
+            note: isStale ? String(localized: "Updated \(IST.time(state.updatedDate))") : nil
         )
         .padding(14)
     }

@@ -62,8 +62,8 @@ public struct TrainLiveState: Codable, Hashable, Sendable {
 
     /// `On time`, `25m late`, `1h 5m late`, `Cancelled`.
     public var delayText: String {
-        if status == .cancelled { return "Cancelled" }
-        return delayMinutes <= 0 ? "On time" : "\(Format.span(minutes: delayMinutes)) late"
+        if status == .cancelled { return tr("Cancelled") }
+        return delayMinutes <= 0 ? tr("On time") : tr("%@ late", Format.span(minutes: delayMinutes))
     }
 
     /// True once there is nothing left to follow.
@@ -323,7 +323,7 @@ extension Trip {
     /// true) or (`WL 12`, false). Nil without a PNR, or once the row shows
     /// the running status instead.
     public var widgetBooking: (text: String, confirmed: Bool)? {
-        guard statusLabel == "Seat" || statusLabel == "Waitlist" else { return nil }
+        guard statusLabel == tr("Seat") || statusLabel == tr("Waitlist") else { return nil }
         return (statusValue, statusKind == .good)
     }
 }
@@ -433,7 +433,7 @@ public struct WidgetLines: Sendable {
 
     /// `On time`, `25m late`, `Cancelled`, `Arrived`.
     public var status: String {
-        phase == .arrived && state.delayMinutes <= 0 ? "Arrived" : state.delayText
+        phase == .arrived && state.delayMinutes <= 0 ? tr("Arrived") : state.delayText
     }
 
     /// What the countdown counts to: leaving before departure, arriving after.
@@ -448,10 +448,10 @@ public struct WidgetLines: Sendable {
     /// `Leaves in`, `Arrives in`.
     public var countdownLabel: String {
         switch phase {
-        case .upcoming: return "Leaves in"
-        case .running: return "Arrives in"
-        case .arrived: return "Arrived"
-        case .cancelled: return "Cancelled"
+        case .upcoming: return tr("Leaves in")
+        case .running: return tr("Arrives in")
+        case .arrived: return tr("Arrived")
+        case .cancelled: return tr("Cancelled")
         }
     }
 
@@ -465,25 +465,25 @@ public struct WidgetLines: Sendable {
     public var departureLine: String {
         guard let departure else { return "" }
         let time = IST.time(Date(timeIntervalSince1970: departure))
-        return phase == .upcoming ? "Leaves \(time)" : "Left \(time)"
+        return phase == .upcoming ? tr("Leaves %@", time) : tr("Left %@", time)
     }
 
     /// `Arrives 08:32`, `Arrived 08:32`, `Not running`.
     public var arrivalLine: String {
         switch phase {
-        case .cancelled: return "Not running"
-        case .arrived: return "Arrived \(IST.time(state.destinationDate))"
-        case .upcoming, .running: return "Arrives \(IST.time(state.destinationDate))"
+        case .cancelled: return tr("Not running")
+        case .arrived: return tr("Arrived %@", IST.time(state.destinationDate))
+        case .upcoming, .running: return tr("Arrives %@", IST.time(state.destinationDate))
         }
     }
 
     /// The first departure-board cell's heading.
     public var stopLabel: String {
         switch phase {
-        case .upcoming: return "Boarding"
-        case .running: return "Next stop"
-        case .arrived: return "Arrived at"
-        case .cancelled: return "Status"
+        case .upcoming: return tr("Boarding")
+        case .running: return tr("Next stop")
+        case .arrived: return tr("Arrived at")
+        case .cancelled: return tr("Status")
         }
     }
 
@@ -499,7 +499,7 @@ public struct WidgetLines: Sendable {
         case .arrived:
             return info.toName
         case .cancelled:
-            return "Not running"
+            return tr("Not running")
         }
     }
 
@@ -507,9 +507,9 @@ public struct WidgetLines: Sendable {
     public var nextLine: String {
         switch phase {
         case .upcoming: return departureLine
-        case .running: return stop == info.toName ? "Next \(info.toName)" : "Next \(stop)"
+        case .running: return stop == info.toName ? tr("Next %@", info.toName) : tr("Next %@", stop)
         case .arrived: return arrivalLine
-        case .cancelled: return "This train is not running"
+        case .cancelled: return tr("This train is not running")
         }
     }
 
@@ -528,23 +528,26 @@ public struct WidgetLines: Sendable {
     /// The Lock Screen's small rectangular widget: `Platform 3 · in 14m`.
     public var platformLine: String {
         let moving = phase == .upcoming || phase == .running
-        let due = countdown == "Now"
+        let due = countdown == tr("Now")
         let when: String
         if !moving {
             when = status
         } else if platform == nil {
-            when = due ? (phase == .upcoming ? "Leaving now" : "Arriving now") : "\(countdownLabel) \(countdown)"
+            when = due
+                ? (phase == .upcoming ? tr("Leaving now") : tr("Arriving now"))
+                : (phase == .upcoming ? tr("Leaves in %@", countdown) : tr("Arrives in %@", countdown))
         } else {
-            when = due ? "now" : "in \(countdown)"
+            when = due ? tr("now") : tr("in %@", countdown)
         }
         guard let platform else { return when }
-        return "Platform \(platform) · \(when)"
+        return tr("Platform %@ · %@", platform, when)
     }
 
-    /// `10h 22m` from `now` to `date`, `Now` once it has come.
+    /// `10h 22m` from `now` to `date`, `Now` once it has come. `Now` stays
+    /// English: the apps compare `countdown` with it.
     public static func span(from now: Date, to date: Date) -> String {
         let minutes = Int((date.timeIntervalSince(now) / 60).rounded())
-        return minutes <= 0 ? "Now" : Format.span(minutes: minutes)
+        return minutes <= 0 ? tr("Now") : Format.span(minutes: minutes)
     }
 }
 

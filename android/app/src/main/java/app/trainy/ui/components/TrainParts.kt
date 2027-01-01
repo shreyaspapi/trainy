@@ -57,6 +57,7 @@ import app.trainy.core.TrainResult
 import app.trainy.store.AppStore
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.theme.TrainyColors
+import app.trainy.core.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -168,12 +169,12 @@ fun PlatformHero(number: String, modifier: Modifier = Modifier, size: Dp = 96.dp
             .size(size)
             .clip(RoundedCornerShape(size * 0.23f))
             .background(TrainyColors.Yellow)
-            .clearAndSetSemantics { contentDescription = "Platform $number" },
+            .clearAndSetSemantics { contentDescription = tr("Platform %@", number) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            "PLATFORM",
+            tr("PLATFORM"),
             color = TrainyColors.OnYellowSoft,
             fontSize = (size.value * 0.115f).sp,
             fontWeight = FontWeight.SemiBold,
@@ -219,7 +220,7 @@ fun InlineMessage(text: String, modifier: Modifier = Modifier, retry: (() -> Uni
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        if (retry != null) FilledTonalButton(onClick = retry) { Text("Try again") }
+        if (retry != null) FilledTonalButton(onClick = retry) { Text(tr("Try again")) }
     }
 }
 
@@ -233,16 +234,16 @@ fun InlineMessage(text: String, modifier: Modifier = Modifier, retry: (() -> Uni
 fun coachClass(code: String): String {
     val c = code.uppercase()
     when (c) {
-        "ENG", "LOCO" -> return "Loco"
-        "PC", "WCB" -> return "Pantry"
-        "LPR", "EOG" -> return "Power"
-        "VP", "VPH" -> return "Parcel"
-        "SLR", "SLRD", "LSLRD" -> return "Guard"
-        "GEN", "UR" -> return "Gen"
+        "ENG", "LOCO" -> return tr("Loco")
+        "PC", "WCB" -> return tr("Pantry")
+        "LPR", "EOG" -> return tr("Power")
+        "VP", "VPH" -> return tr("Parcel")
+        "SLR", "SLRD", "LSLRD" -> return tr("Guard")
+        "GEN", "UR" -> return tr("Gen")
     }
     // Whole codes above, then the class letter the number follows.
     return when {
-        c.startsWith("GS") || c.startsWith("UR") -> "Gen"
+        c.startsWith("GS") || c.startsWith("UR") -> tr("Gen")
         c.startsWith("HA") -> "1A/2A"
         c.startsWith("HB") -> "1A/3A"
         c.startsWith("AB") -> "2A/3A"
@@ -278,8 +279,8 @@ fun CoachStrip(formation: List<String>, highlight: String?, modifier: Modifier =
             }
         }
         Row(Modifier.fillMaxWidth()) {
-            Text("Engine · front", style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1f))
-            Text("Rear", style = MaterialTheme.typography.labelSmall, color = muted)
+            Text(tr("Engine · front"), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1f))
+            Text(tr("Rear"), style = MaterialTheme.typography.labelSmall, color = muted)
         }
 
         // Close-up, scrolled so your coach sits in the middle.
@@ -319,7 +320,7 @@ fun CoachStrip(formation: List<String>, highlight: String?, modifier: Modifier =
                         maxLines = 1,
                     )
                     Text(
-                        if (mine) "You" else coachClass(code),
+                        if (mine) tr("You") else coachClass(code),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (mine) MaterialTheme.colorScheme.onPrimary else muted,
                         maxLines = 1,
@@ -357,25 +358,25 @@ private fun bayColumns(seat: Seat): List<List<Pair<Int, String>>> = when (seat.c
     "3A", "3E", "SL" -> {
         val base = ((seat.berth - 1) / 8) * 8
         listOf(
-            listOf(base + 3 to "Upper", base + 2 to "Middle", base + 1 to "Lower"),
-            listOf(base + 6 to "Upper", base + 5 to "Middle", base + 4 to "Lower"),
-            listOf(base + 8 to "Side U", base + 7 to "Side L"),
+            listOf(base + 3 to tr("Upper"), base + 2 to tr("Middle"), base + 1 to tr("Lower")),
+            listOf(base + 6 to tr("Upper"), base + 5 to tr("Middle"), base + 4 to tr("Lower")),
+            listOf(base + 8 to tr("Side U"), base + 7 to tr("Side L")),
         )
     }
     "1A" -> {
         // Coupés of 2 and cabins of 4, numbered along the coach; no side berths.
         val base = ((seat.berth - 1) / 4) * 4
         listOf(
-            listOf(base + 2 to "Upper", base + 1 to "Lower"),
-            listOf(base + 4 to "Upper", base + 3 to "Lower"),
+            listOf(base + 2 to tr("Upper"), base + 1 to tr("Lower")),
+            listOf(base + 4 to tr("Upper"), base + 3 to tr("Lower")),
         )
     }
     else -> {
         val base = ((seat.berth - 1) / 6) * 6
         listOf(
-            listOf(base + 2 to "Upper", base + 1 to "Lower"),
-            listOf(base + 4 to "Upper", base + 3 to "Lower"),
-            listOf(base + 6 to "Side U", base + 5 to "Side L"),
+            listOf(base + 2 to tr("Upper"), base + 1 to tr("Lower")),
+            listOf(base + 4 to tr("Upper"), base + 3 to tr("Lower")),
+            listOf(base + 6 to tr("Side U"), base + 5 to tr("Side L")),
         )
     }
 }
@@ -417,7 +418,7 @@ data class FollowPrompt(
     val name: String,
     val detail: String,
     val date: Instant? = null,
-    val action: String? = "Follow in My Trains",
+    val action: String? = tr("Follow in My Trains"),
 ) {
     companion object {
         /** A row of a station board; a cancelled train cannot be followed. */
@@ -425,7 +426,7 @@ data class FollowPrompt(
             number = row.number,
             name = row.name,
             detail = "${row.time} · ${row.place} · ${row.status}",
-            action = if (row.cancelled) null else "Follow in My Trains",
+            action = if (row.cancelled) null else tr("Follow in My Trains"),
         )
 
         /**
@@ -437,7 +438,7 @@ data class FollowPrompt(
             name = result.name,
             detail = "${result.times} · ${result.duration}",
             date = result.startDate?.let { IST.date(it) } ?: date,
-            action = "Follow on $dayTitle",
+            action = tr("Follow on %@", dayTitle),
         )
     }
 }
@@ -458,16 +459,16 @@ fun FollowPromptDialog(prompt: FollowPrompt?, onDismiss: () -> Unit) {
         val result = try {
             val pending = store.find(train = item.number, date = item.date)
             if (store.isFollowing(pending)) {
-                "Already in My Trains" to "You are already following ${item.name}."
+                tr("Already in My Trains") to tr("You are already following %@.", item.name)
             } else {
                 store.add(pending)
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                "Added to My Trains" to "${item.number} ${item.name} now shows on the My Trains tab."
+                tr("Added to My Trains") to tr("%@ %@ now shows on the My Trains tab.", item.number, item.name)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            "Could not add the train" to AppStore.describe(e)
+            tr("Could not add the train") to AppStore.describe(e)
         }
         // Let the first dialog finish closing before the next one opens.
         delay(400)
@@ -488,7 +489,7 @@ fun FollowPromptDialog(prompt: FollowPrompt?, onDismiss: () -> Unit) {
                     }) { Text(action) }
                 }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Close")) } },
         )
     }
     outcome?.let { (title, text) ->
@@ -496,7 +497,7 @@ fun FollowPromptDialog(prompt: FollowPrompt?, onDismiss: () -> Unit) {
             onDismissRequest = { outcome = null },
             title = { Text(title) },
             text = { Text(text) },
-            confirmButton = { TextButton(onClick = { outcome = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { outcome = null }) { Text(tr("OK")) } },
         )
     }
 }

@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.trainy.core.Trip
 import app.trainy.core.trimmingWhitespaces
+import app.trainy.core.tr
 import app.trainy.store.AppStore
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.SheetHeader
@@ -81,7 +82,7 @@ fun ShareTripSheet(trip: Trip, onDismiss: () -> Unit) {
     // the store would make it disappear after the first letter.
     var draftName by rememberSaveable { mutableStateOf("") }
 
-    val summary = "${trip.number} ${trip.name}, ${trip.fromCity} to ${trip.toCity}. ${trip.headline}."
+    val summary = tr("%@ %@, %@ to %@. %@.", trip.number, trip.name, trip.fromCity, trip.toCity, trip.headline)
     val storedName = store.userName.trimmingWhitespaces()
     val name = storedName.ifEmpty { draftName.trimmingWhitespaces() }
 
@@ -104,27 +105,27 @@ fun ShareTripSheet(trip: Trip, onDismiss: () -> Unit) {
     }
 
     TrainySheet(onDismiss = onDismiss) { close ->
-        SheetHeader("Share trip", onClose = close, subtitle = "${trip.number} ${trip.name} · ${trip.fromCode} → ${trip.toCode}")
+        SheetHeader(tr("Share trip"), onClose = close, subtitle = "${trip.number} ${trip.name} · ${trip.fromCode} → ${trip.toCode}")
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TrainyCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Send the status", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Send the status"), style = MaterialTheme.typography.titleMedium)
                     Text(summary, style = MaterialTheme.typography.bodyMedium, color = muted)
                     FilledTonalButton(
                         onClick = { shareText(context, summary) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     ) {
                         Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                        Text("Share as text", Modifier.padding(start = ButtonDefaults.IconSpacing), style = MaterialTheme.typography.titleSmall)
+                        Text(tr("Share as text"), Modifier.padding(start = ButtonDefaults.IconSpacing), style = MaterialTheme.typography.titleSmall)
                     }
                 }
             }
 
             TrainyCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Let friends follow live", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Let friends follow live"), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Friends type your code in their Friends tab and see this train, and the rest of My Trains, move on their map.",
+                        tr("Friends type your code in their Friends tab and see this train, and the rest of My Trains, move on their map."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = muted,
                     )
@@ -138,28 +139,28 @@ fun ShareTripSheet(trip: Trip, onDismiss: () -> Unit) {
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 40.sp,
                                     letterSpacing = 6.sp,
-                                    modifier = Modifier.clearAndSetSemantics { contentDescription = "Share code ${shown.toList().joinToString(" ")}" },
+                                    modifier = Modifier.clearAndSetSemantics { contentDescription = tr("Share code %@", shown.toList().joinToString(" ")) },
                                 )
                             }
                             IconButton(onClick = {
                                 scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Trainy share code", shown))) }
-                            }) { Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy code", tint = muted) }
+                            }) { Icon(Icons.Rounded.ContentCopy, contentDescription = tr("Copy code"), tint = muted) }
                         }
                         Button(
                             onClick = {
-                                shareText(context, "Follow my trains on Trainy: open Friends, tap Add Friend and enter $shown. $summary")
+                                shareText(context, tr("Follow my trains on Trainy: open Friends, tap Add Friend and enter %@. %@", shown, summary))
                             },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                            Text("Send code", Modifier.padding(start = ButtonDefaults.IconSpacing), style = MaterialTheme.typography.titleSmall)
+                            Text(tr("Send code"), Modifier.padding(start = ButtonDefaults.IconSpacing), style = MaterialTheme.typography.titleSmall)
                         }
                     } else {
                         if (storedName.isEmpty() || draftName.isNotEmpty()) {
                             TextField(
                                 value = draftName,
                                 onValueChange = { draftName = it },
-                                placeholder = { Text("Your first name") },
+                                placeholder = { Text(tr("Your first name")) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(28.dp),
                                 colors = TextFieldDefaults.colors(
@@ -182,7 +183,7 @@ fun ShareTripSheet(trip: Trip, onDismiss: () -> Unit) {
                                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
                             }
                             Text(
-                                if (working) "Creating code…" else "Create my code",
+                                if (working) tr("Creating code…") else tr("Create my code"),
                                 Modifier.padding(start = if (working) ButtonDefaults.IconSpacing else 0.dp),
                                 style = MaterialTheme.typography.titleSmall,
                             )

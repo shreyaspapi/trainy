@@ -460,7 +460,7 @@ final class AppStore {
             saveReadings()
             await syncShare()
         } catch {
-            status = .offline((error as? APIError)?.message ?? "Trainy can't be reached right now.")
+            status = .offline((error as? APIError)?.message ?? String(localized: "Trainy can't be reached right now."))
             staleSince = oldestReading()
         }
         // Offline, this still shows whatever was loaded before.
@@ -753,32 +753,32 @@ final class AppStore {
         var found: [AppAlert] = []
         if notifyPlatform {
             if new.isLive, old.arrPlatform != new.arrPlatform, old.arrPlatform != "–", new.arrPlatform != "–" {
-                found.append(AppAlert(title: "Platform changed", body: "\(new.name) now arrives at \(new.toStation) on Platform \(new.arrPlatform), not Platform \(old.arrPlatform).", date: now))
+                found.append(AppAlert(title: String(localized: "Platform changed"), body: String(localized: "\(new.name) now arrives at \(new.toStation) on Platform \(new.arrPlatform), not Platform \(old.arrPlatform)."), date: now))
             }
             if !new.isLive, !new.hasArrived, old.depPlatform != new.depPlatform, old.depPlatform != "–", new.depPlatform != "–" {
-                found.append(AppAlert(title: "Platform changed", body: "\(new.name) now leaves \(new.fromStation) from Platform \(new.depPlatform), not Platform \(old.depPlatform).", date: now))
+                found.append(AppAlert(title: String(localized: "Platform changed"), body: String(localized: "\(new.name) now leaves \(new.fromStation) from Platform \(new.depPlatform), not Platform \(old.depPlatform)."), date: now))
             }
         }
         if notifyDelays {
             // One alert when the train becomes late (or later by a whole
             // level), not one for every minute the delay changes.
-            let cancelled = new.statusValue == "Cancelled"
-            if cancelled, old.statusValue != "Cancelled" {
-                found.append(AppAlert(title: "Train cancelled", body: "\(new.number) \(new.name) is cancelled.", date: now))
+            let cancelled = new.statusValue == tr("Cancelled")
+            if cancelled, old.statusValue != tr("Cancelled") {
+                found.append(AppAlert(title: String(localized: "Train cancelled"), body: String(localized: "\(new.number) \(new.name) is cancelled."), date: now))
             } else if !cancelled, new.isLive, old.statusKind != new.statusKind, new.statusKind == .warn || new.statusKind == .bad {
-                found.append(AppAlert(title: "Running late", body: "\(new.number) \(new.name): \(new.statusValue).", date: now))
+                found.append(AppAlert(title: String(localized: "Running late"), body: "\(new.number) \(new.name): \(new.statusValue).", date: now))
             }
         }
         if notifyChart {
             if !old.chartPrepared, new.chartPrepared {
-                let seat = new.seat.map { " Coach \($0.coach), Berth \($0.berth)." } ?? ""
-                found.append(AppAlert(title: "Chart prepared", body: "\(new.number) \(new.name).\(seat)", date: now))
-            } else if old.statusLabel == "Waitlist", old.statusValue != new.statusValue, !new.isLive {
-                found.append(AppAlert(title: "Waitlist moved", body: "\(new.number) \(new.name): \(old.statusValue) → \(new.statusValue).", date: now))
+                let body = new.seat.map { String(localized: "\(new.number) \(new.name). Coach \($0.coach), Berth \($0.berth).") } ?? "\(new.number) \(new.name)."
+                found.append(AppAlert(title: String(localized: "Chart prepared"), body: body, date: now))
+            } else if old.statusLabel == tr("Waitlist"), old.statusValue != new.statusValue, !new.isLive {
+                found.append(AppAlert(title: String(localized: "Waitlist moved"), body: "\(new.number) \(new.name): \(old.statusValue) → \(new.statusValue).", date: now))
             }
         }
         if notifyArrival, !old.hasArrived, new.hasArrived {
-            found.append(AppAlert(title: "Arrived", body: "\(new.name) has reached \(new.toStation).", date: now))
+            found.append(AppAlert(title: String(localized: "Arrived"), body: String(localized: "\(new.name) has reached \(new.toStation)."), date: now))
         }
         guard !found.isEmpty else { return }
         ownAlerts = Array((found + ownAlerts).prefix(40))
@@ -791,7 +791,7 @@ final class AppStore {
     func find(pnr text: String) async throws -> PendingTrip {
         let digits = text.filter(\.isNumber)
         guard digits.count == 10 else {
-            throw APIError(kind: .badRequest, message: "A PNR has 10 digits.")
+            throw APIError(kind: .badRequest, message: String(localized: "A PNR has 10 digits."))
         }
         let api = api()
         let booking = try await api.pnr(digits)
@@ -809,11 +809,11 @@ final class AppStore {
             guard let other = try? await api.train(number: booking.trainNumber),
                   TripBuilder.run(other, leaves: boarding, on: booking.date) else {
                 let day = IST.date(isoDay: booking.date).map(IST.shortDate) ?? booking.date
-                throw APIError(kind: error.kind, message: "The booking was found, but Trainy has no running details for train \(booking.trainNumber) on \(day) yet. Try again later.")
+                throw APIError(kind: error.kind, message: String(localized: "The booking was found, but Trainy has no running details for train \(booking.trainNumber) on \(day) yet. Try again later."))
             }
             train = other
         } catch {
-            throw APIError(kind: .upstreamUnavailable, message: "The booking was found, but the train's schedule could not be loaded. Try again.")
+            throw APIError(kind: .upstreamUnavailable, message: String(localized: "The booking was found, but the train's schedule could not be loaded. Try again."))
         }
         return PendingTrip(
             trip: TripBuilder.trip(train: train, pnr: booking, now: Date()),
@@ -829,7 +829,7 @@ final class AppStore {
     func find(train number: String, date: Date?) async throws -> PendingTrip {
         let digits = number.filter(\.isNumber)
         guard digits.count == 5 else {
-            throw APIError(kind: .badRequest, message: "A train number has 5 digits.")
+            throw APIError(kind: .badRequest, message: String(localized: "A train number has 5 digits."))
         }
         let train = try await api().train(number: digits, date: date.map(IST.isoDay))
         return PendingTrip(
@@ -903,7 +903,7 @@ final class AppStore {
     func board(station code: String, arrivals: Bool) async -> Loaded<[BoardRow]> {
         do {
             let rows = TripBuilder.board(try await api().board(station: code, arrivals: arrivals), arrivals: arrivals)
-            return Loaded(value: rows, message: rows.isEmpty ? "No trains in the next 4 hours." : nil)
+            return Loaded(value: rows, message: rows.isEmpty ? String(localized: "No trains in the next 4 hours.") : nil)
         } catch {
             return Loaded(value: [], message: Self.describe(error))
         }
@@ -912,7 +912,7 @@ final class AppStore {
     func trainsBetween(from: String, to: String, date: Date) async -> Loaded<[TrainResult]> {
         do {
             let list = TripBuilder.results(try await api().trainsBetween(from: from, to: to, date: IST.isoDay(date)))
-            return Loaded(value: list, message: list.isEmpty ? "No direct trains found for that day." : nil)
+            return Loaded(value: list, message: list.isEmpty ? String(localized: "No direct trains found for that day.") : nil)
         } catch {
             return Loaded(value: [], message: Self.describe(error))
         }
@@ -948,14 +948,14 @@ final class AppStore {
     /// Follows a friend's trip from the 6-letter code they sent.
     func addFriend(code text: String) async throws -> String {
         guard isSignedIn else {
-            throw APIError(kind: .unauthorized, message: "Sign in with Apple to add friends.")
+            throw APIError(kind: .unauthorized, message: String(localized: "Sign in with Apple to add friends."))
         }
         let code = text.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         guard code.count == 6 else {
-            throw APIError(kind: .badRequest, message: "A share code has 6 characters.")
+            throw APIError(kind: .badRequest, message: String(localized: "A share code has 6 characters."))
         }
         if code == myShare?.code {
-            throw APIError(kind: .badRequest, message: "That's your own code. Send it to a friend instead.")
+            throw APIError(kind: .badRequest, message: String(localized: "That's your own code. Send it to a friend instead."))
         }
         let api = api()
         let share = try await api.share(code: code, viewerCode: myShare?.code, viewerKey: myShare?.key)
@@ -1145,11 +1145,11 @@ final class AppStore {
         // A code is tied to the account, as friends are: one made signed out
         // can't add back the friends who enter it, and is lost on a new phone.
         guard isSignedIn else {
-            throw APIError(kind: .unauthorized, message: "Sign in with Apple to get your share code.")
+            throw APIError(kind: .unauthorized, message: String(localized: "Sign in with Apple to get your share code."))
         }
         let request = shareRequest
         guard !request.name.isEmpty else {
-            throw APIError(kind: .badRequest, message: "Add your name first, so friends know whose trains these are.")
+            throw APIError(kind: .badRequest, message: String(localized: "Add your name first, so friends know whose trains these are."))
         }
         let api = api()
         let created = try await api.createShare(request)
@@ -1203,7 +1203,7 @@ final class AppStore {
     /// the account's: nothing on either side is lost.
     func signIn(with credential: ASAuthorizationAppleIDCredential) async throws {
         guard let tokenData = credential.identityToken, let identityToken = String(data: tokenData, encoding: .utf8) else {
-            throw APIError(kind: .unauthorized, message: "Sign in with Apple did not finish. Please try again.")
+            throw APIError(kind: .unauthorized, message: String(localized: "Sign in with Apple did not finish. Please try again."))
         }
         let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
         let api = api()
@@ -1216,7 +1216,7 @@ final class AppStore {
             remote = try await api.syncedData(token: created.token)
         } catch {
             try? await api.signOut(token: created.token)
-            throw APIError(kind: .offline, message: "Signed in, but your backup could not be loaded. Check your connection and try again.")
+            throw APIError(kind: .offline, message: String(localized: "Signed in, but your backup could not be loaded. Check your connection and try again."))
         }
         session = AccountSession(token: created.token, accountID: created.account.id, appleUserID: credential.user)
         accountNotice = nil
@@ -1279,7 +1279,7 @@ final class AppStore {
     private func sessionExpired(token: String) {
         guard !endingSession, session?.token == token else { return }
         endSession()
-        accountNotice = "You were signed out. Sign in again to keep your trains backed up."
+        accountNotice = String(localized: "You were signed out. Sign in again to keep your trains backed up.")
     }
 
     /// Once a launch: a sign-in revoked in Settings (or the Apple ID gone) signs the app out.
@@ -1466,6 +1466,6 @@ final class AppStore {
     }
 
     static func describe(_ error: Error) -> String {
-        (error as? APIError)?.message ?? "Something went wrong. Try again."
+        (error as? APIError)?.message ?? String(localized: "Something went wrong. Try again.")
     }
 }
