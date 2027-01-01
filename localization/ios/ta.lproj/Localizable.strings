@@ -423,6 +423,8 @@
 	<string>என் ரயில்களில் வரவிருக்கும் ஒவ்வொரு ரயிலையும் உங்கள் கேலெண்டரில் சேர்க்கும், Trainy-க்குத் தெரிந்தால் PNR, கோச்சுடன்.</string>
 	<key>Aerial</key>
 	<string>மேலிருந்து</string>
+	<key>After an update, Trainy shows what changed the first time you open it.</key>
+	<string>அப்டேட்டுக்குப் பிறகு முதல் முறை திறக்கும்போது என்ன மாறியது என்பதை Trainy காட்டும்.</string>
 	<key>Alarms and alerts are kept while trains load, and bigger text fits better.</key>
 	<string>ரயில்கள் லோட் ஆகும்போதும் அலாரங்கள், அலர்ட்கள் அப்படியே இருக்கும், பெரிய எழுத்தும் சரியாகப் பொருந்தும்.</string>
 	<key>Alarms are off</key>
@@ -449,6 +451,8 @@
 	<string>ஏற்கெனவே என் ரயில்களில் உள்ளது</string>
 	<key>Already in your Passport</key>
 	<string>ஏற்கெனவே உங்கள் பாஸ்போர்ட்டில் உள்ளது</string>
+	<key>Also in %@</key>
+	<string>%@ இலும்</string>
 	<key>An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode and moves if the train runs late.</key>
 	<string>இரவு ரயில்களில் உங்கள் ஸ்டேஷனுக்கு 45 நிமிடம் முன் ஒரு அலாரம். சைலன்ட் மோடிலும் ஒலிக்கும், ரயில் தாமதமானால் அலாரமும் தள்ளிப்போகும்.</string>
 	<key>An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode, and moves with delays each time Trainy refreshes your train.</key>
@@ -2167,6 +2171,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>நீங்கள் பின்தொடரும் ரயில்கள் வந்து சேர்ந்ததும் இங்கே வரும்.</string>
 	<key>Trains, classes and berths</key>
 	<string>ரயில்கள், வகுப்புகள், பெர்த்கள்</string>
+	<key>Trainy %@</key>
+	<string>Trainy %@</string>
 	<key>Trainy %@ · Times are Indian Standard Time.</key>
 	<string>Trainy %@ · நேரம் இந்திய நேரம் (IST).</string>
 	<key>Trainy Friends</key>
@@ -2189,6 +2195,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>Trainy இப்போது உங்கள் மொழியில்</string>
 	<key>Trainy is built by one person. A coffee keeps the trains running.</key>
 	<string>Trainy-ஐ ஒருவர் மட்டுமே உருவாக்குகிறார். ஒரு காபி ரயில்களை ஓட வைக்கும்.</string>
+	<key>Trainy is free with no ads. If it helps your journeys, you can buy me a coffee from Settings.</key>
+	<string>Trainy இலவசம், விளம்பரங்கள் இல்லை. உங்கள் பயணங்களுக்கு உதவினால், அமைப்புகளில் இருந்து எனக்கு ஒரு காபி வாங்கித் தரலாம்.</string>
 	<key>Trainy is not affiliated with Indian Railways or IRCTC.</key>
 	<string>Trainy-க்கும் இந்திய ரயில்வே அல்லது IRCTC-க்கும் தொடர்பு இல்லை.</string>
 	<key>Trainy reads the live boards of India's busiest stations through the day, so this fills in soon. Try Today, or another region.</key>
@@ -2319,6 +2327,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>விரைவில் புறப்படுபவையும் வருபவையும்</string>
 	<key>What's New</key>
 	<string>புதியவை</string>
+	<key>What's new after each update</key>
+	<string>ஒவ்வொரு அப்டேட்டுக்குப் பிறகும் புதியவை</string>
 	<key>When</key>
 	<string>எப்போது</string>
 	<key>When You Pass</key>

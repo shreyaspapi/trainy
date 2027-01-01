@@ -196,6 +196,7 @@
     <string name="t_added_to_your_passport_a2388fac" formatted="false">तुमच्या प्रवास डायरीत जोडला</string>
     <string name="t_adding_your_pnr_to_a_train_alrea_8271405d" formatted="false">माझ्या ट्रेन्समध्ये आधीच असलेल्या ट्रेनला PNR जोडल्यास आता तुमचे बुकिंग, कोच आणि सीट सेव्ह होतात.</string>
     <string name="t_adds_each_upcoming_train_in_my_t_a850f0dd" formatted="false">माझ्या ट्रेन्समधील प्रत्येक पुढची ट्रेन तुमच्या कॅलेंडरमध्ये जोडते, Trainy ला माहीत असल्यास PNR आणि कोचसह.</string>
+    <string name="t_after_an_update_trainy_shows_wha_87dcdf9d" formatted="false">अपडेटनंतर पहिल्यांदा उघडल्यावर Trainy काय बदलले ते दाखवते.</string>
     <string name="t_alarms_are_off_a2643fba" formatted="false">अलार्म बंद आहेत</string>
     <string name="t_alarms_survive_a_restart_b690832e" formatted="false">रीस्टार्टनंतरही अलार्म टिकतात</string>
     <string name="t_alerts_d0efe0b2" formatted="false">अलर्ट</string>
@@ -210,6 +211,7 @@
     <string name="t_along_the_way_2fe26134" formatted="false">प्रवासादरम्यान</string>
     <string name="t_already_in_my_trains_00ee8074" formatted="false">आधीच माझ्या ट्रेन्समध्ये आहे</string>
     <string name="t_already_in_your_passport_fb719b04" formatted="false">आधीच तुमच्या प्रवास डायरीत आहे</string>
+    <string name="t_also_in_fe756b78" formatted="false">%@ मध्येही</string>
     <string name="t_an_alarm_45_minutes_before_your_594aef28" formatted="false">रात्रीच्या ट्रेनमध्ये तुमच्या स्टेशनच्या 45 मिनिटे आधी अलार्म. सायलेंटवरही वाजतो आणि ट्रेन उशिरा असल्यास वेळ पुढे सरकते.</string>
     <string name="t_an_alarm_before_your_stop_so_you_c03f2720" formatted="false">तुमच्या स्टेशनआधी अलार्म, म्हणजे झोपेत स्टेशन चुकणार नाही.</string>
     <string name="t_any_day_with_live_status_814d34c6" formatted="false">कोणताही दिवस, लाइव्ह स्टेटससह</string>
@@ -949,6 +951,7 @@
     <string name="t_trains_you_follow_move_here_once_9de587db" formatted="false">तुम्ही फॉलो करत असलेल्या ट्रेन पोहोचल्यावर इथे येतात, त्या किती उशिरा धावल्या त्यासह.</string>
     <string name="t_trains_you_follow_move_here_once_7a0e439f" formatted="false">तुम्ही फॉलो करत असलेल्या ट्रेन पोहोचल्यावर इथे येतात.</string>
     <string name="t_trains_classes_and_berths_a76657b0" formatted="false">ट्रेन, क्लास आणि बर्थ</string>
+    <string name="t_trainy_9cf33979" formatted="false">Trainy %@</string>
     <string name="t_trainy_imes_are_indian_standard_2e9ce697" formatted="false">Trainy %@ · वेळ भारतीय प्रमाण वेळेनुसार.</string>
     <string name="t_trainy_passport_dc1777d2" formatted="false">Trainy प्रवास डायरी</string>
     <string name="t_trainy_passport_rips_n_trains_ta_5b9fc99a" formatted="false">Trainy प्रवास डायरी, %@: %@ प्रवास, %@, ट्रेनमध्ये %@, %@ स्टेशन, %@ राज्ये</string>
@@ -958,6 +961,7 @@
     <string name="t_trainy_friends_0a528b64" formatted="false">Trainy मित्र</string>
     <string name="t_trainy_in_your_language_2d5871e6" formatted="false">Trainy आता तुमच्या भाषेत</string>
     <string name="t_trainy_is_built_by_one_person_a_71e10a88" formatted="false">Trainy एकाच व्यक्तीने बनवले आहे. एक कॉफी ट्रेन धावत ठेवते.</string>
+    <string name="t_trainy_is_free_with_no_ads_if_it_2b5e01a2" formatted="false">Trainy मोफत आहे आणि त्यात जाहिराती नाहीत. तुमच्या प्रवासात उपयोगी पडत असेल, तर सेटिंग्जमधून मला एक कॉफी पाजू शकता.</string>
     <string name="t_trainy_is_not_affiliated_with_in_1ec77c27" formatted="false">Trainy चा भारतीय रेल्वे किंवा IRCTC शी कोणताही संबंध नाही.</string>
     <string name="t_trainy_only_adds_events_it_never_dcc15f8b" formatted="false">Trainy फक्त इव्हेंट जोडते; तुमच्या कॅलेंडरमध्ये काय आहे ते कधीच वाचत नाही. हे बंद केल्यास आधी जोडलेले इव्हेंट तसेच राहतात; ते तुमच्या कॅलेंडरमध्ये डिलीट करा.</string>
     <string name="t_trainy_reads_the_live_boards_of_601f58fd" formatted="false">Trainy दिवसभर भारतातील सर्वात गर्दीच्या स्टेशनचे लाइव्ह बोर्ड वाचते, त्यामुळे हे लवकरच भरेल. आज किंवा दुसरा विभाग वापरून पाहा.</string>
@@ -1023,6 +1027,7 @@
     <string name="t_what_leaves_and_arrives_soon_e15b67a7" formatted="false">लवकरच सुटणाऱ्या आणि येणाऱ्या ट्रेन</string>
     <string name="t_what_s_new_a2efe202" formatted="false">नवीन काय</string>
     <string name="t_what_s_new_4d8dc5fe" formatted="false">नवीन काय</string>
+    <string name="t_what_s_new_after_each_update_be6dd985" formatted="false">प्रत्येक अपडेटनंतर नवीन काय</string>
     <string name="t_when_you_pass_1a03ba91" formatted="false">तुम्ही जाल तेव्हा</string>
     <string name="t_when_a_journey_is_already_over_t_861ddae0" formatted="false">प्रवास आधीच संपला असल्यास बटणावर माझ्या ट्रेन्समध्ये जोडा ऐवजी प्रवास डायरीत जोडा असे दिसते.</string>
     <string name="t_when_a_platform_changes_a_train_cffc9aee" formatted="false">प्लॅटफॉर्म बदलल्यावर, ट्रेन उशिरा असल्यावर, चार्ट तयार झाल्यावर किंवा तुम्ही पोहोचल्यावर ते इथे दिसते.</string>

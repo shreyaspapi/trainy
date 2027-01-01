@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Call
@@ -67,6 +68,8 @@ import app.trainy.ui.components.SettingsFootnote
 import app.trainy.ui.components.SettingsGroup
 import app.trainy.ui.components.SettingsRow
 import app.trainy.ui.components.SettingsSectionLabel
+import app.trainy.ui.components.SheetHeader
+import app.trainy.ui.components.TrainySheet
 import app.trainy.ui.components.TrainyCard
 import app.trainy.ui.theme.TrainyColors
 import app.trainy.core.tr
@@ -226,46 +229,105 @@ fun CoffeeCard(modifier: Modifier = Modifier) {
 
 // MARK: What's New
 
-private class NewItem(val icon: ImageVector, val title: String, val detail: String)
+internal class NewItem(val icon: ImageVector, val title: String, val detail: String)
+internal class NewRelease(val version: String, val items: List<NewItem>)
 
-private val newItems get() = listOf(
-    NewItem(Icons.Rounded.Translate, tr("Trainy in your language"), tr("Use Trainy in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese or Urdu. Alerts come in your language too.")),
-    NewItem(Icons.Rounded.ConfirmationNumber, tr("PNR on a train you follow"), tr("Adding your PNR to a train already in My Trains now saves your booking, coach and seat.")),
-    NewItem(Icons.Rounded.CardGiftcard, tr("Free for everyone"), tr("Every feature, including platform and coach alerts and Live Updates, is now free. No purchases, no ads.")),
-    NewItem(Icons.Rounded.NotificationsActive, tr("Live Update from the train page"), tr("Start or stop a train's live notification right from its page.")),
-    NewItem(Icons.Rounded.Alarm, tr("Alarms survive a restart"), tr("Wake-up alarms are set again after your phone restarts or the app updates.")),
-    NewItem(Icons.Rounded.Settings, tr("Settings from your profile"), tr("Open Settings from your profile, and your alerts from My Trains.")),
-    NewItem(Icons.Rounded.Group, tr("Friends are free"), tr("Anyone signed in can add friends.")),
-    NewItem(Icons.Rounded.SwapHoriz, tr("Friends both ways"), tr("Add a friend's code and you're friends with each other.")),
-    NewItem(Icons.AutoMirrored.Rounded.MenuBook, tr("Friends' Passports"), tr("See where your friends have travelled.")),
-    NewItem(Icons.Rounded.NotificationsActive, tr("Manage friends"), tr("Remove friends and choose alerts for each one.")),
-    NewItem(Icons.Rounded.WbSunny, tr("Weather at both ends"), tr("Good to Know shows the weather where you leave and arrive.")),
-    NewItem(Icons.Rounded.Settings, tr("Settings"), tr("Everything in one place, with help and ways to reach us.")),
-    NewItem(Icons.Rounded.CalendarMonth, tr("Calendar Sync"), tr("Your upcoming trains in your calendar.")),
-    NewItem(Icons.Rounded.ConfirmationNumber, tr("Add from a Ticket"), tr("Paste an IRCTC SMS or email to add its trains.")),
-    NewItem(Icons.Rounded.Schedule, tr("Units and Time"), tr("12 or 24-hour times, kilometres or miles.")),
-    NewItem(Icons.Rounded.Alarm, tr("Wake-up alarm"), tr("An alarm before your stop, so you don't sleep past it.")),
-    NewItem(Icons.Rounded.TableRows, tr("Stations delay board"), tr("How late trains are running at a station.")),
-    NewItem(Icons.Rounded.Coffee, tr("Contact and Buy Me a Coffee"), tr("Write, call or send a coffee to the person who builds Trainy.")),
-)
+/**
+ * The release notes, newest first: the What's New page lists them all, and
+ * the sheet after an update shows the ones the user hasn't seen.
+ */
+object WhatsNew {
+    /** A getter, so the text follows the app's language. */
+    internal val releases get() = listOf(
+        NewRelease("1.1.6", listOf(
+            NewItem(Icons.Rounded.AutoAwesome, tr("What's new after each update"), tr("After an update, Trainy shows what changed the first time you open it.")),
+            NewItem(Icons.Rounded.Coffee, tr("Buy Me a Coffee"), tr("Trainy is free with no ads. If it helps your journeys, you can buy me a coffee from Settings.")),
+        )),
+        NewRelease("1.1.5", listOf(
+            NewItem(Icons.Rounded.Translate, tr("Trainy in your language"), tr("Use Trainy in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese or Urdu. Alerts come in your language too.")),
+        )),
+        NewRelease("1.1.4", listOf(
+            NewItem(Icons.Rounded.ConfirmationNumber, tr("PNR on a train you follow"), tr("Adding your PNR to a train already in My Trains now saves your booking, coach and seat.")),
+        )),
+        NewRelease("1.1.3", listOf(
+            NewItem(Icons.Rounded.CardGiftcard, tr("Free for everyone"), tr("Every feature, including platform and coach alerts and Live Updates, is now free. No purchases, no ads.")),
+            NewItem(Icons.Rounded.NotificationsActive, tr("Live Update from the train page"), tr("Start or stop a train's live notification right from its page.")),
+            NewItem(Icons.Rounded.Alarm, tr("Alarms survive a restart"), tr("Wake-up alarms are set again after your phone restarts or the app updates.")),
+            NewItem(Icons.Rounded.Settings, tr("Settings from your profile"), tr("Open Settings from your profile, and your alerts from My Trains.")),
+            NewItem(Icons.Rounded.Group, tr("Friends are free"), tr("Anyone signed in can add friends.")),
+            NewItem(Icons.Rounded.SwapHoriz, tr("Friends both ways"), tr("Add a friend's code and you're friends with each other.")),
+            NewItem(Icons.AutoMirrored.Rounded.MenuBook, tr("Friends' Passports"), tr("See where your friends have travelled.")),
+            NewItem(Icons.Rounded.NotificationsActive, tr("Manage friends"), tr("Remove friends and choose alerts for each one.")),
+            NewItem(Icons.Rounded.WbSunny, tr("Weather at both ends"), tr("Good to Know shows the weather where you leave and arrive.")),
+            NewItem(Icons.Rounded.Settings, tr("Settings"), tr("Everything in one place, with help and ways to reach us.")),
+            NewItem(Icons.Rounded.CalendarMonth, tr("Calendar Sync"), tr("Your upcoming trains in your calendar.")),
+            NewItem(Icons.Rounded.ConfirmationNumber, tr("Add from a Ticket"), tr("Paste an IRCTC SMS or email to add its trains.")),
+            NewItem(Icons.Rounded.Schedule, tr("Units and Time"), tr("12 or 24-hour times, kilometres or miles.")),
+            NewItem(Icons.Rounded.Alarm, tr("Wake-up alarm"), tr("An alarm before your stop, so you don't sleep past it.")),
+            NewItem(Icons.Rounded.TableRows, tr("Stations delay board"), tr("How late trains are running at a station.")),
+            NewItem(Icons.Rounded.Coffee, tr("Contact and Buy Me a Coffee"), tr("Write, call or send a coffee to the person who builds Trainy.")),
+        )),
+    )
+
+    /** The release these notes are for; the sheet only shows when it matches the installed app. */
+    val latest: String get() = releases.first().version
+
+    /** Releases newer than [seen]; with nothing seen (an update from before the sheet existed), the two newest. */
+    internal fun unseen(seen: String): List<NewRelease> =
+        if (seen.isEmpty()) releases.take(2) else releases.filter { isNewer(it.version, seen) }.take(3)
+
+    /** `1.1.10` is newer than `1.1.9`. */
+    fun isNewer(version: String, other: String): Boolean {
+        val a = version.split(".").map { it.toIntOrNull() ?: 0 }
+        val b = other.split(".").map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }
+            val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
+}
 
 @Composable
-fun WhatsNewPage() {
-    SettingsPage(intro = tr("Version %@", AppVersion.version)) {
-        TrainyCard(shape = cardShape) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                for (item in newItems) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Icon(item.icon, null, tint = TrainyColors.Yellow, modifier = Modifier.padding(top = 2.dp).size(22.dp))
-                        Spacer(Modifier.width(14.dp))
-                        Column {
-                            Text(item.title, style = MaterialTheme.typography.titleMedium)
-                            Text(item.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+private fun WhatsNewItems(items: List<NewItem>) {
+    TrainyCard(shape = cardShape) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            for (item in items) {
+                Row(verticalAlignment = Alignment.Top, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                    Icon(item.icon, null, tint = TrainyColors.Yellow, modifier = Modifier.padding(top = 2.dp).size(22.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text(item.title, style = MaterialTheme.typography.titleMedium)
+                        Text(item.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+fun WhatsNewPage() {
+    SettingsPage(intro = tr("Version %@", WhatsNew.latest)) {
+        WhatsNew.releases.forEachIndexed { index, release ->
+            if (index > 0) SettingsSectionLabel(tr("Version %@", release.version), Modifier.padding(top = 8.dp))
+            WhatsNewItems(release.items)
+        }
+    }
+}
+
+/** Shown once after an update: what changed, and the coffee card. */
+@Composable
+internal fun WhatsNewSheet(releases: List<NewRelease>, onDismiss: () -> Unit) {
+    TrainySheet(onDismiss = onDismiss) { close ->
+        SheetHeader(title = tr("What's New"), subtitle = tr("Trainy %@", WhatsNew.latest), onClose = close)
+        releases.forEachIndexed { index, release ->
+            if (index > 0) SettingsSectionLabel(tr("Also in %@", release.version), Modifier.padding(top = 8.dp))
+            WhatsNewItems(release.items)
+        }
+        CoffeeCard(Modifier.padding(top = 16.dp))
+        PrimaryButton(onClick = close, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(tr("Continue")) }
     }
 }
 

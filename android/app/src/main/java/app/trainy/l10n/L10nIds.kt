@@ -5,7 +5,7 @@ import app.trainy.R
 
 /** The string resource for each English key that [app.trainy.core.tr] looks up. */
 internal object L10nIds {
-    private val ids = HashMap<String, Int>(1476)
+    private val ids = HashMap<String, Int>(1483)
 
     init {
         part0()
@@ -208,6 +208,7 @@ internal object L10nIds {
         ids["Added to your Passport"] = R.string.t_added_to_your_passport_a2388fac
         ids["Adding your PNR to a train already in My Trains now saves your booking, coach and seat."] = R.string.t_adding_your_pnr_to_a_train_alrea_8271405d
         ids["Adds each upcoming train in My Trains to your calendar, with the PNR and coach when Trainy knows them."] = R.string.t_adds_each_upcoming_train_in_my_t_a850f0dd
+        ids["After an update, Trainy shows what changed the first time you open it."] = R.string.t_after_an_update_trainy_shows_wha_87dcdf9d
         ids["Alarms are off"] = R.string.t_alarms_are_off_a2643fba
         ids["Alarms survive a restart"] = R.string.t_alarms_survive_a_restart_b690832e
         ids["Alerts"] = R.string.t_alerts_d0efe0b2
@@ -222,6 +223,7 @@ internal object L10nIds {
         ids["Along the way"] = R.string.t_along_the_way_2fe26134
         ids["Already in My Trains"] = R.string.t_already_in_my_trains_00ee8074
         ids["Already in your Passport"] = R.string.t_already_in_your_passport_fb719b04
+        ids["Also in %@"] = R.string.t_also_in_fe756b78
         ids["An alarm 45 minutes before your stop on overnight trains. It rings even on silent and moves if the train runs late."] = R.string.t_an_alarm_45_minutes_before_your_594aef28
         ids["An alarm before your stop, so you don't sleep past it."] = R.string.t_an_alarm_before_your_stop_so_you_c03f2720
         ids["Any day, with live status"] = R.string.t_any_day_with_live_status_814d34c6
@@ -315,11 +317,11 @@ internal object L10nIds {
         ids["Choose when"] = R.string.t_choose_when_79ba3812
         ids["Choose who can open your Passport."] = R.string.t_choose_who_can_open_your_passpor_6775007f
         ids["Choose who sees your trains, set alerts for each friend and open their Passport."] = R.string.t_choose_who_sees_your_trains_set_ec5ed977
-        ids["Class"] = R.string.t_class_41ff354b
-        ids["Class and berth"] = R.string.t_class_and_berth_50e71e8c
     }
 
     private fun part1() {
+        ids["Class"] = R.string.t_class_41ff354b
+        ids["Class and berth"] = R.string.t_class_and_berth_50e71e8c
         ids["Clear"] = R.string.t_clear_719ea396
         ids["Close"] = R.string.t_close_bbfa773e
         ids["Close search"] = R.string.t_close_search_0906f923
@@ -618,11 +620,11 @@ internal object L10nIds {
         ids["My punctuality"] = R.string.t_my_punctuality_8c87e66b
         ids["My trains"] = R.string.t_my_trains_9ff497fb
         ids["My trains ran %@ late in total (%@). Tracked with Trainy."] = R.string.t_my_trains_ran_ate_in_total_racke_e9c7f58d
-        ids["NEXT TRIP"] = R.string.t_next_trip_528f039e
-        ids["NOTHING LOST TO DELAYS YET"] = R.string.t_nothing_lost_to_delays_yet_25f5ea4a
     }
 
     private fun part2() {
+        ids["NEXT TRIP"] = R.string.t_next_trip_528f039e
+        ids["NOTHING LOST TO DELAYS YET"] = R.string.t_nothing_lost_to_delays_yet_25f5ea4a
         ids["Name"] = R.string.t_name_709a2322
         ids["New trains you add show up for %@ too."] = R.string.t_new_trains_you_add_show_up_for_o_f25756ba
         ids["Next %@"] = R.string.t_next_9ffa1f24
@@ -921,11 +923,11 @@ internal object L10nIds {
         ids["Then open Friends, tap Add Friend and enter my code %@."] = R.string.t_then_open_friends_tap_add_friend_2f88b349
         ids["There's no calendar to add to. Add an account with a calendar in the Calendar app."] = R.string.t_there_s_no_calendar_to_add_to_ad_45380b9f
         ids["Third AC"] = R.string.t_third_ac_702fb91f
-        ids["This friend is no longer on your list."] = R.string.t_this_friend_is_no_longer_on_your_6167ac23
-        ids["This train couldn't be added. Try again."] = R.string.t_this_train_couldn_t_be_added_try_eb110fa1
     }
 
     private fun part3() {
+        ids["This friend is no longer on your list."] = R.string.t_this_friend_is_no_longer_on_your_6167ac23
+        ids["This train couldn't be added. Try again."] = R.string.t_this_train_couldn_t_be_added_try_eb110fa1
         ids["This train is not running"] = R.string.t_this_train_is_not_running_67a6e3bd
         ids["This train is usually on time"] = R.string.t_this_train_is_usually_on_time_09358c39
         ids["Thu"] = R.string.t_thu_3593ccd9
@@ -970,6 +972,7 @@ internal object L10nIds {
         ids["Trains you follow move here once they arrive, with how late they ran."] = R.string.t_trains_you_follow_move_here_once_9de587db
         ids["Trains you follow move here once they arrive."] = R.string.t_trains_you_follow_move_here_once_7a0e439f
         ids["Trains, classes and berths"] = R.string.t_trains_classes_and_berths_a76657b0
+        ids["Trainy %@"] = R.string.t_trainy_9cf33979
         ids["Trainy %@ · Times are Indian Standard Time."] = R.string.t_trainy_imes_are_indian_standard_2e9ce697
         ids["Trainy Passport"] = R.string.t_trainy_passport_dc1777d2
         ids["Trainy Passport, %@: %@ trips, %@, %@ on trains, %@ stations, %@ states"] = R.string.t_trainy_passport_rips_n_trains_ta_5b9fc99a
@@ -979,6 +982,7 @@ internal object L10nIds {
         ids["Trainy friends"] = R.string.t_trainy_friends_0a528b64
         ids["Trainy in your language"] = R.string.t_trainy_in_your_language_2d5871e6
         ids["Trainy is built by one person. A coffee keeps the trains running."] = R.string.t_trainy_is_built_by_one_person_a_71e10a88
+        ids["Trainy is free with no ads. If it helps your journeys, you can buy me a coffee from Settings."] = R.string.t_trainy_is_free_with_no_ads_if_it_2b5e01a2
         ids["Trainy is not affiliated with Indian Railways or IRCTC."] = R.string.t_trainy_is_not_affiliated_with_in_1ec77c27
         ids["Trainy only adds events; it never reads what's in your calendar. Events already added stay if you turn this off; delete them in your calendar."] = R.string.t_trainy_only_adds_events_it_never_dcc15f8b
         ids["Trainy reads the live boards of India's busiest stations through the day, so this fills in soon. Try Today, or another region."] = R.string.t_trainy_reads_the_live_boards_of_601f58fd
@@ -1044,6 +1048,7 @@ internal object L10nIds {
         ids["What leaves and arrives soon"] = R.string.t_what_leaves_and_arrives_soon_e15b67a7
         ids["What's New"] = R.string.t_what_s_new_a2efe202
         ids["What's new"] = R.string.t_what_s_new_4d8dc5fe
+        ids["What's new after each update"] = R.string.t_what_s_new_after_each_update_be6dd985
         ids["When You Pass"] = R.string.t_when_you_pass_1a03ba91
         ids["When a journey is already over, the button says Add to Passport instead of Add to My Trains."] = R.string.t_when_a_journey_is_already_over_t_861ddae0
         ids["When a platform changes, a train runs late, a chart is prepared or you arrive, it is listed here."] = R.string.t_when_a_platform_changes_a_train_cffc9aee

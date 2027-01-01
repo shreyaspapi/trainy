@@ -196,6 +196,7 @@
     <string name="t_added_to_your_passport_a2388fac" formatted="false">آپ کے سفرنامے میں شامل ہو گیا</string>
     <string name="t_adding_your_pnr_to_a_train_alrea_8271405d" formatted="false">میری ٹرینیں میں پہلے سے موجود ٹرین میں PNR شامل کرنے پر اب آپ کی بکنگ، کوچ اور سیٹ محفوظ ہو جاتی ہے۔</string>
     <string name="t_adds_each_upcoming_train_in_my_t_a850f0dd" formatted="false">میری ٹرینیں کی ہر آنے والی ٹرین آپ کے کیلنڈر میں شامل کرتا ہے، اور اگر Trainy کو معلوم ہو تو PNR اور کوچ بھی۔</string>
+    <string name="t_after_an_update_trainy_shows_wha_87dcdf9d" formatted="false">اپڈیٹ کے بعد پہلی بار کھولنے پر Trainy بتاتا ہے کہ کیا بدلا۔</string>
     <string name="t_alarms_are_off_a2643fba" formatted="false">الارم بند ہیں</string>
     <string name="t_alarms_survive_a_restart_b690832e" formatted="false">ری اسٹارٹ کے بعد بھی الارم برقرار</string>
     <string name="t_alerts_d0efe0b2" formatted="false">الرٹس</string>
@@ -210,6 +211,7 @@
     <string name="t_along_the_way_2fe26134" formatted="false">راستے میں</string>
     <string name="t_already_in_my_trains_00ee8074" formatted="false">پہلے سے میری ٹرینیں میں ہے</string>
     <string name="t_already_in_your_passport_fb719b04" formatted="false">پہلے سے آپ کے سفرنامے میں ہے</string>
+    <string name="t_also_in_fe756b78" formatted="false">%@ میں یہ بھی</string>
     <string name="t_an_alarm_45_minutes_before_your_594aef28" formatted="false">رات بھر کی ٹرینوں میں آپ کے اسٹاپ سے 45 منٹ پہلے الارم۔ یہ سائلنٹ پر بھی بجتا ہے اور ٹرین لیٹ ہو تو آگے کھسک جاتا ہے۔</string>
     <string name="t_an_alarm_before_your_stop_so_you_c03f2720" formatted="false">آپ کے اسٹاپ سے پہلے الارم، تاکہ آپ سوتے نہ رہ جائیں۔</string>
     <string name="t_any_day_with_live_status_814d34c6" formatted="false">کسی بھی دن، لائیو اسٹیٹس کے ساتھ</string>
@@ -949,6 +951,7 @@
     <string name="t_trains_you_follow_move_here_once_9de587db" formatted="false">آپ کی فالو کی گئی ٹرینیں پہنچنے کے بعد یہاں آ جاتی ہیں، یہ بتاتے ہوئے کہ وہ کتنی لیٹ چلیں۔</string>
     <string name="t_trains_you_follow_move_here_once_7a0e439f" formatted="false">آپ کی فالو کی گئی ٹرینیں پہنچنے کے بعد یہاں آ جاتی ہیں۔</string>
     <string name="t_trains_classes_and_berths_a76657b0" formatted="false">ٹرینیں، کلاسیں اور برتھ</string>
+    <string name="t_trainy_9cf33979" formatted="false">Trainy %@</string>
     <string name="t_trainy_imes_are_indian_standard_2e9ce697" formatted="false">Trainy %@ · وقت انڈین اسٹینڈرڈ ٹائم ہے۔</string>
     <string name="t_trainy_passport_dc1777d2" formatted="false">Trainy سفرنامہ</string>
     <string name="t_trainy_passport_rips_n_trains_ta_5b9fc99a" formatted="false">Trainy سفرنامہ، %@: %@ سفر، %@، ٹرینوں میں %@، %@ اسٹیشن، %@ ریاستیں</string>
@@ -958,6 +961,7 @@
     <string name="t_trainy_friends_0a528b64" formatted="false">Trainy دوست</string>
     <string name="t_trainy_in_your_language_2d5871e6" formatted="false">Trainy اب آپ کی زبان میں</string>
     <string name="t_trainy_is_built_by_one_person_a_71e10a88" formatted="false">Trainy ایک شخص بناتا ہے۔ ایک کافی سے ٹرینیں چلتی رہتی ہیں۔</string>
+    <string name="t_trainy_is_free_with_no_ads_if_it_2b5e01a2" formatted="false">Trainy مفت ہے اور اس میں کوئی اشتہار نہیں۔ اگر یہ آپ کے سفر میں کام آتا ہے تو سیٹنگز سے مجھے ایک کافی پلا سکتے ہیں۔</string>
     <string name="t_trainy_is_not_affiliated_with_in_1ec77c27" formatted="false">Trainy کا انڈین ریلویز یا IRCTC سے کوئی تعلق نہیں۔</string>
     <string name="t_trainy_only_adds_events_it_never_dcc15f8b" formatted="false">Trainy صرف ایونٹس شامل کرتا ہے؛ وہ آپ کے کیلنڈر میں کچھ نہیں پڑھتا۔ اسے بند کرنے پر پہلے سے شامل ایونٹس رہیں گے؛ انہیں اپنے کیلنڈر میں ڈیلیٹ کریں۔</string>
     <string name="t_trainy_reads_the_live_boards_of_601f58fd" formatted="false">Trainy دن بھر ہندوستان کے سب سے مصروف اسٹیشنوں کے لائیو بورڈ پڑھتا ہے، اس لیے یہ جلد بھر جائے گا۔ آج آزمائیں، یا کوئی اور علاقہ۔</string>
@@ -1023,6 +1027,7 @@
     <string name="t_what_leaves_and_arrives_soon_e15b67a7" formatted="false">جلد روانہ ہونے اور پہنچنے والی</string>
     <string name="t_what_s_new_a2efe202" formatted="false">نیا کیا ہے</string>
     <string name="t_what_s_new_4d8dc5fe" formatted="false">نیا کیا ہے</string>
+    <string name="t_what_s_new_after_each_update_be6dd985" formatted="false">ہر اپڈیٹ کے بعد نیا کیا ہے</string>
     <string name="t_when_you_pass_1a03ba91" formatted="false">جب آپ گزریں</string>
     <string name="t_when_a_journey_is_already_over_t_861ddae0" formatted="false">جب سفر پہلے ہی ختم ہو چکا ہو تو بٹن پر میری ٹرینیں میں شامل کریں کی جگہ سفرنامے میں شامل کریں لکھا ہوتا ہے۔</string>
     <string name="t_when_a_platform_changes_a_train_cffc9aee" formatted="false">جب پلیٹ فارم بدلے، ٹرین لیٹ ہو، چارٹ تیار ہو یا آپ پہنچیں، وہ یہاں لکھا جاتا ہے۔</string>

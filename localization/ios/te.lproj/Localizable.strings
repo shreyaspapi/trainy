@@ -423,6 +423,8 @@
 	<string>నా రైళ్లలోని ప్రతి రాబోయే రైలును మీ క్యాలెండర్‌కు జోడిస్తుంది, Trainyకి తెలిస్తే PNR, కోచ్‌తో సహా.</string>
 	<key>Aerial</key>
 	<string>పై నుండి</string>
+	<key>After an update, Trainy shows what changed the first time you open it.</key>
+	<string>అప్‌డేట్ తర్వాత మొదటిసారి తెరిచినప్పుడు ఏం మారిందో Trainy చూపిస్తుంది.</string>
 	<key>Alarms and alerts are kept while trains load, and bigger text fits better.</key>
 	<string>రైళ్లు లోడ్ అవుతున్నప్పుడు అలారాలు, అలర్ట్‌లు అలాగే ఉంటాయి, పెద్ద అక్షరాలు కూడా బాగా సరిపోతాయి.</string>
 	<key>Alarms are off</key>
@@ -449,6 +451,8 @@
 	<string>ఇప్పటికే నా రైళ్లలో ఉంది</string>
 	<key>Already in your Passport</key>
 	<string>ఇప్పటికే మీ పాస్‌పోర్ట్‌లో ఉంది</string>
+	<key>Also in %@</key>
+	<string>%@లో కూడా</string>
 	<key>An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode and moves if the train runs late.</key>
 	<string>రాత్రి రైళ్లలో మీ స్టాప్‌కు 45 నిమిషాల ముందు అలారం. సైలెంట్ మోడ్‌లో ఉన్నా మోగుతుంది, రైలు ఆలస్యమైతే సమయం మారుతుంది.</string>
 	<key>An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode, and moves with delays each time Trainy refreshes your train.</key>
@@ -2167,6 +2171,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>మీరు ఫాలో చేసే రైళ్లు చేరాక ఇక్కడికి వస్తాయి.</string>
 	<key>Trains, classes and berths</key>
 	<string>రైళ్లు, క్లాసులు, బెర్త్‌లు</string>
+	<key>Trainy %@</key>
+	<string>Trainy %@</string>
 	<key>Trainy %@ · Times are Indian Standard Time.</key>
 	<string>Trainy %@ · సమయాలు భారత ప్రామాణిక సమయంలో ఉంటాయి.</string>
 	<key>Trainy Friends</key>
@@ -2189,6 +2195,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>Trainy ఇప్పుడు మీ భాషలో</string>
 	<key>Trainy is built by one person. A coffee keeps the trains running.</key>
 	<string>Trainyని ఒక్కరే తయారు చేస్తున్నారు. ఒక కాఫీ రైళ్లను నడిపిస్తూ ఉంటుంది.</string>
+	<key>Trainy is free with no ads. If it helps your journeys, you can buy me a coffee from Settings.</key>
+	<string>Trainy ఉచితం, ప్రకటనలు లేవు. మీ ప్రయాణాలకు ఉపయోగపడితే, సెట్టింగ్‌ల నుండి నాకు ఒక కాఫీ ఇప్పించవచ్చు.</string>
 	<key>Trainy is not affiliated with Indian Railways or IRCTC.</key>
 	<string>Trainyకి భారతీయ రైల్వే లేదా IRCTCతో ఎలాంటి సంబంధం లేదు.</string>
 	<key>Trainy reads the live boards of India's busiest stations through the day, so this fills in soon. Try Today, or another region.</key>
@@ -2319,6 +2327,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>త్వరలో బయలుదేరేవి, వచ్చేవి</string>
 	<key>What's New</key>
 	<string>కొత్తగా ఏముంది</string>
+	<key>What's new after each update</key>
+	<string>ప్రతి అప్‌డేట్ తర్వాత కొత్తగా ఏముంది</string>
 	<key>When</key>
 	<string>ఎప్పుడు</string>
 	<key>When You Pass</key>

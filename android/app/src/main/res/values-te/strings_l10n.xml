@@ -196,6 +196,7 @@
     <string name="t_added_to_your_passport_a2388fac" formatted="false">మీ పాస్‌పోర్ట్‌కు జోడించబడింది</string>
     <string name="t_adding_your_pnr_to_a_train_alrea_8271405d" formatted="false">నా రైళ్లలో ఇప్పటికే ఉన్న రైలుకు మీ PNR జోడిస్తే, ఇప్పుడు మీ బుకింగ్, కోచ్, సీటు సేవ్ అవుతాయి.</string>
     <string name="t_adds_each_upcoming_train_in_my_t_a850f0dd" formatted="false">నా రైళ్లలోని ప్రతి రాబోయే రైలును మీ క్యాలెండర్‌కు జోడిస్తుంది, Trainyకి తెలిస్తే PNR, కోచ్‌తో సహా.</string>
+    <string name="t_after_an_update_trainy_shows_wha_87dcdf9d" formatted="false">అప్‌డేట్ తర్వాత మొదటిసారి తెరిచినప్పుడు ఏం మారిందో Trainy చూపిస్తుంది.</string>
     <string name="t_alarms_are_off_a2643fba" formatted="false">అలారాలు ఆఫ్‌లో ఉన్నాయి</string>
     <string name="t_alarms_survive_a_restart_b690832e" formatted="false">రీస్టార్ట్ చేసినా అలారాలు ఉంటాయి</string>
     <string name="t_alerts_d0efe0b2" formatted="false">అలర్ట్‌లు</string>
@@ -210,6 +211,7 @@
     <string name="t_along_the_way_2fe26134" formatted="false">దారిలో</string>
     <string name="t_already_in_my_trains_00ee8074" formatted="false">ఇప్పటికే నా రైళ్లలో ఉంది</string>
     <string name="t_already_in_your_passport_fb719b04" formatted="false">ఇప్పటికే మీ పాస్‌పోర్ట్‌లో ఉంది</string>
+    <string name="t_also_in_fe756b78" formatted="false">%@లో కూడా</string>
     <string name="t_an_alarm_45_minutes_before_your_594aef28" formatted="false">రాత్రి రైళ్లలో మీ స్టాప్‌కు 45 నిమిషాల ముందు అలారం. ఫోన్ సైలెంట్‌లో ఉన్నా మోగుతుంది, రైలు ఆలస్యమైతే సమయం మారుతుంది.</string>
     <string name="t_an_alarm_before_your_stop_so_you_c03f2720" formatted="false">మీ స్టాప్‌కు ముందే అలారం, కాబట్టి మీరు నిద్రలో స్టాప్ దాటిపోరు.</string>
     <string name="t_any_day_with_live_status_814d34c6" formatted="false">ఏ రోజైనా, లైవ్ స్టేటస్‌తో</string>
@@ -949,6 +951,7 @@
     <string name="t_trains_you_follow_move_here_once_9de587db" formatted="false">మీరు ఫాలో చేసే రైళ్లు చేరాక, అవి ఎంత ఆలస్యంగా నడిచాయో దానితో పాటు ఇక్కడికి వస్తాయి.</string>
     <string name="t_trains_you_follow_move_here_once_7a0e439f" formatted="false">మీరు ఫాలో చేసే రైళ్లు చేరాక ఇక్కడికి వస్తాయి.</string>
     <string name="t_trains_classes_and_berths_a76657b0" formatted="false">రైళ్లు, క్లాసులు, బెర్త్‌లు</string>
+    <string name="t_trainy_9cf33979" formatted="false">Trainy %@</string>
     <string name="t_trainy_imes_are_indian_standard_2e9ce697" formatted="false">Trainy %@ · సమయాలు భారత ప్రామాణిక సమయంలో ఉంటాయి.</string>
     <string name="t_trainy_passport_dc1777d2" formatted="false">Trainy పాస్‌పోర్ట్</string>
     <string name="t_trainy_passport_rips_n_trains_ta_5b9fc99a" formatted="false">Trainy పాస్‌పోర్ట్, %@: %@ ప్రయాణాలు, %@, రైళ్లలో %@, %@ స్టేషన్లు, %@ రాష్ట్రాలు</string>
@@ -958,6 +961,7 @@
     <string name="t_trainy_friends_0a528b64" formatted="false">Trainy స్నేహితులు</string>
     <string name="t_trainy_in_your_language_2d5871e6" formatted="false">Trainy ఇప్పుడు మీ భాషలో</string>
     <string name="t_trainy_is_built_by_one_person_a_71e10a88" formatted="false">Trainyని ఒక్కరే తయారు చేస్తున్నారు. ఒక కాఫీ రైళ్లను నడిపిస్తూ ఉంటుంది.</string>
+    <string name="t_trainy_is_free_with_no_ads_if_it_2b5e01a2" formatted="false">Trainy ఉచితం, ప్రకటనలు లేవు. మీ ప్రయాణాలకు ఉపయోగపడితే, సెట్టింగ్‌ల నుండి నాకు ఒక కాఫీ ఇప్పించవచ్చు.</string>
     <string name="t_trainy_is_not_affiliated_with_in_1ec77c27" formatted="false">Trainyకి భారతీయ రైల్వే లేదా IRCTCతో ఎలాంటి సంబంధం లేదు.</string>
     <string name="t_trainy_only_adds_events_it_never_dcc15f8b" formatted="false">Trainy ఈవెంట్‌లను మాత్రమే జోడిస్తుంది; మీ క్యాలెండర్‌లో ఉన్నది ఎప్పుడూ చదవదు. ఇది ఆఫ్ చేసినా ఇప్పటికే జోడించిన ఈవెంట్‌లు అలాగే ఉంటాయి; వాటిని మీ క్యాలెండర్‌లో తొలగించండి.</string>
     <string name="t_trainy_reads_the_live_boards_of_601f58fd" formatted="false">Trainy రోజంతా భారతదేశంలోని అత్యంత రద్దీ స్టేషన్ల లైవ్ బోర్డులను చదువుతుంది, కాబట్టి ఇది త్వరలో నిండుతుంది. \"ఈరోజు\" లేదా వేరే ప్రాంతం ప్రయత్నించండి.</string>
@@ -1023,6 +1027,7 @@
     <string name="t_what_leaves_and_arrives_soon_e15b67a7" formatted="false">త్వరలో బయలుదేరేవి, వచ్చేవి</string>
     <string name="t_what_s_new_a2efe202" formatted="false">కొత్తగా ఏముంది</string>
     <string name="t_what_s_new_4d8dc5fe" formatted="false">కొత్తగా ఏముంది</string>
+    <string name="t_what_s_new_after_each_update_be6dd985" formatted="false">ప్రతి అప్‌డేట్ తర్వాత కొత్తగా ఏముంది</string>
     <string name="t_when_you_pass_1a03ba91" formatted="false">మీరు దాటేటప్పుడు</string>
     <string name="t_when_a_journey_is_already_over_t_861ddae0" formatted="false">ప్రయాణం ఇప్పటికే ముగిసి ఉంటే, బటన్‌పై \"నా రైళ్లకు జోడించండి\" బదులు \"పాస్‌పోర్ట్‌కు జోడించండి\" అని ఉంటుంది.</string>
     <string name="t_when_a_platform_changes_a_train_cffc9aee" formatted="false">ప్లాట్‌ఫామ్ మారినప్పుడు, రైలు ఆలస్యమైనప్పుడు, చార్ట్ సిద్ధమైనప్పుడు లేదా మీరు చేరినప్పుడు, అది ఇక్కడ కనిపిస్తుంది.</string>

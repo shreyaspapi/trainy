@@ -24,10 +24,31 @@ struct RootView: View {
     /// A tapped friend alert whose friend hasn't loaded yet (a cold launch).
     @State private var pendingFriendID: String?
     @AppStorage("weatherLayer") private var weatherLayerRaw = WeatherLayer.none.rawValue
+    /// The release whose notes the user last saw (see `WhatsNew`).
+    @AppStorage("whatsNewSeenVersion") private var whatsNewSeen = ""
+    /// Releases to show in the sheet after an update; empty when it's closed.
+    @State private var whatsNew: [WhatsNew.Release] = []
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let ticker = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
+
+    /// After an update, once: what changed in this release (and any skipped
+    /// ones). A new install has nothing to catch up on, so it just notes the
+    /// version.
+    private func showWhatsNewAfterUpdate() async {
+        let latest = WhatsNew.latest
+        // Only when these notes are for the installed version.
+        guard latest == AppVersion.version else { return }
+        guard store.hasOnboarded else {
+            whatsNewSeen = latest
+            return
+        }
+        guard whatsNewSeen.isEmpty || WhatsNew.isNewer(latest, than: whatsNewSeen) else { return }
+        // A moment after launch, so it doesn't land on top of the first screen.
+        try? await Task.sleep(for: .seconds(1.2))
+        whatsNew = WhatsNew.unseen(after: whatsNewSeen)
+    }
 
     var body: some View {
         // Only the width is read here: it decides between the bottom sheet
@@ -94,8 +115,12 @@ struct RootView: View {
         .fullScreenCover(isPresented: Binding(get: { !store.hasOnboarded }, set: { if !$0 { store.hasOnboarded = true } })) {
             WelcomeView().environment(store)
         }
+        .sheet(isPresented: Binding(get: { !whatsNew.isEmpty }, set: { if !$0 { whatsNew = []; whatsNewSeen = WhatsNew.latest } })) {
+            WhatsNewSheet(releases: whatsNew)
+        }
         .environment(store)
         .task { await store.refresh() }
+        .task { await showWhatsNewAfterUpdate() }
         .trainyServices(store) { id in
             // A tapped notification, Live Activity or widget: open that train.
             withAnimation(.snappy(duration: 0.35)) {

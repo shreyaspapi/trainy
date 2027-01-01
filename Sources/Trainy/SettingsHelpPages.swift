@@ -181,63 +181,147 @@ struct CoffeeCard: View {
 
 // MARK: - What's New
 
-struct WhatsNewPage: View {
-    private struct Item: Identifiable {
+/// The release notes, newest first: the What's New page lists them all, and
+/// the sheet after an update shows the ones the user hasn't seen.
+enum WhatsNew {
+    struct Item: Identifiable {
         let symbol: String
         let title: String
         let detail: String
         var id: String { title }
     }
 
-    private let items: [Item] = [
-        Item(symbol: "globe", title: String(localized: "Trainy in your language"), detail: String(localized: "Use Trainy in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese or Urdu. Alerts come in your language too.")),
-        Item(symbol: "tram.fill", title: String(localized: "A clearer train page"), detail: String(localized: "A coloured band shows how your train is doing, late times are in orange, and platform and coach show as yellow chips.")),
-        Item(symbol: "doc.on.clipboard", title: String(localized: "Copy and paste your PNR"), detail: String(localized: "Copy a saved PNR in one tap, or paste a copied PNR to add your booking.")),
-        Item(symbol: "lock.iphone", title: String(localized: "New Lock Screen card"), detail: String(localized: "Big station codes, the delay at each end, and a progress line while you travel.")),
-        Item(symbol: "map.fill", title: String(localized: "Top routes and states"), detail: String(localized: "Your Passport now shows the routes you take most and the states and UTs you have visited.")),
-        Item(symbol: "square.and.arrow.up", title: String(localized: "Share your Passport"), detail: String(localized: "Preview your card, add a holo finish, then save, copy or share it.")),
-        Item(symbol: "ticket.fill", title: String(localized: "PNR on a train you follow"), detail: String(localized: "Adding your PNR to a train already in My Trains now saves your booking, coach and seat.")),
-        Item(symbol: "gift.fill", title: String(localized: "Free for everyone"), detail: String(localized: "Every feature, including platform and coach alerts, is now free. No purchases, no ads.")),
-        Item(symbol: "map.fill", title: String(localized: "Stations and running trains"), detail: String(localized: "Explore every station on the map, see which ones are running late, and find trains moving right now.")),
-        Item(symbol: "cube.fill", title: String(localized: "Ride in 3D"), detail: String(localized: "Take a running train for a ride through a miniature 3D landscape, and collect tickets on the way.")),
-        Item(symbol: "view.3d", title: String(localized: "3D trains on the map"), detail: String(localized: "Trains point the way they are heading. Tap 3D to see yours as a model on the tilted map.")),
-        Item(symbol: "circle.grid.3x3.fill", title: String(localized: "Calmer station map"), detail: String(localized: "Zoomed out, stations show as soft dots that stay in place as you move the map.")),
-        Item(symbol: "rectangle.on.rectangle", title: String(localized: "New widgets and Live Activity"), detail: String(localized: "Redesigned, with your platform, coach and next stop easier to read.")),
-        Item(symbol: "person.2.fill", title: String(localized: "Friends tab"), detail: String(localized: "Your friends' trains in one place, with alerts you choose for each friend.")),
-        Item(symbol: "trophy.fill", title: String(localized: "Passport leaderboard"), detail: String(localized: "See how your travel compares with your friends', and share your Passport.")),
-        Item(symbol: "person.crop.circle.badge.checkmark", title: String(localized: "Manage Friends"), detail: String(localized: "See each friend's Passport, change their alerts or remove them.")),
-        Item(symbol: "hand.draw.fill", title: String(localized: "Swipe to remove"), detail: String(localized: "Swipe a train left to remove it from My Trains.")),
-        Item(symbol: "building.columns.fill", title: String(localized: "All stations"), detail: String(localized: "The Stations panel lists every station. Tap one to see its live board.")),
-        Item(symbol: "link", title: String(localized: "Data by RailRadar"), detail: String(localized: "Each train links to RailRadar, where its running data comes from.")),
-        Item(symbol: "gearshape.fill", title: String(localized: "Settings from your profile"), detail: String(localized: "Open Settings from your profile as well as from Friends.")),
-        Item(symbol: "eye.slash.fill", title: String(localized: "Removing a friend hides your trains"), detail: String(localized: "A friend you remove no longer sees your trains or your Passport.")),
-        Item(symbol: "magnifyingglass", title: String(localized: "Better train search"), detail: String(localized: "Adding a train finds the run on its way now, or the next one, and PNR lookups match the exact day.")),
-        Item(symbol: "wrench.and.screwdriver.fill", title: String(localized: "Fixes"), detail: String(localized: "Alarms and alerts are kept while trains load, and bigger text fits better.")),
-    ]
+    struct Release: Identifiable {
+        let version: String
+        let items: [Item]
+        var id: String { version }
+    }
 
-    /// The release these notes are for.
-    private static let version = "1.1.5"
+    /// A getter, so the text follows the app's language.
+    static var releases: [Release] {
+        [
+            Release(version: "1.1.6", items: [
+                Item(symbol: "sparkles", title: String(localized: "What's new after each update"), detail: String(localized: "After an update, Trainy shows what changed the first time you open it.")),
+                Item(symbol: "cup.and.saucer.fill", title: String(localized: "Buy Me a Coffee"), detail: String(localized: "Trainy is free with no ads. If it helps your journeys, you can buy me a coffee from Settings.")),
+            ]),
+            Release(version: "1.1.5", items: [
+                Item(symbol: "globe", title: String(localized: "Trainy in your language"), detail: String(localized: "Use Trainy in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese or Urdu. Alerts come in your language too.")),
+                Item(symbol: "tram.fill", title: String(localized: "A clearer train page"), detail: String(localized: "A coloured band shows how your train is doing, late times are in orange, and platform and coach show as yellow chips.")),
+                Item(symbol: "doc.on.clipboard", title: String(localized: "Copy and paste your PNR"), detail: String(localized: "Copy a saved PNR in one tap, or paste a copied PNR to add your booking.")),
+                Item(symbol: "lock.iphone", title: String(localized: "New Lock Screen card"), detail: String(localized: "Big station codes, the delay at each end, and a progress line while you travel.")),
+                Item(symbol: "map.fill", title: String(localized: "Top routes and states"), detail: String(localized: "Your Passport now shows the routes you take most and the states and UTs you have visited.")),
+                Item(symbol: "square.and.arrow.up", title: String(localized: "Share your Passport"), detail: String(localized: "Preview your card, add a holo finish, then save, copy or share it.")),
+            ]),
+            Release(version: "1.1.4", items: [
+                Item(symbol: "ticket.fill", title: String(localized: "PNR on a train you follow"), detail: String(localized: "Adding your PNR to a train already in My Trains now saves your booking, coach and seat.")),
+            ]),
+            Release(version: "1.1.3", items: [
+                Item(symbol: "gift.fill", title: String(localized: "Free for everyone"), detail: String(localized: "Every feature, including platform and coach alerts, is now free. No purchases, no ads.")),
+                Item(symbol: "map.fill", title: String(localized: "Stations and running trains"), detail: String(localized: "Explore every station on the map, see which ones are running late, and find trains moving right now.")),
+                Item(symbol: "cube.fill", title: String(localized: "Ride in 3D"), detail: String(localized: "Take a running train for a ride through a miniature 3D landscape, and collect tickets on the way.")),
+                Item(symbol: "view.3d", title: String(localized: "3D trains on the map"), detail: String(localized: "Trains point the way they are heading. Tap 3D to see yours as a model on the tilted map.")),
+                Item(symbol: "circle.grid.3x3.fill", title: String(localized: "Calmer station map"), detail: String(localized: "Zoomed out, stations show as soft dots that stay in place as you move the map.")),
+            ]),
+            Release(version: "1.1.2", items: [
+                Item(symbol: "rectangle.on.rectangle", title: String(localized: "New widgets and Live Activity"), detail: String(localized: "Redesigned, with your platform, coach and next stop easier to read.")),
+                Item(symbol: "person.2.fill", title: String(localized: "Friends tab"), detail: String(localized: "Your friends' trains in one place, with alerts you choose for each friend.")),
+                Item(symbol: "trophy.fill", title: String(localized: "Passport leaderboard"), detail: String(localized: "See how your travel compares with your friends', and share your Passport.")),
+                Item(symbol: "person.crop.circle.badge.checkmark", title: String(localized: "Manage Friends"), detail: String(localized: "See each friend's Passport, change their alerts or remove them.")),
+                Item(symbol: "hand.draw.fill", title: String(localized: "Swipe to remove"), detail: String(localized: "Swipe a train left to remove it from My Trains.")),
+                Item(symbol: "building.columns.fill", title: String(localized: "All stations"), detail: String(localized: "The Stations panel lists every station. Tap one to see its live board.")),
+                Item(symbol: "link", title: String(localized: "Data by RailRadar"), detail: String(localized: "Each train links to RailRadar, where its running data comes from.")),
+                Item(symbol: "gearshape.fill", title: String(localized: "Settings from your profile"), detail: String(localized: "Open Settings from your profile as well as from Friends.")),
+                Item(symbol: "eye.slash.fill", title: String(localized: "Removing a friend hides your trains"), detail: String(localized: "A friend you remove no longer sees your trains or your Passport.")),
+                Item(symbol: "magnifyingglass", title: String(localized: "Better train search"), detail: String(localized: "Adding a train finds the run on its way now, or the next one, and PNR lookups match the exact day.")),
+                Item(symbol: "wrench.and.screwdriver.fill", title: String(localized: "Fixes"), detail: String(localized: "Alarms and alerts are kept while trains load, and bigger text fits better.")),
+            ]),
+        ]
+    }
+
+    /// The release these notes are for. The sheet only shows when it matches
+    /// the installed app, so a build without new notes never shows old ones.
+    static var latest: String { releases[0].version }
+
+    /// Releases newer than `seen`. With nothing seen (an update from before
+    /// the sheet existed), the two newest.
+    static func unseen(after seen: String) -> [Release] {
+        guard !seen.isEmpty else { return Array(releases.prefix(2)) }
+        return Array(releases.filter { isNewer($0.version, than: seen) }.prefix(3))
+    }
+
+    /// `1.1.10` is newer than `1.1.9`.
+    static func isNewer(_ version: String, than other: String) -> Bool {
+        let a = version.split(separator: ".").map { Int($0) ?? 0 }
+        let b = other.split(separator: ".").map { Int($0) ?? 0 }
+        for index in 0..<max(a.count, b.count) {
+            let x = index < a.count ? a[index] : 0, y = index < b.count ? b[index] : 0
+            if x != y { return x > y }
+        }
+        return false
+    }
+}
+
+/// One release's items, with the yellow symbols.
+struct WhatsNewItems: View {
+    let items: [WhatsNew.Item]
 
     var body: some View {
-        SettingsPageScaffold(title: String(localized: "What's New"), intro: String(localized: "Version \(Self.version)")) {
-            Card(spacing: 16) {
-                ForEach(items) { item in
-                    HStack(alignment: .top, spacing: 14) {
-                        Image(systemName: item.symbol)
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(Color.trainYellow)
-                            .frame(width: 28)
-                            .padding(.top, 2)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.title).font(.headline)
-                            Text(item.detail)
-                                .font(.subheadline)
-                                .foregroundStyle(Color.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+        Card(spacing: 16) {
+            ForEach(items) { item in
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: item.symbol)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Color.trainYellow)
+                        .frame(width: 28)
+                        .padding(.top, 2)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.title).font(.headline)
+                        Text(item.detail)
+                            .font(.subheadline)
+                            .foregroundStyle(Color.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .accessibilityElement(children: .combine)
             }
+        }
+    }
+}
+
+struct WhatsNewPage: View {
+    var body: some View {
+        SettingsPageScaffold(title: String(localized: "What's New"), intro: String(localized: "Version \(WhatsNew.latest)")) {
+            ForEach(Array(WhatsNew.releases.enumerated()), id: \.element.id) { index, release in
+                if index > 0 { SectionLabel(text: String(localized: "Version \(release.version)")) }
+                WhatsNewItems(items: release.items)
+            }
+        }
+    }
+}
+
+/// Shown once after an update: what changed, and the coffee card.
+struct WhatsNewSheet: View {
+    let releases: [WhatsNew.Release]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        SheetScaffold(title: String(localized: "What's New"), subtitle: String(localized: "Trainy \(WhatsNew.latest)")) {
+            ForEach(Array(releases.enumerated()), id: \.element.id) { index, release in
+                if index > 0 { SectionLabel(text: String(localized: "Also in \(release.version)")) }
+                WhatsNewItems(items: release.items)
+            }
+            CoffeeCard().padding(.top, 4)
+            Button { dismiss() } label: {
+                Text("Continue")
+                    .font(.headline)
+                    .foregroundStyle(Color.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 15)
+                    .background(Color.trainYellow, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
         }
     }
 }
