@@ -22,17 +22,29 @@
     <string name="t_as_reached_484bb9af" formatted="false">%@ %@ରେ ପହଞ୍ଚିଛି।</string>
     <string name="t_asn_t_added_your_code_so_they_ca_4f3d5550" formatted="false">%@ ଆପଣଙ୍କ କୋଡ୍ ଯୋଡ଼ିନାହାନ୍ତି, ତେଣୁ ସେ ଏବେ ଆପଣଙ୍କ ଟ୍ରେନ୍ ଦେଖିପାରିବେ ନାହିଁ।</string>
     <string name="t_s_head_of_you_f703307f" formatted="false">%@ ଆପଣଙ୍କଠାରୁ %@ ଆଗରେ</string>
+    <string name="t_s_back_on_time_due_in_t_b07f7b12" formatted="false">%@ ପୁଣି ଠିକ୍ ସମୟରେ ଚାଲୁଛି। %@ରେ %@ ବେଳକୁ ପହଞ୍ଚିବ।</string>
+    <string name="t_s_back_on_time_leaves_t_5e5392f4" formatted="false">%@ ପୁଣି ଠିକ୍ ସମୟରେ ଚାଲୁଛି। %@ରୁ %@ ବେଳେ ଛାଡ଼ିବ।</string>
+    <string name="t_s_due_in_t_n_about_in_b1539a19" formatted="false">%@ %@ରେ %@ ବେଳକୁ ପହଞ୍ଚିବ, ପ୍ରାୟ %@ ଘଣ୍ଟା %@ ମିନିଟ୍ ପରେ।</string>
+    <string name="t_s_due_in_t_n_about_1a063ade" formatted="false">%@ %@ରେ %@ ବେଳକୁ ପହଞ୍ଚିବ, ପ୍ରାୟ %@ ଘଣ୍ଟା ପରେ।</string>
+    <string name="t_s_due_in_t_n_about_in_6757ba8e" formatted="false">%@ %@ରେ %@ ବେଳକୁ ପହଞ୍ଚିବ, ପ୍ରାୟ %@ ମିନିଟ୍ ପରେ।</string>
     <string name="t_s_not_running_7fa7aef0" formatted="false">%@ ଚାଲୁନାହିଁ</string>
+    <string name="t_s_running_in_late_due_in_t_cb798006" formatted="false">%@ %@ ମିନିଟ୍ ଲେଟ୍ ଚାଲୁଛି। %@ରେ %@ ବେଳକୁ ପହଞ୍ଚିବ।</string>
+    <string name="t_s_running_in_late_leaves_t_de258cd3" formatted="false">%@ %@ ମିନିଟ୍ ଲେଟ୍ ଅଛି। %@ରୁ %@ ବେଳେ ଛାଡ଼ିବ।</string>
     <string name="t_s_your_most_repeated_train_8409b873" formatted="false">%@ ଆପଣ ସବୁଠୁ ଅଧିକ ଥର ଚଢ଼ିଥିବା ଟ୍ରେନ୍</string>
     <string name="t_eeps_their_stats_private_40412ccd" formatted="false">%@ ନିଜ ଷ୍ଟାଟ୍ସ ଗୋପନ ରଖନ୍ତି।</string>
     <string name="t_m_2279b867" formatted="false">%@ km</string>
     <string name="t_ate_ef889dda" formatted="false">%@ ଲେଟ୍</string>
     <string name="t_ate_on_o_e0a0a162" formatted="false">%2$@, %3$@ରୁ %4$@, %1$@ ଲେଟ୍</string>
+    <string name="t_eft_t_in_late_due_in_t_a8902478" formatted="false">%@ %@ରୁ %@ ବେଳେ ଛାଡ଼ିଲା, %@ ମିନିଟ୍ ଲେଟ୍। %@ରେ %@ ବେଳକୁ ପହଞ୍ଚିବ।</string>
+    <string name="t_eft_t_n_time_due_in_t_6843a763" formatted="false">%@ %@ରୁ %@ ବେଳେ ଠିକ୍ ସମୟରେ ଛାଡ଼ିଲା। %@ରେ %@ ବେଳକୁ ପହଞ୍ଚିବ।</string>
     <string name="t_ost_to_delays_04ca78a6" formatted="false">ଡେରି ଯୋଗୁ %@ ନଷ୍ଟ</string>
     <string name="t_i_70cd7304" formatted="false">%@ mi</string>
     <string name="t_ow_arrives_at_n_platform_ot_plat_88969226" formatted="false">%1$@ ଏବେ %2$@ରେ ପ୍ଲାଟଫର୍ମ %4$@ ବଦଳରେ ପ୍ଲାଟଫର୍ମ %3$@ରେ ପହଞ୍ଚିବ।</string>
     <string name="t_ow_leaves_rom_platform_ot_platfo_4a805161" formatted="false">%1$@ ଏବେ %2$@ରୁ ପ୍ଲାଟଫର୍ମ %4$@ ବଦଳରେ ପ୍ଲାଟଫର୍ମ %3$@ରୁ ଛାଡ଼ିବ।</string>
+    <string name="t_n_s_cancelled_ac6a938d" formatted="false">%2$@ର %1$@ ବାତିଲ ହୋଇଛି।</string>
     <string name="t_ver_its_last_ld_runs_d382604a" formatted="false">%1$@ର ଶେଷ %2$lld ଯାତ୍ରା</string>
+    <string name="t_eached_t_in_late_979f40b1" formatted="false">%@ %@ରେ %@ ବେଳେ ପହଞ୍ଚିଲା, %@ ମିନିଟ୍ ଲେଟ୍।</string>
+    <string name="t_eached_t_n_time_3c3c3d3b" formatted="false">%@ %@ରେ %@ ବେଳେ ଠିକ୍ ସମୟରେ ପହଞ୍ଚିଲା।</string>
     <string name="t_ees_your_trains_and_your_passpor_5c4d9e3c" formatted="false">%@ ଆପଣଙ୍କ ଟ୍ରେନ୍ ଓ ପାସପୋର୍ଟ ଦେଖିପାରନ୍ତି</string>
     <string name="t_ees_your_trains_your_passport_is_dfa9fbdb" formatted="false">%@ ଆପଣଙ୍କ ଟ୍ରେନ୍ ଦେଖିପାରନ୍ତି। ଆପଣଙ୍କ ପାସପୋର୍ଟ କେବଳ ମୁଁ ପାଇଁ ସେଟ୍ ହୋଇଛି।</string>
     <string name="t_imes_5b8401a8" formatted="false">%2$@ %1$@ ଥର</string>
@@ -52,6 +64,12 @@
     <string name="t_alerts_2e20684d" formatted="false">%@ଙ୍କ ଆଲର୍ଟ</string>
     <string name="t_passport_e0c96b3b" formatted="false">%@ଙ୍କ ପାସପୋର୍ଟ</string>
     <string name="t_passport_shows_here_once_they_up_926ae987" formatted="false">%@ Trainy ଅପଡେଟ୍ କରି ଗୋଟିଏ ଯାତ୍ରା ଶେଷ କଲେ ତାଙ୍କ ପାସପୋର୍ଟ ଏଠାରେ ଦେଖାଯିବ।</string>
+    <string name="t_train_has_arrived_801c090c" formatted="false">%@ଙ୍କ ଟ୍ରେନ୍ ପହଞ୍ଚିଗଲା</string>
+    <string name="t_train_has_left_478e0b17" formatted="false">%@ଙ୍କ ଟ୍ରେନ୍ ଛାଡ଼ିଗଲା</string>
+    <string name="t_train_is_cancelled_0f4e383e" formatted="false">%@ଙ୍କ ଟ୍ରେନ୍ ବାତିଲ ହୋଇଛି</string>
+    <string name="t_train_is_nearly_there_9c2dfb60" formatted="false">%@ଙ୍କ ଟ୍ରେନ୍ ପହଞ୍ଚିବାକୁ ଯାଉଛି</string>
+    <string name="t_train_is_on_time_499db700" formatted="false">%@ଙ୍କ ଟ୍ରେନ୍ ଠିକ୍ ସମୟରେ ଚାଲୁଛି</string>
+    <string name="t_train_is_running_late_a263b3c0" formatted="false">%@ଙ୍କ ଟ୍ରେନ୍ ଲେଟ୍ ଚାଲୁଛି</string>
     <string name="t_o_fc2c5d21" formatted="false">%@, %@ରୁ %@: %@ (%@)</string>
     <string name="t_ld_minutes_late_on_average_29223645" formatted="false">%@, ହାରାହାରି %lld ମିନିଟ୍ ଲେଟ୍</string>
     <string name="t_ld_percent_fea79e88" formatted="false">%@: %lld ପ୍ରତିଶତ</string>
@@ -129,6 +147,9 @@
     <string name="t_all_time_trainy_passport_52e54800" formatted="false">ସବୁ ସମୟର TRAINY ପାସପୋର୍ଟ</string>
     <string name="t_arrived_0e2ad698" formatted="false">ପହଞ୍ଚିଗଲା</string>
     <string name="t_about_6b21fb79" formatted="false">ବିଷୟରେ</string>
+    <string name="t_about_in_to_ue_at_e1af9a34" formatted="false">%3$@ ପର୍ଯ୍ୟନ୍ତ ପ୍ରାୟ %1$@ ଘଣ୍ଟା %2$@ ମିନିଟ୍। %4$@ ବେଳକୁ ପହଞ୍ଚିବ।</string>
+    <string name="t_about_to_ue_at_65e73271" formatted="false">%2$@ ପର୍ଯ୍ୟନ୍ତ ପ୍ରାୟ %1$@ ଘଣ୍ଟା। %3$@ ବେଳକୁ ପହଞ୍ଚିବ।</string>
+    <string name="t_about_in_to_ue_at_3e697d5b" formatted="false">%2$@ ପର୍ଯ୍ୟନ୍ତ ପ୍ରାୟ %1$@ ମିନିଟ୍। %3$@ ବେଳକୁ ପହଞ୍ଚିବ।</string>
     <string name="t_account_85dfa32c" formatted="false">ଆକାଉଣ୍ଟ</string>
     <string name="t_account_data_4d17b7b4" formatted="false">ଆକାଉଣ୍ଟ ଡାଟା</string>
     <string name="t_account_data_279d633e" formatted="false">ଆକାଉଣ୍ଟ ଡାଟା</string>
@@ -153,6 +174,7 @@
     <string name="t_add_journeys_you_took_before_you_1f9a46c4" formatted="false">Trainy ବ୍ୟବହାର କରିବା ଆଗରୁ କରିଥିବା ଯାତ୍ରା ଯୋଡ଼ନ୍ତୁ। ସେଗୁଡ଼ିକ ଦୂରତା ଓ ମ୍ୟାପରେ ଲାଇନ୍ ସହ ସିଧା ଆପଣଙ୍କ ପାସପୋର୍ଟକୁ ଯାଏ।</string>
     <string name="t_add_my_trains_to_calendar_ec697c81" formatted="false">ମୋ ଟ୍ରେନ୍ କ୍ୟାଲେଣ୍ଡରରେ ଯୋଡ଼ନ୍ତୁ</string>
     <string name="t_add_one_in_trainy_and_it_shows_h_6279607e" formatted="false">Trainy ରେ ଗୋଟିଏ ଯୋଡ଼ନ୍ତୁ, ଏହା ଏଠାରେ ଦେଖାଯିବ।</string>
+    <string name="t_add_one_so_trainy_can_reply_when_dc3ba631" formatted="false">ଇମେଲ୍ ଯୋଡ଼ନ୍ତୁ, ଯାହାଫଳରେ ଆପଣ ସାହାଯ୍ୟ ମାଗିଲେ Trainy ଉତ୍ତର ଦେଇପାରିବ।</string>
     <string name="t_add_their_train_yourself_with_it_e0796169" formatted="false">PNR ବା ଟ୍ରେନ୍ ନମ୍ବର ଦେଇ ତାଙ୍କ ଟ୍ରେନ୍ ନିଜେ ଯୋଡ଼ନ୍ତୁ। ଏହା ତାଙ୍କ ନାମ ତଳେ ଏଠାରେ ଦେଖାଯିବ। କେବଳ ଆପଣ ଏହା ଦେଖିପାରିବେ।</string>
     <string name="t_add_ticket_bc4e0510" formatted="false">ଟିକେଟ୍ ଯୋଡ଼ନ୍ତୁ</string>
     <string name="t_add_to_friends_f4152b87" formatted="false">ସାଙ୍ଗ ତାଲିକାରେ ଯୋଡ଼ନ୍ତୁ</string>
@@ -217,6 +239,8 @@
     <string name="t_arriving_17bd7673" formatted="false">ପହଞ୍ଚିବା</string>
     <string name="t_arriving_7499aa34" formatted="false">ପହଞ୍ଚିବ %@ · %@</string>
     <string name="t_arriving_at_n_743bfef9" formatted="false">%@ ପହଞ୍ଚିବାକୁ ବାକି</string>
+    <string name="t_arriving_at_n_about_in_2acd5042" formatted="false">%@ ପହଞ୍ଚିବାକୁ ପ୍ରାୟ %@ ମିନିଟ୍ ବାକି।</string>
+    <string name="t_arriving_at_n_about_in_platform_07d58a06" formatted="false">%@ ପହଞ୍ଚିବାକୁ ପ୍ରାୟ %@ ମିନିଟ୍ ବାକି। ପ୍ଲାଟଫର୍ମ %@।</string>
     <string name="t_arriving_now_c9285fe7" formatted="false">ଏବେ ପହଞ୍ଚୁଛି</string>
     <string name="t_arriving_on_platform_6ad34183" formatted="false">ପ୍ଲାଟଫର୍ମ %@ରେ ଆସୁଛି</string>
     <string name="t_as_accurate_as_the_railway_s_rep_3e42fa54" formatted="false">ରେଳବାଇର ରିପୋର୍ଟ ଯେତିକି ଠିକ୍, ସେତିକି। ଟ୍ରେନ୍ ଷ୍ଟେସନରେ ରିପୋର୍ଟ କରେ, ତେଣୁ ଦୁଇ ଷ୍ଟେସନ ମଝିରେ ଏହା କେଉଁଠି ଅଛି Trainy ଅନୁମାନ କରେ। ନୂଆ ରିପୋର୍ଟ ଆସିଲେ ଡେରି ହଠାତ୍ ବଦଳିପାରେ।</string>
@@ -265,11 +289,15 @@
     <string name="t_cancel_77dfd213" formatted="false">ବାତିଲ କରନ୍ତୁ</string>
     <string name="t_cancellations_and_diversions_sho_bb16135a" formatted="false">ବାତିଲ ଓ ରୁଟ୍ ବଦଳ ଏଠାରେ ଦେଖାଯାଏ।</string>
     <string name="t_cancelled_a1bf92ef" formatted="false">ବାତିଲ</string>
+    <string name="t_cancelled_for_the_journey_on_6ac6cb9a" formatted="false">%@ର ଯାତ୍ରା ପାଇଁ ବାତିଲ ହୋଇଛି।</string>
     <string name="t_central_4d1176b5" formatted="false">ମଧ୍ୟ</string>
     <string name="t_chai_at_every_station_trainy_on_c9c725d3" formatted="false">ପ୍ରତି ଷ୍ଟେସନରେ ଚା, ପ୍ରତି ଯାତ୍ରାରେ Trainy।</string>
     <string name="t_chart_not_prepared_8c649628" formatted="false">ଚାର୍ଟ ପ୍ରସ୍ତୁତ ନୁହେଁ</string>
     <string name="t_chart_not_prepared_yet_707a4277" formatted="false">ଚାର୍ଟ ଏଯାଏ ପ୍ରସ୍ତୁତ ହୋଇନାହିଁ</string>
     <string name="t_chart_prepared_aa03cfd5" formatted="false">ଚାର୍ଟ ପ୍ରସ୍ତୁତ</string>
+    <string name="t_chart_prepared_48ad2cfc" formatted="false">ଚାର୍ଟ ପ୍ରସ୍ତୁତ।</string>
+    <string name="t_chart_prepared_a7fa143e" formatted="false">ଚାର୍ଟ ପ୍ରସ୍ତୁତ। %@।</string>
+    <string name="t_chart_prepared_coach_erth_678f97e6" formatted="false">ଚାର୍ଟ ପ୍ରସ୍ତୁତ। କୋଚ୍ %@, ବର୍ଥ %@।</string>
     <string name="t_check_that_notifications_are_on_01fb5214" formatted="false">ସେଟିଂସ ଆପରେ Trainy ପାଇଁ ନୋଟିଫିକେସନ୍ ଅନ୍ ଅଛି କି ଦେଖନ୍ତୁ। ଛାଡ଼ିବାର ପ୍ରାୟ 3 ଘଣ୍ଟା ଆଗରୁ Trainy ନିଜେ ଲାଇଭ୍ ଅପଡେଟ୍ ଆରମ୍ଭ କରେ, ବା ଟ୍ରେନର ପେଜରୁ ତୁରନ୍ତ।</string>
     <string name="t_choose_another_station_e2e0cf23" formatted="false">ଅନ୍ୟ ଷ୍ଟେସନ୍ ବାଛନ୍ତୁ</string>
     <string name="t_choose_when_79ba3812" formatted="false">ସମୟ ବାଛନ୍ତୁ</string>
@@ -348,6 +376,7 @@
     <string name="t_duronto_65d171b8" formatted="false">ଦୁରନ୍ତ</string>
     <string name="t_eta_78b7183c" formatted="false">ପହଞ୍ଚିବ %@</string>
     <string name="t_east_9bb58b2d" formatted="false">ପୂର୍ବ</string>
+    <string name="t_edit_5301648d" formatted="false">ଏଡିଟ୍</string>
     <string name="t_edit_profile_15141eab" formatted="false">ପ୍ରୋଫାଇଲ୍ ଏଡିଟ୍ କରନ୍ତୁ</string>
     <string name="t_email_84add5b2" formatted="false">ଇମେଲ୍</string>
     <string name="t_engine_at_the_front_order_is_the_8c26665c" formatted="false">ଇଞ୍ଜିନ୍ ଆଗରେ। ଟ୍ରେନ୍ ଦିଗ ନ ବଦଳାଇଲେ ପ୍ରତ୍ୟେକ ଷ୍ଟେସନରେ କ୍ରମ ସମାନ ରହେ।</string>
@@ -496,6 +525,7 @@
     <string name="t_late_arrivals_9e2a1995" formatted="false">ଲେଟ୍ ଆଗମନ</string>
     <string name="t_leaves_eb5dfd6c" formatted="false">%@ ଛାଡ଼ିବ</string>
     <string name="t_leaves_23de77eb" formatted="false">%@ ଛାଡ଼ିବ %@</string>
+    <string name="t_leaves_t_ollow_it_live_on_your_l_233fc527" formatted="false">%@ରୁ %@ ବେଳେ ଛାଡ଼ିବ। ଆପଣଙ୍କ ଲକ୍ ସ୍କ୍ରିନରେ ଲାଇଭ୍ ଫଲୋ କରନ୍ତୁ।</string>
     <string name="t_leaves_at_nd_arrives_the_same_da_f4421166" formatted="false">%@ରେ ଛାଡ଼ି ସେହି ଦିନ %@ରେ ପହଞ୍ଚେ।</string>
     <string name="t_leaves_in_71976ccd" formatted="false">ଛାଡ଼ିବାକୁ ବାକି</string>
     <string name="t_leaves_in_eabd0f94" formatted="false">%@ ପରେ ଛାଡ଼ିବ</string>
@@ -503,6 +533,8 @@
     <string name="t_leaving_21e47f99" formatted="false">ଛାଡ଼ିବ %@ · %@</string>
     <string name="t_leaving_now_61e583b0" formatted="false">ଏବେ ଛାଡ଼ୁଛି</string>
     <string name="t_left_b547d599" formatted="false">%@ରେ ଛାଡ଼ିଲା</string>
+    <string name="t_left_t_in_late_arrives_t_702d45c1" formatted="false">%@ରୁ %@ ବେଳେ ଛାଡ଼ିଲା, %@ ମିନିଟ୍ ଲେଟ୍। %@ରେ %@ ବେଳକୁ ପହଞ୍ଚିବ।</string>
+    <string name="t_left_t_n_time_arrives_t_fccf9523" formatted="false">%@ରୁ %@ ବେଳେ ଠିକ୍ ସମୟରେ ଛାଡ଼ିଲା। %@ରେ %@ ବେଳକୁ ପହଞ୍ଚିବ।</string>
     <string name="t_let_friends_follow_live_deb37959" formatted="false">ସାଙ୍ଗମାନଙ୍କୁ ଲାଇଭ୍ ଫଲୋ କରିବାକୁ ଦିଅନ୍ତୁ</string>
     <string name="t_likely_to_confirm_before_the_cha_6043ef36" formatted="false">ଚାର୍ଟ ପ୍ରସ୍ତୁତ ହେବା ଆଗରୁ କନଫର୍ମ ହେବାର ସମ୍ଭାବନା</string>
     <string name="t_live_65c821a5" formatted="false">ଲାଇଭ୍</string>
@@ -581,6 +613,12 @@
     <string name="t_next_station_2fd9fd2d" formatted="false">ପରବର୍ତ୍ତୀ ଷ୍ଟେସନ୍: %@</string>
     <string name="t_next_station_2a40d025" formatted="false">ପରବର୍ତ୍ତୀ ଷ୍ଟେସନ୍: %@ · %@</string>
     <string name="t_next_stop_0aa34110" formatted="false">ପରବର୍ତ୍ତୀ ଷ୍ଟପ୍</string>
+    <string name="t_next_stop_bout_in_02f403e2" formatted="false">ପରବର୍ତ୍ତୀ ଷ୍ଟପ୍: %@, ପ୍ରାୟ %@ ଘଣ୍ଟା %@ ମିନିଟ୍।</string>
+    <string name="t_next_stop_bout_in_platform_6bf687e0" formatted="false">ପରବର୍ତ୍ତୀ ଷ୍ଟପ୍: %@, ପ୍ରାୟ %@ ଘଣ୍ଟା %@ ମିନିଟ୍। ପ୍ଲାଟଫର୍ମ %@।</string>
+    <string name="t_next_stop_bout_eb825b41" formatted="false">ପରବର୍ତ୍ତୀ ଷ୍ଟପ୍: %@, ପ୍ରାୟ %@ ଘଣ୍ଟା।</string>
+    <string name="t_next_stop_bout_platform_0179088a" formatted="false">ପରବର୍ତ୍ତୀ ଷ୍ଟପ୍: %@, ପ୍ରାୟ %@ ଘଣ୍ଟା। ପ୍ଲାଟଫର୍ମ %@।</string>
+    <string name="t_next_stop_bout_in_1435975e" formatted="false">ପରବର୍ତ୍ତୀ ଷ୍ଟପ୍: %@, ପ୍ରାୟ %@ ମିନିଟ୍।</string>
+    <string name="t_next_stop_bout_in_platform_ead2dbe9" formatted="false">ପରବର୍ତ୍ତୀ ଷ୍ଟପ୍: %@, ପ୍ରାୟ %@ ମିନିଟ୍। ପ୍ଲାଟଫର୍ମ %@।</string>
     <string name="t_next_train_shows_the_train_in_my_2fbc811d" formatted="false">ପରବର୍ତ୍ତୀ ଟ୍ରେନ୍ ମୋ ଟ୍ରେନରେ ଥିବା ଏବେ ବାଟରେ ଥିବା ଟ୍ରେନ୍ ଦେଖାଏ, ନହେଲେ ପରେ ଛାଡ଼ୁଥିବା ଟ୍ରେନ୍। ମୋ ଟ୍ରେନ୍ ତା\' ପରର ଟ୍ରେନଗୁଡ଼ିକ ଯୋଡ଼େ। ଆପଣଙ୍କ ଟ୍ରେନ୍ ଛାଡ଼ିଲେ ଓ ପହଞ୍ଚିଲେ ଦୁହେଁ ନିଜେ ଆଗକୁ ବଢ଼ନ୍ତି।</string>
     <string name="t_next_c5920fb7" formatted="false">ପରବର୍ତ୍ତୀ · %@</string>
     <string name="t_no_10_digit_pnr_found_in_this_te_4fd9ff97" formatted="false">ଏହି ଲେଖାରେ 10 ଅଙ୍କର PNR ମିଳିଲା ନାହିଁ।</string>
@@ -620,6 +658,8 @@
     <string name="t_notifications_are_off_cb1f75d5" formatted="false">ନୋଟିଫିକେସନ୍ ବନ୍ଦ ଅଛି</string>
     <string name="t_november_3c5bf776" formatted="false">ନଭେମ୍ବର</string>
     <string name="t_now_e3b82040" formatted="false">ଏବେ</string>
+    <string name="t_now_running_on_time_arrives_t_2bb6e776" formatted="false">ଏବେ ଠିକ୍ ସମୟରେ ଚାଲୁଛି। %@ରେ %@ ବେଳକୁ ପହଞ୍ଚିବ।</string>
+    <string name="t_now_running_on_time_departs_t_5cc22190" formatted="false">ଏବେ ଠିକ୍ ସମୟରେ ଅଛି। %@ରୁ %@ ବେଳେ ଛାଡ଼ିବ।</string>
     <string name="t_ok_9ce3bd42" formatted="false">ଠିକ୍ ଅଛି</string>
     <string name="t_observed_2e159b44" formatted="false">ଦେଖାଯାଇଥିବା</string>
     <string name="t_october_87206ae2" formatted="false">ଅକ୍ଟୋବର</string>
@@ -632,6 +672,7 @@
     <string name="t_on_e0049a66" formatted="false">ଚାଲୁ</string>
     <string name="t_on_google_play_90aa6e60" formatted="false">Google Play ରେ</string>
     <string name="t_on_time_1f003f21" formatted="false">ଠିକ୍ ସମୟରେ</string>
+    <string name="t_on_its_way_to_ollow_it_live_on_y_9fc7ced6" formatted="false">%@ ଆଡ଼କୁ ଯାଉଛି। ଆପଣଙ୍କ ଲକ୍ ସ୍କ୍ରିନରେ ଲାଇଭ୍ ଫଲୋ କରନ୍ତୁ।</string>
     <string name="t_on_its_way_see_the_journey_b6f34d94" formatted="false">ବାଟରେ ଅଛି। ଯାତ୍ରା ଦେଖନ୍ତୁ</string>
     <string name="t_on_time_fb58f3c5" formatted="false">ସମୟରେ</string>
     <string name="t_on_trains_c3f38976" formatted="false">ଟ୍ରେନରେ</string>
@@ -680,12 +721,17 @@
     <string name="t_pick_two_different_stations_706e4114" formatted="false">ଦୁଇଟି ଅଲଗା ଷ୍ଟେସନ୍ ବାଛନ୍ତୁ।</string>
     <string name="t_platform_123a7f2f" formatted="false">ପ୍ଲାଟଫର୍ମ</string>
     <string name="t_platform_9ba396b9" formatted="false">ପ୍ଲାଟଫର୍ମ %@</string>
+    <string name="t_platform_t_1d17ecc5" formatted="false">%2$@ରେ ପ୍ଲାଟଫର୍ମ %1$@</string>
+    <string name="t_platform_t_or_31c0f2dc" formatted="false">%3$@ ପାଇଁ %2$@ରେ ପ୍ଲାଟଫର୍ମ %1$@।</string>
     <string name="t_platform_t_ee_the_coach_order_8bfbc9c8" formatted="false">%2$@ରେ ପ୍ଲାଟଫର୍ମ %1$@। କୋଚ୍ କ୍ରମ ଦେଖନ୍ତୁ</string>
     <string name="t_platform_3bd07f4d" formatted="false">ପ୍ଲାଟଫର୍ମ %@ · %@</string>
     <string name="t_platform_coach_fe421548" formatted="false">ପ୍ଲାଟଫର୍ମ ଓ କୋଚ୍</string>
     <string name="t_platform_and_coach_1750b43b" formatted="false">ପ୍ଲାଟଫର୍ମ ଓ କୋଚ୍</string>
     <string name="t_platform_and_coach_c693ff39" formatted="false">ପ୍ଲାଟଫର୍ମ ଓ କୋଚ୍</string>
     <string name="t_platform_changed_d96140e8" formatted="false">ପ୍ଲାଟଫର୍ମ ବଦଳିଛି</string>
+    <string name="t_platform_changed_to_t_e88fbd9f" formatted="false">%2$@ରେ ପ୍ଲାଟଫର୍ମ ବଦଳି %1$@ ହେଲା</string>
+    <string name="t_platform_changed_to_t_or_a371f376" formatted="false">%3$@ ପାଇଁ %2$@ରେ ପ୍ଲାଟଫର୍ମ ବଦଳି %1$@ ହେଲା।</string>
+    <string name="t_platform_for_train_243cf3d9" formatted="false">%@ଙ୍କ ଟ୍ରେନର ପ୍ଲାଟଫର୍ମ</string>
     <string name="t_platform_not_announced_yet_275da59d" formatted="false">ପ୍ଲାଟଫର୍ମ ଏଯାଏ ଘୋଷଣା ହୋଇନାହିଁ</string>
     <string name="t_platforms_can_change_on_the_day_c329c4ca" formatted="false">ସେହି ଦିନ ପ୍ଲାଟଫର୍ମ ବଦଳିପାରେ। ବଦଳିଲେ Trainy ଆପଣଙ୍କୁ ଜଣାଏ।</string>
     <string name="t_platforms_can_change_trainy_adds_3bd40e9c" formatted="false">ପ୍ଲାଟଫର୍ମ ବଦଳିପାରେ। ଆପଣଙ୍କର ବଦଳିଲେ Trainy ଆଲର୍ଟ ଦିଏ।</string>
@@ -715,6 +761,8 @@
     <string name="t_retry_9f5cd8a2" formatted="false">ପୁଣି ଚେଷ୍ଟା</string>
     <string name="t_rings_before_your_stop_on_overni_c4142f5f" formatted="false">ରାତି ଟ୍ରେନରେ ଆପଣଙ୍କ ଷ୍ଟେସନ ଆଗରୁ ବାଜେ</string>
     <string name="t_route_4999528e" formatted="false">ରୁଟ୍</string>
+    <string name="t_running_in_late_arrives_t_7c09c80d" formatted="false">%@ ମିନିଟ୍ ଲେଟ୍ ଚାଲୁଛି। %@ରେ %@ ବେଳକୁ ପହଞ୍ଚିବ।</string>
+    <string name="t_running_in_late_departs_t_b92677fe" formatted="false">%@ ମିନିଟ୍ ଲେଟ୍ ଅଛି। %@ରୁ %@ ବେଳେ ଛାଡ଼ିବ।</string>
     <string name="t_running_well_65ded791" formatted="false">ଭଲରେ ଚାଲୁଛି</string>
     <string name="t_running_late_b8d105f2" formatted="false">ଲେଟ୍ ଚାଲୁଛି</string>
     <string name="t_running_status_platforms_and_pnr_4cc7f160" formatted="false">ଚାଲିବା ସ୍ଥିତି, ପ୍ଲାଟଫର୍ମ ଓ PNR ନିଜେ ଅପଡେଟ୍ ହୁଏ।</string>
@@ -729,6 +777,7 @@
     <string name="t_sat_6b782d41" formatted="false">ଶନି</string>
     <string name="t_satellite_d1ffec93" formatted="false">ସାଟେଲାଇଟ୍</string>
     <string name="t_satellite_with_labels_179ab927" formatted="false">ଲେବଲ୍ ସହ ସାଟେଲାଇଟ୍</string>
+    <string name="t_save_efc007a3" formatted="false">ସେଭ୍ କରନ୍ତୁ</string>
     <string name="t_scheduled_1cd1bdad" formatted="false">ନିର୍ଦ୍ଧାରିତ</string>
     <string name="t_scheduled_times_with_delays_and_1b58520f" formatted="false">ଡେରି ଓ ପ୍ଲାଟଫର୍ମ ସହ ନିର୍ଦ୍ଧାରିତ ସମୟ</string>
     <string name="t_search_bce06414" formatted="false">ଖୋଜନ୍ତୁ</string>
@@ -823,6 +872,7 @@
     <string name="t_sun_48c98cab" formatted="false">ରବି</string>
     <string name="t_superfast_b0fca630" formatted="false">ସୁପରଫାଷ୍ଟ</string>
     <string name="t_support_f32d5a3b" formatted="false">ସପୋର୍ଟ</string>
+    <string name="t_support_email_017868e5" formatted="false">ସପୋର୍ଟ ଇମେଲ୍</string>
     <string name="t_swap_stations_5759685b" formatted="false">ଷ୍ଟେସନ୍ ଅଦଳବଦଳ କରନ୍ତୁ</string>
     <string name="t_switch_to_flat_map_745db7d6" formatted="false">ସମତଳ ମ୍ୟାପକୁ ଯାଆନ୍ତୁ</string>
     <string name="t_switch_to_tilted_map_e133b7a3" formatted="false">ଢଳା ମ୍ୟାପକୁ ଯାଆନ୍ତୁ</string>
@@ -838,6 +888,7 @@
     <string name="t_tap_a_friend_to_open_their_passp_9fb845a1" formatted="false">ପାସପୋର୍ଟ ଖୋଲିବାକୁ ସାଙ୍ଗଙ୍କୁ ଟାପ୍ କରନ୍ତୁ</string>
     <string name="t_tap_to_add_22c76fc2" formatted="false">ଯୋଡ଼ିବାକୁ ଟାପ୍</string>
     <string name="t_tejas_eab3dabc" formatted="false">ତେଜସ୍</string>
+    <string name="t_that_doesn_t_look_like_an_email_e4e3e425" formatted="false">ଏହା ଇମେଲ୍ ଠିକଣା ପରି ଲାଗୁନାହିଁ।</string>
     <string name="t_that_s_your_own_code_send_it_to_18b840b4" formatted="false">ଏହା ଆପଣଙ୍କ ନିଜ କୋଡ୍। ଏହା ବଦଳରେ ସାଙ୍ଗଙ୍କୁ ପଠାନ୍ତୁ।</string>
     <string name="t_the_booking_was_found_but_the_tr_aafbebcc" formatted="false">ବୁକିଂ ମିଳିଲା, କିନ୍ତୁ ଟ୍ରେନର ଟାଇମଟେବଲ୍ ଲୋଡ୍ ହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।</string>
     <string name="t_the_coach_order_for_this_train_i_2723c95a" formatted="false">ଏହି ଟ୍ରେନର କୋଚ୍ କ୍ରମ ଏଯାଏ ଉପଲବ୍ଧ ନାହିଁ।</string>
@@ -905,6 +956,7 @@
     <string name="t_trainy_follows_your_phone_s_lang_c82e696c" formatted="false">Trainy ଆପଣଙ୍କ ଫୋନର ଭାଷା ମାନେ।</string>
     <string name="t_trainy_follows_your_phone_s_lang_28a2c82f" formatted="false">Trainy ଆପଣଙ୍କ ଫୋନର ଭାଷା ମାନେ। କେବଳ Trainy ପାଇଁ ଅନ୍ୟ ଭାଷା ଏଠାରେ ବାଛନ୍ତୁ।</string>
     <string name="t_trainy_friends_0a528b64" formatted="false">Trainy ସାଙ୍ଗ</string>
+    <string name="t_trainy_in_your_language_2d5871e6" formatted="false">Trainy ଏବେ ଆପଣଙ୍କ ଭାଷାରେ</string>
     <string name="t_trainy_is_built_by_one_person_a_71e10a88" formatted="false">Trainy ଜଣେ ବ୍ୟକ୍ତି ତିଆରି କରନ୍ତି। ଗୋଟିଏ କଫି ଟ୍ରେନ୍ ଚାଲୁ ରଖେ।</string>
     <string name="t_trainy_is_not_affiliated_with_in_1ec77c27" formatted="false">Trainy ଭାରତୀୟ ରେଳ ବା IRCTC ସହ ଜଡ଼ିତ ନୁହେଁ।</string>
     <string name="t_trainy_only_adds_events_it_never_dcc15f8b" formatted="false">Trainy କେବଳ ଇଭେଣ୍ଟ ଯୋଡ଼େ; ଆପଣଙ୍କ କ୍ୟାଲେଣ୍ଡରରେ କ\'ଣ ଅଛି କେବେ ପଢ଼େ ନାହିଁ। ଏହା ବନ୍ଦ କଲେ ଆଗରୁ ଯୋଡ଼ାଯାଇଥିବା ଇଭେଣ୍ଟ ରହିଯାଏ; ଆପଣଙ୍କ କ୍ୟାଲେଣ୍ଡରରେ ସେଗୁଡ଼ିକ ଡିଲିଟ୍ କରନ୍ତୁ।</string>
@@ -935,7 +987,9 @@
     <string name="t_updates_as_the_train_moves_even_3872569b" formatted="false">Trainy ବନ୍ଦ ଥିଲେ ବି ଟ୍ରେନ୍ ଚାଲିବା ସହ ଅପଡେଟ୍ ହୁଏ।</string>
     <string name="t_upper_6b5b87b9" formatted="false">ଅପର</string>
     <string name="t_use_my_default_a0876829" formatted="false">ମୋ ଡିଫଲ୍ଟ ବ୍ୟବହାର କରନ୍ତୁ</string>
+    <string name="t_use_trainy_in_hindi_bengali_mara_d71aeffb" formatted="false">Trainy କୁ ହିନ୍ଦୀ, ବଙ୍ଗଳା, ମରାଠୀ, ତେଲୁଗୁ, ତାମିଲ, ଗୁଜରାଟୀ, କନ୍ନଡ଼, ମାଲାୟାଲମ, ପଞ୍ଜାବୀ, ଓଡ଼ିଆ, ଅସମୀୟା କିମ୍ବା ଉର୍ଦ୍ଦୁରେ ବ୍ୟବହାର କରନ୍ତୁ। ଆଲର୍ଟ ବି ଆପଣଙ୍କ ଭାଷାରେ ଆସେ।</string>
     <string name="t_used_across_trainy_the_home_scre_250f76d5" formatted="false">Trainy, ହୋମ୍ ସ୍କ୍ରିନ୍ ୱିଜେଟ୍ ଓ ଲାଇଭ୍ ଅପଡେଟରେ ବ୍ୟବହାର ହୁଏ।</string>
+    <string name="t_used_only_to_reply_when_you_cont_69771cce" formatted="false">ଆପଣ ସପୋର୍ଟ ପାଇଁ Trainy ସହ ଯୋଗାଯୋଗ କଲେ କେବଳ ଉତ୍ତର ଦେବାକୁ ବ୍ୟବହାର ହୁଏ। ସାଙ୍ଗମାନେ ଏହା କେବେ ଦେଖନ୍ତି ନାହିଁ, ଏବଂ Trainy କୌଣସି ମାର୍କେଟିଂ ଇମେଲ୍ ପଠାଏ ନାହିଁ।</string>
     <string name="t_usually_ate_at_cac11447" formatted="false">%2$@ରେ ସାଧାରଣତଃ %1$@ ଲେଟ୍</string>
     <string name="t_usually_on_time_32503f10" formatted="false">ସାଧାରଣତଃ ଠିକ୍ ସମୟରେ</string>
     <string name="t_vande_bharat_4da87068" formatted="false">ବନ୍ଦେ ଭାରତ</string>

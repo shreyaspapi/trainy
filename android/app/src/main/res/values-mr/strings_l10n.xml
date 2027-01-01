@@ -22,17 +22,29 @@
     <string name="t_as_reached_484bb9af" formatted="false">%@ %@ येथे पोहोचली.</string>
     <string name="t_asn_t_added_your_code_so_they_ca_4f3d5550" formatted="false">%@ यांनी तुमचा कोड जोडलेला नाही, त्यामुळे त्यांना अजून तुमच्या ट्रेन दिसत नाहीत.</string>
     <string name="t_s_head_of_you_f703307f" formatted="false">%@ तुमच्यापेक्षा %@ पुढे आहेत</string>
+    <string name="t_s_back_on_time_due_in_t_b07f7b12" formatted="false">%@ पुन्हा वेळेवर धावत आहे. %@ ला %@ वाजता पोहोचेल.</string>
+    <string name="t_s_back_on_time_leaves_t_5e5392f4" formatted="false">%@ पुन्हा वेळेवर धावत आहे. %@ हून %@ वाजता सुटेल.</string>
+    <string name="t_s_due_in_t_n_about_in_b1539a19" formatted="false">%@ %@ ला %@ वाजता पोहोचेल, सुमारे %@ तास %@ मिनिटांत.</string>
+    <string name="t_s_due_in_t_n_about_1a063ade" formatted="false">%@ %@ ला %@ वाजता पोहोचेल, सुमारे %@ तासांत.</string>
+    <string name="t_s_due_in_t_n_about_in_6757ba8e" formatted="false">%@ %@ ला %@ वाजता पोहोचेल, सुमारे %@ मिनिटांत.</string>
     <string name="t_s_not_running_7fa7aef0" formatted="false">%@ धावत नाही</string>
+    <string name="t_s_running_in_late_due_in_t_cb798006" formatted="false">%@ %@ मिनिटे उशिरा धावत आहे. %@ ला %@ वाजता पोहोचेल.</string>
+    <string name="t_s_running_in_late_leaves_t_de258cd3" formatted="false">%@ %@ मिनिटे उशिरा धावत आहे. %@ हून %@ वाजता सुटेल.</string>
     <string name="t_s_your_most_repeated_train_8409b873" formatted="false">%@ ही तुमची सर्वात जास्त वेळा प्रवास केलेली ट्रेन</string>
     <string name="t_eeps_their_stats_private_40412ccd" formatted="false">%@ यांची आकडेवारी खाजगी आहे.</string>
     <string name="t_m_2279b867" formatted="false">%@ km</string>
     <string name="t_ate_ef889dda" formatted="false">%@ उशिरा</string>
     <string name="t_ate_on_o_e0a0a162" formatted="false">%2$@ (%3$@ ते %4$@) %1$@ उशिरा</string>
+    <string name="t_eft_t_in_late_due_in_t_a8902478" formatted="false">%@ %@ हून %@ वाजता सुटली, %@ मिनिटे उशिरा. %@ ला %@ वाजता पोहोचेल.</string>
+    <string name="t_eft_t_n_time_due_in_t_6843a763" formatted="false">%@ %@ हून %@ वाजता वेळेवर सुटली. %@ ला %@ वाजता पोहोचेल.</string>
     <string name="t_ost_to_delays_04ca78a6" formatted="false">उशिरामुळे %@ वाया</string>
     <string name="t_i_70cd7304" formatted="false">%@ mi</string>
     <string name="t_ow_arrives_at_n_platform_ot_plat_88969226" formatted="false">%1$@ आता %2$@ येथे प्लॅटफॉर्म %4$@ ऐवजी प्लॅटफॉर्म %3$@ वर येईल.</string>
     <string name="t_ow_leaves_rom_platform_ot_platfo_4a805161" formatted="false">%1$@ आता %2$@ येथून प्लॅटफॉर्म %4$@ ऐवजी प्लॅटफॉर्म %3$@ वरून सुटेल.</string>
+    <string name="t_n_s_cancelled_ac6a938d" formatted="false">%2$@ ची %1$@ रद्द झाली आहे.</string>
     <string name="t_ver_its_last_ld_runs_d382604a" formatted="false">%1$@ · मागील %2$lld फेऱ्या</string>
+    <string name="t_eached_t_in_late_979f40b1" formatted="false">%@ %@ ला %@ वाजता पोहोचली, %@ मिनिटे उशिरा.</string>
+    <string name="t_eached_t_n_time_3c3c3d3b" formatted="false">%@ %@ ला %@ वाजता वेळेवर पोहोचली.</string>
     <string name="t_ees_your_trains_and_your_passpor_5c4d9e3c" formatted="false">%@ यांना तुमच्या ट्रेन आणि प्रवास डायरी दिसते</string>
     <string name="t_ees_your_trains_your_passport_is_dfa9fbdb" formatted="false">%@ यांना तुमच्या ट्रेन दिसतात. तुमची प्रवास डायरी फक्त मी वर सेट आहे.</string>
     <string name="t_imes_5b8401a8" formatted="false">%@ पट %@</string>
@@ -52,6 +64,12 @@
     <string name="t_alerts_2e20684d" formatted="false">%@ यांचे अलर्ट</string>
     <string name="t_passport_e0c96b3b" formatted="false">%@ यांची प्रवास डायरी</string>
     <string name="t_passport_shows_here_once_they_up_926ae987" formatted="false">%@ यांनी Trainy अपडेट करून एखादा प्रवास पूर्ण केल्यावर त्यांची प्रवास डायरी इथे दिसेल.</string>
+    <string name="t_train_has_arrived_801c090c" formatted="false">%@ यांची ट्रेन पोहोचली</string>
+    <string name="t_train_has_left_478e0b17" formatted="false">%@ यांची ट्रेन सुटली</string>
+    <string name="t_train_is_cancelled_0f4e383e" formatted="false">%@ यांची ट्रेन रद्द झाली</string>
+    <string name="t_train_is_nearly_there_9c2dfb60" formatted="false">%@ यांची ट्रेन लवकरच पोहोचेल</string>
+    <string name="t_train_is_on_time_499db700" formatted="false">%@ यांची ट्रेन वेळेवर आहे</string>
+    <string name="t_train_is_running_late_a263b3c0" formatted="false">%@ यांची ट्रेन उशिरा धावत आहे</string>
     <string name="t_o_fc2c5d21" formatted="false">%@, %@ ते %@: %@ (%@)</string>
     <string name="t_ld_minutes_late_on_average_29223645" formatted="false">%@, सरासरी %lld मिनिटे उशिरा</string>
     <string name="t_ld_percent_fea79e88" formatted="false">%@: %lld टक्के</string>
@@ -129,6 +147,9 @@
     <string name="t_all_time_trainy_passport_52e54800" formatted="false">आतापर्यंतची TRAINY प्रवास डायरी</string>
     <string name="t_arrived_0e2ad698" formatted="false">पोहोचली</string>
     <string name="t_about_6b21fb79" formatted="false">माहिती</string>
+    <string name="t_about_in_to_ue_at_e1af9a34" formatted="false">%3$@ ला पोहोचायला सुमारे %1$@ तास %2$@ मिनिटे. %4$@ वाजता पोहोचेल.</string>
+    <string name="t_about_to_ue_at_65e73271" formatted="false">%2$@ ला पोहोचायला सुमारे %1$@ तास. %3$@ वाजता पोहोचेल.</string>
+    <string name="t_about_in_to_ue_at_3e697d5b" formatted="false">%2$@ ला पोहोचायला सुमारे %1$@ मिनिटे. %3$@ वाजता पोहोचेल.</string>
     <string name="t_account_85dfa32c" formatted="false">खाते</string>
     <string name="t_account_data_4d17b7b4" formatted="false">खात्याचा डेटा</string>
     <string name="t_account_data_279d633e" formatted="false">खात्याचा डेटा</string>
@@ -153,6 +174,7 @@
     <string name="t_add_journeys_you_took_before_you_1f9a46c4" formatted="false">Trainy येण्यापूर्वी केलेले प्रवास जोडा. ते अंतर आणि नकाशावरील मार्गासह थेट तुमच्या प्रवास डायरीत जातात.</string>
     <string name="t_add_my_trains_to_calendar_ec697c81" formatted="false">माझ्या ट्रेन कॅलेंडरमध्ये जोडा</string>
     <string name="t_add_one_in_trainy_and_it_shows_h_6279607e" formatted="false">Trainy मध्ये एक जोडा, ती इथे दिसेल.</string>
+    <string name="t_add_one_so_trainy_can_reply_when_dc3ba631" formatted="false">ईमेल जोडा, म्हणजे तुम्ही मदत मागितल्यावर Trainy तुम्हाला उत्तर देऊ शकेल.</string>
     <string name="t_add_their_train_yourself_with_it_e0796169" formatted="false">त्यांची ट्रेन PNR किंवा ट्रेन नंबरने तुम्हीच जोडा. ती इथे त्यांच्या नावाखाली दिसेल. ती फक्त तुम्हालाच दिसते.</string>
     <string name="t_add_ticket_bc4e0510" formatted="false">तिकीट जोडा</string>
     <string name="t_add_to_friends_f4152b87" formatted="false">मित्रांमध्ये जोडा</string>
@@ -217,6 +239,8 @@
     <string name="t_arriving_17bd7673" formatted="false">आगमन</string>
     <string name="t_arriving_7499aa34" formatted="false">आगमन %@ · %@</string>
     <string name="t_arriving_at_n_743bfef9" formatted="false">%@ ला पोहोचायला</string>
+    <string name="t_arriving_at_n_about_in_2acd5042" formatted="false">%@ ला पोहोचायला सुमारे %@ मिनिटे.</string>
+    <string name="t_arriving_at_n_about_in_platform_07d58a06" formatted="false">%@ ला पोहोचायला सुमारे %@ मिनिटे. प्लॅटफॉर्म %@.</string>
     <string name="t_arriving_now_c9285fe7" formatted="false">आता पोहोचत आहे</string>
     <string name="t_arriving_on_platform_6ad34183" formatted="false">प्लॅटफॉर्म %@ वर येत आहे</string>
     <string name="t_as_accurate_as_the_railway_s_rep_3e42fa54" formatted="false">रेल्वेच्या माहितीइतकेच अचूक. ट्रेनची माहिती स्टेशनवर मिळते, म्हणून दोन स्टेशनदरम्यान ती कुठे आहे याचा Trainy अंदाज लावते. नवीन माहिती आल्यावर उशीर अचानक बदलू शकतो.</string>
@@ -265,11 +289,15 @@
     <string name="t_cancel_77dfd213" formatted="false">रद्द करा</string>
     <string name="t_cancellations_and_diversions_sho_bb16135a" formatted="false">रद्द झालेल्या आणि मार्ग बदललेल्या ट्रेन इथे दिसतात.</string>
     <string name="t_cancelled_a1bf92ef" formatted="false">रद्द</string>
+    <string name="t_cancelled_for_the_journey_on_6ac6cb9a" formatted="false">%@ च्या प्रवासासाठी रद्द.</string>
     <string name="t_central_4d1176b5" formatted="false">मध्य</string>
     <string name="t_chai_at_every_station_trainy_on_c9c725d3" formatted="false">प्रत्येक स्टेशनवर चहा, प्रत्येक प्रवासात Trainy.</string>
     <string name="t_chart_not_prepared_8c649628" formatted="false">चार्ट तयार नाही</string>
     <string name="t_chart_not_prepared_yet_707a4277" formatted="false">चार्ट अजून तयार नाही</string>
     <string name="t_chart_prepared_aa03cfd5" formatted="false">चार्ट तयार</string>
+    <string name="t_chart_prepared_48ad2cfc" formatted="false">चार्ट तयार.</string>
+    <string name="t_chart_prepared_a7fa143e" formatted="false">चार्ट तयार. %@.</string>
+    <string name="t_chart_prepared_coach_erth_678f97e6" formatted="false">चार्ट तयार. कोच %@, बर्थ %@.</string>
     <string name="t_check_that_notifications_are_on_01fb5214" formatted="false">सेटिंग्ज ॲपमध्ये Trainy साठी नोटिफिकेशन सुरू आहेत का ते तपासा. Trainy सुटण्याच्या सुमारे 3 तास आधी आपोआप लाइव्ह अपडेट सुरू करते, किंवा ट्रेनच्या पेजवरून लगेच.</string>
     <string name="t_choose_another_station_e2e0cf23" formatted="false">दुसरे स्टेशन निवडा</string>
     <string name="t_choose_when_79ba3812" formatted="false">वेळ निवडा</string>
@@ -348,6 +376,7 @@
     <string name="t_duronto_65d171b8" formatted="false">दुरंतो</string>
     <string name="t_eta_78b7183c" formatted="false">अपेक्षित %@</string>
     <string name="t_east_9bb58b2d" formatted="false">पूर्व</string>
+    <string name="t_edit_5301648d" formatted="false">बदला</string>
     <string name="t_edit_profile_15141eab" formatted="false">प्रोफाइल बदला</string>
     <string name="t_email_84add5b2" formatted="false">ईमेल</string>
     <string name="t_engine_at_the_front_order_is_the_8c26665c" formatted="false">इंजिन पुढे. ट्रेनची दिशा उलटल्याशिवाय प्रत्येक स्टेशनवर क्रम तोच राहतो.</string>
@@ -496,6 +525,7 @@
     <string name="t_late_arrivals_9e2a1995" formatted="false">उशिरा आगमन</string>
     <string name="t_leaves_eb5dfd6c" formatted="false">%@ हून सुटते</string>
     <string name="t_leaves_23de77eb" formatted="false">%@ हून %@ ला सुटते</string>
+    <string name="t_leaves_t_ollow_it_live_on_your_l_233fc527" formatted="false">%@ हून %@ वाजता सुटेल. तुमच्या लॉक स्क्रीनवर लाइव्ह फॉलो करा.</string>
     <string name="t_leaves_at_nd_arrives_the_same_da_f4421166" formatted="false">%@ ला सुटते आणि त्याच दिवशी %@ ला पोहोचते.</string>
     <string name="t_leaves_in_71976ccd" formatted="false">सुटायला</string>
     <string name="t_leaves_in_eabd0f94" formatted="false">%@ मध्ये सुटेल</string>
@@ -503,6 +533,8 @@
     <string name="t_leaving_21e47f99" formatted="false">प्रस्थान %@ · %@</string>
     <string name="t_leaving_now_61e583b0" formatted="false">आता सुटत आहे</string>
     <string name="t_left_b547d599" formatted="false">%@ ला सुटली</string>
+    <string name="t_left_t_in_late_arrives_t_702d45c1" formatted="false">%@ हून %@ वाजता सुटली, %@ मिनिटे उशिरा. %@ ला %@ वाजता पोहोचेल.</string>
+    <string name="t_left_t_n_time_arrives_t_fccf9523" formatted="false">%@ हून %@ वाजता वेळेवर सुटली. %@ ला %@ वाजता पोहोचेल.</string>
     <string name="t_let_friends_follow_live_deb37959" formatted="false">मित्रांना लाइव्ह फॉलो करू द्या</string>
     <string name="t_likely_to_confirm_before_the_cha_6043ef36" formatted="false">चार्ट तयार होण्यापूर्वी कन्फर्म होण्याची शक्यता</string>
     <string name="t_live_65c821a5" formatted="false">लाइव्ह</string>
@@ -581,6 +613,12 @@
     <string name="t_next_station_2fd9fd2d" formatted="false">पुढचे स्टेशन: %@</string>
     <string name="t_next_station_2a40d025" formatted="false">पुढचे स्टेशन: %@ · %@</string>
     <string name="t_next_stop_0aa34110" formatted="false">पुढचा थांबा</string>
+    <string name="t_next_stop_bout_in_02f403e2" formatted="false">पुढचा थांबा: %@, सुमारे %@ तास %@ मिनिटे.</string>
+    <string name="t_next_stop_bout_in_platform_6bf687e0" formatted="false">पुढचा थांबा: %@, सुमारे %@ तास %@ मिनिटे. प्लॅटफॉर्म %@.</string>
+    <string name="t_next_stop_bout_eb825b41" formatted="false">पुढचा थांबा: %@, सुमारे %@ तास.</string>
+    <string name="t_next_stop_bout_platform_0179088a" formatted="false">पुढचा थांबा: %@, सुमारे %@ तास. प्लॅटफॉर्म %@.</string>
+    <string name="t_next_stop_bout_in_1435975e" formatted="false">पुढचा थांबा: %@, सुमारे %@ मिनिटे.</string>
+    <string name="t_next_stop_bout_in_platform_ead2dbe9" formatted="false">पुढचा थांबा: %@, सुमारे %@ मिनिटे. प्लॅटफॉर्म %@.</string>
     <string name="t_next_train_shows_the_train_in_my_2fbc811d" formatted="false">पुढची ट्रेन मध्ये माझ्या ट्रेन्समधील सध्या प्रवासात असलेली ट्रेन दिसते, नाहीतर पुढे सुटणारी. माझ्या ट्रेन्स मध्ये त्यानंतरच्या ट्रेनही दिसतात. तुमची ट्रेन सुटल्यावर आणि पोहोचल्यावर दोन्ही आपोआप पुढे सरकतात.</string>
     <string name="t_next_c5920fb7" formatted="false">पुढे · %@</string>
     <string name="t_no_10_digit_pnr_found_in_this_te_4fd9ff97" formatted="false">या मजकुरात 10 अंकी PNR सापडला नाही.</string>
@@ -620,6 +658,8 @@
     <string name="t_notifications_are_off_cb1f75d5" formatted="false">नोटिफिकेशन बंद आहेत</string>
     <string name="t_november_3c5bf776" formatted="false">नोव्हेंबर</string>
     <string name="t_now_e3b82040" formatted="false">आत्ता</string>
+    <string name="t_now_running_on_time_arrives_t_2bb6e776" formatted="false">आता वेळेवर धावत आहे. %@ ला %@ वाजता पोहोचेल.</string>
+    <string name="t_now_running_on_time_departs_t_5cc22190" formatted="false">आता वेळेवर धावत आहे. %@ हून %@ वाजता सुटेल.</string>
     <string name="t_ok_9ce3bd42" formatted="false">ठीक आहे</string>
     <string name="t_observed_2e159b44" formatted="false">नोंदवलेल्या</string>
     <string name="t_october_87206ae2" formatted="false">ऑक्टोबर</string>
@@ -632,6 +672,7 @@
     <string name="t_on_e0049a66" formatted="false">सुरू</string>
     <string name="t_on_google_play_90aa6e60" formatted="false">Google Play वर</string>
     <string name="t_on_time_1f003f21" formatted="false">वेळेवर</string>
+    <string name="t_on_its_way_to_ollow_it_live_on_y_9fc7ced6" formatted="false">%@ कडे जात आहे. तुमच्या लॉक स्क्रीनवर लाइव्ह फॉलो करा.</string>
     <string name="t_on_its_way_see_the_journey_b6f34d94" formatted="false">प्रवास सुरू. प्रवास पाहा</string>
     <string name="t_on_time_fb58f3c5" formatted="false">वेळेवर</string>
     <string name="t_on_trains_c3f38976" formatted="false">ट्रेनमध्ये</string>
@@ -680,12 +721,17 @@
     <string name="t_pick_two_different_stations_706e4114" formatted="false">दोन वेगवेगळी स्टेशन निवडा.</string>
     <string name="t_platform_123a7f2f" formatted="false">प्लॅटफॉर्म</string>
     <string name="t_platform_9ba396b9" formatted="false">प्लॅटफॉर्म %@</string>
+    <string name="t_platform_t_1d17ecc5" formatted="false">%2$@ येथे प्लॅटफॉर्म %1$@</string>
+    <string name="t_platform_t_or_31c0f2dc" formatted="false">%3$@: %2$@ येथे प्लॅटफॉर्म %1$@.</string>
     <string name="t_platform_t_ee_the_coach_order_8bfbc9c8" formatted="false">%2$@ येथे प्लॅटफॉर्म %1$@. कोचचा क्रम पाहा</string>
     <string name="t_platform_3bd07f4d" formatted="false">प्लॅटफॉर्म %@ · %@</string>
     <string name="t_platform_coach_fe421548" formatted="false">प्लॅटफॉर्म आणि कोच</string>
     <string name="t_platform_and_coach_1750b43b" formatted="false">प्लॅटफॉर्म आणि कोच</string>
     <string name="t_platform_and_coach_c693ff39" formatted="false">प्लॅटफॉर्म आणि कोच</string>
     <string name="t_platform_changed_d96140e8" formatted="false">प्लॅटफॉर्म बदलला</string>
+    <string name="t_platform_changed_to_t_e88fbd9f" formatted="false">%2$@ येथे प्लॅटफॉर्म बदलून %1$@ झाला</string>
+    <string name="t_platform_changed_to_t_or_a371f376" formatted="false">%3$@: %2$@ येथे प्लॅटफॉर्म बदलून %1$@ झाला.</string>
+    <string name="t_platform_for_train_243cf3d9" formatted="false">%@ यांच्या ट्रेनचा प्लॅटफॉर्म</string>
     <string name="t_platform_not_announced_yet_275da59d" formatted="false">प्लॅटफॉर्म अजून जाहीर झालेला नाही</string>
     <string name="t_platforms_can_change_on_the_day_c329c4ca" formatted="false">प्रवासाच्या दिवशी प्लॅटफॉर्म बदलू शकतो. बदलल्यावर Trainy तुम्हाला सांगते.</string>
     <string name="t_platforms_can_change_trainy_adds_3bd40e9c" formatted="false">प्लॅटफॉर्म बदलू शकतो. तुमचा बदलल्यावर Trainy अलर्ट देते.</string>
@@ -715,6 +761,8 @@
     <string name="t_retry_9f5cd8a2" formatted="false">पुन्हा प्रयत्न</string>
     <string name="t_rings_before_your_stop_on_overni_c4142f5f" formatted="false">रात्रीच्या ट्रेनमध्ये तुमच्या स्टेशनआधी वाजतो</string>
     <string name="t_route_4999528e" formatted="false">मार्ग</string>
+    <string name="t_running_in_late_arrives_t_7c09c80d" formatted="false">%@ मिनिटे उशिरा धावत आहे. %@ ला %@ वाजता पोहोचेल.</string>
+    <string name="t_running_in_late_departs_t_b92677fe" formatted="false">%@ मिनिटे उशिरा धावत आहे. %@ हून %@ वाजता सुटेल.</string>
     <string name="t_running_well_65ded791" formatted="false">व्यवस्थित सुरू</string>
     <string name="t_running_late_b8d105f2" formatted="false">उशिरा धावत आहे</string>
     <string name="t_running_status_platforms_and_pnr_4cc7f160" formatted="false">रनिंग स्टेटस, प्लॅटफॉर्म आणि PNR आपोआप अपडेट होतात.</string>
@@ -729,6 +777,7 @@
     <string name="t_sat_6b782d41" formatted="false">शनि</string>
     <string name="t_satellite_d1ffec93" formatted="false">सॅटेलाइट</string>
     <string name="t_satellite_with_labels_179ab927" formatted="false">नावांसह सॅटेलाइट</string>
+    <string name="t_save_efc007a3" formatted="false">सेव्ह करा</string>
     <string name="t_scheduled_1cd1bdad" formatted="false">वेळापत्रकानुसार</string>
     <string name="t_scheduled_times_with_delays_and_1b58520f" formatted="false">वेळापत्रकातील वेळा, उशीर आणि प्लॅटफॉर्मसह</string>
     <string name="t_search_bce06414" formatted="false">शोधा</string>
@@ -823,6 +872,7 @@
     <string name="t_sun_48c98cab" formatted="false">रवि</string>
     <string name="t_superfast_b0fca630" formatted="false">सुपरफास्ट</string>
     <string name="t_support_f32d5a3b" formatted="false">सपोर्ट</string>
+    <string name="t_support_email_017868e5" formatted="false">सपोर्ट ईमेल</string>
     <string name="t_swap_stations_5759685b" formatted="false">स्टेशन अदलाबदल करा</string>
     <string name="t_switch_to_flat_map_745db7d6" formatted="false">सपाट नकाशावर जा</string>
     <string name="t_switch_to_tilted_map_e133b7a3" formatted="false">तिरप्या नकाशावर जा</string>
@@ -838,6 +888,7 @@
     <string name="t_tap_a_friend_to_open_their_passp_9fb845a1" formatted="false">मित्राची प्रवास डायरी उघडण्यासाठी त्यांच्यावर टॅप करा</string>
     <string name="t_tap_to_add_22c76fc2" formatted="false">जोडण्यासाठी टॅप करा</string>
     <string name="t_tejas_eab3dabc" formatted="false">तेजस</string>
+    <string name="t_that_doesn_t_look_like_an_email_e4e3e425" formatted="false">हा ईमेल पत्ता बरोबर वाटत नाही.</string>
     <string name="t_that_s_your_own_code_send_it_to_18b840b4" formatted="false">हा तुमचाच कोड आहे. तो मित्राला पाठवा.</string>
     <string name="t_the_booking_was_found_but_the_tr_aafbebcc" formatted="false">बुकिंग सापडले, पण ट्रेनचे वेळापत्रक लोड होऊ शकले नाही. पुन्हा प्रयत्न करा.</string>
     <string name="t_the_coach_order_for_this_train_i_2723c95a" formatted="false">या ट्रेनचा कोचचा क्रम अजून उपलब्ध नाही.</string>
@@ -905,6 +956,7 @@
     <string name="t_trainy_follows_your_phone_s_lang_c82e696c" formatted="false">Trainy तुमच्या फोनची भाषा वापरते.</string>
     <string name="t_trainy_follows_your_phone_s_lang_28a2c82f" formatted="false">Trainy तुमच्या फोनची भाषा वापरते. फक्त Trainy साठी दुसरी भाषा इथे निवडा.</string>
     <string name="t_trainy_friends_0a528b64" formatted="false">Trainy मित्र</string>
+    <string name="t_trainy_in_your_language_2d5871e6" formatted="false">Trainy आता तुमच्या भाषेत</string>
     <string name="t_trainy_is_built_by_one_person_a_71e10a88" formatted="false">Trainy एकाच व्यक्तीने बनवले आहे. एक कॉफी ट्रेन धावत ठेवते.</string>
     <string name="t_trainy_is_not_affiliated_with_in_1ec77c27" formatted="false">Trainy चा भारतीय रेल्वे किंवा IRCTC शी कोणताही संबंध नाही.</string>
     <string name="t_trainy_only_adds_events_it_never_dcc15f8b" formatted="false">Trainy फक्त इव्हेंट जोडते; तुमच्या कॅलेंडरमध्ये काय आहे ते कधीच वाचत नाही. हे बंद केल्यास आधी जोडलेले इव्हेंट तसेच राहतात; ते तुमच्या कॅलेंडरमध्ये डिलीट करा.</string>
@@ -935,7 +987,9 @@
     <string name="t_updates_as_the_train_moves_even_3872569b" formatted="false">Trainy बंद असतानाही ट्रेन पुढे जाईल तसे अपडेट होते.</string>
     <string name="t_upper_6b5b87b9" formatted="false">अपर</string>
     <string name="t_use_my_default_a0876829" formatted="false">माझे डीफॉल्ट वापरा</string>
+    <string name="t_use_trainy_in_hindi_bengali_mara_d71aeffb" formatted="false">Trainy हिंदी, बंगाली, मराठी, तेलुगू, तमिळ, गुजराती, कन्नड, मल्याळम, पंजाबी, ओडिया, आसामी किंवा उर्दूमध्ये वापरा. अलर्टही तुमच्या भाषेत येतात.</string>
     <string name="t_used_across_trainy_the_home_scre_250f76d5" formatted="false">संपूर्ण Trainy, होम स्क्रीन विजेट आणि लाइव्ह अपडेटमध्ये वापरले जाते.</string>
+    <string name="t_used_only_to_reply_when_you_cont_69771cce" formatted="false">तुम्ही मदतीसाठी Trainy शी संपर्क साधता तेव्हा उत्तर देण्यासाठीच वापरला जातो. मित्रांना तो कधीच दिसत नाही, आणि Trainy कोणताही मार्केटिंग ईमेल पाठवत नाही.</string>
     <string name="t_usually_ate_at_cac11447" formatted="false">%2$@ ला साधारणपणे %1$@ उशिरा</string>
     <string name="t_usually_on_time_32503f10" formatted="false">साधारणपणे वेळेवर</string>
     <string name="t_vande_bharat_4da87068" formatted="false">वंदे भारत</string>

@@ -1289,7 +1289,7 @@ class AppStore(context: Context) {
         } catch (e: APIError) {
             when (e.kind) {
                 APIError.Kind.unauthorized -> { sessionExpired(); throw e }
-                APIError.Kind.badRequest -> throw APIError(APIError.Kind.badRequest, "That doesn't look like an email address.")
+                APIError.Kind.badRequest -> throw APIError(APIError.Kind.badRequest, tr("That doesn't look like an email address."))
                 else -> throw e
             }
         }

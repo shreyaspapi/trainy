@@ -69,6 +69,7 @@ import {
   viewJourney,
   type FriendAlertText,
   type JourneyView,
+  type LocalizedText,
 } from './journey.js';
 import {
   ACTIVITY_ATTRIBUTES_TYPE,
@@ -203,7 +204,9 @@ export type AlertKind =
 interface Alert {
   kind: AlertKind;
   title: string;
-  body: string;
+  /** Only friends' titles are sentences to translate; own trips' are the train's number and name. */
+  titleText?: LocalizedText;
+  body: LocalizedText;
   apply: (notified: Notified) => void;
 }
 
@@ -575,7 +578,7 @@ export class PushWatcher {
     const after: Notified = { ...before };
     const alerts: Alert[] = [];
     const title = alertTitle(train);
-    const alert = (kind: AlertKind, body: string, apply: (notified: Notified) => void) => alerts.push({ kind, title, body, apply });
+    const alert = (kind: AlertKind, body: LocalizedText, apply: (notified: Notified) => void) => alerts.push({ kind, title, body, apply });
 
     if (view.status === 'cancelled') {
       // Done only once the notice is out (or refused for good): a failure that may pass is tried again next tick.
@@ -659,7 +662,8 @@ export class PushWatcher {
     const before = trip.notified;
     const after: Notified = { ...before };
     const alerts: Alert[] = [];
-    const alert = (kind: AlertKind, text: FriendAlertText, apply: (notified: Notified) => void) => alerts.push({ kind, ...text, apply });
+    const alert = (kind: AlertKind, text: FriendAlertText, apply: (notified: Notified) => void) =>
+      alerts.push({ kind, title: text.title.text, titleText: text.title, body: text.body, apply });
 
     if (view.status === 'cancelled') {
       if (basics && !before.cancelled) {
@@ -718,6 +722,12 @@ export class PushWatcher {
    * ids flattened to strings: `kind`, `title`, `body`, `threadId`, the trip's
    * `trainNumber`, `date`, `fromCode`, `toCode`, and `friend` (`friendID`,
    * `friendName`) for a friend's trip.
+   *
+   * The body goes in the user's app language: iOS as `loc-key` and `loc-args`
+   * (the app's `Localizable.strings`; an app without the key shows the key
+   * filled with the values, the same English as `body`), Android as `bodyKey`
+   * and `bodyArgs` (a JSON array). A friend's title likewise, as
+   * `title-loc-key`/`title-loc-args` and `titleKey`/`titleArgs`.
    */
   private async sendAlerts(
     device: StoredDevice,
@@ -730,13 +740,23 @@ export class PushWatcher {
     friend: Record<string, string> = {},
   ): Promise<boolean> {
     const now = this.clock.now();
-    for (const { kind, title, body, apply } of alerts) {
+    for (const { kind, title, titleText, body, apply } of alerts) {
       const subject = REPLACES[kind];
       const result =
         device.platform === 'android'
           ? await this.fcm.send({
               token: device.token,
-              data: { kind, title, body, threadId, ...tripFields(trip), ...friend },
+              data: {
+                kind,
+                title,
+                body: body.text,
+                bodyKey: body.key,
+                bodyArgs: JSON.stringify(body.args),
+                ...(titleText ? { titleKey: titleText.key, titleArgs: JSON.stringify(titleText.args) } : {}),
+                threadId,
+                ...tripFields(trip),
+                ...friend,
+              },
             })
           : await this.sender.send({
               token: device.token,
@@ -746,7 +766,7 @@ export class PushWatcher {
               priority: 10,
               expiresAt: now + (LASTING_ALERTS.has(kind) ? LASTING_ALERT_TTL_MS : ALERT_TTL_MS),
               ...(subject === undefined ? {} : { collapseId: collapseIdOf(threadId, subject) }),
-              payload: { aps: { alert: { title, body }, sound: 'default', 'thread-id': threadId }, ...payload },
+              payload: { aps: { alert: apsAlert(title, titleText, body), sound: 'default', 'thread-id': threadId }, ...payload },
             });
       if (result.ok) stats.alerts += 1;
       else countFailure(stats, result);
@@ -889,7 +909,8 @@ export class PushWatcher {
           'content-state': contentStateOf(view, readingAt),
           'attributes-type': ACTIVITY_ATTRIBUTES_TYPE,
           attributes,
-          alert: { title: alertTitle(train), body: startText(view) },
+          // A Live Activity's alert takes the template as a dictionary in place of the text.
+          alert: { title: alertTitle(train), body: locDictionary(startText(view)) },
           // iOS 18 and later: give the new activity an update token (the app sends it to PUT /v1/live-activities/:token).
           'input-push-token': 1,
           'stale-date': seconds(now + LIVE_ACTIVITY_STALE_MS),
@@ -987,6 +1008,19 @@ export class PushWatcher {
     for (const [key, at] of this.runCheckedAt) if (now - at > 2 * WATCH_MAX_DELAY_MS) this.runCheckedAt.delete(key);
   }
 }
+
+/** An alert's `aps.alert`: the English, and the templates iOS shows in the app's language. */
+function apsAlert(title: string, titleText: LocalizedText | undefined, body: LocalizedText): Record<string, unknown> {
+  return {
+    title,
+    body: body.text,
+    'loc-key': body.key,
+    'loc-args': body.args,
+    ...(titleText ? { 'title-loc-key': titleText.key, 'title-loc-args': titleText.args } : {}),
+  };
+}
+
+const locDictionary = (text: LocalizedText): { 'loc-key': string; 'loc-args': string[] } => ({ 'loc-key': text.key, 'loc-args': text.args });
 
 /** A trip's identity as FCM data fields. */
 const tripFields = (trip: PushTrip): Record<string, string> => ({

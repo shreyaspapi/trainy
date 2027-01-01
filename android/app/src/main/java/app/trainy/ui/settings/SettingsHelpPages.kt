@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.TableRows
 import androidx.compose.material.icons.rounded.Train
 import androidx.compose.material.icons.rounded.WbSunny
@@ -228,6 +229,7 @@ fun CoffeeCard(modifier: Modifier = Modifier) {
 private class NewItem(val icon: ImageVector, val title: String, val detail: String)
 
 private val newItems get() = listOf(
+    NewItem(Icons.Rounded.Translate, tr("Trainy in your language"), tr("Use Trainy in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese or Urdu. Alerts come in your language too.")),
     NewItem(Icons.Rounded.ConfirmationNumber, tr("PNR on a train you follow"), tr("Adding your PNR to a train already in My Trains now saves your booking, coach and seat.")),
     NewItem(Icons.Rounded.CardGiftcard, tr("Free for everyone"), tr("Every feature, including platform and coach alerts and Live Updates, is now free. No purchases, no ads.")),
     NewItem(Icons.Rounded.NotificationsActive, tr("Live Update from the train page"), tr("Start or stop a train's live notification right from its page.")),

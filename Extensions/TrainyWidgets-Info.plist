@@ -18,6 +18,8 @@
 		<string>ml</string>
 		<string>pa</string>
 		<string>or</string>
+		<string>as</string>
+		<string>ur</string>
 	</array>
 	<!-- Info.plist of the TrainyWidgets extension (Live Activity and home-screen
 	     widget). xtool fills in the bundle ID, executable and MinimumOSVersion.

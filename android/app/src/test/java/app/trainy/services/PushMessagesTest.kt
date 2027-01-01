@@ -3,6 +3,7 @@ package app.trainy.services
 import app.trainy.core.DevicePrefs
 import app.trainy.core.DeviceRegistration
 import app.trainy.core.DeviceTrip
+import app.trainy.core.L10n
 import app.trainy.core.PushEnvironment
 import app.trainy.core.PushPlatform
 import app.trainy.core.TrainLiveState
@@ -73,6 +74,40 @@ class PushMessagesTest {
         val other = PushMessages.alert(own + ("kind" to "delay"))!!
         assertEquals(first.notificationID, again.notificationID)
         assertNotEquals(first.notificationID, other.notificationID)
+    }
+
+    @Test
+    fun keyedBodyAndFriendTitleAreShownInTheAppLanguage() {
+        val keyed = friend + mapOf(
+            "bodyKey" to "%@ reached %@ at %@, %@ min late.",
+            "bodyArgs" to "[\"12951 Mumbai Rajdhani\",\"New Delhi\",\"08:41\",\"9\"]",
+            "titleKey" to "%@'s train has arrived",
+            "titleArgs" to "[\"Aarav\"]",
+        )
+        // Without a translation: the key filled with the values, the same English as `body`.
+        val english = PushMessages.alert(keyed)!!
+        assertEquals(friend["title"], english.title)
+        assertEquals(friend["body"], english.body)
+
+        val before = L10n.lookup
+        L10n.lookup = { key ->
+            when (key) {
+                "%@ reached %@ at %@, %@ min late." -> "%1\$@ %3\$@ बजे %2\$@ पहुँची, %4\$@ मिनट देर से।"
+                "%@'s train has arrived" -> "%@ की ट्रेन पहुँच गई"
+                else -> null
+            }
+        }
+        try {
+            val hindi = PushMessages.alert(keyed)!!
+            assertEquals("Aarav की ट्रेन पहुँच गई", hindi.title)
+            assertEquals("12951 Mumbai Rajdhani 08:41 बजे New Delhi पहुँची, 9 मिनट देर से।", hindi.body)
+            // Unreadable values, or no key (an older server): the English text.
+            assertEquals(friend["body"], PushMessages.alert(keyed + ("bodyArgs" to "not json"))!!.body)
+            assertEquals(friend["body"], PushMessages.alert(keyed - "bodyKey")!!.body)
+            assertEquals(friend["title"], PushMessages.alert(keyed - "titleKey")!!.title)
+        } finally {
+            L10n.lookup = before
+        }
     }
 
     @Test

@@ -22,17 +22,29 @@
     <string name="t_as_reached_484bb9af" formatted="false">%@ %@-ൽ എത്തി.</string>
     <string name="t_asn_t_added_your_code_so_they_ca_4f3d5550" formatted="false">%@ നിങ്ങളുടെ കോഡ് ചേർത്തിട്ടില്ല, അതിനാൽ ഇതുവരെ നിങ്ങളുടെ ട്രെയിനുകൾ കാണാനാവില്ല.</string>
     <string name="t_s_head_of_you_f703307f" formatted="false">%@ നിങ്ങളെക്കാൾ %@ മുന്നിലാണ്</string>
+    <string name="t_s_back_on_time_due_in_t_b07f7b12" formatted="false">%@ വീണ്ടും സമയത്ത് ഓടുന്നു. %@-ൽ %@-ന് എത്തും.</string>
+    <string name="t_s_back_on_time_leaves_t_5e5392f4" formatted="false">%@ വീണ്ടും സമയത്ത് ഓടുന്നു. %@-ൽ നിന്ന് %@-ന് പുറപ്പെടും.</string>
+    <string name="t_s_due_in_t_n_about_in_b1539a19" formatted="false">%@ %@-ൽ %@-ന് എത്തും, ഇനി ഏകദേശം %@ മണിക്കൂർ %@ മിനിറ്റ്.</string>
+    <string name="t_s_due_in_t_n_about_1a063ade" formatted="false">%@ %@-ൽ %@-ന് എത്തും, ഇനി ഏകദേശം %@ മണിക്കൂർ.</string>
+    <string name="t_s_due_in_t_n_about_in_6757ba8e" formatted="false">%@ %@-ൽ %@-ന് എത്തും, ഇനി ഏകദേശം %@ മിനിറ്റ്.</string>
     <string name="t_s_not_running_7fa7aef0" formatted="false">%@ ഓടുന്നില്ല</string>
+    <string name="t_s_running_in_late_due_in_t_cb798006" formatted="false">%@ %@ മിനിറ്റ് വൈകി ഓടുന്നു. %@-ൽ %@-ന് എത്തും.</string>
+    <string name="t_s_running_in_late_leaves_t_de258cd3" formatted="false">%@ %@ മിനിറ്റ് വൈകി ഓടുന്നു. %@-ൽ നിന്ന് %@-ന് പുറപ്പെടും.</string>
     <string name="t_s_your_most_repeated_train_8409b873" formatted="false">നിങ്ങൾ ഏറ്റവും കൂടുതൽ യാത്ര ചെയ്ത ട്രെയിൻ %@ ആണ്</string>
     <string name="t_eeps_their_stats_private_40412ccd" formatted="false">%@ കണക്കുകൾ സ്വകാര്യമായി വെച്ചിരിക്കുന്നു.</string>
     <string name="t_m_2279b867" formatted="false">%@ km</string>
     <string name="t_ate_ef889dda" formatted="false">%@ വൈകി</string>
     <string name="t_ate_on_o_e0a0a162" formatted="false">%2$@, %3$@ മുതൽ %4$@ വരെ, %1$@ വൈകി</string>
+    <string name="t_eft_t_in_late_due_in_t_a8902478" formatted="false">%@ %@-ൽ നിന്ന് %@-ന്, %@ മിനിറ്റ് വൈകി പുറപ്പെട്ടു. %@-ൽ %@-ന് എത്തും.</string>
+    <string name="t_eft_t_n_time_due_in_t_6843a763" formatted="false">%@ %@-ൽ നിന്ന് %@-ന് സമയത്ത് പുറപ്പെട്ടു. %@-ൽ %@-ന് എത്തും.</string>
     <string name="t_ost_to_delays_04ca78a6" formatted="false">വൈകൽ മൂലം %@ നഷ്ടം</string>
     <string name="t_i_70cd7304" formatted="false">%@ mi</string>
     <string name="t_ow_arrives_at_n_platform_ot_plat_88969226" formatted="false">%1$@ ഇനി %2$@-ൽ എത്തുന്നത് പ്ലാറ്റ്ഫോം %4$@-ൽ അല്ല, പ്ലാറ്റ്ഫോം %3$@-ൽ ആണ്.</string>
     <string name="t_ow_leaves_rom_platform_ot_platfo_4a805161" formatted="false">%1$@ ഇനി %2$@-ൽ നിന്ന് പുറപ്പെടുന്നത് പ്ലാറ്റ്ഫോം %4$@-ൽ നിന്നല്ല, പ്ലാറ്റ്ഫോം %3$@-ൽ നിന്നാണ്.</string>
+    <string name="t_n_s_cancelled_ac6a938d" formatted="false">%2$@-ലെ %1$@ റദ്ദാക്കി.</string>
     <string name="t_ver_its_last_ld_runs_d382604a" formatted="false">%@, അവസാന %lld യാത്രകളിൽ</string>
+    <string name="t_eached_t_in_late_979f40b1" formatted="false">%@ %@-ൽ %@-ന്, %@ മിനിറ്റ് വൈകി എത്തി.</string>
+    <string name="t_eached_t_n_time_3c3c3d3b" formatted="false">%@ %@-ൽ %@-ന് സമയത്ത് എത്തി.</string>
     <string name="t_ees_your_trains_and_your_passpor_5c4d9e3c" formatted="false">%@ നിങ്ങളുടെ ട്രെയിനുകളും പാസ്പോർട്ടും കാണുന്നു</string>
     <string name="t_ees_your_trains_your_passport_is_dfa9fbdb" formatted="false">%@ നിങ്ങളുടെ ട്രെയിനുകൾ കാണുന്നു. പാസ്പോർട്ട് എനിക്ക് മാത്രം എന്നാണ് സെറ്റ് ചെയ്തിരിക്കുന്നത്.</string>
     <string name="t_imes_5b8401a8" formatted="false">%2$@ %1$@ തവണ</string>
@@ -52,6 +64,12 @@
     <string name="t_alerts_2e20684d" formatted="false">%@-ന്റെ അലേർട്ടുകൾ</string>
     <string name="t_passport_e0c96b3b" formatted="false">%@-ന്റെ പാസ്പോർട്ട്</string>
     <string name="t_passport_shows_here_once_they_up_926ae987" formatted="false">%@ Trainy അപ്ഡേറ്റ് ചെയ്ത് ഒരു യാത്ര പൂർത്തിയാക്കിയാൽ അവരുടെ പാസ്പോർട്ട് ഇവിടെ കാണാം.</string>
+    <string name="t_train_has_arrived_801c090c" formatted="false">%@-ന്റെ ട്രെയിൻ എത്തി</string>
+    <string name="t_train_has_left_478e0b17" formatted="false">%@-ന്റെ ട്രെയിൻ പുറപ്പെട്ടു</string>
+    <string name="t_train_is_cancelled_0f4e383e" formatted="false">%@-ന്റെ ട്രെയിൻ റദ്ദാക്കി</string>
+    <string name="t_train_is_nearly_there_9c2dfb60" formatted="false">%@-ന്റെ ട്രെയിൻ എത്താറായി</string>
+    <string name="t_train_is_on_time_499db700" formatted="false">%@-ന്റെ ട്രെയിൻ സമയത്ത് ഓടുന്നു</string>
+    <string name="t_train_is_running_late_a263b3c0" formatted="false">%@-ന്റെ ട്രെയിൻ വൈകി ഓടുന്നു</string>
     <string name="t_o_fc2c5d21" formatted="false">%@, %@ മുതൽ %@ വരെ: %@ (%@)</string>
     <string name="t_ld_minutes_late_on_average_29223645" formatted="false">%@, ശരാശരി %lld മിനിറ്റ് വൈകി</string>
     <string name="t_ld_percent_fea79e88" formatted="false">%@: %lld ശതമാനം</string>
@@ -129,6 +147,9 @@
     <string name="t_all_time_trainy_passport_52e54800" formatted="false">എക്കാലത്തെയും TRAINY പാസ്പോർട്ട്</string>
     <string name="t_arrived_0e2ad698" formatted="false">എത്തി</string>
     <string name="t_about_6b21fb79" formatted="false">വിവരങ്ങൾ</string>
+    <string name="t_about_in_to_ue_at_e1af9a34" formatted="false">%3$@-ലേക്ക് ഇനി ഏകദേശം %1$@ മണിക്കൂർ %2$@ മിനിറ്റ്. %4$@-ന് എത്തും.</string>
+    <string name="t_about_to_ue_at_65e73271" formatted="false">%2$@-ലേക്ക് ഇനി ഏകദേശം %1$@ മണിക്കൂർ. %3$@-ന് എത്തും.</string>
+    <string name="t_about_in_to_ue_at_3e697d5b" formatted="false">%2$@-ലേക്ക് ഇനി ഏകദേശം %1$@ മിനിറ്റ്. %3$@-ന് എത്തും.</string>
     <string name="t_account_85dfa32c" formatted="false">അക്കൗണ്ട്</string>
     <string name="t_account_data_4d17b7b4" formatted="false">അക്കൗണ്ട് ഡാറ്റ</string>
     <string name="t_account_data_279d633e" formatted="false">അക്കൗണ്ട് ഡാറ്റ</string>
@@ -153,6 +174,7 @@
     <string name="t_add_journeys_you_took_before_you_1f9a46c4" formatted="false">Trainy ഉപയോഗിക്കുന്നതിന് മുമ്പ് നടത്തിയ യാത്രകൾ ചേർക്കൂ. ദൂരവും മാപ്പിലെ റൂട്ടും സഹിതം അവ നേരെ പാസ്പോർട്ടിലേക്ക് പോകും.</string>
     <string name="t_add_my_trains_to_calendar_ec697c81" formatted="false">എന്റെ ട്രെയിനുകൾ കലണ്ടറിൽ ചേർക്കുക</string>
     <string name="t_add_one_in_trainy_and_it_shows_h_6279607e" formatted="false">Trainy-യിൽ ഒന്ന് ചേർത്താൽ ഇവിടെ കാണാം.</string>
+    <string name="t_add_one_so_trainy_can_reply_when_dc3ba631" formatted="false">നിങ്ങൾ സഹായം ചോദിക്കുമ്പോൾ Trainy-ക്ക് മറുപടി നൽകാൻ ഒരു ഇമെയിൽ ചേർക്കുക.</string>
     <string name="t_add_their_train_yourself_with_it_e0796169" formatted="false">PNR അല്ലെങ്കിൽ ട്രെയിൻ നമ്പർ ഉപയോഗിച്ച് അവരുടെ ട്രെയിൻ നിങ്ങൾ തന്നെ ചേർക്കൂ. അത് അവരുടെ പേരിൽ ഇവിടെ കാണാം. നിങ്ങൾക്ക് മാത്രമേ കാണാനാകൂ.</string>
     <string name="t_add_ticket_bc4e0510" formatted="false">ടിക്കറ്റ് ചേർക്കുക</string>
     <string name="t_add_to_friends_f4152b87" formatted="false">സുഹൃത്തുക്കളിൽ ചേർക്കുക</string>
@@ -217,6 +239,8 @@
     <string name="t_arriving_17bd7673" formatted="false">എത്തുന്നു</string>
     <string name="t_arriving_7499aa34" formatted="false">എത്തുന്നു %@ · %@</string>
     <string name="t_arriving_at_n_743bfef9" formatted="false">%@-ൽ എത്താൻ</string>
+    <string name="t_arriving_at_n_about_in_2acd5042" formatted="false">ഏകദേശം %2$@ മിനിറ്റിൽ %1$@-ൽ എത്തും.</string>
+    <string name="t_arriving_at_n_about_in_platform_07d58a06" formatted="false">ഏകദേശം %2$@ മിനിറ്റിൽ %1$@-ൽ എത്തും. പ്ലാറ്റ്ഫോം %3$@.</string>
     <string name="t_arriving_now_c9285fe7" formatted="false">ഇപ്പോൾ എത്തുന്നു</string>
     <string name="t_arriving_on_platform_6ad34183" formatted="false">പ്ലാറ്റ്ഫോം %@-ൽ എത്തുന്നു</string>
     <string name="t_as_accurate_as_the_railway_s_rep_3e42fa54" formatted="false">റെയിൽവേയുടെ റിപ്പോർട്ടുകൾ പോലെ തന്നെ കൃത്യം. ട്രെയിൻ സ്റ്റേഷനുകളിലാണ് റിപ്പോർട്ട് ചെയ്യുന്നത്, അതിനാൽ രണ്ട് സ്റ്റേഷനുകൾക്കിടയിൽ അത് എവിടെയാണെന്ന് Trainy കണക്കാക്കുന്നു. പുതിയ റിപ്പോർട്ട് വരുമ്പോൾ വൈകൽ പെട്ടെന്ന് മാറാം.</string>
@@ -265,11 +289,15 @@
     <string name="t_cancel_77dfd213" formatted="false">റദ്ദാക്കുക</string>
     <string name="t_cancellations_and_diversions_sho_bb16135a" formatted="false">റദ്ദാക്കലുകളും വഴിതിരിച്ചുവിടലുകളും ഇവിടെ കാണാം.</string>
     <string name="t_cancelled_a1bf92ef" formatted="false">റദ്ദാക്കി</string>
+    <string name="t_cancelled_for_the_journey_on_6ac6cb9a" formatted="false">%@-ലെ യാത്രയ്ക്ക് റദ്ദാക്കി.</string>
     <string name="t_central_4d1176b5" formatted="false">മധ്യം</string>
     <string name="t_chai_at_every_station_trainy_on_c9c725d3" formatted="false">ഓരോ സ്റ്റേഷനിലും ചായ, ഓരോ യാത്രയിലും Trainy.</string>
     <string name="t_chart_not_prepared_8c649628" formatted="false">ചാർട്ട് ആയിട്ടില്ല</string>
     <string name="t_chart_not_prepared_yet_707a4277" formatted="false">ചാർട്ട് ഇതുവരെ തയ്യാറായിട്ടില്ല</string>
     <string name="t_chart_prepared_aa03cfd5" formatted="false">ചാർട്ട് തയ്യാർ</string>
+    <string name="t_chart_prepared_48ad2cfc" formatted="false">ചാർട്ട് തയ്യാർ.</string>
+    <string name="t_chart_prepared_a7fa143e" formatted="false">ചാർട്ട് തയ്യാർ. %@.</string>
+    <string name="t_chart_prepared_coach_erth_678f97e6" formatted="false">ചാർട്ട് തയ്യാർ. കോച്ച് %@, ബെർത്ത് %@.</string>
     <string name="t_check_that_notifications_are_on_01fb5214" formatted="false">സെറ്റിംഗ്സ് ആപ്പിൽ Trainy-ക്ക് നോട്ടിഫിക്കേഷനുകൾ ഓണാണോ എന്ന് നോക്കുക. പുറപ്പെടുന്നതിന് ഏകദേശം 3 മണിക്കൂർ മുമ്പ് Trainy തനിയെ ലൈവ് അപ്ഡേറ്റ് തുടങ്ങും, അല്ലെങ്കിൽ ട്രെയിനിന്റെ പേജിൽ നിന്ന് ഉടൻ തുടങ്ങാം.</string>
     <string name="t_choose_another_station_e2e0cf23" formatted="false">മറ്റൊരു സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക</string>
     <string name="t_choose_when_79ba3812" formatted="false">സമയം തിരഞ്ഞെടുക്കുക</string>
@@ -348,6 +376,7 @@
     <string name="t_duronto_65d171b8" formatted="false">ദുരന്തോ</string>
     <string name="t_eta_78b7183c" formatted="false">എത്തുന്നത് %@</string>
     <string name="t_east_9bb58b2d" formatted="false">കിഴക്ക്</string>
+    <string name="t_edit_5301648d" formatted="false">എഡിറ്റ്</string>
     <string name="t_edit_profile_15141eab" formatted="false">പ്രൊഫൈൽ എഡിറ്റ് ചെയ്യുക</string>
     <string name="t_email_84add5b2" formatted="false">ഇമെയിൽ</string>
     <string name="t_engine_at_the_front_order_is_the_8c26665c" formatted="false">എഞ്ചിൻ മുന്നിൽ. ട്രെയിൻ ദിശ മാറ്റിയില്ലെങ്കിൽ എല്ലാ സ്റ്റേഷനിലും ക്രമം ഒന്നുതന്നെ.</string>
@@ -496,6 +525,7 @@
     <string name="t_late_arrivals_9e2a1995" formatted="false">വൈകി എത്തിയവ</string>
     <string name="t_leaves_eb5dfd6c" formatted="false">%@-ൽ നിന്ന് പുറപ്പെടുന്നു</string>
     <string name="t_leaves_23de77eb" formatted="false">%@-ൽ നിന്ന് %@-ന് പുറപ്പെടും</string>
+    <string name="t_leaves_t_ollow_it_live_on_your_l_233fc527" formatted="false">%@-ൽ നിന്ന് %@-ന് പുറപ്പെടും. ലോക്ക് സ്ക്രീനിൽ ലൈവായി ഫോളോ ചെയ്യുക.</string>
     <string name="t_leaves_at_nd_arrives_the_same_da_f4421166" formatted="false">%@-ന് പുറപ്പെട്ട് അതേ ദിവസം %@-ന് എത്തും.</string>
     <string name="t_leaves_in_71976ccd" formatted="false">പുറപ്പെടാൻ</string>
     <string name="t_leaves_in_eabd0f94" formatted="false">%@-ൽ പുറപ്പെടും</string>
@@ -503,6 +533,8 @@
     <string name="t_leaving_21e47f99" formatted="false">പുറപ്പെടുന്നു %@ · %@</string>
     <string name="t_leaving_now_61e583b0" formatted="false">ഇപ്പോൾ പുറപ്പെടുന്നു</string>
     <string name="t_left_b547d599" formatted="false">%@-ന് പുറപ്പെട്ടു</string>
+    <string name="t_left_t_in_late_arrives_t_702d45c1" formatted="false">%@-ൽ നിന്ന് %@-ന്, %@ മിനിറ്റ് വൈകി പുറപ്പെട്ടു. %@-ൽ %@-ന് എത്തും.</string>
+    <string name="t_left_t_n_time_arrives_t_fccf9523" formatted="false">%@-ൽ നിന്ന് %@-ന് സമയത്ത് പുറപ്പെട്ടു. %@-ൽ %@-ന് എത്തും.</string>
     <string name="t_let_friends_follow_live_deb37959" formatted="false">സുഹൃത്തുക്കൾ ലൈവായി ഫോളോ ചെയ്യട്ടെ</string>
     <string name="t_likely_to_confirm_before_the_cha_6043ef36" formatted="false">ചാർട്ട് തയ്യാറാകും മുമ്പ് കൺഫേം ആകാൻ സാധ്യത</string>
     <string name="t_live_65c821a5" formatted="false">ലൈവ്</string>
@@ -581,6 +613,12 @@
     <string name="t_next_station_2fd9fd2d" formatted="false">അടുത്ത സ്റ്റേഷൻ: %@</string>
     <string name="t_next_station_2a40d025" formatted="false">അടുത്ത സ്റ്റേഷൻ: %@ · %@</string>
     <string name="t_next_stop_0aa34110" formatted="false">അടുത്ത സ്റ്റോപ്പ്</string>
+    <string name="t_next_stop_bout_in_02f403e2" formatted="false">അടുത്ത സ്റ്റോപ്പ്: %@, ഇനി ഏകദേശം %@ മണിക്കൂർ %@ മിനിറ്റ്.</string>
+    <string name="t_next_stop_bout_in_platform_6bf687e0" formatted="false">അടുത്ത സ്റ്റോപ്പ്: %@, ഇനി ഏകദേശം %@ മണിക്കൂർ %@ മിനിറ്റ്. പ്ലാറ്റ്ഫോം %@.</string>
+    <string name="t_next_stop_bout_eb825b41" formatted="false">അടുത്ത സ്റ്റോപ്പ്: %@, ഇനി ഏകദേശം %@ മണിക്കൂർ.</string>
+    <string name="t_next_stop_bout_platform_0179088a" formatted="false">അടുത്ത സ്റ്റോപ്പ്: %@, ഇനി ഏകദേശം %@ മണിക്കൂർ. പ്ലാറ്റ്ഫോം %@.</string>
+    <string name="t_next_stop_bout_in_1435975e" formatted="false">അടുത്ത സ്റ്റോപ്പ്: %@, ഇനി ഏകദേശം %@ മിനിറ്റ്.</string>
+    <string name="t_next_stop_bout_in_platform_ead2dbe9" formatted="false">അടുത്ത സ്റ്റോപ്പ്: %@, ഇനി ഏകദേശം %@ മിനിറ്റ്. പ്ലാറ്റ്ഫോം %@.</string>
     <string name="t_next_train_shows_the_train_in_my_2fbc811d" formatted="false">അടുത്ത ട്രെയിൻ വിജറ്റ് എന്റെ ട്രെയിനുകളിൽ ഇപ്പോൾ ഓടുന്ന ട്രെയിൻ, അല്ലെങ്കിൽ അടുത്തതായി പുറപ്പെടുന്നത് കാണിക്കും. എന്റെ ട്രെയിനുകൾ വിജറ്റ് അതിനു ശേഷമുള്ളവയും ചേർക്കും. നിങ്ങളുടെ ട്രെയിൻ പുറപ്പെടുമ്പോഴും എത്തുമ്പോഴും രണ്ടും തനിയെ മാറും.</string>
     <string name="t_next_c5920fb7" formatted="false">അടുത്തത് · %@</string>
     <string name="t_no_10_digit_pnr_found_in_this_te_4fd9ff97" formatted="false">ഈ ടെക്സ്റ്റിൽ 10 അക്ക PNR കണ്ടെത്തിയില്ല.</string>
@@ -620,6 +658,8 @@
     <string name="t_notifications_are_off_cb1f75d5" formatted="false">നോട്ടിഫിക്കേഷനുകൾ ഓഫാണ്</string>
     <string name="t_november_3c5bf776" formatted="false">നവംബർ</string>
     <string name="t_now_e3b82040" formatted="false">ഇപ്പോൾ</string>
+    <string name="t_now_running_on_time_arrives_t_2bb6e776" formatted="false">ഇപ്പോൾ സമയത്ത് ഓടുന്നു. %@-ൽ %@-ന് എത്തും.</string>
+    <string name="t_now_running_on_time_departs_t_5cc22190" formatted="false">ഇപ്പോൾ സമയത്ത് ഓടുന്നു. %@-ൽ നിന്ന് %@-ന് പുറപ്പെടും.</string>
     <string name="t_ok_9ce3bd42" formatted="false">ശരി</string>
     <string name="t_observed_2e159b44" formatted="false">നിരീക്ഷിച്ചത്</string>
     <string name="t_october_87206ae2" formatted="false">ഒക്ടോബർ</string>
@@ -632,6 +672,7 @@
     <string name="t_on_e0049a66" formatted="false">ഓൺ</string>
     <string name="t_on_google_play_90aa6e60" formatted="false">Google Play-യിൽ</string>
     <string name="t_on_time_1f003f21" formatted="false">സമയത്ത്</string>
+    <string name="t_on_its_way_to_ollow_it_live_on_y_9fc7ced6" formatted="false">%@-ലേക്ക് പോകുന്നു. ലോക്ക് സ്ക്രീനിൽ ലൈവായി ഫോളോ ചെയ്യുക.</string>
     <string name="t_on_its_way_see_the_journey_b6f34d94" formatted="false">യാത്രയിലാണ്. യാത്ര കാണുക</string>
     <string name="t_on_time_fb58f3c5" formatted="false">സമയത്ത്</string>
     <string name="t_on_trains_c3f38976" formatted="false">ട്രെയിനിൽ</string>
@@ -680,12 +721,17 @@
     <string name="t_pick_two_different_stations_706e4114" formatted="false">രണ്ട് വ്യത്യസ്ത സ്റ്റേഷനുകൾ തിരഞ്ഞെടുക്കുക.</string>
     <string name="t_platform_123a7f2f" formatted="false">പ്ലാറ്റ്ഫോം</string>
     <string name="t_platform_9ba396b9" formatted="false">പ്ലാറ്റ്ഫോം %@</string>
+    <string name="t_platform_t_1d17ecc5" formatted="false">%2$@-ൽ പ്ലാറ്റ്ഫോം %1$@</string>
+    <string name="t_platform_t_or_31c0f2dc" formatted="false">%3$@-ന് %2$@-ൽ പ്ലാറ്റ്ഫോം %1$@.</string>
     <string name="t_platform_t_ee_the_coach_order_8bfbc9c8" formatted="false">%2$@-ൽ പ്ലാറ്റ്ഫോം %1$@. കോച്ച് ക്രമം കാണുക</string>
     <string name="t_platform_3bd07f4d" formatted="false">പ്ലാറ്റ്ഫോം %@ · %@</string>
     <string name="t_platform_coach_fe421548" formatted="false">പ്ലാറ്റ്ഫോം &amp; കോച്ച്</string>
     <string name="t_platform_and_coach_1750b43b" formatted="false">പ്ലാറ്റ്ഫോമും കോച്ചും</string>
     <string name="t_platform_and_coach_c693ff39" formatted="false">പ്ലാറ്റ്ഫോമും കോച്ചും</string>
     <string name="t_platform_changed_d96140e8" formatted="false">പ്ലാറ്റ്ഫോം മാറി</string>
+    <string name="t_platform_changed_to_t_e88fbd9f" formatted="false">%2$@-ൽ പ്ലാറ്റ്ഫോം %1$@ ആയി മാറി</string>
+    <string name="t_platform_changed_to_t_or_a371f376" formatted="false">%3$@-ന് %2$@-ൽ പ്ലാറ്റ്ഫോം %1$@ ആയി മാറി.</string>
+    <string name="t_platform_for_train_243cf3d9" formatted="false">%@-ന്റെ ട്രെയിനിന്റെ പ്ലാറ്റ്ഫോം</string>
     <string name="t_platform_not_announced_yet_275da59d" formatted="false">പ്ലാറ്റ്ഫോം ഇതുവരെ അറിയിച്ചിട്ടില്ല</string>
     <string name="t_platforms_can_change_on_the_day_c329c4ca" formatted="false">യാത്രാദിവസം പ്ലാറ്റ്ഫോം മാറാം. മാറിയാൽ Trainy അറിയിക്കും.</string>
     <string name="t_platforms_can_change_trainy_adds_3bd40e9c" formatted="false">പ്ലാറ്റ്ഫോം മാറാം. നിങ്ങളുടേത് മാറിയാൽ Trainy ഒരു അലേർട്ട് ചേർക്കും.</string>
@@ -715,6 +761,8 @@
     <string name="t_retry_9f5cd8a2" formatted="false">വീണ്ടും ശ്രമിക്കുക</string>
     <string name="t_rings_before_your_stop_on_overni_c4142f5f" formatted="false">രാത്രി ട്രെയിനുകളിൽ നിങ്ങളുടെ സ്റ്റോപ്പിന് മുമ്പ് അടിക്കും</string>
     <string name="t_route_4999528e" formatted="false">റൂട്ട്</string>
+    <string name="t_running_in_late_arrives_t_7c09c80d" formatted="false">%@ മിനിറ്റ് വൈകി ഓടുന്നു. %@-ൽ %@-ന് എത്തും.</string>
+    <string name="t_running_in_late_departs_t_b92677fe" formatted="false">%@ മിനിറ്റ് വൈകി ഓടുന്നു. %@-ൽ നിന്ന് %@-ന് പുറപ്പെടും.</string>
     <string name="t_running_well_65ded791" formatted="false">നന്നായി ഓടുന്നവ</string>
     <string name="t_running_late_b8d105f2" formatted="false">വൈകി ഓടുന്നു</string>
     <string name="t_running_status_platforms_and_pnr_4cc7f160" formatted="false">റണ്ണിംഗ് സ്റ്റാറ്റസ്, പ്ലാറ്റ്ഫോമുകൾ, PNR-കൾ എന്നിവ തനിയെ അപ്ഡേറ്റ് ആകും.</string>
@@ -729,6 +777,7 @@
     <string name="t_sat_6b782d41" formatted="false">ശനി</string>
     <string name="t_satellite_d1ffec93" formatted="false">സാറ്റലൈറ്റ്</string>
     <string name="t_satellite_with_labels_179ab927" formatted="false">ലേബലുകളുള്ള സാറ്റലൈറ്റ്</string>
+    <string name="t_save_efc007a3" formatted="false">സേവ്</string>
     <string name="t_scheduled_1cd1bdad" formatted="false">ടൈംടേബിൾ സമയം</string>
     <string name="t_scheduled_times_with_delays_and_1b58520f" formatted="false">ടൈംടേബിൾ സമയം, വൈകലും പ്ലാറ്റ്ഫോമുകളും സഹിതം</string>
     <string name="t_search_bce06414" formatted="false">തിരയുക</string>
@@ -823,6 +872,7 @@
     <string name="t_sun_48c98cab" formatted="false">ഞായർ</string>
     <string name="t_superfast_b0fca630" formatted="false">സൂപ്പർഫാസ്റ്റ്</string>
     <string name="t_support_f32d5a3b" formatted="false">സപ്പോർട്ട്</string>
+    <string name="t_support_email_017868e5" formatted="false">സപ്പോർട്ട് ഇമെയിൽ</string>
     <string name="t_swap_stations_5759685b" formatted="false">സ്റ്റേഷനുകൾ പരസ്പരം മാറ്റുക</string>
     <string name="t_switch_to_flat_map_745db7d6" formatted="false">പരന്ന മാപ്പിലേക്ക് മാറുക</string>
     <string name="t_switch_to_tilted_map_e133b7a3" formatted="false">ചരിഞ്ഞ മാപ്പിലേക്ക് മാറുക</string>
@@ -838,6 +888,7 @@
     <string name="t_tap_a_friend_to_open_their_passp_9fb845a1" formatted="false">പാസ്പോർട്ട് തുറക്കാൻ ഒരു സുഹൃത്തിനെ ടാപ്പ് ചെയ്യുക</string>
     <string name="t_tap_to_add_22c76fc2" formatted="false">ചേർക്കാൻ ടാപ്പ് ചെയ്യുക</string>
     <string name="t_tejas_eab3dabc" formatted="false">തേജസ്</string>
+    <string name="t_that_doesn_t_look_like_an_email_e4e3e425" formatted="false">ഇതൊരു ഇമെയിൽ വിലാസം പോലെ തോന്നുന്നില്ല.</string>
     <string name="t_that_s_your_own_code_send_it_to_18b840b4" formatted="false">ഇത് നിങ്ങളുടെ സ്വന്തം കോഡാണ്. പകരം ഇത് ഒരു സുഹൃത്തിന് അയയ്ക്കുക.</string>
     <string name="t_the_booking_was_found_but_the_tr_aafbebcc" formatted="false">ബുക്കിംഗ് കണ്ടെത്തി, പക്ഷേ ട്രെയിനിന്റെ ടൈംടേബിൾ ലോഡ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="t_the_coach_order_for_this_train_i_2723c95a" formatted="false">ഈ ട്രെയിനിന്റെ കോച്ച് ക്രമം ഇതുവരെ ലഭ്യമല്ല.</string>
@@ -905,6 +956,7 @@
     <string name="t_trainy_follows_your_phone_s_lang_c82e696c" formatted="false">Trainy നിങ്ങളുടെ ഫോണിന്റെ ഭാഷ പിന്തുടരുന്നു.</string>
     <string name="t_trainy_follows_your_phone_s_lang_28a2c82f" formatted="false">Trainy നിങ്ങളുടെ ഫോണിന്റെ ഭാഷ പിന്തുടരുന്നു. Trainy-ക്ക് മാത്രമായി മറ്റൊന്ന് ഇവിടെ തിരഞ്ഞെടുക്കാം.</string>
     <string name="t_trainy_friends_0a528b64" formatted="false">Trainy സുഹൃത്തുക്കൾ</string>
+    <string name="t_trainy_in_your_language_2d5871e6" formatted="false">Trainy ഇനി നിങ്ങളുടെ ഭാഷയിൽ</string>
     <string name="t_trainy_is_built_by_one_person_a_71e10a88" formatted="false">Trainy നിർമ്മിക്കുന്നത് ഒരാളാണ്. ഒരു കാപ്പി ട്രെയിനുകൾ ഓടിക്കൊണ്ടിരിക്കാൻ സഹായിക്കും.</string>
     <string name="t_trainy_is_not_affiliated_with_in_1ec77c27" formatted="false">Trainy-ക്ക് ഇന്ത്യൻ റെയിൽവേയുമായോ IRCTC-യുമായോ ബന്ധമില്ല.</string>
     <string name="t_trainy_only_adds_events_it_never_dcc15f8b" formatted="false">Trainy ഇവന്റുകൾ ചേർക്കുക മാത്രമേ ചെയ്യൂ; നിങ്ങളുടെ കലണ്ടറിലുള്ളത് ഒരിക്കലും വായിക്കില്ല. ഇത് ഓഫാക്കിയാലും ഇതിനകം ചേർത്ത ഇവന്റുകൾ നിലനിൽക്കും; അവ കലണ്ടറിൽ ഡിലീറ്റ് ചെയ്യുക.</string>
@@ -935,7 +987,9 @@
     <string name="t_updates_as_the_train_moves_even_3872569b" formatted="false">Trainy അടച്ചിരിക്കുമ്പോഴും ട്രെയിൻ നീങ്ങുന്നതിനനുസരിച്ച് അപ്ഡേറ്റ് ആകും.</string>
     <string name="t_upper_6b5b87b9" formatted="false">അപ്പർ</string>
     <string name="t_use_my_default_a0876829" formatted="false">എന്റെ ഡിഫോൾട്ട് ഉപയോഗിക്കുക</string>
+    <string name="t_use_trainy_in_hindi_bengali_mara_d71aeffb" formatted="false">ഹിന്ദി, ബംഗാളി, മറാഠി, തെലുങ്ക്, തമിഴ്, ഗുജറാത്തി, കന്നഡ, മലയാളം, പഞ്ചാബി, ഒഡിയ, അസമീസ് അല്ലെങ്കിൽ ഉർദുവിൽ Trainy ഉപയോഗിക്കാം. അലേർട്ടുകളും നിങ്ങളുടെ ഭാഷയിൽ തന്നെ വരും.</string>
     <string name="t_used_across_trainy_the_home_scre_250f76d5" formatted="false">Trainy-യിലും ഹോം സ്ക്രീൻ വിജറ്റുകളിലും ലൈവ് അപ്ഡേറ്റുകളിലും ഉപയോഗിക്കും.</string>
+    <string name="t_used_only_to_reply_when_you_cont_69771cce" formatted="false">സപ്പോർട്ടിനായി നിങ്ങൾ Trainy-യെ ബന്ധപ്പെടുമ്പോൾ മറുപടി നൽകാൻ മാത്രം ഉപയോഗിക്കുന്നു. സുഹൃത്തുക്കൾ ഇത് ഒരിക്കലും കാണില്ല, Trainy മാർക്കറ്റിംഗ് ഇമെയിലുകൾ അയയ്ക്കില്ല.</string>
     <string name="t_usually_ate_at_cac11447" formatted="false">%2$@-ൽ സാധാരണ %1$@ വൈകി</string>
     <string name="t_usually_on_time_32503f10" formatted="false">സാധാരണ സമയത്ത്</string>
     <string name="t_vande_bharat_4da87068" formatted="false">വന്ദേ ഭാരത്</string>

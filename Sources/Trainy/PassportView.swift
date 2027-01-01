@@ -65,7 +65,7 @@ struct PassportView: View {
         .sheet(isPresented: $showProfile) { ProfileView() }
         .sheet(isPresented: $showSharing) { PassportSharingView() }
         .sheet(isPresented: $showShare) {
-            PassportShareSheet(card: cardImage, message: "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train.")
+            PassportShareSheet(card: cardImage, message: String(localized: "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train."))
         }
         .fullScreenCover(item: $passportFriend) { friend in
             FriendPassportView(code: friend.shareCode ?? friend.id, name: friend.name, initials: friend.initials, color: Color(hex: friend.colorHex))
@@ -487,7 +487,7 @@ struct PassportDetailView: View {
         }
         .fullScreenCover(item: $report) { ReportCover(page: $0) }
         .sheet(isPresented: $showShare) {
-            PassportShareSheet(card: cardImage, message: "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train.")
+            PassportShareSheet(card: cardImage, message: String(localized: "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train."))
         }
     }
 
@@ -927,8 +927,8 @@ struct PassportSections: View {
         let top = max(1, routes.first?.trips ?? 1)
         let shared = routes.prefix(3).map { "\($0.key) (\(tripCount($0.trips)))" }.joined(separator: ", ")
         return section(
-            "Top Routes",
-            share: "My top train routes (\(period)): \(shared). Tracked with Trainy."
+            String(localized: "Top Routes"),
+            share: String(localized: "My top train routes (\(period)): \(shared). Tracked with Trainy.")
         ) {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(routes, id: \.key) { route in
@@ -953,7 +953,7 @@ struct PassportSections: View {
                         .frame(height: 20)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(route.key.replacingOccurrences(of: "–", with: " to ")), \(tripCount(route.trips))")
+                    .accessibilityLabel(routeLabel(route.key, trips: route.trips))
                 }
             }
             .padding(.top, 6)
@@ -966,8 +966,8 @@ struct PassportSections: View {
         let states = insights.states
         let shown = showAllStates ? states : Array(states.prefix(3))
         return section(
-            "States & UTs",
-            share: "I have been to \(states.count) of India's \(Passport.stateCount) states and UTs by train (\(period)). Tracked with Trainy."
+            String(localized: "States & UTs"),
+            share: String(localized: "I have been to \(states.count) of India's \(Passport.stateCount) states and UTs by train (\(period)). Tracked with Trainy.")
         ) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(states.count)").font(.system(size: 56, weight: .bold).monospacedDigit())
@@ -996,14 +996,14 @@ struct PassportSections: View {
                 Button {
                     withAnimation(.snappy) { showAllStates.toggle() }
                 } label: {
-                    Text(showAllStates ? "Show Less" : "Show All")
+                    Text(showAllStates ? String(localized: "Show Less") : String(localized: "Show All"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Self.bar)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(showAllStates ? "Show fewer states" : "Show all \(states.count) states and union territories")
+                .accessibilityLabel(showAllStates ? String(localized: "Show fewer states") : String(localized: "Show all \(states.count) states and union territories"))
             }
             let regions = insights.regions
             Grid(horizontalSpacing: 8, verticalSpacing: 8) {
@@ -1039,7 +1039,14 @@ struct PassportSections: View {
     }
 
     private func tripCount(_ count: Int) -> String {
-        count == 1 ? "1 trip" : "\(count) trips"
+        count == 1 ? String(localized: "1 trip") : String(localized: "\(count) trips")
+    }
+
+    /// `MMCT to NDLS, 3 trips` for VoiceOver.
+    private func routeLabel(_ key: String, trips: Int) -> String {
+        let ends = key.components(separatedBy: "–")
+        let route = ends.count == 2 ? String(localized: "\(ends[0]) to \(ends[1])") : key
+        return "\(route), \(tripCount(trips))"
     }
 
     // MARK: Distance

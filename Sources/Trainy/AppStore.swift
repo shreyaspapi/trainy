@@ -1277,7 +1277,7 @@ final class AppStore {
             sessionExpired(token: session.token)
             throw error
         } catch let error as APIError where error.kind == .badRequest {
-            throw APIError(kind: .badRequest, message: "That doesn't look like an email address.")
+            throw APIError(kind: .badRequest, message: String(localized: "That doesn't look like an email address."))
         }
     }
 
@@ -1350,7 +1350,7 @@ final class AppStore {
         await pushSync()
         guard self.session?.token == session.token else { return }
         guard Self.fingerprint(syncData) == syncedHash else {
-            throw APIError(kind: .offline, message: "Your latest changes couldn't be backed up, so you're still signed in. Check your connection and try again.")
+            throw APIError(kind: .offline, message: String(localized: "Your latest changes couldn't be backed up, so you're still signed in. Check your connection and try again."))
         }
         // Signed out here first, so a sync still on its way that hears the
         // token is gone doesn't say "You were signed out".

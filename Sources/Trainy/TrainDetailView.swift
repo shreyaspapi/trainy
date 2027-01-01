@@ -99,7 +99,7 @@ struct TrainDetailHeader: View {
                     .minimumScaleFactor(0.7)
             }
             Spacer(minLength: 4)
-            GlassIconButton(systemImage: "xmark", label: "Close", action: onClose)
+            GlassIconButton(systemImage: "xmark", label: String(localized: "Close"), action: onClose)
         }
         .accessibilityElement(children: .contain)
     }
@@ -210,7 +210,7 @@ struct TrainDetailPanel: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityHint(opensJourney ? "Opens the journey timeline" : "Opens how this train usually runs")
+        .accessibilityHint(opensJourney ? String(localized: "Opens the journey timeline") : String(localized: "Opens how this train usually runs"))
         // Edge to edge: the panel pads its content by 16 points.
         .padding(.horizontal, -16)
     }
@@ -219,31 +219,31 @@ struct TrainDetailPanel: View {
     private var status: (kind: StatusKind, title: String, detail: String) {
         if trip.isCancelled {
             let day = IST.date(isoDay: trip.journeyDate).map(IST.shortDate) ?? trip.depDay
-            return (.bad, "Cancelled", "\(trip.number) is not running on \(day)")
+            return (.bad, String(localized: "Cancelled"), String(localized: "\(trip.number) is not running on \(day)"))
         }
         let late = Format.span(minutes: trip.delayMinutes)
         if trip.hasArrived {
-            let total = "Total \(totalTime) · \(trip.distance)"
-            return (trip.statusKind, trip.delayMinutes > 0 ? "Arrived \(late) late" : "Arrived on time", total)
+            let total = String(localized: "Total \(totalTime) · \(trip.distance)")
+            return (trip.statusKind, trip.delayMinutes > 0 ? String(localized: "Arrived \(late) late") : String(localized: "Arrived on time"), total)
         }
         if trip.isLive {
             if trip.delayMinutes > 0 {
-                return (trip.statusKind, "Running \(late) late", joined([trip.headline, trip.nextText]) ?? "On its way. See the journey")
+                return (trip.statusKind, String(localized: "Running \(late) late"), joined([trip.headline, trip.nextText]) ?? String(localized: "On its way. See the journey"))
             }
-            return (trip.statusKind, "On time · \(trip.headline)", joined([trip.liveText, trip.nextText]) ?? "On its way. See the journey")
+            return (trip.statusKind, String(localized: "On time · \(trip.headline)"), joined([trip.liveText, trip.nextText]) ?? String(localized: "On its way. See the journey"))
         }
         var parts: [String] = []
-        if trip.depPlatform != "–" { parts.append("Platform \(trip.depPlatform)") }
+        if trip.depPlatform != "–" { parts.append(String(localized: "Platform \(trip.depPlatform)")) }
         if trip.hasTicket {
             // A waitlisted or RAC ticket says where it stands.
-            if trip.statusLabel == "Waitlist" || (trip.statusLabel == "Seat" && trip.statusKind != .good) {
+            if trip.statusLabel == tr("Waitlist") || (trip.statusLabel == tr("Seat") && trip.statusKind != .good) {
                 parts.append(trip.statusValue)
             }
-            parts.append(trip.chartPrepared ? "Chart prepared" : "Chart not prepared")
+            parts.append(trip.chartPrepared ? String(localized: "Chart prepared") : String(localized: "Chart not prepared"))
         } else if let p = punctuality {
-            parts.append(p.averageDelay <= 5 ? "This train is usually on time" : "Usually \(Format.span(minutes: p.averageDelay)) late at \(trip.toCity)")
+            parts.append(p.averageDelay <= 5 ? String(localized: "This train is usually on time") : String(localized: "Usually \(Format.span(minutes: p.averageDelay)) late at \(trip.toCity)"))
         }
-        return (.neutral, trip.headline, joined(parts) ?? "See how often this train runs late")
+        return (.neutral, trip.headline, joined(parts) ?? String(localized: "See how often this train runs late"))
     }
 
     private func joined(_ parts: [String]) -> String? {
@@ -316,31 +316,31 @@ struct TrainDetailPanel: View {
     }
 
     private var departureState: EndState {
-        if trip.isCancelled { return EndState(lead: "Cancelled", kind: .bad, rest: trip.depDay) }
+        if trip.isCancelled { return EndState(lead: String(localized: "Cancelled"), kind: .bad, rest: trip.depDay) }
         let late = minutesLate(trip.depTime, trip.depScheduledTime)
         let lateKind: StatusKind = late >= 60 ? .bad : .warn
         if trip.isLive || trip.hasArrived {
             let ago = -minutes(until: trip.depTime)
-            let rest = trip.isLive && ago > 0 ? "departed \(Format.span(minutes: ago)) ago" : "departed"
+            let rest = trip.isLive && ago > 0 ? String(localized: "departed \(Format.span(minutes: ago)) ago") : String(localized: "departed")
             return late > 0
-                ? EndState(lead: "\(Format.span(minutes: late)) late", kind: lateKind, rest: rest)
-                : EndState(lead: "On time", kind: .good, rest: rest)
+                ? EndState(lead: String(localized: "\(Format.span(minutes: late)) late"), kind: lateKind, rest: rest)
+                : EndState(lead: String(localized: "On time"), kind: .good, rest: rest)
         }
-        if late > 0 { return EndState(lead: "\(Format.span(minutes: late)) late", kind: lateKind, rest: trip.depDay) }
-        return EndState(rest: "\(trip.depDay) · Scheduled")
+        if late > 0 { return EndState(lead: String(localized: "\(Format.span(minutes: late)) late"), kind: lateKind, rest: trip.depDay) }
+        return EndState(rest: String(localized: "\(trip.depDay) · Scheduled"))
     }
 
     private var arrivalState: EndState {
-        if trip.isCancelled { return EndState(lead: "Cancelled", kind: .bad, rest: trip.arrDay) }
+        if trip.isCancelled { return EndState(lead: String(localized: "Cancelled"), kind: .bad, rest: trip.arrDay) }
         if trip.isLive || trip.hasArrived {
             let left = minutes(until: trip.arrTime)
-            let rest = trip.hasArrived ? "arrived" : (left > 0 ? "arrives in \(Format.span(minutes: left))" : "arriving now")
-            let lead = trip.delayMinutes > 0 ? "\(Format.span(minutes: trip.delayMinutes)) late" : "On time"
+            let rest = trip.hasArrived ? String(localized: "arrived") : (left > 0 ? String(localized: "arrives in \(Format.span(minutes: left))") : String(localized: "arriving now"))
+            let lead = trip.delayMinutes > 0 ? String(localized: "\(Format.span(minutes: trip.delayMinutes)) late") : String(localized: "On time")
             return EndState(lead: lead, kind: trip.statusKind, rest: rest)
         }
         let late = minutesLate(trip.arrTime, trip.arrScheduledTime)
-        if late > 0 { return EndState(lead: "\(Format.span(minutes: late)) late", kind: late >= 60 ? .bad : .warn, rest: trip.arrDay) }
-        return EndState(rest: "\(trip.arrDay) · Scheduled")
+        if late > 0 { return EndState(lead: String(localized: "\(Format.span(minutes: late)) late"), kind: late >= 60 ? .bad : .warn, rest: trip.arrDay) }
+        return EndState(rest: String(localized: "\(trip.arrDay) · Scheduled"))
     }
 
     private func end(symbol: String, code: String, station: String, times: (shown: String, booked: String?), state: EndState, platform: String, coach: String?) -> some View {
@@ -373,14 +373,14 @@ struct TrainDetailPanel: View {
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(times.booked.map { "\(times.shown), booked for \($0)" } ?? times.shown)
+                .accessibilityLabel(times.booked.map { String(localized: "\(times.shown), booked for \($0)") } ?? times.shown)
                 Spacer(minLength: 8)
                 HStack(alignment: .top, spacing: 8) {
                     if let coach {
-                        chip(coach, caption: "Coach", label: "Coach \(coach)")
+                        chip(coach, caption: "Coach", label: String(localized: "Coach \(coach)"))
                     }
                     if platform != "–" {
-                        chip("PF \(platform)", caption: "Platform", label: "Platform \(platform)")
+                        chip(String(localized: "PF \(platform)"), caption: "Platform", label: String(localized: "Platform \(platform)"))
                     }
                 }
             }
@@ -422,12 +422,12 @@ struct TrainDetailPanel: View {
         ZStack(alignment: .topTrailing) {
             tile(
                 caption: "PNR",
-                title: trip.hasTicket ? trip.pnr : "Add PNR",
+                title: trip.hasTicket ? trip.pnr : String(localized: "Add PNR"),
                 detail: trip.hasTicket
-                    ? (trip.chartPrepared ? "Chart prepared" : "Chart not prepared")
-                    : (clipboardHasNumber ? "Paste your PNR" : "Tap to add"),
+                    ? (trip.chartPrepared ? String(localized: "Chart prepared") : String(localized: "Chart not prepared"))
+                    : (clipboardHasNumber ? String(localized: "Paste your PNR") : String(localized: "Tap to add")),
                 detailColor: trip.hasTicket && trip.chartPrepared ? Color.green : Color.secondary,
-                badge: trip.hasTicket || clipboardHasNumber ? nil : "ADD"
+                badge: trip.hasTicket || clipboardHasNumber ? nil : String(localized: "ADD")
             ) {
                 onOpen(trip.hasTicket ? .ticket : .addPNR)
             }
@@ -454,9 +454,9 @@ struct TrainDetailPanel: View {
             UIPasteboard.general.string = trip.pnr.filter(\.isNumber)
             copied = true
             copyTaps += 1
-            AccessibilityNotification.Announcement("PNR copied").post()
+            AccessibilityNotification.Announcement(String(localized: "PNR copied")).post()
         } label: {
-            Text(copied ? "Copied" : "COPY")
+            Text(copied ? String(localized: "Copied") : String(localized: "COPY"))
                 .font(.caption.weight(.bold))
                 .foregroundStyle(Color.trainYellow)
                 .padding(.horizontal, 9)
@@ -466,14 +466,14 @@ struct TrainDetailPanel: View {
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.impact(weight: .light), trigger: copyTaps)
-        .accessibilityLabel(copied ? "PNR copied" : "Copy PNR")
+        .accessibilityLabel(copied ? String(localized: "PNR copied") : String(localized: "Copy PNR"))
     }
 
     private var seatTile: some View {
         tile(
             caption: "Seat",
-            title: trip.seat.map { "\($0.coach) · \($0.berth)" } ?? (trip.hasTicket ? "Not given yet" : "–"),
-            detail: trip.seat.map { "\($0.berthType) · \($0.classCode)" } ?? (trip.hasTicket ? "Comes with the chart" : "Comes with your PNR"),
+            title: trip.seat.map { "\($0.coach) · \($0.berth)" } ?? (trip.hasTicket ? String(localized: "Not given yet") : "–"),
+            detail: trip.seat.map { "\($0.berthType) · \($0.classCode)" } ?? (trip.hasTicket ? String(localized: "Comes with the chart") : String(localized: "Comes with your PNR")),
             badge: nil
         ) {
             onOpen(trip.hasTicket ? .ticket : .addPNR)
@@ -523,12 +523,14 @@ struct TrainDetailPanel: View {
 
     // MARK: Where to stand
 
-    /// "in the middle", and which coach that is, when your coach is known.
-    private var coachPlace: (place: String, detail: String)? {
+    /// "Stand in the middle", and which coach that is, when your coach is known.
+    private var coachPlace: (title: String, detail: String)? {
         guard let coach = trip.seat?.coach, let position = trip.coachPosition, trip.coaches.count > 1 else { return nil }
         let share = Double(position - 1) / Double(trip.coaches.count - 1)
-        let place = share < 0.34 ? "near the engine" : (share < 0.67 ? "in the middle" : "towards the rear")
-        return (place, "Coach \(coach) is coach \(position) of \(trip.coaches.count) from the engine")
+        let title = share < 0.34
+            ? String(localized: "Stand near the engine")
+            : (share < 0.67 ? String(localized: "Stand in the middle") : String(localized: "Stand towards the rear"))
+        return (title, String(localized: "Coach \(coach) is coach \(position) of \(trip.coaches.count) from the engine"))
     }
 
     /// Good to Know's first row: where on the platform to wait. Opens the coach order.
@@ -537,8 +539,8 @@ struct TrainDetailPanel: View {
             HStack(alignment: .center, spacing: 14) {
                 PlatformBadge(number: trip.depPlatform, hot: trip.nextStop?.code == trip.fromCode)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(coachPlace.map { "Stand \($0.place)" } ?? "Where to Stand").font(.headline)
-                    Text(coachPlace?.detail ?? "Platform \(trip.depPlatform) at \(trip.fromStation). See the coach order")
+                    Text(coachPlace?.title ?? String(localized: "Where to Stand")).font(.headline)
+                    Text(coachPlace?.detail ?? String(localized: "Platform \(trip.depPlatform) at \(trip.fromStation). See the coach order"))
                         .font(.subheadline)
                         .foregroundStyle(Color.secondary)
                         .lineLimit(2)
@@ -606,7 +608,8 @@ struct TrainDetailPanel: View {
     @ViewBuilder private var weatherRow: some View {
         if let w = WeatherCenter.shared.ends[trip.id], let end = w.arrival ?? w.departure {
             let rain = JourneyWeather.rain(end.hour.precipitationChance)
-            let line = "\(JourneyWeather.degrees(end.hour.celsius)), \(end.hour.condition.lowercased()) in \(end.city)"
+            let degrees = JourneyWeather.degrees(end.hour.celsius), condition = end.hour.condition.lowercased()
+            let line = String(localized: "\(degrees), \(condition) in \(end.city)")
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 14) {
                     Image(systemName: end.hour.symbol)
@@ -614,7 +617,7 @@ struct TrainDetailPanel: View {
                         .font(.system(size: 20, weight: .semibold))
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(w.arrival == nil ? "Departure weather" : "Arrival weather").font(.headline)
+                        Text(w.arrival == nil ? String(localized: "Departure weather") : String(localized: "Arrival weather")).font(.headline)
                         Text(rain.map { "\(line) · \($0)" } ?? line).font(.subheadline).foregroundStyle(Color.secondary)
                     }
                     Spacer(minLength: 0)
@@ -674,8 +677,8 @@ struct TrainDetailPanel: View {
                 station: trip.fromCode,
                 stationName: trip.fromStation,
                 symbol: "signpost.right.fill",
-                title: "Platform \(trip.depPlatform)",
-                detail: "Platforms can change on the day. Trainy tells you when it does."
+                title: String(localized: "Platform \(trip.depPlatform)"),
+                detail: String(localized: "Platforms can change on the day. Trainy tells you when it does.")
             ))
         }
         if trip.isLive, trip.arrPlatform != "–" {
@@ -683,23 +686,23 @@ struct TrainDetailPanel: View {
                 station: trip.toCode,
                 stationName: trip.toStation,
                 symbol: "signpost.right.fill",
-                title: "Arriving on Platform \(trip.arrPlatform)",
-                detail: "Expected \(trip.arr). Trainy tells you if the platform changes."
+                title: String(localized: "Arriving on Platform \(trip.arrPlatform)"),
+                detail: String(localized: "Expected \(trip.arr). Trainy tells you if the platform changes.")
             ))
         }
         if trip.hasTicket {
             if trip.chartPrepared {
-                list.append(Note(symbol: "checkmark.seal.fill", title: "Chart prepared", detail: "Your coach and berth are final.", tint: Color.green))
+                list.append(Note(symbol: "checkmark.seal.fill", title: String(localized: "Chart prepared"), detail: String(localized: "Your coach and berth are final."), tint: Color.green))
             } else if let chance = trip.confirmChance {
-                list.append(Note(symbol: "hourglass", title: "\(Int((chance * 100).rounded()))% chance to confirm", detail: "Based on how this waitlist usually moves. The chart is prepared about 4 hours before departure."))
+                list.append(Note(symbol: "hourglass", title: String(localized: "\(Int((chance * 100).rounded()))% chance to confirm"), detail: String(localized: "Based on how this waitlist usually moves. The chart is prepared about 4 hours before departure.")))
             } else {
-                list.append(Note(symbol: "doc.text", title: "Chart not prepared yet", detail: "It is usually prepared about 4 hours before departure."))
+                list.append(Note(symbol: "doc.text", title: String(localized: "Chart not prepared yet"), detail: String(localized: "It is usually prepared about 4 hours before departure.")))
             }
         }
         if trip.depDay != trip.arrDay {
-            list.append(Note(symbol: "moon.stars.fill", title: "Overnight journey", detail: "Leaves on \(trip.depDay) at \(trip.dep), arrives on \(trip.arrDay) at \(trip.arr)."))
+            list.append(Note(symbol: "moon.stars.fill", title: String(localized: "Overnight journey"), detail: String(localized: "Leaves on \(trip.depDay) at \(trip.dep), arrives on \(trip.arrDay) at \(trip.arr).")))
         } else {
-            list.append(Note(symbol: "sun.max.fill", title: "Same-day journey", detail: "Leaves at \(trip.dep) and arrives the same day at \(trip.arr)."))
+            list.append(Note(symbol: "sun.max.fill", title: String(localized: "Same-day journey"), detail: String(localized: "Leaves at \(trip.dep) and arrives the same day at \(trip.arr).")))
         }
         return list
     }
@@ -716,9 +719,9 @@ struct TrainDetailPanel: View {
                         Text("\(trip.number) over its last \(forecast.observed) runs").font(.subheadline).foregroundStyle(Color.secondary)
                     }
                     HStack(spacing: 0) {
-                        figure("Late", "\(Int((forecast.lateShare * 100).rounded()))%", symbol: "clock.badge.exclamationmark")
-                        figure("Average late", forecast.averageLate > 0 ? Format.span(minutes: forecast.averageLate) : "–", symbol: "timer")
-                        figure("Observed", "\(forecast.observed) runs", symbol: "tram")
+                        figure(String(localized: "Late"), "\(Int((forecast.lateShare * 100).rounded()))%", symbol: "clock.badge.exclamationmark")
+                        figure(String(localized: "Average late"), forecast.averageLate > 0 ? Format.span(minutes: forecast.averageLate) : "–", symbol: "timer")
+                        figure(String(localized: "Observed"), String(localized: "\(forecast.observed) runs"), symbol: "tram")
                     }
                     VStack(spacing: 8) {
                         ForEach(forecast.bands) { band in
@@ -770,7 +773,7 @@ struct TrainDetailPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Where's My Train?").font(.title2.bold())
-                Text(trip.formation.isEmpty ? trip.name : "\(trip.coaches.count) coaches · \(trip.name)")
+                Text(trip.formation.isEmpty ? trip.name : String(localized: "\(trip.coaches.count) coaches · \(trip.name)"))
                     .font(.subheadline)
                     .foregroundStyle(Color(hex: 0xB9D4FF))
             }
@@ -786,7 +789,7 @@ struct TrainDetailPanel: View {
                             .frame(width: 11, height: 11)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(stop.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                            Text(stop.state == .next ? "Next · \(stop.eta)" : (stop.state == .departed ? "Departed" : stop.eta))
+                            Text(stop.state == .next ? String(localized: "Next · \(stop.eta)") : (stop.state == .departed ? String(localized: "Departed") : stop.eta))
                                 .font(.caption)
                                 .foregroundStyle(Color.white.opacity(0.65))
                         }
@@ -945,14 +948,14 @@ struct ShareTripView: View {
     @State private var draftName = ""
 
     private var summary: String {
-        "\(trip.number) \(trip.name), \(trip.fromCity) to \(trip.toCity). \(trip.headline)."
+        String(localized: "\(trip.number) \(trip.name), \(trip.fromCity) to \(trip.toCity). \(trip.headline).")
     }
 
     private var storedName: String { store.userName.trimmingCharacters(in: .whitespaces) }
     private var name: String { storedName.isEmpty ? draftName.trimmingCharacters(in: .whitespaces) : storedName }
 
     var body: some View {
-        SheetScaffold(title: "Share Trip", subtitle: "\(trip.number) \(trip.name) · \(trip.fromCode) → \(trip.toCode)") {
+        SheetScaffold(title: String(localized: "Share Trip"), subtitle: "\(trip.number) \(trip.name) · \(trip.fromCode) → \(trip.toCode)") {
             Card {
                 Text("Send the status").font(.headline)
                 Text(summary).font(.subheadline).foregroundStyle(Color.secondary)
@@ -976,7 +979,7 @@ struct ShareTripView: View {
                         .padding(.vertical, 6)
                         .textSelection(.enabled)
                         .accessibilityLabel("Share code \(code.map(String.init).joined(separator: " "))")
-                    ShareLink(item: "Follow my trains on Trainy: open Friends, tap Add Friend and enter \(code). \(summary)") {
+                    ShareLink(item: String(localized: "Follow my trains on Trainy: open Friends, tap Add Friend and enter \(code). \(summary)")) {
                         Label("Send code", systemImage: "paperplane.fill")
                             .primaryLabel()
                     }
@@ -996,7 +999,7 @@ struct ShareTripView: View {
                     } label: {
                         HStack {
                             if working { ProgressView() }
-                            Text(working ? "Creating code…" : "Create my code").font(.headline)
+                            Text(working ? String(localized: "Creating code…") : String(localized: "Create my code")).font(.headline)
                         }
                         .primaryLabel()
                     }

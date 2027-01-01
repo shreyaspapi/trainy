@@ -619,8 +619,8 @@ public struct WidgetLines: Sendable {
     /// Under the countdown while moving: `To New Delhi · Platform 3`.
     public var destinationLine: String {
         // Taken to be on its way, the platform is still the one you board at.
-        guard !guessed, let platform else { return "To \(info.toName)" }
-        return "To \(info.toName) · Platform \(platform)"
+        guard !guessed, let platform else { return tr("To %@", info.toName) }
+        return tr("To %@ · Platform %@", info.toName, platform)
     }
 
     /// The bottom band's heading once it is over: `Arrived on time`,
@@ -629,9 +629,9 @@ public struct WidgetLines: Sendable {
         switch phase {
         case .arrived:
             let late = arrivalDelay ?? state.delayMinutes
-            return late <= 0 ? "Arrived on time" : "Arrived \(Format.span(minutes: late)) late"
+            return late <= 0 ? tr("Arrived on time") : tr("Arrived %@ late", Format.span(minutes: late))
         case .cancelled:
-            return "Cancelled"
+            return tr("Cancelled")
         case .upcoming, .running:
             return nil
         }
@@ -641,10 +641,10 @@ public struct WidgetLines: Sendable {
     /// before departure, where it got in after.
     public var bandLine: String {
         switch phase {
-        case .upcoming: return info.boardingNote ?? "From \(info.fromName)"
+        case .upcoming: return info.boardingNote ?? tr("From %@", info.fromName)
         case .running: return destinationLine
-        case .arrived: return "At \(info.toName)"
-        case .cancelled: return "This train is not running"
+        case .arrived: return tr("At %@", info.toName)
+        case .cancelled: return tr("This train is not running")
         }
     }
 

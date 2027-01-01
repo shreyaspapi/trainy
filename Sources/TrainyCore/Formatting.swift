@@ -56,6 +56,17 @@ public enum IST {
     public static func date(isoDay: String) -> Date? { isoDayFormatter.date(from: isoDay) }
 
     public static func year(_ date: Date) -> Int { calendar.component(.year, from: date) }
+
+    /// Day and month names in the app's language (`hi`, `ta`, …) with
+    /// Western digits. English, the default, keeps the fixed names above.
+    /// Set once at launch by the app and widgets.
+    public static func useNames(of language: String) {
+        guard !language.isEmpty, !language.hasPrefix("en") else { return }
+        let locale = Locale(identifier: "\(language)@numbers=latn")
+        for formatter in [weekdayFormatter, longDateFormatter, shortDateFormatter, monthDayYearFormatter] {
+            formatter.locale = locale
+        }
+    }
 }
 
 public enum Format {

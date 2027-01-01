@@ -33,10 +33,21 @@ object IST {
         .appendText(ChronoField.AMPM_OF_DAY, mapOf(0L to "am", 1L to "pm"))
         .toFormatter(Locale.US)
         .withZone(zone)
-    private val weekdayFormatter = formatter("EEE")
-    private val longDateFormatter = formatter("EEE, d MMM yyyy")
-    private val shortDateFormatter = formatter("EEE d MMM")
-    private val monthDayYearFormatter = formatter("MMM d, yyyy")
+    /**
+     * The app's language, for day and month names. English (the default)
+     * keeps the fixed US names; other languages get their own names. Digits
+     * stay Western either way (java.time's standard decimal style).
+     */
+    @Volatile var nameLocale: () -> Locale = { Locale.US }
+    private val namedFormatters = java.util.concurrent.ConcurrentHashMap<String, DateTimeFormatter>()
+
+    private fun named(format: String): DateTimeFormatter {
+        val base = nameLocale()
+        val locale = if (base.language.isEmpty() || base.language == "en") Locale.US else base
+        return namedFormatters.getOrPut("${locale.toLanguageTag()}|$format") {
+            DateTimeFormatter.ofPattern(format, locale).withZone(zone)
+        }
+    }
     private val isoDayFormatter = formatter("yyyy-MM-dd")
     private val isoDayParser: DateTimeFormatter =
         DateTimeFormatter.ofPattern("uuuu-MM-dd", Locale.US).withResolverStyle(ResolverStyle.STRICT)
@@ -52,16 +63,16 @@ object IST {
         }
 
     /** `Wed` */
-    fun weekday(date: Instant): String = weekdayFormatter.format(date)
+    fun weekday(date: Instant): String = named("EEE").format(date)
 
     /** `Wed, 9 Dec 2026` */
-    fun longDate(date: Instant): String = longDateFormatter.format(date)
+    fun longDate(date: Instant): String = named("EEE, d MMM yyyy").format(date)
 
     /** `Wed 9 Dec` */
-    fun shortDate(date: Instant): String = shortDateFormatter.format(date)
+    fun shortDate(date: Instant): String = named("EEE d MMM").format(date)
 
     /** `Dec 9, 2026` */
-    fun monthDayYear(date: Instant): String = monthDayYearFormatter.format(date)
+    fun monthDayYear(date: Instant): String = named("MMM d, yyyy").format(date)
 
     /** `2026-12-09` */
     fun isoDay(date: Instant): String = isoDayFormatter.format(date)

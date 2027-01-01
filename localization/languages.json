@@ -8,5 +8,7 @@
   { "code": "kn", "name": "Kannada", "native": "ಕನ್ನಡ" },
   { "code": "ml", "name": "Malayalam", "native": "മലയാളം" },
   { "code": "pa", "name": "Punjabi", "native": "ਪੰਜਾਬੀ" },
-  { "code": "or", "name": "Odia", "native": "ଓଡ଼ିଆ" }
+  { "code": "or", "name": "Odia", "native": "ଓଡ଼ିଆ" },
+  { "code": "as", "name": "Assamese", "native": "অসমীয়া" },
+  { "code": "ur", "name": "Urdu", "native": "اردو" }
 ]

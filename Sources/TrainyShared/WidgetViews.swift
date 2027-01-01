@@ -355,9 +355,11 @@ public struct LiveActivityCard: View {
     }
 
     private func endsLabel(departTime: String?, arriveTime: String) -> String {
-        let from = [lines.info.fromName, departTime.map { lines.phase == .running || lines.phase == .arrived ? "left \($0)" : "leaves \($0)" }, lines.departureStatus]
-        let to = [lines.info.toName, lines.phase == .arrived ? "arrived \(arriveTime)" : "arrives \(arriveTime)", lines.arrivalStatus]
-        return "From \(from.compactMap { $0 }.joined(separator: ", ")). To \(to.compactMap { $0 }.joined(separator: ", "))."
+        let from = [lines.info.fromName, departTime.map { lines.phase == .running || lines.phase == .arrived ? String(localized: "left \($0)") : String(localized: "leaves \($0)") }, lines.departureStatus]
+        let to = [lines.info.toName, lines.phase == .arrived ? String(localized: "arrived \(arriveTime)") : String(localized: "arrives \(arriveTime)"), lines.arrivalStatus]
+        let fromText = from.compactMap { $0 }.joined(separator: ", ")
+        let toText = to.compactMap { $0 }.joined(separator: ", ")
+        return String(localized: "From \(fromText). To \(toText).")
     }
 
     /// The curve with the train on it, the time left and where to.
@@ -395,7 +397,7 @@ public struct LiveActivityCard: View {
     }
 
     private var caption: String {
-        note.map { "To \(lines.info.toName) · \($0)" } ?? lines.destinationLine
+        note.map { String(localized: "To \(lines.info.toName) · \($0)") } ?? lines.destinationLine
     }
 
     /// Before departure: `Departs in 2:36:00` and the platform. After:

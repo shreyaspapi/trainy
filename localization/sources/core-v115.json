@@ -1,0 +1,366 @@
+[
+  {
+    "key": "To %@",
+    "note": "Lock Screen Live Activity, under the countdown while the train is moving; %@ is the destination station name, e.g. \"To New Delhi\".",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "To %@ · Platform %@",
+    "note": "Lock Screen Live Activity caption: destination station name, then platform number. E.g. \"To New Delhi · Platform 3\".",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Arrived on time",
+    "note": "Lock Screen Live Activity heading once the train has reached your station without delay.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Arrived %@ late",
+    "note": "Lock Screen Live Activity heading once the train has reached your station; %@ is a duration like \"24m\" or \"1h 5m\".",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Cancelled",
+    "note": "Lock Screen Live Activity heading when the train is cancelled.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "From %@",
+    "note": "Lock Screen Live Activity line before departure: where you board; %@ is a station name, e.g. \"From Mumbai Central\".",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "At %@",
+    "note": "Lock Screen Live Activity line after arrival: where you got in; %@ is a station name, e.g. \"At New Delhi\".",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "This train is not running",
+    "note": "Lock Screen Live Activity line when the train is cancelled.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "On time",
+    "note": "Under the departure or arrival time on the Lock Screen card: the train is not late.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "%@ late",
+    "note": "Under the departure or arrival time on the Lock Screen card; %@ is a duration like \"4m\" or \"1h 5m\".",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "North",
+    "note": "Passport, States & UTs: name of a region of India, North, shown above how many of its states were visited.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "West",
+    "note": "Passport, States & UTs: name of a region of India, West, shown above how many of its states were visited.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "South",
+    "note": "Passport, States & UTs: name of a region of India, South, shown above how many of its states were visited.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "East",
+    "note": "Passport, States & UTs: name of a region of India, East, shown above how many of its states were visited.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Central",
+    "note": "Passport, States & UTs: name of a region of India, Central, shown above how many of its states were visited.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "North East",
+    "note": "Passport, States & UTs: name of a region of India, North East (the north-eastern states), shown above how many of its states were visited.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Jammu and Kashmir",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Ladakh",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Himachal Pradesh",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Punjab",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Chandigarh",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Haryana",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Delhi",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Uttarakhand",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Uttar Pradesh",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Rajasthan",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Maharashtra",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Gujarat",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Goa",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Dadra and Nagar Haveli and Daman and Diu",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Andhra Pradesh",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Telangana",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Karnataka",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Kerala",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Tamil Nadu",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Puducherry",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Lakshadweep",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Andaman and Nicobar Islands",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Bihar",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Jharkhand",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "West Bengal",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Odisha",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Madhya Pradesh",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Chhattisgarh",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Assam",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Arunachal Pradesh",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Nagaland",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Manipur",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Mizoram",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Tripura",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Meghalaya",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Sikkim",
+    "note": "Passport, States & UTs: name of an Indian state or union territory visited by train. Use its usual name in your language and script.",
+    "platforms": [
+      "ios"
+    ]
+  }
+]

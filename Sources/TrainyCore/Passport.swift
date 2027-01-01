@@ -171,6 +171,9 @@ public struct PassportRoute: Sendable, Hashable {
 
 /// A state or union territory visited, and on how many trips.
 public struct PassportState: Sendable, Hashable {
+    /// The English name, as in `stateByStation`: the same in every language.
+    public let id: String
+    /// The name in the app's language, for display.
     public let name: String
     /// Two letters for the badge: "MH", "DL".
     public let code: String
@@ -179,6 +182,9 @@ public struct PassportState: Sendable, Hashable {
 
 /// A region of India with how many of its states and UTs were visited.
 public struct PassportRegion: Sendable, Hashable {
+    /// The English name, as in `regionStates`: the same in every language.
+    public let id: String
+    /// The name in the app's language, for display.
     public let name: String
     public let visited: Int
     public let total: Int
@@ -230,7 +236,7 @@ extension Passport {
             stationTrail: trail,
             topRoutes: topRoutes(trips),
             states: states,
-            regions: regions(visited: Set(states.map(\.name)))
+            regions: regions(visited: Set(states.map(\.id)))
         )
     }
 
@@ -263,13 +269,13 @@ extension Passport {
         }
         return counts
             .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
-            .map { PassportState(name: $0.key, code: stateCodes[$0.key] ?? String($0.key.prefix(2)).uppercased(), trips: $0.value) }
+            .map { PassportState(id: $0.key, name: tr($0.key), code: stateCodes[$0.key] ?? String($0.key.prefix(2)).uppercased(), trips: $0.value) }
     }
 
     /// The six regions, each with how many of the given states and UTs are in it.
     public static func regions(visited: Set<String>) -> [PassportRegion] {
         regionStates.map { region in
-            PassportRegion(name: region.name, visited: region.states.filter(visited.contains).count, total: region.states.count)
+            PassportRegion(id: region.name, name: tr(region.name), visited: region.states.filter(visited.contains).count, total: region.states.count)
         }
     }
 

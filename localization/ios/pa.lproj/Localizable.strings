@@ -43,6 +43,22 @@
 	<string>%@ ਨੇ ਤੁਹਾਡਾ ਕੋਡ ਨਹੀਂ ਜੋੜਿਆ, ਇਸ ਲਈ ਉਹ ਅਜੇ ਤੁਹਾਡੀਆਂ ਟ੍ਰੇਨਾਂ ਨਹੀਂ ਦੇਖ ਸਕਦੇ।</string>
 	<key>%@ is %@ ahead of you</key>
 	<string>%@ ਤੁਹਾਡੇ ਤੋਂ %@ ਅੱਗੇ ਹਨ</string>
+	<key>%@ is back on time. Due in %@ at %@.</key>
+	<string>%@ ਫਿਰ ਸਮੇਂ ਸਿਰ ਹੈ। %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੇਗੀ।</string>
+	<key>%@ is back on time. Leaves %@ at %@.</key>
+	<string>%@ ਫਿਰ ਸਮੇਂ ਸਿਰ ਹੈ। %@ ਤੋਂ %@ ਵਜੇ ਚੱਲੇਗੀ।</string>
+	<key>%@ is due in %@ at %@, in about %@ h %@ min.</key>
+	<string>%@ %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੇਗੀ, ਲਗਭਗ %@ ਘੰਟੇ %@ ਮਿੰਟ ਵਿੱਚ।</string>
+	<key>%@ is due in %@ at %@, in about %@ h.</key>
+	<string>%@ %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੇਗੀ, ਲਗਭਗ %@ ਘੰਟੇ ਵਿੱਚ।</string>
+	<key>%@ is due in %@ at %@, in about %@ min.</key>
+	<string>%@ %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੇਗੀ, ਲਗਭਗ %@ ਮਿੰਟ ਵਿੱਚ।</string>
+	<key>%@ is not running on %@</key>
+	<string>%@ %@ ਨੂੰ ਨਹੀਂ ਚੱਲ ਰਹੀ</string>
+	<key>%@ is running %@ min late. Due in %@ at %@.</key>
+	<string>%@ %@ ਮਿੰਟ ਲੇਟ ਚੱਲ ਰਹੀ ਹੈ। %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੇਗੀ।</string>
+	<key>%@ is running %@ min late. Leaves %@ at %@.</key>
+	<string>%@ %@ ਮਿੰਟ ਲੇਟ ਹੈ। %@ ਤੋਂ %@ ਵਜੇ ਚੱਲੇਗੀ।</string>
 	<key>%@ is your most repeated train</key>
 	<string>%@ ਵਿੱਚ ਤੁਸੀਂ ਸਭ ਤੋਂ ਵੱਧ ਵਾਰ ਸਫ਼ਰ ਕੀਤਾ</string>
 	<key>%@ keeps their stats private.</key>
@@ -53,6 +69,10 @@
 	<string>%@ ਲੇਟ</string>
 	<key>%@ late on %@, %@ to %@</key>
 	<string>%@ ਲੇਟ, %@, %@ ਤੋਂ %@</string>
+	<key>%@ left %@ at %@, %@ min late. Due in %@ at %@.</key>
+	<string>%@ %@ ਤੋਂ %@ ਵਜੇ ਚੱਲੀ, %@ ਮਿੰਟ ਲੇਟ। %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੇਗੀ।</string>
+	<key>%@ left %@ at %@, on time. Due in %@ at %@.</key>
+	<string>%@ %@ ਤੋਂ %@ ਵਜੇ ਸਮੇਂ ਸਿਰ ਚੱਲੀ। %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੇਗੀ।</string>
 	<key>%@ lost to delays</key>
 	<string>%@ ਦੇਰੀ ਵਿੱਚ ਗਏ</string>
 	<key>%@ mi</key>
@@ -61,8 +81,14 @@
 	<string>%@ ਹੁਣ %@ 'ਤੇ ਪਲੇਟਫਾਰਮ %@ 'ਤੇ ਆਵੇਗੀ, ਪਲੇਟਫਾਰਮ %@ 'ਤੇ ਨਹੀਂ।</string>
 	<key>%@ now leaves %@ from Platform %@, not Platform %@.</key>
 	<string>%@ ਹੁਣ %@ ਤੋਂ ਪਲੇਟਫਾਰਮ %@ ਤੋਂ ਚੱਲੇਗੀ, ਪਲੇਟਫਾਰਮ %@ ਤੋਂ ਨਹੀਂ।</string>
+	<key>%@ on %@ is cancelled.</key>
+	<string>%2$@ ਦੀ %1$@ ਰੱਦ ਹੋ ਗਈ ਹੈ।</string>
 	<key>%@ over its last %lld runs</key>
 	<string>%@, ਪਿਛਲੇ %lld ਗੇੜਿਆਂ ਵਿੱਚ</string>
+	<key>%@ reached %@ at %@, %@ min late.</key>
+	<string>%@ %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੀ, %@ ਮਿੰਟ ਲੇਟ।</string>
+	<key>%@ reached %@ at %@, on time.</key>
+	<string>%@ %@ ਵਿੱਚ %@ ਵਜੇ ਸਮੇਂ ਸਿਰ ਪਹੁੰਚੀ।</string>
 	<key>%@ sees your trains and your Passport</key>
 	<string>%@ ਤੁਹਾਡੀਆਂ ਟ੍ਰੇਨਾਂ ਅਤੇ ਸਫ਼ਰਨਾਮਾ ਦੇਖਦੇ ਹਨ</string>
 	<key>%@ sees your trains. Your Passport is set to Only me.</key>
@@ -99,12 +125,30 @@
 	<string>%@ ਦਾ ਸਫ਼ਰਨਾਮਾ</string>
 	<key>%@'s Passport shows here once they update Trainy and finish a journey.</key>
 	<string>%@ ਦਾ ਸਫ਼ਰਨਾਮਾ ਇੱਥੇ ਦਿਖੇਗਾ ਜਦੋਂ ਉਹ Trainy ਅਪਡੇਟ ਕਰਕੇ ਇੱਕ ਸਫ਼ਰ ਪੂਰਾ ਕਰ ਲੈਣਗੇ।</string>
+	<key>%@'s train has arrived</key>
+	<string>%@ ਦੀ ਟ੍ਰੇਨ ਪਹੁੰਚ ਗਈ</string>
+	<key>%@'s train has left</key>
+	<string>%@ ਦੀ ਟ੍ਰੇਨ ਚੱਲ ਪਈ</string>
+	<key>%@'s train is cancelled</key>
+	<string>%@ ਦੀ ਟ੍ਰੇਨ ਰੱਦ ਹੋ ਗਈ</string>
+	<key>%@'s train is nearly there</key>
+	<string>%@ ਦੀ ਟ੍ਰੇਨ ਪਹੁੰਚਣ ਵਾਲੀ ਹੈ</string>
+	<key>%@'s train is on time</key>
+	<string>%@ ਦੀ ਟ੍ਰੇਨ ਸਮੇਂ ਸਿਰ ਹੈ</string>
+	<key>%@'s train is running late</key>
+	<string>%@ ਦੀ ਟ੍ਰੇਨ ਲੇਟ ਚੱਲ ਰਹੀ ਹੈ</string>
+	<key>%@, %@ in %@</key>
+	<string>%3$@ ਵਿੱਚ %1$@, %2$@</string>
 	<key>%@, %lld minutes late on average</key>
 	<string>%@, ਔਸਤਨ %lld ਮਿੰਟ ਲੇਟ</string>
+	<key>%@, booked for %@</key>
+	<string>%@, ਤੈਅ ਸਮਾਂ %@</string>
 	<key>%@: %@, rain</key>
 	<string>%@: %@, ਮੀਂਹ</string>
 	<key>%@: %@, storm likely</key>
 	<string>%@: %@, ਤੂਫ਼ਾਨ ਦੀ ਸੰਭਾਵਨਾ</string>
+	<key>%@: %lld of %lld states and union territories visited</key>
+	<string>%@: %lld ਰਾਜ ਅਤੇ ਕੇਂਦਰ ਸ਼ਾਸਿਤ ਪ੍ਰਦੇਸ਼ ਦੇਖੇ, ਕੁੱਲ %lld ਵਿੱਚੋਂ</string>
 	<key>%@: %lld percent</key>
 	<string>%@: %lld ਪ੍ਰਤੀਸ਼ਤ</string>
 	<key>%@: you %@, %@ %@</key>
@@ -147,6 +191,8 @@
 	<string>%lld mph</string>
 	<key>%lld of %lld journeys reached after the scheduled time</key>
 	<string>%2$lld ਵਿੱਚੋਂ %1$lld ਸਫ਼ਰ ਤੈਅ ਸਮੇਂ ਤੋਂ ਬਾਅਦ ਪਹੁੰਚੇ</string>
+	<key>%lld of %lld states and union territories</key>
+	<string>%lld ਰਾਜ ਅਤੇ ਕੇਂਦਰ ਸ਼ਾਸਿਤ ਪ੍ਰਦੇਸ਼, ਕੁੱਲ %lld ਵਿੱਚੋਂ</string>
 	<key>%lld of %lld tickets</key>
 	<string>%2$lld ਵਿੱਚੋਂ %1$lld ਟਿਕਟਾਂ</string>
 	<key>%lld overnight</key>
@@ -255,6 +301,10 @@
 	<string>ਇੱਕ JSON ਫ਼ਾਈਲ, ਜਿਸ ਵਿੱਚ ਤੁਹਾਡੀਆਂ ਟ੍ਰੇਨਾਂ, ਪਿਛਲੇ ਸਫ਼ਰ, ਦੋਸਤਾਂ ਦੇ ਨਾਮ ਅਤੇ ਸੈਟਿੰਗਾਂ ਹਨ। ਇਸ ਵਿੱਚ ਤੁਹਾਡੀਆਂ ਸਾਈਨ-ਇਨ ਜਾਂ ਸ਼ੇਅਰਿੰਗ ਕੁੰਜੀਆਂ ਕਦੇ ਨਹੀਂ ਹੁੰਦੀਆਂ।</string>
 	<key>A PNR has 10 digits.</key>
 	<string>PNR ਵਿੱਚ 10 ਅੰਕ ਹੁੰਦੇ ਹਨ।</string>
+	<key>A clearer train page</key>
+	<string>ਟ੍ਰੇਨ ਦਾ ਹੋਰ ਸਾਫ਼ ਪੇਜ</string>
+	<key>A coloured band shows how your train is doing, late times are in orange, and platform and coach show as yellow chips.</key>
+	<string>ਇੱਕ ਰੰਗੀਨ ਪੱਟੀ ਦੱਸਦੀ ਹੈ ਕਿ ਤੁਹਾਡੀ ਟ੍ਰੇਨ ਕਿਵੇਂ ਚੱਲ ਰਹੀ ਹੈ, ਲੇਟ ਸਮੇਂ ਸੰਤਰੀ ਰੰਗ ਵਿੱਚ ਹਨ, ਅਤੇ ਪਲੇਟਫਾਰਮ ਤੇ ਕੋਚ ਪੀਲੇ ਲੇਬਲਾਂ ਵਿੱਚ ਦਿਖਦੇ ਹਨ।</string>
 	<key>A friend you remove no longer sees your trains or your Passport.</key>
 	<string>ਜਿਸ ਦੋਸਤ ਨੂੰ ਤੁਸੀਂ ਹਟਾਉਂਦੇ ਹੋ, ਉਹ ਤੁਹਾਡੀਆਂ ਟ੍ਰੇਨਾਂ ਜਾਂ ਸਫ਼ਰਨਾਮਾ ਨਹੀਂ ਦੇਖ ਸਕਣਗੇ।</string>
 	<key>A question, an idea, or a train that looks wrong? Write or call Shreyas, who builds Trainy.</key>
@@ -277,6 +327,12 @@
 	<string>ਔਸਤ ਦੇਰੀ</string>
 	<key>About</key>
 	<string>ਬਾਰੇ</string>
+	<key>About %@ h %@ min to %@. Due at %@.</key>
+	<string>%3$@ ਤੱਕ ਲਗਭਗ %1$@ ਘੰਟੇ %2$@ ਮਿੰਟ। %4$@ ਵਜੇ ਪਹੁੰਚੇਗੀ।</string>
+	<key>About %@ h to %@. Due at %@.</key>
+	<string>%2$@ ਤੱਕ ਲਗਭਗ %1$@ ਘੰਟੇ। %3$@ ਵਜੇ ਪਹੁੰਚੇਗੀ।</string>
+	<key>About %@ min to %@. Due at %@.</key>
+	<string>%2$@ ਤੱਕ ਲਗਭਗ %1$@ ਮਿੰਟ। %3$@ ਵਜੇ ਪਹੁੰਚੇਗੀ।</string>
 	<key>Account</key>
 	<string>ਖਾਤਾ</string>
 	<key>Account Data</key>
@@ -327,6 +383,8 @@
 	<string>ਮੇਰੀਆਂ ਟ੍ਰੇਨਾਂ ਕੈਲੰਡਰ ਵਿੱਚ ਜੋੜੋ</string>
 	<key>Add one in Trainy and it shows here.</key>
 	<string>Trainy ਵਿੱਚ ਇੱਕ ਜੋੜੋ ਅਤੇ ਇਹ ਇੱਥੇ ਦਿਖੇਗੀ।</string>
+	<key>Add one so Trainy can reply when you ask for help.</key>
+	<string>ਈਮੇਲ ਜੋੜੋ ਤਾਂ ਜੋ ਮਦਦ ਮੰਗਣ 'ਤੇ Trainy ਤੁਹਾਨੂੰ ਜਵਾਬ ਦੇ ਸਕੇ।</string>
 	<key>Add their train yourself with its PNR or train number. It shows here under their name. Only you see it.</key>
 	<string>ਉਹਨਾਂ ਦੀ ਟ੍ਰੇਨ ਖੁਦ PNR ਜਾਂ ਟ੍ਰੇਨ ਨੰਬਰ ਨਾਲ ਜੋੜੋ। ਇਹ ਇੱਥੇ ਉਹਨਾਂ ਦੇ ਨਾਮ ਹੇਠ ਦਿਖੇਗੀ। ਸਿਰਫ਼ ਤੁਸੀਂ ਇਸਨੂੰ ਦੇਖ ਸਕਦੇ ਹੋ।</string>
 	<key>Add to Friends</key>
@@ -381,6 +439,8 @@
 	<string>ਹੁਣ ਤੱਕ</string>
 	<key>Allow Trainy to add events in Settings &gt; Apps &gt; Trainy &gt; Calendars.</key>
 	<string>Settings &gt; Apps &gt; Trainy &gt; Calendars ਵਿੱਚ Trainy ਨੂੰ ਇਵੈਂਟ ਜੋੜਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ।</string>
+	<key>Allow Trainy to add photos in Settings, then try again.</key>
+	<string>ਸੈਟਿੰਗਾਂ ਵਿੱਚ Trainy ਨੂੰ ਫ਼ੋਟੋਆਂ ਜੋੜਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ, ਫਿਰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
 	<key>Allow Trainy to set alarms in Settings to use the wake-up alarm.</key>
 	<string>ਵੇਕ-ਅੱਪ ਅਲਾਰਮ ਵਰਤਣ ਲਈ ਸੈਟਿੰਗਾਂ ਵਿੱਚ Trainy ਨੂੰ ਅਲਾਰਮ ਸੈੱਟ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ।</string>
 	<key>Along the Way</key>
@@ -391,6 +451,12 @@
 	<string>ਪਹਿਲਾਂ ਹੀ ਤੁਹਾਡੇ ਸਫ਼ਰਨਾਮੇ ਵਿੱਚ ਹੈ</string>
 	<key>An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode and moves if the train runs late.</key>
 	<string>ਰਾਤ ਦੀਆਂ ਟ੍ਰੇਨਾਂ ਵਿੱਚ ਤੁਹਾਡੇ ਸਟਾਪ ਤੋਂ 45 ਮਿੰਟ ਪਹਿਲਾਂ ਅਲਾਰਮ। ਇਹ ਸਾਈਲੈਂਟ ਮੋਡ ਵਿੱਚ ਵੀ ਵੱਜਦਾ ਹੈ ਅਤੇ ਟ੍ਰੇਨ ਲੇਟ ਹੋਣ 'ਤੇ ਅੱਗੇ ਖਿਸਕ ਜਾਂਦਾ ਹੈ।</string>
+	<key>An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode, and moves with delays each time Trainy refreshes your train.</key>
+	<string>ਰਾਤ ਦੀਆਂ ਟ੍ਰੇਨਾਂ ਵਿੱਚ ਤੁਹਾਡੇ ਸਟਾਪ ਤੋਂ 45 ਮਿੰਟ ਪਹਿਲਾਂ ਅਲਾਰਮ। ਇਹ ਸਾਈਲੈਂਟ ਮੋਡ ਵਿੱਚ ਵੀ ਵੱਜਦਾ ਹੈ, ਅਤੇ ਜਦੋਂ ਵੀ Trainy ਤੁਹਾਡੀ ਟ੍ਰੇਨ ਰਿਫ੍ਰੈਸ਼ ਕਰਦਾ ਹੈ, ਦੇਰੀ ਮੁਤਾਬਕ ਅੱਗੇ ਖਿਸਕ ਜਾਂਦਾ ਹੈ।</string>
+	<key>Andaman and Nicobar Islands</key>
+	<string>ਅੰਡੇਮਾਨ ਅਤੇ ਨਿਕੋਬਾਰ ਟਾਪੂ</string>
+	<key>Andhra Pradesh</key>
+	<string>ਆਂਧਰਾ ਪ੍ਰਦੇਸ਼</string>
 	<key>Any day, with live status</key>
 	<string>ਕੋਈ ਵੀ ਦਿਨ, ਲਾਈਵ ਸਟੇਟਸ ਨਾਲ</string>
 	<key>Apple Weather.</key>
@@ -407,16 +473,22 @@
 	<string>ਪਹੁੰਚ ਦਾ ਅੰਦਾਜ਼ਾ</string>
 	<key>Arrival can also sit next to the date: "NDLS 08:32 on time".</key>
 	<string>ਪਹੁੰਚ ਤਾਰੀਖ ਦੇ ਨਾਲ ਵੀ ਲੱਗ ਸਕਦਾ ਹੈ: "NDLS 08:32 ਸਮੇਂ ਤੇ"।</string>
+	<key>Arrival weather</key>
+	<string>ਪਹੁੰਚਣ ਵਾਲੀ ਥਾਂ ਦਾ ਮੌਸਮ</string>
 	<key>Arrivals</key>
 	<string>ਆਉਣ ਵਾਲੀਆਂ</string>
 	<key>Arrived</key>
 	<string>ਪਹੁੰਚੀ</string>
 	<key>Arrived %@</key>
 	<string>%@ ਵਜੇ ਪਹੁੰਚੀ</string>
+	<key>Arrived %@ late</key>
+	<string>%@ ਲੇਟ ਪਹੁੰਚੀ</string>
 	<key>Arrived at</key>
 	<string>ਪਹੁੰਚੀ</string>
 	<key>Arrived at %@</key>
 	<string>%@ ਵਜੇ ਪਹੁੰਚੀ</string>
+	<key>Arrived on time</key>
+	<string>ਸਮੇਂ ਸਿਰ ਪਹੁੰਚੀ</string>
 	<key>Arrived on time: %lld%%</key>
 	<string>ਸਮੇਂ ਸਿਰ ਪਹੁੰਚੀ: %lld%%</string>
 	<key>Arrived. See how the journey went</key>
@@ -435,12 +507,22 @@
 	<string>ਪਹੁੰਚ %@ · %@</string>
 	<key>Arriving at %@ in</key>
 	<string>%@ ਪਹੁੰਚਣ ਵਿੱਚ</string>
+	<key>Arriving at %@ in about %@ min.</key>
+	<string>%@ ਪਹੁੰਚਣ ਵਿੱਚ ਲਗਭਗ %@ ਮਿੰਟ।</string>
+	<key>Arriving at %@ in about %@ min. Platform %@.</key>
+	<string>%@ ਪਹੁੰਚਣ ਵਿੱਚ ਲਗਭਗ %@ ਮਿੰਟ। ਪਲੇਟਫਾਰਮ %@।</string>
 	<key>Arriving now</key>
 	<string>ਹੁਣ ਪਹੁੰਚ ਰਹੀ ਹੈ</string>
 	<key>Arriving on Platform %@</key>
 	<string>ਪਲੇਟਫਾਰਮ %@ 'ਤੇ ਆ ਰਹੀ ਹੈ</string>
+	<key>Arunachal Pradesh</key>
+	<string>ਅਰੁਣਾਚਲ ਪ੍ਰਦੇਸ਼</string>
 	<key>As accurate as the railway's reports. A train reports at stations, so between two stations Trainy estimates where it is. A delay can jump when a new report comes in.</key>
 	<string>ਓਨਾ ਹੀ ਸਹੀ ਜਿੰਨੀਆਂ ਰੇਲਵੇ ਦੀਆਂ ਰਿਪੋਰਟਾਂ। ਟ੍ਰੇਨ ਸਟੇਸ਼ਨਾਂ 'ਤੇ ਰਿਪੋਰਟ ਹੁੰਦੀ ਹੈ, ਇਸ ਲਈ ਦੋ ਸਟੇਸ਼ਨਾਂ ਵਿਚਕਾਰ Trainy ਅੰਦਾਜ਼ਾ ਲਾਉਂਦਾ ਹੈ ਕਿ ਉਹ ਕਿੱਥੇ ਹੈ। ਨਵੀਂ ਰਿਪੋਰਟ ਆਉਣ 'ਤੇ ਦੇਰੀ ਅਚਾਨਕ ਬਦਲ ਸਕਦੀ ਹੈ।</string>
+	<key>Assam</key>
+	<string>ਅਸਾਮ</string>
+	<key>At %@</key>
+	<string>%@ 'ਤੇ</string>
 	<key>August</key>
 	<string>ਅਗਸਤ</string>
 	<key>Automations</key>
@@ -487,6 +569,10 @@
 	<string>%@ ਅਤੇ %@ ਵਿਚਕਾਰ</string>
 	<key>Big delays, cancellations, departure, 1 hour before arrival and arrival.</key>
 	<string>ਵੱਡੀ ਦੇਰੀ, ਰੱਦ ਹੋਣਾ, ਚੱਲਣਾ, ਪਹੁੰਚਣ ਤੋਂ 1 ਘੰਟਾ ਪਹਿਲਾਂ ਅਤੇ ਪਹੁੰਚਣਾ।</string>
+	<key>Big station codes, the delay at each end, and a progress line while you travel.</key>
+	<string>ਵੱਡੇ ਸਟੇਸ਼ਨ ਕੋਡ, ਦੋਵੇਂ ਸਿਰਿਆਂ 'ਤੇ ਦੇਰੀ, ਅਤੇ ਸਫ਼ਰ ਦੌਰਾਨ ਪ੍ਰਗਤੀ ਲਾਈਨ।</string>
+	<key>Bihar</key>
+	<string>ਬਿਹਾਰ</string>
 	<key>Board</key>
 	<string>ਬੋਰਡ</string>
 	<key>Boarding</key>
@@ -519,6 +605,8 @@
 	<string>ਸਾਲ, ਕਲਾਸ ਅਤੇ ਸਟੇਸ਼ਨ ਮੁਤਾਬਕ</string>
 	<key>CANCELLED</key>
 	<string>ਰੱਦ</string>
+	<key>COPY</key>
+	<string>ਕਾਪੀ</string>
 	<key>Cab</key>
 	<string>ਕੈਬ</string>
 	<key>Calendar Sync</key>
@@ -539,20 +627,32 @@
 	<string>ਰੱਦ ਹੋਣ ਅਤੇ ਰਸਤਾ ਬਦਲਣ ਦੀ ਜਾਣਕਾਰੀ ਇੱਥੇ ਦਿਖਦੀ ਹੈ।</string>
 	<key>Cancelled</key>
 	<string>ਰੱਦ</string>
+	<key>Cancelled for the journey on %@.</key>
+	<string>%@ ਦੇ ਸਫ਼ਰ ਲਈ ਰੱਦ ਹੋ ਗਈ।</string>
 	<key>Central</key>
 	<string>ਮੱਧ</string>
 	<key>Chai at every station, Trainy on every journey.</key>
 	<string>ਹਰ ਸਟੇਸ਼ਨ 'ਤੇ ਚਾਹ, ਹਰ ਸਫ਼ਰ ਵਿੱਚ Trainy।</string>
+	<key>Chandigarh</key>
+	<string>ਚੰਡੀਗੜ੍ਹ</string>
 	<key>Chart not prepared</key>
 	<string>ਚਾਰਟ ਤਿਆਰ ਨਹੀਂ</string>
 	<key>Chart not prepared yet</key>
 	<string>ਚਾਰਟ ਅਜੇ ਤਿਆਰ ਨਹੀਂ</string>
 	<key>Chart prepared</key>
 	<string>ਚਾਰਟ ਤਿਆਰ</string>
+	<key>Chart prepared.</key>
+	<string>ਚਾਰਟ ਤਿਆਰ।</string>
+	<key>Chart prepared. %@.</key>
+	<string>ਚਾਰਟ ਤਿਆਰ। %@।</string>
+	<key>Chart prepared. Coach %@, berth %@.</key>
+	<string>ਚਾਰਟ ਤਿਆਰ। ਕੋਚ %@, ਬਰਥ %@।</string>
 	<key>Check that Live Activities are on for Trainy in the Settings app. Trainy starts one by itself about 3 hours before departure, or straight away from the train's page with Live on Lock Screen.</key>
 	<string>ਜਾਂਚ ਕਰੋ ਕਿ Settings ਐਪ ਵਿੱਚ Trainy ਲਈ ਲਾਈਵ ਐਕਟੀਵਿਟੀ ਚਾਲੂ ਹਨ। Trainy ਚੱਲਣ ਤੋਂ ਲਗਭਗ 3 ਘੰਟੇ ਪਹਿਲਾਂ ਆਪਣੇ ਆਪ ਇੱਕ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਜਾਂ ਟ੍ਰੇਨ ਦੇ ਪੇਜ ਤੋਂ ਲੌਕ ਸਕ੍ਰੀਨ 'ਤੇ ਲਾਈਵ ਨਾਲ ਤੁਰੰਤ।</string>
 	<key>Checking positions…</key>
 	<string>ਲੋਕੇਸ਼ਨਾਂ ਦੇਖ ਰਹੇ ਹਾਂ…</string>
+	<key>Chhattisgarh</key>
+	<string>ਛੱਤੀਸਗੜ੍ਹ</string>
 	<key>Choose a station</key>
 	<string>ਸਟੇਸ਼ਨ ਚੁਣੋ</string>
 	<key>Choose another station</key>
@@ -581,12 +681,20 @@
 	<string>ਕੋਚ</string>
 	<key>Coach %@</key>
 	<string>ਕੋਚ %@</string>
+	<key>Coach %@ in the middle</key>
+	<string>ਕੋਚ %@ ਵਿਚਕਾਰ</string>
+	<key>Coach %@ is coach %lld of %lld from the engine</key>
+	<string>ਕੋਚ %@ ਇੰਜਣ ਤੋਂ ਕੋਚ %lld ਹੈ, ਕੁੱਲ %lld ਵਿੱਚੋਂ</string>
+	<key>Coach %@ near the engine</key>
+	<string>ਕੋਚ %@ ਇੰਜਣ ਦੇ ਨੇੜੇ</string>
 	<key>Coach %@ stops in the middle: coach %lld of %lld from the engine</key>
 	<string>ਕੋਚ %@ ਵਿਚਕਾਰ ਰੁਕਦਾ ਹੈ: ਇੰਜਣ ਤੋਂ ਕੋਚ %lld, ਕੁੱਲ %lld ਵਿੱਚੋਂ</string>
 	<key>Coach %@ stops near the engine: coach %lld of %lld from the engine</key>
 	<string>ਕੋਚ %@ ਇੰਜਣ ਦੇ ਨੇੜੇ ਰੁਕਦਾ ਹੈ: ਇੰਜਣ ਤੋਂ ਕੋਚ %lld, ਕੁੱਲ %lld ਵਿੱਚੋਂ</string>
 	<key>Coach %@ stops towards the rear: coach %lld of %lld from the engine</key>
 	<string>ਕੋਚ %@ ਪਿਛਲੇ ਪਾਸੇ ਰੁਕਦਾ ਹੈ: ਇੰਜਣ ਤੋਂ ਕੋਚ %lld, ਕੁੱਲ %lld ਵਿੱਚੋਂ</string>
+	<key>Coach %@ towards the rear</key>
+	<string>ਕੋਚ %@ ਪਿਛਲੇ ਪਾਸੇ</string>
 	<key>Coach %@, Berth %lld</key>
 	<string>ਕੋਚ %@, ਬਰਥ %lld</string>
 	<key>Coach %lld of %lld from engine</key>
@@ -607,6 +715,8 @@
 	<string>ਟਿਕਟ ਫੜੋ</string>
 	<key>Collected</key>
 	<string>ਫੜ ਲਈ</string>
+	<key>Comes with the chart</key>
+	<string>ਚਾਰਟ ਬਣਨ 'ਤੇ</string>
 	<key>Comes with your PNR</key>
 	<string>PNR ਨਾਲ ਆਵੇਗਾ</string>
 	<key>Compare with You</key>
@@ -621,18 +731,34 @@
 	<string>ਸੰਪਰਕ ਕਰੋ</string>
 	<key>Continue</key>
 	<string>ਜਾਰੀ ਰੱਖੋ</string>
+	<key>Copied</key>
+	<string>ਕਾਪੀ ਹੋਇਆ</string>
+	<key>Copy Image</key>
+	<string>ਤਸਵੀਰ ਕਾਪੀ ਕਰੋ</string>
+	<key>Copy PNR</key>
+	<string>PNR ਕਾਪੀ ਕਰੋ</string>
+	<key>Copy a saved PNR in one tap, or paste a copied PNR to add your booking.</key>
+	<string>ਸੇਵ ਕੀਤਾ PNR ਇੱਕ ਟੈਪ ਵਿੱਚ ਕਾਪੀ ਕਰੋ, ਜਾਂ ਆਪਣੀ ਬੁਕਿੰਗ ਜੋੜਨ ਲਈ ਕਾਪੀ ਕੀਤਾ PNR ਪੇਸਟ ਕਰੋ।</string>
+	<key>Copy and paste your PNR</key>
+	<string>ਆਪਣਾ PNR ਕਾਪੀ ਅਤੇ ਪੇਸਟ ਕਰੋ</string>
+	<key>Copy image</key>
+	<string>ਤਸਵੀਰ ਕਾਪੀ ਕਰੋ</string>
 	<key>Could not add the train</key>
 	<string>ਟ੍ਰੇਨ ਨਹੀਂ ਜੋੜੀ ਜਾ ਸਕੀ</string>
 	<key>Could not reach the Trainy server.</key>
 	<string>Trainy ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ।</string>
 	<key>Couldn't go live</key>
 	<string>ਲਾਈਵ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ</string>
+	<key>Couldn't load this train. Trainy keeps trying.</key>
+	<string>ਇਹ ਟ੍ਰੇਨ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ। Trainy ਕੋਸ਼ਿਸ਼ ਕਰਦਾ ਰਹੇਗਾ।</string>
 	<key>Couldn't load your trains</key>
 	<string>ਤੁਹਾਡੀਆਂ ਟ੍ਰੇਨਾਂ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀਆਂ</string>
 	<key>Couldn't refresh · last update %@</key>
 	<string>ਰਿਫ੍ਰੈਸ਼ ਨਹੀਂ ਹੋ ਸਕਿਆ · ਆਖਰੀ ਅਪਡੇਟ %@</string>
 	<key>Couldn't refresh · updated just now</key>
 	<string>ਰਿਫ੍ਰੈਸ਼ ਨਹੀਂ ਹੋ ਸਕਿਆ · ਹੁਣੇ ਅਪਡੇਟ ਹੋਇਆ</string>
+	<key>Couldn't save the image</key>
+	<string>ਤਸਵੀਰ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕੀ</string>
 	<key>Create My Code</key>
 	<string>ਮੇਰਾ ਕੋਡ ਬਣਾਓ</string>
 	<key>Create my code</key>
@@ -643,6 +769,8 @@
 	<string>ਆਪਣੇ ਹਿਸਾਬ ਨਾਲ</string>
 	<key>DISTANCE</key>
 	<string>ਦੂਰੀ</string>
+	<key>Dadra and Nagar Haveli and Daman and Diu</key>
+	<string>ਦਾਦਰਾ ਅਤੇ ਨਗਰ ਹਵੇਲੀ ਅਤੇ ਦਮਨ ਅਤੇ ਦੀਉ</string>
 	<key>Data by RailRadar</key>
 	<string>ਡਾਟਾ: RailRadar</string>
 	<key>Data sources</key>
@@ -671,14 +799,20 @@
 	<string>ਖਾਤਾ ਮਿਟਾਓ</string>
 	<key>Delete your Trainy account?</key>
 	<string>ਕੀ ਆਪਣਾ Trainy ਖਾਤਾ ਮਿਟਾਉਣਾ ਹੈ?</string>
+	<key>Delhi</key>
+	<string>ਦਿੱਲੀ</string>
 	<key>Departed</key>
 	<string>ਨਿਕਲ ਗਈ</string>
 	<key>Departed %@</key>
 	<string>%@ ਵਜੇ ਨਿਕਲੀ</string>
 	<key>Departs</key>
 	<string>ਚੱਲੇਗੀ</string>
+	<key>Departs %@</key>
+	<string>%@ ਵਜੇ ਚੱਲੇਗੀ</string>
 	<key>Departs in %@</key>
 	<string>%@ ਵਿੱਚ ਚੱਲੇਗੀ</string>
+	<key>Departure weather</key>
+	<string>ਚੱਲਣ ਵਾਲੀ ਥਾਂ ਦਾ ਮੌਸਮ</string>
 	<key>Departures</key>
 	<string>ਜਾਣ ਵਾਲੀਆਂ</string>
 	<key>Departures and arrivals at a station</key>
@@ -707,6 +841,8 @@
 	<string>ਹਰ ਟ੍ਰੇਨ RailRadar ਨਾਲ ਲਿੰਕ ਹੈ, ਜਿੱਥੋਂ ਉਸਦਾ ਰਨਿੰਗ ਡਾਟਾ ਆਉਂਦਾ ਹੈ।</string>
 	<key>East</key>
 	<string>ਪੂਰਬ</string>
+	<key>Edit</key>
+	<string>ਬਦਲੋ</string>
 	<key>Edit Profile</key>
 	<string>ਪ੍ਰੋਫਾਈਲ ਬਦਲੋ</string>
 	<key>Email</key>
@@ -755,6 +891,8 @@
 	<string>ਅਗਲੀ ਟ੍ਰੇਨ ਤੋਂ ਪਹਿਲਾਂ ਛੋਟੇ ਵਿਜੇਟ ਦੀ ਮਿਸਾਲ</string>
 	<key>Example of the small widget while a train is on its way</key>
 	<string>ਟ੍ਰੇਨ ਦੇ ਰਸਤੇ ਵਿੱਚ ਹੋਣ ਵੇਲੇ ਛੋਟੇ ਵਿਜੇਟ ਦੀ ਮਿਸਾਲ</string>
+	<key>Example: 12951 Mumbai Rajdhani from Mumbai Central to New Delhi, on time, arriving at platform 3.</key>
+	<string>ਮਿਸਾਲ: 12951 Mumbai Rajdhani, Mumbai Central ਤੋਂ New Delhi, ਸਮੇਂ ਸਿਰ, ਪਲੇਟਫਾਰਮ 3 'ਤੇ ਪਹੁੰਚੇਗੀ।</string>
 	<key>Example: 12951 Mumbai Rajdhani on time, next stop Ratlam Junction, platform 3.</key>
 	<string>ਮਿਸਾਲ: 12951 Mumbai Rajdhani ਸਮੇਂ ਸਿਰ, ਅਗਲਾ ਸਟਾਪ Ratlam Junction, ਪਲੇਟਫਾਰਮ 3।</string>
 	<key>Example: a ring counting down to New Delhi, the arrival time with platform 3, and a round platform widget.</key>
@@ -879,6 +1017,10 @@
 	<string>ਦੋਸਤਾਂ ਦੀਆਂ ਟ੍ਰੇਨਾਂ</string>
 	<key>From</key>
 	<string>ਕਿੱਥੋਂ</string>
+	<key>From %@</key>
+	<string>%@ ਤੋਂ</string>
+	<key>From %@. To %@.</key>
+	<string>%@ ਤੋਂ। %@ ਤੱਕ।</string>
 	<key>From Indian Railways' running information, which Trainy reads through data providers that collect it from the railway's systems. Trainy's server checks it often and sends it to your phone. Trainy is not an official Indian Railways app.</key>
 	<string>ਭਾਰਤੀ ਰੇਲਵੇ ਦੀ ਰਨਿੰਗ ਜਾਣਕਾਰੀ ਤੋਂ, ਜੋ Trainy ਡਾਟਾ ਪ੍ਰੋਵਾਈਡਰਾਂ ਰਾਹੀਂ ਪੜ੍ਹਦਾ ਹੈ, ਜੋ ਇਸਨੂੰ ਰੇਲਵੇ ਦੇ ਸਿਸਟਮਾਂ ਤੋਂ ਇਕੱਠਾ ਕਰਦੇ ਹਨ। Trainy ਦਾ ਸਰਵਰ ਇਸਨੂੰ ਅਕਸਰ ਚੈੱਕ ਕਰਦਾ ਹੈ ਅਤੇ ਤੁਹਾਡੇ ਫ਼ੋਨ 'ਤੇ ਭੇਜਦਾ ਹੈ। Trainy ਭਾਰਤੀ ਰੇਲਵੇ ਦੀ ਅਧਿਕਾਰਤ ਐਪ ਨਹੀਂ ਹੈ।</string>
 	<key>From the live boards of India's busiest stations and the trains Trainy follows, so smaller stations may be missing. On time means within 15 minutes.</key>
@@ -897,6 +1039,8 @@
 	<string>ਭਾਰਤੀ ਰੇਲਵੇ ਤੋਂ ਤਾਜ਼ਾ ਜਾਣਕਾਰੀ ਲੈ ਰਹੇ ਹਾਂ।</string>
 	<key>Go live by itself a few hours before my train leaves</key>
 	<string>ਮੇਰੀ ਟ੍ਰੇਨ ਚੱਲਣ ਤੋਂ ਕੁਝ ਘੰਟੇ ਪਹਿਲਾਂ ਆਪਣੇ ਆਪ ਲਾਈਵ ਹੋ ਜਾਵੇ</string>
+	<key>Goa</key>
+	<string>ਗੋਆ</string>
 	<key>Goes live by itself about 3 hours before departure.</key>
 	<string>ਚੱਲਣ ਤੋਂ ਲਗਭਗ 3 ਘੰਟੇ ਪਹਿਲਾਂ ਆਪਣੇ ਆਪ ਲਾਈਵ ਹੋ ਜਾਂਦਾ ਹੈ।</string>
 	<key>Goes live if you open Trainy in the 3 hours before departure.</key>
@@ -907,10 +1051,18 @@
 	<string>ਭਾਰਤੀ ਰੇਲਵੇ ਸੇਵਾ ਮੁਤਾਬਕ ਗਰੁੱਪ ਕੀਤੀਆਂ</string>
 	<key>Guard</key>
 	<string>ਗਾਰਡ</string>
+	<key>Gujarat</key>
+	<string>ਗੁਜਰਾਤ</string>
+	<key>Haryana</key>
+	<string>ਹਰਿਆਣਾ</string>
 	<key>Help Centre</key>
 	<string>ਮਦਦ ਕੇਂਦਰ</string>
 	<key>Hides these stations</key>
 	<string>ਇਹ ਸਟੇਸ਼ਨ ਲੁਕਾਉਂਦਾ ਹੈ</string>
+	<key>Himachal Pradesh</key>
+	<string>ਹਿਮਾਚਲ ਪ੍ਰਦੇਸ਼</string>
+	<key>Holo finish</key>
+	<string>ਹੋਲੋ ਚਮਕ</string>
 	<key>Home Screen Widgets</key>
 	<string>ਹੋਮ ਸਕ੍ਰੀਨ ਵਿਜੇਟ</string>
 	<key>Hours</key>
@@ -929,6 +1081,8 @@
 	<string>ਤੁਹਾਡੀ ਟ੍ਰੇਨ ਪਹੁੰਚਣ ਵਿੱਚ ਕਿੰਨਾ ਸਮਾਂ ਬਾਕੀ ਹੈ, ਅਤੇ ਤੁਹਾਡਾ ਪਲੇਟਫਾਰਮ, ਘੜੀ ਦੇ ਹੇਠਾਂ।</string>
 	<key>Humsafar</key>
 	<string>ਹਮਸਫ਼ਰ</string>
+	<key>I have been to %lld of India's %lld states and UTs by train (%@). Tracked with Trainy.</key>
+	<string>ਮੈਂ ਟ੍ਰੇਨ ਰਾਹੀਂ ਭਾਰਤ ਦੇ %2$lld ਵਿੱਚੋਂ %1$lld ਰਾਜ ਅਤੇ ਕੇਂਦਰ ਸ਼ਾਸਿਤ ਪ੍ਰਦੇਸ਼ ਦੇਖ ਲਏ ਹਨ (%3$@)। Trainy ਨਾਲ ਟ੍ਰੈਕ ਕੀਤਾ।</string>
 	<key>I spent %@ on trains (%@). Tracked with Trainy.</key>
 	<string>ਮੈਂ ਟ੍ਰੇਨਾਂ ਵਿੱਚ %@ ਬਿਤਾਏ (%@)। Trainy ਨਾਲ ਟ੍ਰੈਕ ਕੀਤਾ।</string>
 	<key>I took %lld train trip (%@). Tracked with Trainy.</key>
@@ -945,6 +1099,8 @@
 	<string>ਮੈਂ %@ %@ ਵਿੱਚ %lld ਵਾਰ ਸਫ਼ਰ ਕੀਤਾ ਹੈ। Trainy ਨਾਲ ਟ੍ਰੈਕ ਕੀਤਾ।</string>
 	<key>Illustrated ride · %@</key>
 	<string>ਐਨੀਮੇਟਡ ਸਵਾਰੀ · %@</string>
+	<key>Image copied</key>
+	<string>ਤਸਵੀਰ ਕਾਪੀ ਹੋਈ</string>
 	<key>Import Past Trips</key>
 	<string>ਪਿਛਲੇ ਸਫ਼ਰ ਇੰਪੋਰਟ ਕਰੋ</string>
 	<key>In My Trains</key>
@@ -963,8 +1119,12 @@
 	<string>ਇਹ ਆਮ ਤੌਰ 'ਤੇ ਚੱਲਣ ਤੋਂ ਲਗਭਗ 4 ਘੰਟੇ ਪਹਿਲਾਂ ਤਿਆਰ ਹੁੰਦਾ ਹੈ।</string>
 	<key>It shows the last update it loaded and says how old it is. Once you're back online it catches up by itself.</key>
 	<string>ਇਹ ਆਖਰੀ ਲੋਡ ਕੀਤੀ ਅਪਡੇਟ ਦਿਖਾਉਂਦਾ ਹੈ ਅਤੇ ਦੱਸਦਾ ਹੈ ਕਿ ਉਹ ਕਿੰਨੀ ਪੁਰਾਣੀ ਹੈ। ਇੰਟਰਨੈੱਟ ਵਾਪਸ ਆਉਣ 'ਤੇ ਇਹ ਆਪਣੇ ਆਪ ਅਪਡੇਟ ਹੋ ਜਾਂਦਾ ਹੈ।</string>
+	<key>Jammu and Kashmir</key>
+	<string>ਜੰਮੂ ਅਤੇ ਕਸ਼ਮੀਰ</string>
 	<key>January</key>
 	<string>ਜਨਵਰੀ</string>
+	<key>Jharkhand</key>
+	<string>ਝਾਰਖੰਡ</string>
 	<key>Journey</key>
 	<string>ਸਫ਼ਰ</string>
 	<key>Journey Timeline</key>
@@ -983,8 +1143,12 @@
 	<string>ਜੂਨ</string>
 	<key>Just Arrived</key>
 	<string>ਸਿਰਫ਼ ਪਹੁੰਚਣ 'ਤੇ</string>
+	<key>Karnataka</key>
+	<string>ਕਰਨਾਟਕ</string>
 	<key>Keep</key>
 	<string>ਰੱਖੋ</string>
+	<key>Kerala</key>
+	<string>ਕੇਰਲ</string>
 	<key>Kilometres</key>
 	<string>ਕਿਲੋਮੀਟਰ</string>
 	<key>LIVE</key>
@@ -995,6 +1159,10 @@
 	<string>ਦੇਰੀ ਵਿੱਚ ਗਿਆ ਸਮਾਂ · ਹਰ ਟ੍ਰੇਨ ਸਮੇਂ ਸਿਰ</string>
 	<key>LOST TO DELAYS · LATE TRAINS AVERAGED %@</key>
 	<string>ਦੇਰੀ ਵਿੱਚ ਗਿਆ ਸਮਾਂ · ਲੇਟ ਟ੍ਰੇਨਾਂ ਔਸਤਨ %@</string>
+	<key>Ladakh</key>
+	<string>ਲੱਦਾਖ</string>
+	<key>Lakshadweep</key>
+	<string>ਲਕਸ਼ਦੀਪ</string>
 	<key>Language</key>
 	<string>ਭਾਸ਼ਾ</string>
 	<key>Last %lld runs</key>
@@ -1005,6 +1173,8 @@
 	<string>ਲੇਟ ਪਹੁੰਚੀਆਂ</string>
 	<key>Leaves %@</key>
 	<string>%@ ਤੋਂ ਚੱਲੇਗੀ</string>
+	<key>Leaves %@ at %@. Follow it live on your Lock Screen.</key>
+	<string>%@ ਤੋਂ %@ ਵਜੇ ਚੱਲੇਗੀ। ਇਸਨੂੰ ਆਪਣੀ ਲੌਕ ਸਕ੍ਰੀਨ 'ਤੇ ਲਾਈਵ ਫਾਲੋ ਕਰੋ।</string>
 	<key>Leaves at %@ and arrives the same day at %@.</key>
 	<string>%@ ਵਜੇ ਚੱਲਦੀ ਹੈ ਅਤੇ ਉਸੇ ਦਿਨ %@ ਵਜੇ ਪਹੁੰਚਦੀ ਹੈ।</string>
 	<key>Leaves in</key>
@@ -1019,6 +1189,10 @@
 	<string>ਹੁਣੇ ਚੱਲ ਰਹੀ ਹੈ</string>
 	<key>Left %@</key>
 	<string>%@ ਵਜੇ ਚੱਲੀ</string>
+	<key>Left %@ at %@, %@ min late. Arrives %@ at %@.</key>
+	<string>%@ ਤੋਂ %@ ਵਜੇ ਚੱਲੀ, %@ ਮਿੰਟ ਲੇਟ। %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੇਗੀ।</string>
+	<key>Left %@ at %@, on time. Arrives %@ at %@.</key>
+	<string>%@ ਤੋਂ %@ ਵਜੇ ਸਮੇਂ ਸਿਰ ਚੱਲੀ। %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੇਗੀ।</string>
 	<key>Let friends follow live</key>
 	<string>ਦੋਸਤਾਂ ਨੂੰ ਲਾਈਵ ਫਾਲੋ ਕਰਨ ਦਿਓ</string>
 	<key>Likely to confirm before the chart is prepared</key>
@@ -1087,6 +1261,10 @@
 	<string>ਲੋਅਰ</string>
 	<key>MY TRAINY PASSPORT</key>
 	<string>ਮੇਰਾ TRAINY ਸਫ਼ਰਨਾਮਾ</string>
+	<key>Madhya Pradesh</key>
+	<string>ਮੱਧ ਪ੍ਰਦੇਸ਼</string>
+	<key>Maharashtra</key>
+	<string>ਮਹਾਰਾਸ਼ਟਰ</string>
 	<key>Major Issues</key>
 	<string>ਵੱਡੀਆਂ ਮੁਸ਼ਕਲਾਂ</string>
 	<key>Manage</key>
@@ -1097,6 +1275,8 @@
 	<string>ਦੋਸਤ ਦਾ ਪ੍ਰਬੰਧ</string>
 	<key>Manage Friends</key>
 	<string>ਦੋਸਤਾਂ ਦਾ ਪ੍ਰਬੰਧ</string>
+	<key>Manipur</key>
+	<string>ਮਣੀਪੁਰ</string>
 	<key>Map</key>
 	<string>ਮੈਪ</string>
 	<key>March</key>
@@ -1105,12 +1285,16 @@
 	<string>ਮਈ</string>
 	<key>May not confirm. Consider a backup</key>
 	<string>ਸ਼ਾਇਦ ਕਨਫਰਮ ਨਾ ਹੋਵੇ। ਕੋਈ ਹੋਰ ਇੰਤਜ਼ਾਮ ਸੋਚੋ</string>
+	<key>Meghalaya</key>
+	<string>ਮੇਘਾਲਿਆ</string>
 	<key>Middle</key>
 	<string>ਮਿਡਲ</string>
 	<key>Miles</key>
 	<string>ਮੀਲ</string>
 	<key>Minor Delays</key>
 	<string>ਥੋੜ੍ਹੀ ਦੇਰੀ</string>
+	<key>Mizoram</key>
+	<string>ਮਿਜ਼ੋਰਮ</string>
 	<key>Mon</key>
 	<string>ਸੋਮ</string>
 	<key>Month</key>
@@ -1153,14 +1337,20 @@
 	<string>ਮੇਰੇ Trainy ਟ੍ਰੇਨ ਅੰਕੜੇ</string>
 	<key>My Trainy Train Stats (%@): %lld trains over %lld journeys. Most ridden: %@ %@.</key>
 	<string>ਮੇਰੇ Trainy ਟ੍ਰੇਨ ਅੰਕੜੇ (%@): %lld ਟ੍ਰੇਨਾਂ, %lld ਸਫ਼ਰ। ਸਭ ਤੋਂ ਵੱਧ: %@ %@।</string>
+	<key>My top train routes (%@): %@. Tracked with Trainy.</key>
+	<string>ਮੇਰੇ ਮੁੱਖ ਟ੍ਰੇਨ ਰੂਟ (%@): %@। Trainy ਨਾਲ ਟ੍ਰੈਕ ਕੀਤਾ।</string>
 	<key>My trains ran %@ late in total (%@). Tracked with Trainy.</key>
 	<string>ਮੇਰੀਆਂ ਟ੍ਰੇਨਾਂ ਕੁੱਲ %@ ਲੇਟ ਚੱਲੀਆਂ (%@)। Trainy ਨਾਲ ਟ੍ਰੈਕ ਕੀਤਾ।</string>
 	<key>NOTHING LOST TO DELAYS YET</key>
 	<string>ਅਜੇ ਦੇਰੀ ਵਿੱਚ ਕੋਈ ਸਮਾਂ ਨਹੀਂ ਗਿਆ</string>
+	<key>Nagaland</key>
+	<string>ਨਾਗਾਲੈਂਡ</string>
 	<key>Name</key>
 	<string>ਨਾਮ</string>
 	<key>Network map unavailable. Showing recent positions on this phone.</key>
 	<string>ਨੈੱਟਵਰਕ ਮੈਪ ਉਪਲਬਧ ਨਹੀਂ। ਇਸ ਫ਼ੋਨ 'ਤੇ ਹਾਲੀਆ ਲੋਕੇਸ਼ਨਾਂ ਦਿਖਾ ਰਹੇ ਹਾਂ।</string>
+	<key>New Lock Screen card</key>
+	<string>ਨਵਾਂ ਲੌਕ ਸਕ੍ਰੀਨ ਕਾਰਡ</string>
 	<key>New trains you add show up for %@ too.</key>
 	<string>ਤੁਹਾਡੀਆਂ ਜੋੜੀਆਂ ਨਵੀਆਂ ਟ੍ਰੇਨਾਂ %@ ਨੂੰ ਵੀ ਦਿਖਣਗੀਆਂ।</string>
 	<key>New widgets and Live Activity</key>
@@ -1177,6 +1367,18 @@
 	<string>ਅਗਲਾ ਸਟੇਸ਼ਨ: %@ · %@</string>
 	<key>Next stop</key>
 	<string>ਅਗਲਾ ਸਟਾਪ</string>
+	<key>Next stop: %@, about %@ h %@ min.</key>
+	<string>ਅਗਲਾ ਸਟਾਪ: %@, ਲਗਭਗ %@ ਘੰਟੇ %@ ਮਿੰਟ।</string>
+	<key>Next stop: %@, about %@ h %@ min. Platform %@.</key>
+	<string>ਅਗਲਾ ਸਟਾਪ: %@, ਲਗਭਗ %@ ਘੰਟੇ %@ ਮਿੰਟ। ਪਲੇਟਫਾਰਮ %@।</string>
+	<key>Next stop: %@, about %@ h.</key>
+	<string>ਅਗਲਾ ਸਟਾਪ: %@, ਲਗਭਗ %@ ਘੰਟੇ।</string>
+	<key>Next stop: %@, about %@ h. Platform %@.</key>
+	<string>ਅਗਲਾ ਸਟਾਪ: %@, ਲਗਭਗ %@ ਘੰਟੇ। ਪਲੇਟਫਾਰਮ %@।</string>
+	<key>Next stop: %@, about %@ min.</key>
+	<string>ਅਗਲਾ ਸਟਾਪ: %@, ਲਗਭਗ %@ ਮਿੰਟ।</string>
+	<key>Next stop: %@, about %@ min. Platform %@.</key>
+	<string>ਅਗਲਾ ਸਟਾਪ: %@, ਲਗਭਗ %@ ਮਿੰਟ। ਪਲੇਟਫਾਰਮ %@।</string>
 	<key>Next train</key>
 	<string>ਅਗਲੀ ਟ੍ਰੇਨ</string>
 	<key>Next train shows the train in My Trains that is on its way now, or else the next one to leave. My Trains adds the ones after it. Both move on by themselves when your train leaves and arrives.</key>
@@ -1245,10 +1447,14 @@
 	<string>ਕੋਈ ਨਹੀਂ</string>
 	<key>North</key>
 	<string>ਉੱਤਰ</string>
+	<key>North East</key>
+	<string>ਉੱਤਰ-ਪੂਰਬ</string>
 	<key>Northeast</key>
 	<string>ਉੱਤਰ-ਪੂਰਬ</string>
 	<key>Not given yet</key>
 	<string>ਅਜੇ ਨਹੀਂ ਮਿਲੀ</string>
+	<key>Not left yet</key>
+	<string>ਅਜੇ ਨਹੀਂ ਚੱਲੀ</string>
 	<key>Not prepared</key>
 	<string>ਤਿਆਰ ਨਹੀਂ</string>
 	<key>Not running</key>
@@ -1263,6 +1469,10 @@
 	<string>ਨਵੰਬਰ</string>
 	<key>Now</key>
 	<string>ਹੁਣ</string>
+	<key>Now running on time. Arrives %@ at %@.</key>
+	<string>ਹੁਣ ਸਮੇਂ ਸਿਰ ਚੱਲ ਰਹੀ ਹੈ। %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੇਗੀ।</string>
+	<key>Now running on time. Departs %@ at %@.</key>
+	<string>ਹੁਣ ਸਮੇਂ ਸਿਰ ਹੈ। %@ ਤੋਂ %@ ਵਜੇ ਚੱਲੇਗੀ।</string>
 	<key>OK</key>
 	<string>ਠੀਕ ਹੈ</string>
 	<key>ON TIME</key>
@@ -1271,6 +1481,8 @@
 	<string>ਦਰਜ ਗੇੜੇ</string>
 	<key>October</key>
 	<string>ਅਕਤੂਬਰ</string>
+	<key>Odisha</key>
+	<string>ਓਡੀਸ਼ਾ</string>
 	<key>Off</key>
 	<string>ਬੰਦ</string>
 	<key>Offline</key>
@@ -1289,12 +1501,16 @@
 	<string>ਚਾਲੂ</string>
 	<key>On Time</key>
 	<string>ਸਮੇਂ ਸਿਰ</string>
+	<key>On its way to %@. Follow it live on your Lock Screen.</key>
+	<string>%@ ਵੱਲ ਜਾ ਰਹੀ ਹੈ। ਇਸਨੂੰ ਆਪਣੀ ਲੌਕ ਸਕ੍ਰੀਨ 'ਤੇ ਲਾਈਵ ਫਾਲੋ ਕਰੋ।</string>
 	<key>On its way. See the journey</key>
 	<string>ਰਸਤੇ ਵਿੱਚ ਹੈ। ਸਫ਼ਰ ਦੇਖੋ</string>
 	<key>On this phone</key>
 	<string>ਇਸ ਫ਼ੋਨ 'ਤੇ</string>
 	<key>On time</key>
 	<string>ਸਮੇਂ ਤੇ</string>
+	<key>On time · %@</key>
+	<string>ਸਮੇਂ ਤੇ · %@</string>
 	<key>On trains</key>
 	<string>ਟ੍ਰੇਨਾਂ ਵਿੱਚ</string>
 	<key>Only me</key>
@@ -1313,8 +1529,14 @@
 	<string>%@ ਦਾ ਸਫ਼ਰਨਾਮਾ ਖੋਲ੍ਹਦਾ ਹੈ</string>
 	<key>Opens every passport stat</key>
 	<string>ਸਫ਼ਰਨਾਮੇ ਦੇ ਸਾਰੇ ਅੰਕੜੇ ਖੋਲ੍ਹਦਾ ਹੈ</string>
+	<key>Opens how this train usually runs</key>
+	<string>ਇਹ ਟ੍ਰੇਨ ਆਮ ਤੌਰ 'ਤੇ ਕਿਵੇਂ ਚੱਲਦੀ ਹੈ, ਉਹ ਖੋਲ੍ਹਦਾ ਹੈ</string>
+	<key>Opens the journey timeline</key>
+	<string>ਸਫ਼ਰ ਦੀ ਟਾਈਮਲਾਈਨ ਖੋਲ੍ਹਦਾ ਹੈ</string>
 	<key>Opens the live board</key>
 	<string>ਲਾਈਵ ਬੋਰਡ ਖੋਲ੍ਹਦਾ ਹੈ</string>
+	<key>Opens the platform and coach order</key>
+	<string>ਪਲੇਟਫਾਰਮ ਅਤੇ ਕੋਚਾਂ ਦਾ ਕ੍ਰਮ ਖੋਲ੍ਹਦਾ ਹੈ</string>
 	<key>Opens the station board</key>
 	<string>ਸਟੇਸ਼ਨ ਬੋਰਡ ਖੋਲ੍ਹਦਾ ਹੈ</string>
 	<key>Optional. Keeps your trains, friends and Passport when you change phones. Trainy gets no email, only an ID from Apple.</key>
@@ -1341,6 +1563,8 @@
 	<string>PNR</string>
 	<key>PNR %@</key>
 	<string>PNR %@</string>
+	<key>PNR copied</key>
+	<string>PNR ਕਾਪੀ ਹੋਇਆ</string>
 	<key>PNR found</key>
 	<string>PNR ਮਿਲਿਆ</string>
 	<key>PNR on a train you follow</key>
@@ -1361,14 +1585,20 @@
 	<string>ਸਫ਼ਰਨਾਮਾ</string>
 	<key>Passport Sharing</key>
 	<string>ਸਫ਼ਰਨਾਮਾ ਸ਼ੇਅਰਿੰਗ</string>
+	<key>Passport card preview</key>
+	<string>ਸਫ਼ਰਨਾਮਾ ਕਾਰਡ ਦੀ ਝਲਕ</string>
 	<key>Passport leaderboard</key>
 	<string>ਸਫ਼ਰਨਾਮਾ ਲੀਡਰਬੋਰਡ</string>
 	<key>Past Trips</key>
 	<string>ਪਿਛਲੇ ਸਫ਼ਰ</string>
 	<key>Past trips</key>
 	<string>ਪਿਛਲੇ ਸਫ਼ਰ</string>
+	<key>Paste PNR</key>
+	<string>PNR ਪੇਸਟ ਕਰੋ</string>
 	<key>Paste the SMS or e-ticket email from IRCTC. Trainy finds the PNRs in it and adds each train.</key>
 	<string>IRCTC ਤੋਂ ਆਇਆ SMS ਜਾਂ ਈ-ਟਿਕਟ ਈਮੇਲ ਪੇਸਟ ਕਰੋ। Trainy ਉਸ ਵਿੱਚੋਂ PNR ਲੱਭ ਕੇ ਹਰ ਟ੍ਰੇਨ ਜੋੜ ਦਿੰਦਾ ਹੈ।</string>
+	<key>Paste your PNR</key>
+	<string>ਆਪਣਾ PNR ਪੇਸਟ ਕਰੋ</string>
 	<key>Pause</key>
 	<string>ਰੋਕੋ</string>
 	<key>Paused</key>
@@ -1391,6 +1621,10 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਪਲੇਟਫਾਰਮ</string>
 	<key>Platform %@</key>
 	<string>ਪਲੇਟਫਾਰਮ %@</string>
+	<key>Platform %@ at %@</key>
+	<string>%2$@ 'ਤੇ ਪਲੇਟਫਾਰਮ %1$@</string>
+	<key>Platform %@ at %@ for %@.</key>
+	<string>%3$@ ਲਈ %2$@ 'ਤੇ ਪਲੇਟਫਾਰਮ %1$@।</string>
 	<key>Platform %@ at %@. See the coach order</key>
 	<string>ਪਲੇਟਫਾਰਮ %@, %@। ਕੋਚਾਂ ਦਾ ਕ੍ਰਮ ਦੇਖੋ</string>
 	<key>Platform %@ · %@</key>
@@ -1401,6 +1635,12 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਪਲੇਟਫਾਰਮ ਅਤੇ ਕੋਚ</string>
 	<key>Platform changed</key>
 	<string>ਪਲੇਟਫਾਰਮ ਬਦਲਿਆ</string>
+	<key>Platform changed to %@ at %@</key>
+	<string>%2$@ 'ਤੇ ਪਲੇਟਫਾਰਮ ਬਦਲ ਕੇ %1$@ ਹੋਇਆ</string>
+	<key>Platform changed to %@ at %@ for %@.</key>
+	<string>%3$@ ਲਈ %2$@ 'ਤੇ ਪਲੇਟਫਾਰਮ ਬਦਲ ਕੇ %1$@ ਹੋਇਆ।</string>
+	<key>Platform for %@'s train</key>
+	<string>%@ ਦੀ ਟ੍ਰੇਨ ਦਾ ਪਲੇਟਫਾਰਮ</string>
 	<key>Platform not announced yet</key>
 	<string>ਪਲੇਟਫਾਰਮ ਅਜੇ ਐਲਾਨ ਨਹੀਂ ਹੋਇਆ</string>
 	<key>Platforms can change on the day. Trainy tells you when it does.</key>
@@ -1411,26 +1651,38 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਚਲਾਓ</string>
 	<key>Play again</key>
 	<string>ਦੁਬਾਰਾ ਖੇਡੋ</string>
+	<key>Please try again.</key>
+	<string>ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
 	<key>Popular</key>
 	<string>ਮਸ਼ਹੂਰ</string>
 	<key>Power</key>
 	<string>ਪਾਵਰ</string>
 	<key>Prepared</key>
 	<string>ਤਿਆਰ</string>
+	<key>Preparing the passport card</key>
+	<string>ਸਫ਼ਰਨਾਮਾ ਕਾਰਡ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ</string>
+	<key>Preview your card, add a holo finish, then save, copy or share it.</key>
+	<string>ਆਪਣਾ ਕਾਰਡ ਦੇਖੋ, ਹੋਲੋ ਚਮਕ ਜੋੜੋ, ਫਿਰ ਸੇਵ, ਕਾਪੀ ਜਾਂ ਸ਼ੇਅਰ ਕਰੋ।</string>
 	<key>Privacy Policy</key>
 	<string>ਪ੍ਰਾਈਵੇਸੀ ਪਾਲਿਸੀ</string>
 	<key>Profile</key>
 	<string>ਪ੍ਰੋਫਾਈਲ</string>
 	<key>Profile and settings</key>
 	<string>ਪ੍ਰੋਫਾਈਲ ਅਤੇ ਸੈਟਿੰਗਾਂ</string>
+	<key>Puducherry</key>
+	<string>ਪੁਡੂਚੇਰੀ</string>
 	<key>Punctuality</key>
 	<string>ਸਮੇਂ ਸਿਰ ਰਿਕਾਰਡ</string>
+	<key>Punjab</key>
+	<string>ਪੰਜਾਬ</string>
 	<key>Rain Now</key>
 	<string>ਹੁਣ ਮੀਂਹ</string>
 	<key>Rain and storms right now at stations on your route</key>
 	<string>ਤੁਹਾਡੇ ਰੂਟ ਦੇ ਸਟੇਸ਼ਨਾਂ 'ਤੇ ਇਸ ਵੇਲੇ ਮੀਂਹ ਅਤੇ ਤੂਫ਼ਾਨ</string>
 	<key>Rain likely in %@</key>
 	<string>%@ ਵਿੱਚ ਮੀਂਹ ਦੀ ਸੰਭਾਵਨਾ</string>
+	<key>Rajasthan</key>
+	<string>ਰਾਜਸਥਾਨ</string>
 	<key>Rajdhani</key>
 	<string>ਰਾਜਧਾਨੀ</string>
 	<key>Rajdhani, NDLS or 12951</key>
@@ -1457,6 +1709,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਮੇਰੀਆਂ ਟ੍ਰੇਨਾਂ ਤੋਂ ਹਟਾਓ</string>
 	<key>Remove from My Trains?</key>
 	<string>ਕੀ ਮੇਰੀਆਂ ਟ੍ਰੇਨਾਂ ਤੋਂ ਹਟਾਉਣਾ ਹੈ?</string>
+	<key>Remove train %@ from My Trains</key>
+	<string>ਟ੍ਰੇਨ %@ ਨੂੰ ਮੇਰੀਆਂ ਟ੍ਰੇਨਾਂ ਤੋਂ ਹਟਾਓ</string>
 	<key>Removing a friend hides your trains</key>
 	<string>ਦੋਸਤ ਨੂੰ ਹਟਾਉਣ ਨਾਲ ਤੁਹਾਡੀਆਂ ਟ੍ਰੇਨਾਂ ਲੁਕ ਜਾਂਦੀਆਂ ਹਨ</string>
 	<key>Reported · Reading at %@</key>
@@ -1467,6 +1721,12 @@ Change it for one friend in Manage Friends.</key>
 	<string>3D ਵਿੱਚ ਸਵਾਰੀ</string>
 	<key>Running</key>
 	<string>ਚੱਲ ਰਹੀਆਂ</string>
+	<key>Running %@ late</key>
+	<string>%@ ਲੇਟ ਚੱਲ ਰਹੀ ਹੈ</string>
+	<key>Running %@ min late. Arrives %@ at %@.</key>
+	<string>%@ ਮਿੰਟ ਲੇਟ ਚੱਲ ਰਹੀ ਹੈ। %@ ਵਿੱਚ %@ ਵਜੇ ਪਹੁੰਚੇਗੀ।</string>
+	<key>Running %@ min late. Departs %@ at %@.</key>
+	<string>%@ ਮਿੰਟ ਲੇਟ ਹੈ। %@ ਤੋਂ %@ ਵਜੇ ਚੱਲੇਗੀ।</string>
 	<key>Running Well</key>
 	<string>ਠੀਕ ਚੱਲ ਰਹੇ</string>
 	<key>Running late</key>
@@ -1499,6 +1759,16 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਸ਼ਨੀ</string>
 	<key>Satellite</key>
 	<string>ਸੈਟੇਲਾਈਟ</string>
+	<key>Save</key>
+	<string>ਸੇਵ ਕਰੋ</string>
+	<key>Save Image</key>
+	<string>ਤਸਵੀਰ ਸੇਵ ਕਰੋ</string>
+	<key>Save image to Photos</key>
+	<string>ਤਸਵੀਰ ਫ਼ੋਟੋਆਂ ਵਿੱਚ ਸੇਵ ਕਰੋ</string>
+	<key>Saved</key>
+	<string>ਸੇਵ ਹੋਇਆ</string>
+	<key>Saved to Photos</key>
+	<string>ਫ਼ੋਟੋਆਂ ਵਿੱਚ ਸੇਵ ਹੋਇਆ</string>
 	<key>Scheduled</key>
 	<string>ਟਾਈਮ ਟੇਬਲ ਮੁਤਾਬਕ</string>
 	<key>Scheduled times, with delays and platforms</key>
@@ -1509,6 +1779,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>Trainy ਖੋਜੋ ਅਤੇ ਅਗਲੀ ਟ੍ਰੇਨ ਚੁਣੋ, ਜਾਂ ਵੱਡੇ ਵਿਜੇਟ ਲਈ ਮੇਰੀਆਂ ਟ੍ਰੇਨਾਂ।</string>
 	<key>Seat</key>
 	<string>ਸੀਟ</string>
+	<key>Seat %@</key>
+	<string>ਸੀਟ %@</string>
 	<key>Seat %lld · %@</key>
 	<string>ਸੀਟ %lld · %@</string>
 	<key>Seat not assigned yet</key>
@@ -1545,6 +1817,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>%@ ਸ਼ੇਅਰ ਕਰੋ</string>
 	<key>Share My Trains</key>
 	<string>ਮੇਰੀਆਂ ਟ੍ਰੇਨਾਂ ਸ਼ੇਅਰ ਕਰੋ</string>
+	<key>Share Passport</key>
+	<string>ਸਫ਼ਰਨਾਮਾ ਸ਼ੇਅਰ ਕਰੋ</string>
 	<key>Share Trip</key>
 	<string>ਸਫ਼ਰ ਸ਼ੇਅਰ ਕਰੋ</string>
 	<key>Share as text</key>
@@ -1557,6 +1831,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਮੇਰੀਆਂ ਟ੍ਰੇਨਾਂ ਸ਼ੇਅਰ ਕਰੋ</string>
 	<key>Share passport</key>
 	<string>ਸਫ਼ਰਨਾਮਾ ਸ਼ੇਅਰ ਕਰੋ</string>
+	<key>Share your Passport</key>
+	<string>ਆਪਣਾ ਸਫ਼ਰਨਾਮਾ ਸ਼ੇਅਰ ਕਰੋ</string>
 	<key>Shares with you · Can't see yours</key>
 	<string>ਤੁਹਾਡੇ ਨਾਲ ਸ਼ੇਅਰ ਕਰਦੇ ਹਨ · ਤੁਹਾਡੀਆਂ ਨਹੀਂ ਦੇਖ ਸਕਦੇ</string>
 	<key>Shares with you · Your trains are hidden</key>
@@ -1577,8 +1853,16 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਸਭ ਤੋਂ ਛੋਟਾ ਸਫ਼ਰ</string>
 	<key>Shortest trip</key>
 	<string>ਸਭ ਤੋਂ ਛੋਟਾ ਸਫ਼ਰ</string>
+	<key>Show All</key>
+	<string>ਸਾਰੇ ਦਿਖਾਓ</string>
+	<key>Show Less</key>
+	<string>ਘੱਟ ਦਿਖਾਓ</string>
 	<key>Show My Code</key>
 	<string>ਮੇਰਾ ਕੋਡ ਦਿਖਾਓ</string>
+	<key>Show all %lld states and union territories</key>
+	<string>ਸਾਰੇ %lld ਰਾਜ ਅਤੇ ਕੇਂਦਰ ਸ਼ਾਸਿਤ ਪ੍ਰਦੇਸ਼ ਦਿਖਾਓ</string>
+	<key>Show fewer states</key>
+	<string>ਘੱਟ ਰਾਜ ਦਿਖਾਓ</string>
 	<key>Show the whole route</key>
 	<string>ਪੂਰਾ ਰੂਟ ਦਿਖਾਓ</string>
 	<key>Showing %@ %@, %@ to %@. Open another train to see its route.</key>
@@ -1615,10 +1899,14 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਆਪਣਾ ਕੋਡ ਲੈਣ ਲਈ Sign in with Apple ਕਰੋ। ਜੋ ਦੋਸਤ ਇਸਨੂੰ ਭਰਦੇ ਹਨ ਉਹ ਮੇਰੀਆਂ ਟ੍ਰੇਨਾਂ ਦੀ ਹਰ ਟ੍ਰੇਨ ਦੇਖਦੇ ਹਨ, ਅਤੇ ਤੁਸੀਂ ਉਹਨਾਂ ਦੀਆਂ। ਤੁਹਾਡਾ PNR ਅਤੇ ਸੀਟ ਨਿੱਜੀ ਰਹਿੰਦੇ ਹਨ।</string>
 	<key>Sign in with Apple to get your share code.</key>
 	<string>ਆਪਣਾ ਸ਼ੇਅਰ ਕੋਡ ਲੈਣ ਲਈ Sign in with Apple ਕਰੋ।</string>
+	<key>Sign out of Trainy?</key>
+	<string>ਕੀ Trainy ਤੋਂ ਸਾਈਨ ਆਊਟ ਕਰਨਾ ਹੈ?</string>
 	<key>Signed in with Apple</key>
 	<string>Apple ਨਾਲ ਸਾਈਨ ਇਨ ਕੀਤਾ</string>
 	<key>Signed in, but your backup could not be loaded. Check your connection and try again.</key>
 	<string>ਸਾਈਨ ਇਨ ਹੋ ਗਿਆ, ਪਰ ਤੁਹਾਡਾ ਬੈਕਅੱਪ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਆਪਣਾ ਕਨੈਕਸ਼ਨ ਚੈੱਕ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+	<key>Sikkim</key>
+	<string>ਸਿੱਕਮ</string>
 	<key>Since midnight</key>
 	<string>ਅੱਧੀ ਰਾਤ ਤੋਂ</string>
 	<key>Sleeper</key>
@@ -1631,8 +1919,16 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਕੁਝ ਗਲਤ ਹੋ ਗਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
 	<key>South</key>
 	<string>ਦੱਖਣ</string>
+	<key>Stand in the middle</key>
+	<string>ਵਿਚਕਾਰ ਖੜ੍ਹੇ ਹੋਵੋ</string>
+	<key>Stand near the engine</key>
+	<string>ਇੰਜਣ ਦੇ ਨੇੜੇ ਖੜ੍ਹੇ ਹੋਵੋ</string>
+	<key>Stand towards the rear</key>
+	<string>ਪਿਛਲੇ ਪਾਸੇ ਖੜ੍ਹੇ ਹੋਵੋ</string>
 	<key>Standard</key>
 	<string>ਸਟੈਂਡਰਡ</string>
+	<key>States &amp; UTs</key>
+	<string>ਰਾਜ ਅਤੇ ਕੇਂਦਰ ਸ਼ਾਸਿਤ ਪ੍ਰਦੇਸ਼</string>
 	<key>Station Board</key>
 	<string>ਸਟੇਸ਼ਨ ਬੋਰਡ</string>
 	<key>Station Performance</key>
@@ -1675,6 +1971,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਸੁਪਰਫਾਸਟ</string>
 	<key>Support</key>
 	<string>ਸਪੋਰਟ</string>
+	<key>Support email</key>
+	<string>ਸਪੋਰਟ ਈਮੇਲ</string>
 	<key>Swap stations</key>
 	<string>ਸਟੇਸ਼ਨ ਅਦਲ-ਬਦਲ ਕਰੋ</string>
 	<key>Swipe a train left to remove it from My Trains.</key>
@@ -1701,6 +1999,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਭਾਰਤ ਵਿੱਚ ਕਿਤੇ ਚੱਲ ਰਹੀ ਕੋਈ ਟ੍ਰੇਨ ਦੇਖੋ</string>
 	<key>Take a running train for a ride through a miniature 3D landscape, and collect tickets on the way.</key>
 	<string>ਚੱਲਦੀ ਟ੍ਰੇਨ ਵਿੱਚ ਛੋਟੇ ਜਿਹੇ 3D ਨਜ਼ਾਰੇ ਦੀ ਸਵਾਰੀ ਕਰੋ, ਅਤੇ ਰਸਤੇ ਵਿੱਚ ਟਿਕਟਾਂ ਫੜੋ।</string>
+	<key>Tamil Nadu</key>
+	<string>ਤਾਮਿਲ ਨਾਡੂ</string>
 	<key>Tap Add Friend and enter the code a friend sent you, or share your own trains with the button at the top.</key>
 	<string>ਦੋਸਤ ਜੋੜੋ 'ਤੇ ਟੈਪ ਕਰੋ ਅਤੇ ਦੋਸਤ ਦਾ ਭੇਜਿਆ ਕੋਡ ਭਰੋ, ਜਾਂ ਉੱਪਰਲੇ ਬਟਨ ਨਾਲ ਆਪਣੀਆਂ ਟ੍ਰੇਨਾਂ ਸ਼ੇਅਰ ਕਰੋ।</string>
 	<key>Tap Add Friend to follow someone's train.</key>
@@ -1717,6 +2017,10 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਜੋੜਨ ਲਈ ਟੈਪ ਕਰੋ</string>
 	<key>Tejas</key>
 	<string>ਤੇਜਸ</string>
+	<key>Telangana</key>
+	<string>ਤੇਲੰਗਾਨਾ</string>
+	<key>That doesn't look like an email address.</key>
+	<string>ਇਹ ਈਮੇਲ ਪਤਾ ਸਹੀ ਨਹੀਂ ਲੱਗਦਾ।</string>
 	<key>That's your own code. Send it to a friend instead.</key>
 	<string>ਇਹ ਤੁਹਾਡਾ ਆਪਣਾ ਕੋਡ ਹੈ। ਇਸਨੂੰ ਕਿਸੇ ਦੋਸਤ ਨੂੰ ਭੇਜੋ।</string>
 	<key>The Lock Screen card could not be started just now. Try again in a moment.</key>
@@ -1767,6 +2071,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਟਿਕਟ</string>
 	<key>Ticket Run</key>
 	<string>Ticket Run</string>
+	<key>Tilt your phone to see it shine</key>
+	<string>ਚਮਕ ਦੇਖਣ ਲਈ ਫ਼ੋਨ ਝੁਕਾਓ</string>
 	<key>Time</key>
 	<string>ਸਮਾਂ</string>
 	<key>Time lost and the most delayed trips</key>
@@ -1783,12 +2089,24 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਇਹ ਜੋੜਨ ਵੇਲੇ ਦਾ ਟਾਈਮ ਟੇਬਲ ਸਮਾਂ। ਲਾਈਵ ਰਨਿੰਗ ਲਈ Trainy ਖੋਲ੍ਹੋ।</string>
 	<key>To</key>
 	<string>ਕਿੱਥੇ</string>
+	<key>To %@</key>
+	<string>%@ ਤੱਕ</string>
+	<key>To %@ · %@</key>
+	<string>%@ ਤੱਕ · %@</string>
+	<key>To %@ · Platform %@</key>
+	<string>%@ ਤੱਕ · ਪਲੇਟਫਾਰਮ %@</string>
 	<key>To the Moon</key>
 	<string>ਚੰਦ ਤੱਕ</string>
 	<key>Today</key>
 	<string>ਅੱਜ</string>
 	<key>Tomorrow</key>
 	<string>ਕੱਲ੍ਹ</string>
+	<key>Top Routes</key>
+	<string>ਮੁੱਖ ਰੂਟ</string>
+	<key>Top routes and states</key>
+	<string>ਮੁੱਖ ਰੂਟ ਅਤੇ ਰਾਜ</string>
+	<key>Total %@ · %@</key>
+	<string>ਕੁੱਲ %@ · %@</string>
 	<key>Total Trains</key>
 	<string>ਕੁੱਲ ਟ੍ਰੇਨਾਂ</string>
 	<key>Touch and hold an empty part of your Home Screen until the apps jiggle.</key>
@@ -1801,6 +2119,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਟ੍ਰੇਨ</string>
 	<key>Train %@</key>
 	<string>ਟ੍ਰੇਨ %@</string>
+	<key>Train %@ · %@</key>
+	<string>ਟ੍ਰੇਨ %@ · %@</string>
 	<key>Train Number</key>
 	<string>ਟ੍ਰੇਨ ਨੰਬਰ</string>
 	<key>Train Performance</key>
@@ -1859,8 +2179,14 @@ Change it for one friend in Manage Friends.</key>
 	<string>Trainy ਸਿਰਫ਼ ਇਵੈਂਟ ਜੋੜ ਸਕਦਾ ਹੈ। ਇਹ ਤੁਹਾਡੇ ਕੈਲੰਡਰ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਦੇਖ ਸਕਦਾ। ਇਸਨੂੰ ਬੰਦ ਕਰਨ 'ਤੇ ਪਹਿਲਾਂ ਜੋੜੇ ਇਵੈਂਟ ਰਹਿੰਦੇ ਹਨ; ਉਹਨਾਂ ਨੂੰ ਕੈਲੰਡਰ ਵਿੱਚ ਮਿਟਾਓ।</string>
 	<key>Trainy can't be reached right now.</key>
 	<string>ਇਸ ਵੇਲੇ Trainy ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਦੇ।</string>
+	<key>Trainy can't save to Photos</key>
+	<string>Trainy ਫ਼ੋਟੋਆਂ ਵਿੱਚ ਸੇਵ ਨਹੀਂ ਕਰ ਸਕਦਾ</string>
 	<key>Trainy follows your iPhone's language. To pick another, open Settings, then Language. If it isn't listed, add it under General &gt; Language &amp; Region first.</key>
 	<string>Trainy ਤੁਹਾਡੇ iPhone ਦੀ ਭਾਸ਼ਾ ਮੰਨਦਾ ਹੈ। ਕੋਈ ਹੋਰ ਚੁਣਨ ਲਈ Settings ਖੋਲ੍ਹੋ, ਫਿਰ Language। ਜੇ ਇਹ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਹੈ, ਤਾਂ ਪਹਿਲਾਂ General &gt; Language &amp; Region ਵਿੱਚ ਜੋੜੋ।</string>
+	<key>Trainy has no running details for this date.</key>
+	<string>Trainy ਕੋਲ ਇਸ ਤਾਰੀਖ ਦੀ ਚੱਲਣ ਦੀ ਜਾਣਕਾਰੀ ਨਹੀਂ ਹੈ।</string>
+	<key>Trainy in your language</key>
+	<string>Trainy ਹੁਣ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ</string>
 	<key>Trainy is built by one person. A coffee keeps the trains running.</key>
 	<string>Trainy ਨੂੰ ਇੱਕ ਵਿਅਕਤੀ ਬਣਾਉਂਦਾ ਹੈ। ਇੱਕ ਕੌਫ਼ੀ ਟ੍ਰੇਨਾਂ ਨੂੰ ਚੱਲਦਾ ਰੱਖਦੀ ਹੈ।</string>
 	<key>Trainy is not affiliated with Indian Railways or IRCTC.</key>
@@ -1883,6 +2209,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਹਰ ਮਹੀਨੇ ਸਫ਼ਰ</string>
 	<key>Trips per weekday</key>
 	<string>ਹਫ਼ਤੇ ਦੇ ਹਰ ਦਿਨ ਸਫ਼ਰ</string>
+	<key>Tripura</key>
+	<string>ਤ੍ਰਿਪੁਰਾ</string>
 	<key>Try again</key>
 	<string>ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ</string>
 	<key>Trying…</key>
@@ -1917,12 +2245,20 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਅੱਪਰ</string>
 	<key>Use My Default</key>
 	<string>ਮੇਰੀ ਡਿਫ਼ਾਲਟ ਵਰਤੋ</string>
+	<key>Use Trainy in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese or Urdu. Alerts come in your language too.</key>
+	<string>Trainy ਨੂੰ ਹਿੰਦੀ, ਬੰਗਾਲੀ, ਮਰਾਠੀ, ਤੇਲਗੂ, ਤਮਿਲ, ਗੁਜਰਾਤੀ, ਕੰਨੜ, ਮਲਿਆਲਮ, ਪੰਜਾਬੀ, ਓੜੀਆ, ਅਸਾਮੀ ਜਾਂ ਉਰਦੂ ਵਿੱਚ ਵਰਤੋ। ਅਲਰਟ ਵੀ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਆਉਂਦੇ ਹਨ।</string>
 	<key>Used across Trainy, the Home Screen widget and the Lock Screen.</key>
 	<string>Trainy, ਹੋਮ ਸਕ੍ਰੀਨ ਵਿਜੇਟ ਅਤੇ ਲੌਕ ਸਕ੍ਰੀਨ 'ਤੇ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ।</string>
+	<key>Used only to reply when you contact Trainy for support. Friends never see it, and Trainy sends no marketing email.</key>
+	<string>ਸਿਰਫ਼ ਉਦੋਂ ਜਵਾਬ ਦੇਣ ਲਈ ਵਰਤੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਸਪੋਰਟ ਲਈ Trainy ਨਾਲ ਸੰਪਰਕ ਕਰਦੇ ਹੋ। ਦੋਸਤ ਇਸਨੂੰ ਕਦੇ ਨਹੀਂ ਦੇਖਦੇ, ਅਤੇ Trainy ਕੋਈ ਮਾਰਕੀਟਿੰਗ ਈਮੇਲ ਨਹੀਂ ਭੇਜਦਾ।</string>
 	<key>Usually %@ late at %@</key>
 	<string>%2$@ ਵਿਖੇ ਆਮ ਤੌਰ 'ਤੇ %1$@ ਲੇਟ</string>
 	<key>Usually on time</key>
 	<string>ਆਮ ਤੌਰ 'ਤੇ ਸਮੇਂ ਸਿਰ</string>
+	<key>Uttar Pradesh</key>
+	<string>ਉੱਤਰ ਪ੍ਰਦੇਸ਼</string>
+	<key>Uttarakhand</key>
+	<string>ਉੱਤਰਾਖੰਡ</string>
 	<key>Vande Bharat</key>
 	<string>ਵੰਦੇ ਭਾਰਤ</string>
 	<key>Version %@</key>
@@ -1943,6 +2279,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਉੱਠੋ: %@ 45 ਮਿੰਟ ਵਿੱਚ</string>
 	<key>Wake-up Alarm</key>
 	<string>ਵੇਕ-ਅੱਪ ਅਲਾਰਮ</string>
+	<key>Wake-up alarm not set</key>
+	<string>ਵੇਕ-ਅੱਪ ਅਲਾਰਮ ਸੈੱਟ ਨਹੀਂ ਹੋਇਆ</string>
 	<key>Weather</key>
 	<string>ਮੌਸਮ</string>
 	<key>Weather data from Apple Weather</key>
@@ -1965,6 +2303,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>Trainy ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ</string>
 	<key>West</key>
 	<string>ਪੱਛਮ</string>
+	<key>West Bengal</key>
+	<string>ਪੱਛਮੀ ਬੰਗਾਲ</string>
 	<key>What Trainy keeps for you on this iPhone and, when you sign in, in your backup.</key>
 	<string>Trainy ਤੁਹਾਡੇ ਲਈ ਇਸ iPhone 'ਤੇ ਕੀ ਰੱਖਦਾ ਹੈ ਅਤੇ, ਸਾਈਨ ਇਨ ਕਰਨ 'ਤੇ, ਤੁਹਾਡੇ ਬੈਕਅੱਪ ਵਿੱਚ।</string>
 	<key>What Trainy tells you about %@'s trains.</key>
@@ -2031,6 +2371,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਤੁਸੀਂ ਟ੍ਰੇਨ ਵਿੱਚ ਹੋ</string>
 	<key>Your Passport</key>
 	<string>ਤੁਹਾਡਾ ਸਫ਼ਰਨਾਮਾ</string>
+	<key>Your Passport now shows the routes you take most and the states and UTs you have visited.</key>
+	<string>ਤੁਹਾਡਾ ਸਫ਼ਰਨਾਮਾ ਹੁਣ ਤੁਹਾਡੇ ਸਭ ਤੋਂ ਵੱਧ ਵਰਤੇ ਰੂਟ ਅਤੇ ਤੁਹਾਡੇ ਦੇਖੇ ਰਾਜ ਤੇ ਕੇਂਦਰ ਸ਼ਾਸਿਤ ਪ੍ਰਦੇਸ਼ ਦਿਖਾਉਂਦਾ ਹੈ।</string>
 	<key>Your Passport stays private</key>
 	<string>ਤੁਹਾਡਾ ਸਫ਼ਰਨਾਮਾ ਨਿੱਜੀ ਰਹਿੰਦਾ ਹੈ</string>
 	<key>Your Regulars</key>
@@ -2063,6 +2405,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਤੁਹਾਡਾ ਦੋਸਤ ਆਪਣੇ ਦੋਸਤ ਟੈਬ 'ਤੇ ਸ਼ੇਅਰ 'ਤੇ ਟੈਪ ਕਰਕੇ ਤੁਹਾਨੂੰ 6 ਅੱਖਰਾਂ ਦਾ ਕੋਡ ਭੇਜਦਾ ਹੈ। ਤੁਸੀਂ ਉਹਨਾਂ ਦੀਆਂ ਸਾਰੀਆਂ ਟ੍ਰੇਨਾਂ ਦੇਖੋਗੇ, ਬਾਅਦ ਵਿੱਚ ਜੋੜੀਆਂ ਸਮੇਤ।</string>
 	<key>Your friends' trains in one place, with alerts you choose for each friend.</key>
 	<string>ਤੁਹਾਡੇ ਦੋਸਤਾਂ ਦੀਆਂ ਟ੍ਰੇਨਾਂ ਇੱਕ ਥਾਂ, ਹਰ ਦੋਸਤ ਲਈ ਤੁਹਾਡੇ ਚੁਣੇ ਅਲਰਟਾਂ ਨਾਲ।</string>
+	<key>Your latest changes couldn't be backed up, so you're still signed in. Check your connection and try again.</key>
+	<string>ਤੁਹਾਡੀਆਂ ਨਵੀਆਂ ਤਬਦੀਲੀਆਂ ਦਾ ਬੈਕਅੱਪ ਨਹੀਂ ਹੋ ਸਕਿਆ, ਇਸ ਲਈ ਤੁਸੀਂ ਅਜੇ ਵੀ ਸਾਈਨ ਇਨ ਹੋ। ਆਪਣਾ ਕਨੈਕਸ਼ਨ ਜਾਂਚੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
 	<key>Your platform as soon as it's announced or changed, and where your coach stops.</key>
 	<string>ਤੁਹਾਡਾ ਪਲੇਟਫਾਰਮ ਜਿਵੇਂ ਹੀ ਐਲਾਨ ਹੋਵੇ ਜਾਂ ਬਦਲੇ, ਅਤੇ ਤੁਹਾਡਾ ਕੋਚ ਕਿੱਥੇ ਰੁਕਦਾ ਹੈ।</string>
 	<key>Your platform: where you board before the train leaves, where you get off after.</key>
@@ -2077,6 +2421,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਰਸਤੇ ਵਿੱਚ ਤੁਹਾਡੀ ਟ੍ਰੇਨ, ਜਾਂ ਤੁਹਾਡੀ ਅਗਲੀ ਟ੍ਰੇਨ।</string>
 	<key>Your train on the Lock Screen and in the Dynamic Island: the next stop, your platform and how late it runs, without opening Trainy.</key>
 	<string>ਲੌਕ ਸਕ੍ਰੀਨ ਅਤੇ ਡਾਇਨਾਮਿਕ ਆਈਲੈਂਡ ਵਿੱਚ ਤੁਹਾਡੀ ਟ੍ਰੇਨ: ਅਗਲਾ ਸਟਾਪ, ਤੁਹਾਡਾ ਪਲੇਟਫਾਰਮ ਅਤੇ ਇਹ ਕਿੰਨੀ ਲੇਟ ਹੈ, Trainy ਖੋਲ੍ਹੇ ਬਿਨਾਂ।</string>
+	<key>Your trains, friends and Passport are backed up, then removed from this iPhone. Sign in again to get them back.</key>
+	<string>ਤੁਹਾਡੀਆਂ ਟ੍ਰੇਨਾਂ, ਦੋਸਤਾਂ ਅਤੇ ਸਫ਼ਰਨਾਮੇ ਦਾ ਬੈਕਅੱਪ ਲਿਆ ਜਾਂਦਾ ਹੈ, ਫਿਰ ਇਹ ਇਸ iPhone ਤੋਂ ਹਟਾ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ। ਵਾਪਸ ਲੈਣ ਲਈ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰੋ।</string>
 	<key>Your trains, friends and Passport are backed up.</key>
 	<string>ਤੁਹਾਡੀਆਂ ਟ੍ਰੇਨਾਂ, ਦੋਸਤਾਂ ਅਤੇ ਸਫ਼ਰਨਾਮੇ ਦਾ ਬੈਕਅੱਪ ਹੋ ਗਿਆ ਹੈ।</string>
 	<key>Zoom to %lld stations</key>
@@ -2091,6 +2437,20 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਹਰ ਪਹੁੰਚ ਨੂੰ ਮਿਲਾ ਕੇ</string>
 	<key>all time</key>
 	<string>ਹੁਣ ਤੱਕ</string>
+	<key>arrived</key>
+	<string>ਪਹੁੰਚ ਗਈ</string>
+	<key>arrived %@</key>
+	<string>%@ ਵਜੇ ਪਹੁੰਚੀ</string>
+	<key>arrives %@</key>
+	<string>%@ ਵਜੇ ਪਹੁੰਚੇਗੀ</string>
+	<key>arrives in %@</key>
+	<string>%@ ਵਿੱਚ ਪਹੁੰਚੇਗੀ</string>
+	<key>arriving now</key>
+	<string>ਹੁਣੇ ਪਹੁੰਚ ਰਹੀ ਹੈ</string>
+	<key>departed</key>
+	<string>ਨਿਕਲ ਗਈ</string>
+	<key>departed %@ ago</key>
+	<string>%@ ਪਹਿਲਾਂ ਨਿਕਲੀ</string>
 	<key>from %@</key>
 	<string>%@ ਤੋਂ</string>
 	<key>h</key>
@@ -2099,6 +2459,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਘੰਟਾ ਦੇਰੀ ਵਿੱਚ ਗਿਆ</string>
 	<key>hours lost to delays</key>
 	<string>ਘੰਟੇ ਦੇਰੀ ਵਿੱਚ ਗਏ</string>
+	<key>iOS didn't let Trainy set the alarm for one of your trains. Trainy tries again each time your trains refresh; set an alarm yourself if you need one for sure.</key>
+	<string>iOS ਨੇ Trainy ਨੂੰ ਤੁਹਾਡੀ ਇੱਕ ਟ੍ਰੇਨ ਲਈ ਅਲਾਰਮ ਸੈੱਟ ਨਹੀਂ ਕਰਨ ਦਿੱਤਾ। ਤੁਹਾਡੀਆਂ ਟ੍ਰੇਨਾਂ ਰਿਫ੍ਰੈਸ਼ ਹੋਣ 'ਤੇ Trainy ਹਰ ਵਾਰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਦਾ ਹੈ; ਜੇ ਅਲਾਰਮ ਪੱਕਾ ਚਾਹੀਦਾ ਹੈ ਤਾਂ ਆਪ ਲਗਾ ਲਓ।</string>
 	<key>in %@</key>
 	<string>%@ ਵਿੱਚ</string>
 	<key>kind of train</key>
@@ -2113,6 +2475,10 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਲੇਟ ਪਹੁੰਚੀਆਂ</string>
 	<key>late at %@</key>
 	<string>%@ 'ਤੇ ਲੇਟ</string>
+	<key>leaves %@</key>
+	<string>%@ ਵਜੇ ਚੱਲੇਗੀ</string>
+	<key>left %@</key>
+	<string>%@ ਵਜੇ ਚੱਲੀ</string>
 	<key>longer than a day</key>
 	<string>ਇੱਕ ਦਿਨ ਤੋਂ ਲੰਬੇ</string>
 	<key>lost to delays</key>
@@ -2131,6 +2497,8 @@ Change it for one friend in Manage Friends.</key>
 	<string>ਮੰਜ਼ਿਲ 'ਤੇ ਮਿੰਟ ਲੇਟ</string>
 	<key>now</key>
 	<string>ਹੁਣੇ</string>
+	<key>of %lld</key>
+	<string>%lld ਵਿੱਚੋਂ</string>
 	<key>of my trains arrived late</key>
 	<string>ਮੇਰੀਆਂ ਟ੍ਰੇਨਾਂ ਲੇਟ ਪਹੁੰਚੀਆਂ</string>
 	<key>on arrival</key>

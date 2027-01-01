@@ -190,6 +190,7 @@ struct WhatsNewPage: View {
     }
 
     private let items: [Item] = [
+        Item(symbol: "globe", title: String(localized: "Trainy in your language"), detail: String(localized: "Use Trainy in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese or Urdu. Alerts come in your language too.")),
         Item(symbol: "tram.fill", title: String(localized: "A clearer train page"), detail: String(localized: "A coloured band shows how your train is doing, late times are in orange, and platform and coach show as yellow chips.")),
         Item(symbol: "doc.on.clipboard", title: String(localized: "Copy and paste your PNR"), detail: String(localized: "Copy a saved PNR in one tap, or paste a copied PNR to add your booking.")),
         Item(symbol: "lock.iphone", title: String(localized: "New Lock Screen card"), detail: String(localized: "Big station codes, the delay at each end, and a progress line while you travel.")),

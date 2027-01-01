@@ -24,7 +24,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("TRAINY_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.1.4"
+        versionName = "1.1.5"
         manifestPlaceholders["MAPS_API_KEY"] = secret("MAPS_API_KEY")
         buildConfigField("String", "SERVER", "\"https://api.trainy.co.in\"")
         // Sign in with Apple's web flow: the Services ID and the backend's return URL.

@@ -274,11 +274,11 @@ private fun SupportEmailDialog(current: String?, onDismiss: () -> Unit, onSave: 
     var draft by rememberSaveable { mutableStateOf(current ?: "") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Support email") },
+        title = { Text(tr("Support email")) },
         text = {
             Column {
                 Text(
-                    "Used only to reply when you contact Trainy for support. Friends never see it, and Trainy sends no marketing email.",
+                    tr("Used only to reply when you contact Trainy for support. Friends never see it, and Trainy sends no marketing email."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 OutlinedTextField(
@@ -291,16 +291,16 @@ private fun SupportEmailDialog(current: String?, onDismiss: () -> Unit, onSave: 
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(draft) }) { Text("Save") } },
+        confirmButton = { TextButton(onClick = { onSave(draft) }) { Text(tr("Save")) } },
         dismissButton = {
             Row {
                 if (current != null) {
                     TextButton(
                         onClick = { onSave("") },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text("Remove") }
+                    ) { Text(tr("Remove")) }
                 }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onDismiss) { Text(tr("Cancel")) }
             }
         },
     )

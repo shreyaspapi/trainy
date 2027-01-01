@@ -12,5 +12,7 @@ public enum AppLocalization {
             let value = Bundle.main.localizedString(forKey: key, value: none, table: nil)
             return value == none ? nil : value
         }
+        // Day and month names follow the language the app is shown in.
+        IST.useNames(of: Bundle.main.preferredLocalizations.first ?? "en")
     }
 }

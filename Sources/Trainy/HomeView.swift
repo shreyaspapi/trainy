@@ -168,7 +168,7 @@ struct HomeView: View {
                         Label("Remove from My Trains", systemImage: "trash")
                     }
                 }
-                .swipeToDelete(label: "Remove from My Trains") {
+                .swipeToDelete(label: String(localized: "Remove from My Trains")) {
                     withAnimation(.snappy) { store.remove(tripID: item.id) }
                 }
                 if item.id != unloaded.last?.id {
@@ -198,7 +198,7 @@ struct UnloadedTripRow: View {
                     .font(.title3)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Text(item.unavailable ? "Trainy has no running details for this date." : "Couldn't load this train. Trainy keeps trying.")
+                Text(item.unavailable ? String(localized: "Trainy has no running details for this date.") : String(localized: "Couldn't load this train. Trainy keeps trying."))
                     .font(.subheadline)
                     .foregroundStyle(Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)

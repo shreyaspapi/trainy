@@ -89,14 +89,14 @@ struct AccountCard: View {
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Support email").foregroundStyle(Color.primary)
-                            Text(store.accountEmail ?? "Add one so Trainy can reply when you ask for help.")
+                            Text(store.accountEmail ?? String(localized: "Add one so Trainy can reply when you ask for help."))
                                 .font(.footnote)
                                 .foregroundStyle(Color.secondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
                         Spacer(minLength: 6)
-                        Text(store.accountEmail == nil ? "Add" : "Edit").foregroundStyle(Color.accentBlue)
+                        Text(store.accountEmail == nil ? String(localized: "Add") : String(localized: "Edit")).foregroundStyle(Color.accentBlue)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())

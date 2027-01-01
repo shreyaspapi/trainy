@@ -1,0 +1,370 @@
+[
+  {
+    "key": "Platform %@ at %@",
+    "note": "Push notification body. Platform first known for your train. %@ = platform, then station name, e.g. \"Platform 5 at Mumbai Central\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Platform changed to %@ at %@",
+    "note": "Push notification body. Your train's platform changed. %@ = new platform, then station name, e.g. \"Platform changed to 6 at Mumbai Central\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Now running on time. Departs %@ at %@.",
+    "note": "Push notification body. Your train is back on time before it leaves. %@ = boarding station name, then time (24 h, IST), e.g. \"Now running on time. Departs Mumbai Central at 17:00.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Now running on time. Arrives %@ at %@.",
+    "note": "Push notification body. Your train is back on time on the way. %@ = destination station name, then time (24 h, IST), e.g. \"Now running on time. Arrives New Delhi at 08:32.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Running %@ min late. Departs %@ at %@.",
+    "note": "Push notification body. Your train is late before it leaves. %@ = minutes late, boarding station name, expected time, e.g. \"Running 25 min late. Departs Mumbai Central at 17:25.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Running %@ min late. Arrives %@ at %@.",
+    "note": "Push notification body. Your train is late on the way. %@ = minutes late, destination station name, expected time, e.g. \"Running 25 min late. Arrives New Delhi at 08:57.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Cancelled for the journey on %@.",
+    "note": "Push notification body. Your train is cancelled. %@ = the journey date, day and English month abbreviation, e.g. \"Cancelled for the journey on 9 Dec.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Leaves %@ at %@. Follow it live on your Lock Screen.",
+    "note": "Push notification body. Comes with a Live Activity the server starts before departure. %@ = boarding station name, then time, e.g. \"Leaves Mumbai Central at 17:00. Follow it live on your Lock Screen.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "On its way to %@. Follow it live on your Lock Screen.",
+    "note": "Push notification body. Comes with a Live Activity the server starts after departure. %@ = destination station name, e.g. \"On its way to New Delhi. Follow it live on your Lock Screen.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Arriving at %@ in about %@ min.",
+    "note": "Push notification body. About 15 min before your stop. %@ = destination station name, then minutes, e.g. \"Arriving at New Delhi in about 12 min.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Arriving at %@ in about %@ min. Platform %@.",
+    "note": "Push notification body. About 15 min before your stop. %@ = destination station name, minutes, platform, e.g. \"Arriving at New Delhi in about 12 min. Platform 3.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Chart prepared.",
+    "note": "Push notification body. The reservation chart is out (no seat details).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Chart prepared. %@.",
+    "note": "Push notification body. The reservation chart is out. %@ = seats or booking statuses as codes, e.g. \"Chart prepared. B2 34, B2 35.\" or \"Chart prepared. WL 5.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Chart prepared. Coach %@, berth %@.",
+    "note": "Push notification body. The reservation chart is out. %@ = coach code, then berth number, e.g. \"Chart prepared. Coach B2, berth 34.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "About %@ min to %@. Due at %@.",
+    "note": "Push notification body. About 30 min before your stop. %@ = minutes, destination station name, expected time, e.g. \"About 25 min to New Delhi. Due at 08:32.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "About %@ h to %@. Due at %@.",
+    "note": "Push notification body. About 30 min before your stop. %@ = hours, destination station name, expected time, e.g. \"About 1 h to New Delhi. Due at 08:32.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "About %@ h %@ min to %@. Due at %@.",
+    "note": "Push notification body. About 30 min before your stop. %@ = hours, then minutes, destination station name, expected time, e.g. \"About 1 h 10 min to New Delhi. Due at 08:32.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Left %@ at %@, on time. Arrives %@ at %@.",
+    "note": "Push notification body. Your train left your boarding station. %@ = boarding station, time, destination station, expected time, e.g. \"Left Mumbai Central at 17:00, on time. Arrives New Delhi at 08:32.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Left %@ at %@, %@ min late. Arrives %@ at %@.",
+    "note": "Push notification body. Your train left your boarding station. %@ = boarding station, time, minutes late, destination station, expected time, e.g. \"Left Mumbai Central at 17:05, 5 min late. Arrives New Delhi at 08:37.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Next stop: %@, about %@ min.",
+    "note": "Push notification body. Your station is the next stop. %@ = station name, then minutes, e.g. \"Next stop: New Delhi, about 25 min.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Next stop: %@, about %@ min. Platform %@.",
+    "note": "Push notification body. Your station is the next stop. %@ = station name, minutes, platform, e.g. \"Next stop: New Delhi, about 25 min. Platform 3.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Next stop: %@, about %@ h.",
+    "note": "Push notification body. Your station is the next stop. %@ = station name, then hours, e.g. \"Next stop: New Delhi, about 1 h.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Next stop: %@, about %@ h. Platform %@.",
+    "note": "Push notification body. Your station is the next stop. %@ = station name, hours, platform, e.g. \"Next stop: New Delhi, about 1 h. Platform 3.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Next stop: %@, about %@ h %@ min.",
+    "note": "Push notification body. Your station is the next stop. %@ = station name, then hours, then minutes, e.g. \"Next stop: New Delhi, about 1 h 10 min.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Next stop: %@, about %@ h %@ min. Platform %@.",
+    "note": "Push notification body. Your station is the next stop. %@ = station name, hours, then minutes, platform, e.g. \"Next stop: New Delhi, about 1 h 10 min. Platform 3.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@'s train has arrived",
+    "note": "Push notification title for a friend's train. A friend's train reached their station. %@ = the friend's first name, e.g. \"Aarav's train has arrived\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@'s train has left",
+    "note": "Push notification title for a friend's train. A friend's train left their station. %@ = the friend's first name, e.g. \"Aarav's train has left\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@'s train is nearly there",
+    "note": "Push notification title for a friend's train. A friend's train is about an hour from their station. %@ = the friend's first name, e.g. \"Aarav's train is nearly there\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@'s train is on time",
+    "note": "Push notification title for a friend's train. A friend's train is back on time. %@ = the friend's first name, e.g. \"Aarav's train is on time\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@'s train is running late",
+    "note": "Push notification title for a friend's train. A friend's train is late. %@ = the friend's first name, e.g. \"Aarav's train is running late\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@'s train is cancelled",
+    "note": "Push notification title for a friend's train. A friend's train is cancelled. %@ = the friend's first name, e.g. \"Aarav's train is cancelled\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Platform for %@'s train",
+    "note": "Push notification title for a friend's train. The platform at a friend's station. %@ = the friend's first name, e.g. \"Platform for Aarav's train\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ reached %@ at %@, on time.",
+    "note": "Push notification body. A friend's train arrived. %@ = train number and name, station name, time, e.g. \"12951 Mumbai Rajdhani reached New Delhi at 08:32, on time.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ reached %@ at %@, %@ min late.",
+    "note": "Push notification body. A friend's train arrived. %@ = train number and name, station name, time, minutes late, e.g. \"12951 Mumbai Rajdhani reached New Delhi at 08:41, 9 min late.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ left %@ at %@, on time. Due in %@ at %@.",
+    "note": "Push notification body. A friend's train left. %@ = train number and name, boarding station, time, destination station, expected time, e.g. \"12951 Mumbai Rajdhani left Mumbai Central at 17:00, on time. Due in New Delhi at 08:32.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ left %@ at %@, %@ min late. Due in %@ at %@.",
+    "note": "Push notification body. A friend's train left. %@ = train number and name, boarding station, time, minutes late, destination station, expected time, e.g. \"12951 Mumbai Rajdhani left Mumbai Central at 17:05, 5 min late. Due in New Delhi at 08:37.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ is due in %@ at %@, in about %@ min.",
+    "note": "Push notification body. A friend's train is nearly there. %@ = train number and name, station name, expected time, then minutes, e.g. \"12951 Mumbai Rajdhani is due in New Delhi at 08:52, in about 25 min.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ is due in %@ at %@, in about %@ h.",
+    "note": "Push notification body. A friend's train is nearly there. %@ = train number and name, station name, expected time, then hours, e.g. \"12951 Mumbai Rajdhani is due in New Delhi at 08:52, in about 1 h.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ is due in %@ at %@, in about %@ h %@ min.",
+    "note": "Push notification body. A friend's train is nearly there. %@ = train number and name, station name, expected time, then hours, then minutes, e.g. \"12951 Mumbai Rajdhani is due in New Delhi at 08:52, in about 1 h 10 min.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ is back on time. Leaves %@ at %@.",
+    "note": "Push notification body. A friend's train is back on time before it leaves. %@ = train number and name, boarding station, time, e.g. \"12951 Mumbai Rajdhani is back on time. Leaves Mumbai Central at 17:00.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ is back on time. Due in %@ at %@.",
+    "note": "Push notification body. A friend's train is back on time on the way. %@ = train number and name, destination station, expected time, e.g. \"12951 Mumbai Rajdhani is back on time. Due in New Delhi at 08:32.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ is running %@ min late. Leaves %@ at %@.",
+    "note": "Push notification body. A friend's train is late before it leaves. %@ = train number and name, minutes late, boarding station, expected time, e.g. \"12951 Mumbai Rajdhani is running 15 min late. Leaves Mumbai Central at 17:15.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ is running %@ min late. Due in %@ at %@.",
+    "note": "Push notification body. A friend's train is late on the way. %@ = train number and name, minutes late, destination station, expected time, e.g. \"12951 Mumbai Rajdhani is running 35 min late. Due in New Delhi at 09:07.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ on %@ is cancelled.",
+    "note": "Push notification body. A friend's train is cancelled. %@ = train number and name, then the date (day and English month abbreviation), e.g. \"12951 Mumbai Rajdhani on 9 Dec is cancelled.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Platform %@ at %@ for %@.",
+    "note": "Push notification body. The platform at a friend's station. %@ = platform, station name, train number and name, e.g. \"Platform 3 at New Delhi for 12951 Mumbai Rajdhani.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Platform changed to %@ at %@ for %@.",
+    "note": "Push notification body. The platform at a friend's station changed. %@ = new platform, station name, train number and name, e.g. \"Platform changed to 4 at New Delhi for 12951 Mumbai Rajdhani.\"",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  }
+]
