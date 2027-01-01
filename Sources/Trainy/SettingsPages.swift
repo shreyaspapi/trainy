@@ -339,12 +339,12 @@ struct NumberedSteps: View {
 struct LockScreenCardPreview: View {
     var body: some View {
         let train = WidgetSample.running()
-        WidgetJourneyCard(lines: train.lines(at: Date()), codeSize: 34, spacing: 9)
-            .padding(16)
-            .background(TrainyPalette.navy, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        LiveActivityCard(lines: train.lines(at: Date()))
+            .background(TrainyPalette.navy)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Example: 12951 Mumbai Rajdhani on time, next stop Ratlam Junction, platform 3.")
+            .accessibilityLabel("Example: 12951 Mumbai Rajdhani from Mumbai Central to New Delhi, on time, arriving at platform 3.")
     }
 }
 

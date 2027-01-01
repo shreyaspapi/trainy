@@ -71,7 +71,12 @@ public enum TrainyPalette {
 
     /// Green on time, orange late, red an hour late or cancelled.
     public static func color(for state: TrainLiveState) -> Color {
-        if state.status == .cancelled || state.delayMinutes >= 60 { return bad }
-        return state.delayMinutes > 0 ? warn : good
+        state.status == .cancelled ? bad : color(delayMinutes: state.delayMinutes)
+    }
+
+    /// The same for a delay on its own, such as at one end of the journey.
+    public static func color(delayMinutes: Int) -> Color {
+        if delayMinutes >= 60 { return bad }
+        return delayMinutes > 0 ? warn : good
     }
 }

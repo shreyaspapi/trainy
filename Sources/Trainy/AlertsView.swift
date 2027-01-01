@@ -98,9 +98,10 @@ struct AlertsView: View {
     @ViewBuilder private func liveActivity(_ trip: Trip) -> some View {
         if let train = store.train(for: trip.id) {
             let item = WidgetTrain.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: Date())
-            WidgetJourneyCard(lines: item.lines(at: Date()), codeSize: 34, spacing: 9)
-                .padding(16)
-                .background(TrainyPalette.navy, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            let info = trip.liveActivityAttributes(train: train)
+            LiveActivityCard(lines: WidgetLines(info: info, state: item.state, departure: item.departure, now: Date()))
+                .background(TrainyPalette.navy)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
         } else {
             summaryCard(trip)

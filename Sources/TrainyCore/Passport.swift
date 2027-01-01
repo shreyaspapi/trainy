@@ -153,6 +153,35 @@ public struct PassportInsights: Sendable {
 
     /// Station codes in the order they were travelled, oldest first.
     public let stationTrail: [String]
+
+    /// Routes travelled most, both directions together, most trips first.
+    public let topRoutes: [PassportRoute]
+    /// States and union territories visited, most trips first.
+    public let states: [PassportState]
+    /// Every region of India with how many of its states and UTs were visited.
+    public let regions: [PassportRegion]
+}
+
+/// One route on the Passport, both directions counted together.
+public struct PassportRoute: Sendable, Hashable {
+    /// Station codes joined by an en dash, in the direction of the first trip: "MMCT–NDLS".
+    public let key: String
+    public let trips: Int
+}
+
+/// A state or union territory visited, and on how many trips.
+public struct PassportState: Sendable, Hashable {
+    public let name: String
+    /// Two letters for the badge: "MH", "DL".
+    public let code: String
+    public let trips: Int
+}
+
+/// A region of India with how many of its states and UTs were visited.
+public struct PassportRegion: Sendable, Hashable {
+    public let name: String
+    public let visited: Int
+    public let total: Int
 }
 
 extension Passport {
@@ -178,6 +207,7 @@ extension Passport {
             if trail.last != trip.fromCode { trail.append(trip.fromCode) }
             trail.append(trip.toCode)
         }
+        let states = statesVisited(trips)
         return PassportInsights(
             trips: trips.count,
             dayTrips: trips.filter { $0.durationMinutes < 8 * 60 }.count,
@@ -197,9 +227,77 @@ extension Passport {
             weeks: hours / (24 * 7),
             months: hours / (24 * 30.44),
             years: hours / (24 * 365.25),
-            stationTrail: trail
+            stationTrail: trail,
+            topRoutes: topRoutes(trips),
+            states: states,
+            regions: regions(visited: Set(states.map(\.name)))
         )
     }
+
+    /// Trips grouped by route, both directions together, most trips first and
+    /// then the most recently travelled. Cancelled trips are left out.
+    public static func topRoutes(_ all: [PastTrip]) -> [PassportRoute] {
+        struct Group { var key: String; var trips: Int; var last: String }
+        var groups: [String: Group] = [:]
+        // Oldest first, so a route is named in the direction it was first travelled.
+        for trip in travelled(all).sorted(by: { $0.date < $1.date }) {
+            let pair = [trip.fromCode, trip.toCode].sorted().joined(separator: "|")
+            if groups[pair] == nil {
+                groups[pair] = Group(key: "\(trip.fromCode)–\(trip.toCode)", trips: 0, last: trip.date)
+            }
+            groups[pair]?.trips += 1
+            groups[pair]?.last = trip.date
+        }
+        return groups.values
+            .sorted { ($0.trips, $0.last, $1.key) > ($1.trips, $1.last, $0.key) }
+            .map { PassportRoute(key: $0.key, trips: $0.trips) }
+    }
+
+    /// States and UTs with the trips that touched them, most first. A trip
+    /// counts once for each state its boarding or alighting station is in.
+    public static func statesVisited(_ all: [PastTrip]) -> [PassportState] {
+        var counts: [String: Int] = [:]
+        for trip in travelled(all) {
+            let states = Set([trip.fromCode, trip.toCode].compactMap { stateByStation[$0] })
+            for state in states { counts[state, default: 0] += 1 }
+        }
+        return counts
+            .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+            .map { PassportState(name: $0.key, code: stateCodes[$0.key] ?? String($0.key.prefix(2)).uppercased(), trips: $0.value) }
+    }
+
+    /// The six regions, each with how many of the given states and UTs are in it.
+    public static func regions(visited: Set<String>) -> [PassportRegion] {
+        regionStates.map { region in
+            PassportRegion(name: region.name, visited: region.states.filter(visited.contains).count, total: region.states.count)
+        }
+    }
+
+    /// All 36 states and union territories of India, in six regions. Names
+    /// are spelled as in `stateByStation`.
+    public static let regionStates: [(name: String, states: [String])] = [
+        ("North", ["Jammu and Kashmir", "Ladakh", "Himachal Pradesh", "Punjab", "Chandigarh", "Haryana", "Delhi", "Uttarakhand", "Uttar Pradesh", "Rajasthan"]),
+        ("West", ["Maharashtra", "Gujarat", "Goa", "Dadra and Nagar Haveli and Daman and Diu"]),
+        ("South", ["Andhra Pradesh", "Telangana", "Karnataka", "Kerala", "Tamil Nadu", "Puducherry", "Lakshadweep", "Andaman and Nicobar Islands"]),
+        ("East", ["Bihar", "Jharkhand", "West Bengal", "Odisha"]),
+        ("Central", ["Madhya Pradesh", "Chhattisgarh"]),
+        ("North East", ["Assam", "Arunachal Pradesh", "Nagaland", "Manipur", "Mizoram", "Tripura", "Meghalaya", "Sikkim"]),
+    ]
+
+    public static let stateCount = 36
+
+    /// The two-letter codes of the states and UTs, as on vehicle number plates.
+    public static let stateCodes: [String: String] = [
+        "Jammu and Kashmir": "JK", "Ladakh": "LA", "Himachal Pradesh": "HP", "Punjab": "PB", "Chandigarh": "CH",
+        "Haryana": "HR", "Delhi": "DL", "Uttarakhand": "UK", "Uttar Pradesh": "UP", "Rajasthan": "RJ",
+        "Maharashtra": "MH", "Gujarat": "GJ", "Goa": "GA", "Dadra and Nagar Haveli and Daman and Diu": "DD",
+        "Madhya Pradesh": "MP", "Chhattisgarh": "CG",
+        "Bihar": "BR", "Jharkhand": "JH", "West Bengal": "WB", "Odisha": "OD",
+        "Assam": "AS", "Arunachal Pradesh": "AR", "Nagaland": "NL", "Manipur": "MN", "Mizoram": "MZ",
+        "Tripura": "TR", "Meghalaya": "ML", "Sikkim": "SK",
+        "Andhra Pradesh": "AP", "Telangana": "TS", "Karnataka": "KA", "Kerala": "KL", "Tamil Nadu": "TN",
+        "Puducherry": "PY", "Lakshadweep": "LD", "Andaman and Nicobar Islands": "AN",
+    ]
 
     /// A ratio written with two significant digits: 0.21, 0.0021, 3.4, 12.
     public static func ratio(_ value: Double) -> String {
