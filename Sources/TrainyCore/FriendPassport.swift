@@ -261,7 +261,11 @@ extension Passport {
             weeks: hours / (24 * 7),
             months: hours / (24 * 30.44),
             years: hours / (24 * 365.25),
-            stationTrail: stationCodes
+            stationTrail: stationCodes,
+            // A friend's summary carries no routes or states.
+            topRoutes: [],
+            states: [],
+            regions: regions(visited: [])
         )
     }
 }

@@ -190,6 +190,11 @@ struct WhatsNewPage: View {
     }
 
     private let items: [Item] = [
+        Item(symbol: "tram.fill", title: "A clearer train page", detail: "A coloured band shows how your train is doing, late times are in orange, and platform and coach show as yellow chips."),
+        Item(symbol: "doc.on.clipboard", title: "Copy and paste your PNR", detail: "Copy a saved PNR in one tap, or paste a copied PNR to add your booking."),
+        Item(symbol: "lock.iphone", title: "New Lock Screen card", detail: "Big station codes, the delay at each end, and a progress line while you travel."),
+        Item(symbol: "map.fill", title: "Top routes and states", detail: "Your Passport now shows the routes you take most and the states and UTs you have visited."),
+        Item(symbol: "square.and.arrow.up", title: "Share your Passport", detail: "Preview your card, add a holo finish, then save, copy or share it."),
         Item(symbol: "ticket.fill", title: "PNR on a train you follow", detail: "Adding your PNR to a train already in My Trains now saves your booking, coach and seat."),
         Item(symbol: "gift.fill", title: "Free for everyone", detail: "Every feature, including platform and coach alerts, is now free. No purchases, no ads."),
         Item(symbol: "map.fill", title: "Stations and running trains", detail: "Explore every station on the map, see which ones are running late, and find trains moving right now."),
@@ -210,7 +215,7 @@ struct WhatsNewPage: View {
     ]
 
     var body: some View {
-        SettingsPageScaffold(title: "What's New", intro: "Version 1.1.4") {
+        SettingsPageScaffold(title: "What's New", intro: "Version 1.1.5") {
             Card(spacing: 16) {
                 ForEach(items) { item in
                     HStack(alignment: .top, spacing: 14) {

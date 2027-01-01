@@ -259,7 +259,10 @@ public enum TripBuilder {
             depTime: depExpected,
             arrTime: arrExpected,
             fromCoordinate: origin.flatMap(coordinate(of:)),
-            toCoordinate: dest.flatMap(coordinate(of:))
+            toCoordinate: dest.flatMap(coordinate(of:)),
+            depScheduledTime: depScheduled,
+            arrScheduledTime: arrScheduled,
+            delayMinutes: delay
         )
     }
 

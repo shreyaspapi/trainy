@@ -114,6 +114,80 @@ import Testing
         #expect(state.progress == 0)
     }
 
+    @Test func newerOptionalKeysDecodeAndRoundTrip() throws {
+        let json = Self.pushedState.replacingOccurrences(
+            of: "\"updatedAt\": 1797012000 }",
+            with: "\"updatedAt\": 1797012000, \"originDeparture\": 1796990400, \"originDelayMinutes\": 4, \"destinationDelayMinutes\": 24 }"
+        )
+        let state = try JSONDecoder().decode(TrainLiveState.self, from: Data(json.utf8))
+        #expect(state.originDeparture == 1_796_990_400)
+        #expect(state.originDelayMinutes == 4)
+        #expect(state.destinationDelayMinutes == 24)
+        #expect(try JSONDecoder().decode(TrainLiveState.self, from: JSONEncoder().encode(state)) == state)
+
+        // Without them (every push so far) they are nil.
+        let old = try JSONDecoder().decode(TrainLiveState.self, from: Data(Self.pushedState.utf8))
+        #expect(old.originDeparture == nil && old.originDelayMinutes == nil && old.destinationDelayMinutes == nil)
+    }
+
+    @Test func eachEndGetsItsOwnTimeAndDelay() throws {
+        let train = try Fixtures.decode(TrainDTO.self, Fixtures.runningTrain)
+        let now = Fixtures.date("2026-12-09T22:10:00+05:30")
+        let whole = TrainLiveState.make(train: train, fromCode: "MMCT", toCode: "NDLS", now: now)
+        #expect(whole.originDeparture == Fixtures.date("2026-12-09T17:00:00+05:30").timeIntervalSince1970)
+        #expect(whole.originDelayMinutes == 0)
+        #expect(whole.destinationDelayMinutes == 0)
+
+        let part = TrainLiveState.make(train: train, fromCode: "BRC", toCode: "RTM", now: now)
+        #expect(part.originDeparture == Fixtures.date("2026-12-09T21:10:00+05:30").timeIntervalSince1970)
+        #expect(part.originDelayMinutes == 4)
+        #expect(part.destinationDelayMinutes == 2)
+        let lines = WidgetLines(info: TrainActivityAttributes.make(train: train, fromCode: "BRC", toCode: "RTM"), state: part, departure: nil, now: now)
+        #expect(lines.departureTime == Fixtures.date("2026-12-09T21:10:00+05:30"))
+        #expect(lines.departureStatus == "4m late")
+        #expect(lines.arrivalStatus == "2m late")
+        #expect(lines.destinationLine == "To Ratlam Jn · Platform 4")
+        #expect(lines.endedTitle == nil)
+    }
+
+    @Test func lockScreenCardWorksFromAnOlderPush() {
+        let info = TrainActivityAttributes(trainNumber: "12951", trainName: "Mumbai Rajdhani", date: "2026-12-09",
+                                           fromCode: "MMCT", toCode: "NDLS", fromName: "Mumbai Central", toName: "New Delhi")
+        let now = Date(timeIntervalSince1970: 10_000)
+        var state = TrainLiveState(status: .upcoming, delayMinutes: 12, nextStopName: "Mumbai Central", nextStopArrival: 20_000,
+                                   destinationArrival: 60_000, platform: "5", progress: 0, updatedAt: 9_000)
+        var lines = WidgetLines(info: info, state: state, departure: nil, now: now)
+        #expect(lines.departureTime == Date(timeIntervalSince1970: 20_000))
+        #expect(lines.departureStatus == "12m late")
+        #expect(lines.arrivalStatus == "12m late")
+        #expect(lines.bandLine == "From Mumbai Central")
+
+        // On its way, the delay now stands in for the arrival; the departure's is not known.
+        state.status = .running
+        state.delayMinutes = 24
+        state.platform = "3"
+        lines = WidgetLines(info: info, state: state, departure: 5_000, now: now)
+        #expect(lines.departureTime == Date(timeIntervalSince1970: 5_000))
+        #expect(lines.departureStatus == nil)
+        #expect(lines.arrivalStatus == "24m late")
+        #expect(lines.destinationLine == "To New Delhi · Platform 3")
+
+        // Read before departure but past it now: the platform is still the boarding one.
+        state.status = .upcoming
+        lines = WidgetLines(info: info, state: state, departure: 5_000, now: now)
+        #expect(lines.phase == .running)
+        #expect(lines.destinationLine == "To New Delhi")
+
+        state.status = .arrived
+        #expect(WidgetLines(info: info, state: state, departure: nil, now: now).endedTitle == "Arrived 24m late")
+        state.delayMinutes = 0
+        #expect(WidgetLines(info: info, state: state, departure: nil, now: now).endedTitle == "Arrived on time")
+        state.status = .cancelled
+        lines = WidgetLines(info: info, state: state, departure: nil, now: now)
+        #expect(lines.endedTitle == "Cancelled")
+        #expect(lines.departureStatus == nil && lines.arrivalStatus == nil)
+    }
+
     @Test func essentialsIgnoreTheClock() {
         let a = TrainLiveState(status: .running, delayMinutes: 5, nextStopName: "X", nextStopArrival: 1,
                                destinationArrival: 2, platform: "1", progress: 0.401, updatedAt: 10)

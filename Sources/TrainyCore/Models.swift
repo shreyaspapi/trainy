@@ -141,6 +141,12 @@ public struct Trip: Identifiable {
     public var arrTime: Date? = nil
     public var fromCoordinate: Coordinate? = nil
     public var toCoordinate: Coordinate? = nil
+    /// When the train is booked to leave the traveller's station and reach
+    /// theirs. `depTime` and `arrTime` move with a delay; these do not.
+    public var depScheduledTime: Date? = nil
+    public var arrScheduledTime: Date? = nil
+    /// How many minutes late the train runs, the figure `statusValue` shows.
+    public var delayMinutes: Int = 0
 
     public var nextStop: Stop? { stops.first { $0.state == .next } }
 

@@ -84,7 +84,7 @@ struct TrainLiveActivityWidget: Widget {
     }
 }
 
-/// The Lock Screen card: the departure board for your train.
+/// The Lock Screen card: both ends of your journey and how it is going.
 struct LockScreenLiveView: View {
     let info: TrainActivityAttributes
     let state: TrainLiveState
@@ -92,18 +92,9 @@ struct LockScreenLiveView: View {
 
     var body: some View {
         let lines = WidgetLines(info: info, state: state, departure: info.departure, now: Date())
-        // The Lock Screen gives a Live Activity at most 160 points of height.
-        WidgetJourneyCard(
-            lines: lines, countdown: countdown(lines), codeSize: 32, showsName: true, spacing: 8,
-            note: isStale ? "Updated \(IST.time(state.updatedDate))" : nil
-        )
-        .padding(14)
-    }
-
-    /// ARRIVES IN as a live timer, so it stays right between pushes.
-    private func countdown(_ lines: WidgetLines) -> Text {
-        guard let target = lines.countdownTarget, target > Date() else { return Text(lines.countdown) }
-        return Text(timerInterval: Date()...target, countsDown: true, showsHours: true)
+        // The Lock Screen gives a Live Activity at most 160 points of height;
+        // the card draws its own padding so its bottom band reaches the edges.
+        LiveActivityCard(lines: lines, note: isStale ? "Updated \(IST.time(state.updatedDate))" : nil)
     }
 }
 

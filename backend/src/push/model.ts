@@ -147,6 +147,10 @@ export const ContentStateSchema = z.strictObject({
   platform: z.string().nullable(),
   progress: z.number().min(0).max(1),
   updatedAt: z.number(),
+  /** Newer, for the Lock Screen's two ends. Defaults keep older stored states valid. */
+  originDeparture: z.number().nullable().default(null),
+  originDelayMinutes: z.number().int().nullable().default(null),
+  destinationDelayMinutes: z.number().int().nullable().default(null),
 });
 export type ContentState = z.infer<typeof ContentStateSchema>;
 

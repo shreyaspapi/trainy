@@ -6,11 +6,26 @@ import TrainyCore
 enum DetailSheet: Identifiable, Hashable {
     case timeline, boarding, ticket, punctuality, share, addPNR
     case board(code: String, name: String)
+    /// Add PNR with a PNR pasted from the clipboard already filled in.
+    case pastePNR(String)
 
     var id: String {
         switch self {
         case .board(let code, _): return "board-\(code)"
+        case .pastePNR(let pnr): return "paste-\(pnr)"
         default: return String(describing: self)
+        }
+    }
+}
+
+private extension StatusKind {
+    /// The status band's background: a dark shade of the status colour.
+    var bandFill: Color {
+        switch self {
+        case .good: return Color(hex: 0x143D1F)
+        case .warn: return Color(hex: 0x4D3005)
+        case .bad: return Color(hex: 0x52120F)
+        case .hot, .neutral: return Color(hex: 0x2B2B30)
         }
     }
 }
@@ -101,10 +116,17 @@ struct TrainDetailPanel: View {
     @State private var punctuality: Punctuality?
     /// The big departure and arrival times grow with the text size.
     @ScaledMetric(relativeTo: .largeTitle) private var timeSize: CGFloat = 46
+    /// A number is on the clipboard, so the PNR tile offers to paste it.
+    /// Only its kind is checked, which does not ask to paste.
+    @State private var clipboardHasNumber = false
+    /// The PNR was just copied; the capsule says so for a moment.
+    @State private var copied = false
+    @State private var copyTaps = 0
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            statusCard
+            statusBand
             if trip.isLive {
                 RideButton(title: "\(trip.number) · \(trip.name)", speed: store.train(for: trip.id)?.live?.speedKmh)
             }
@@ -114,7 +136,6 @@ struct TrainDetailPanel: View {
                 ticketTile
                 seatTile
             }
-            standCard
             goodToKnow
             forecastCard
             whereIsMyTrain
@@ -131,34 +152,45 @@ struct TrainDetailPanel: View {
         .task(id: "\(trip.id)-\(trip.isLive)-\(trip.hasArrived)-\(trip.depTime?.timeIntervalSince1970 ?? 0)-\(trip.arrTime?.timeIntervalSince1970 ?? 0)") {
             await WeatherCenter.shared.load(for: trip)
         }
+        // On opening, on coming back to the app, and once a PNR is saved.
+        .task(id: "\(scenePhase == .active)-\(trip.hasTicket)") {
+            await checkClipboard()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in
+            Task { await checkClipboard() }
+        }
+        .task(id: copyTaps) {
+            guard copyTaps > 0 else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            copied = false
+        }
     }
 
     // MARK: Status
 
-    private var statusCard: some View {
+    /// A coloured band across the sheet, right under the header: how the
+    /// journey is going, in one line, and one line of detail under it.
+    private var statusBand: some View {
+        let status = self.status
         // Moving or arrived: the journey itself. Before that: how this train usually runs.
-        Button { onOpen(trip.isLive || trip.hasArrived ? .timeline : .punctuality) } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(trip.headline).font(.title3.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.8)
-                    Spacer(minLength: 6)
-                    Text(trip.statusValue).font(.subheadline.weight(.semibold)).foregroundStyle(trip.statusKind.color)
-                }
-                if trip.isLive {
-                    ProgressBar(value: trip.progress).padding(.vertical, 6)
-                }
-                HStack(spacing: 4) {
-                    Text(statusNote)
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                }
-                .font(.subheadline)
-                .foregroundStyle(Color.secondary)
-                .lineLimit(2)
+        let opensJourney = trip.isLive || trip.hasArrived
+        return Button { onOpen(opensJourney ? .timeline : .punctuality) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(status.title)
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(status.kind == .neutral ? Color.primary : status.kind.color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(status.detail)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(Color.white.opacity(0.75))
+                    .lineLimit(2)
                 // Between two stops, the station the train runs through next ("we just passed X, next is Y").
                 if !trip.nextStationText.isEmpty {
                     Text(trip.nextStationText)
                         .font(.footnote)
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(Color.white.opacity(0.6))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
@@ -166,28 +198,63 @@ struct TrainDetailPanel: View {
                 if LocationCenter.shared.isOnBoard(trip) {
                     Text("You're on board")
                         .font(.footnote)
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(Color.white.opacity(0.6))
                         .lineLimit(1)
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(status.kind.bandFill)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(opensJourney ? "Opens the journey timeline" : "Opens how this train usually runs")
+        // Edge to edge: the panel pads its content by 16 points.
+        .padding(.horizontal, -16)
     }
 
-    private var statusNote: String {
+    /// What the band says, and in which colour.
+    private var status: (kind: StatusKind, title: String, detail: String) {
+        if trip.isCancelled {
+            let day = IST.date(isoDay: trip.journeyDate).map(IST.shortDate) ?? trip.depDay
+            return (.bad, "Cancelled", "\(trip.number) is not running on \(day)")
+        }
+        let late = Format.span(minutes: trip.delayMinutes)
+        if trip.hasArrived {
+            let total = "Total \(totalTime) · \(trip.distance)"
+            return (trip.statusKind, trip.delayMinutes > 0 ? "Arrived \(late) late" : "Arrived on time", total)
+        }
         if trip.isLive {
-            let parts = [trip.liveText, trip.nextText].filter { !$0.isEmpty }
-            return parts.isEmpty ? "On its way. See the journey" : parts.joined(separator: " · ")
+            if trip.delayMinutes > 0 {
+                return (trip.statusKind, "Running \(late) late", joined([trip.headline, trip.nextText]) ?? "On its way. See the journey")
+            }
+            return (trip.statusKind, "On time · \(trip.headline)", joined([trip.liveText, trip.nextText]) ?? "On its way. See the journey")
         }
-        if trip.hasArrived { return "Arrived. See how the journey went" }
-        if let p = punctuality {
-            return p.averageDelay <= 5 ? "This train is usually on time" : "Usually \(Format.span(minutes: p.averageDelay)) late at \(trip.toCity)"
+        var parts: [String] = []
+        if trip.depPlatform != "–" { parts.append("Platform \(trip.depPlatform)") }
+        if trip.hasTicket {
+            // A waitlisted or RAC ticket says where it stands.
+            if trip.statusLabel == "Waitlist" || (trip.statusLabel == "Seat" && trip.statusKind != .good) {
+                parts.append(trip.statusValue)
+            }
+            parts.append(trip.chartPrepared ? "Chart prepared" : "Chart not prepared")
+        } else if let p = punctuality {
+            parts.append(p.averageDelay <= 5 ? "This train is usually on time" : "Usually \(Format.span(minutes: p.averageDelay)) late at \(trip.toCity)")
         }
-        return "See how often this train runs late"
+        return (.neutral, trip.headline, joined(parts) ?? "See how often this train runs late")
+    }
+
+    private func joined(_ parts: [String]) -> String? {
+        let parts = parts.filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// How long the journey took, door to door, once arrived.
+    private var totalTime: String {
+        guard let dep = trip.depTime, let arr = trip.arrTime, arr > dep else { return trip.duration }
+        return Format.span(minutes: Int((arr.timeIntervalSince(dep) / 60).rounded()))
     }
 
     // MARK: The two ends
@@ -198,32 +265,85 @@ struct TrainDetailPanel: View {
                 symbol: "arrow.up.right.circle.fill",
                 code: trip.fromCode,
                 station: trip.fromStation,
-                time: trip.dep,
-                note: trip.isLive || trip.hasArrived ? "Departed" : "\(trip.depDay) · Scheduled",
-                noteColor: Color.secondary,
-                platform: trip.depPlatform
+                times: times(expected: trip.depTime, scheduled: trip.depScheduledTime, fallback: trip.dep),
+                state: departureState,
+                platform: trip.depPlatform,
+                coach: trip.seat?.coach
             )
-            HStack(spacing: 8) {
-                Image(systemName: "clock")
+            HStack(spacing: 6) {
+                Image(systemName: "clock").font(.caption2.weight(.semibold))
                 Text("\(trip.duration) · \(trip.distance)").monospacedDigit()
                 Rectangle().fill(Color.white.opacity(0.15)).frame(height: 1)
             }
-            .font(.subheadline)
+            .font(.caption)
             .foregroundStyle(Color.secondary)
             .padding(.vertical, 2)
+            .accessibilityElement(children: .combine)
             end(
                 symbol: "arrow.down.right.circle.fill",
                 code: trip.toCode,
                 station: trip.toStation,
-                time: trip.arr,
-                note: trip.isLive || trip.hasArrived ? trip.statusValue : "\(trip.arrDay) · Scheduled",
-                noteColor: trip.isLive || trip.hasArrived ? trip.statusKind.color : Color.secondary,
-                platform: trip.arrPlatform
+                times: times(expected: trip.arrTime, scheduled: trip.arrScheduledTime, fallback: trip.arr),
+                state: arrivalState,
+                platform: trip.arrPlatform,
+                coach: nil
             )
         }
     }
 
-    private func end(symbol: String, code: String, station: String, time: String, note: String, noteColor: Color, platform: String) -> some View {
+    /// How one end is going: "4m late" or "On time" in its colour (nil
+    /// when there is nothing live to say), then the rest of the line.
+    private struct EndState {
+        var lead: String?
+        var kind: StatusKind = .neutral
+        let rest: String
+    }
+
+    /// The time to show big, and the booked one to strike through beside it when they differ.
+    private func times(expected: Date?, scheduled: Date?, fallback: String) -> (shown: String, booked: String?) {
+        guard !trip.isCancelled, let expected, let scheduled else { return (fallback, nil) }
+        let shown = IST.time(expected), booked = IST.time(scheduled)
+        return (shown, shown == booked ? nil : booked)
+    }
+
+    private func minutesLate(_ expected: Date?, _ scheduled: Date?) -> Int {
+        guard let expected, let scheduled else { return 0 }
+        return max(0, Int((expected.timeIntervalSince(scheduled) / 60).rounded()))
+    }
+
+    private func minutes(until date: Date?) -> Int {
+        date.map { Int(($0.timeIntervalSinceNow / 60).rounded()) } ?? 0
+    }
+
+    private var departureState: EndState {
+        if trip.isCancelled { return EndState(lead: "Cancelled", kind: .bad, rest: trip.depDay) }
+        let late = minutesLate(trip.depTime, trip.depScheduledTime)
+        let lateKind: StatusKind = late >= 60 ? .bad : .warn
+        if trip.isLive || trip.hasArrived {
+            let ago = -minutes(until: trip.depTime)
+            let rest = trip.isLive && ago > 0 ? "departed \(Format.span(minutes: ago)) ago" : "departed"
+            return late > 0
+                ? EndState(lead: "\(Format.span(minutes: late)) late", kind: lateKind, rest: rest)
+                : EndState(lead: "On time", kind: .good, rest: rest)
+        }
+        if late > 0 { return EndState(lead: "\(Format.span(minutes: late)) late", kind: lateKind, rest: trip.depDay) }
+        return EndState(rest: "\(trip.depDay) · Scheduled")
+    }
+
+    private var arrivalState: EndState {
+        if trip.isCancelled { return EndState(lead: "Cancelled", kind: .bad, rest: trip.arrDay) }
+        if trip.isLive || trip.hasArrived {
+            let left = minutes(until: trip.arrTime)
+            let rest = trip.hasArrived ? "arrived" : (left > 0 ? "arrives in \(Format.span(minutes: left))" : "arriving now")
+            let lead = trip.delayMinutes > 0 ? "\(Format.span(minutes: trip.delayMinutes)) late" : "On time"
+            return EndState(lead: lead, kind: trip.statusKind, rest: rest)
+        }
+        let late = minutesLate(trip.arrTime, trip.arrScheduledTime)
+        if late > 0 { return EndState(lead: "\(Format.span(minutes: late)) late", kind: late >= 60 ? .bad : .warn, rest: trip.arrDay) }
+        return EndState(rest: "\(trip.arrDay) · Scheduled")
+    }
+
+    private func end(symbol: String, code: String, station: String, times: (shown: String, booked: String?), state: EndState, platform: String, coach: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button { onOpen(.board(code: code, name: station)) } label: {
                 HStack(spacing: 6) {
@@ -236,54 +356,135 @@ struct TrainDetailPanel: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens the station board")
-            HStack(alignment: .firstTextBaseline) {
-                // "12:35 pm" on a 12-hour clock stays on one line.
-                Text(time)
-                    .font(.system(size: timeSize, weight: .bold).monospacedDigit())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                Spacer(minLength: 8)
-                if platform != "–" {
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text("PLATFORM").font(.caption2.weight(.semibold)).foregroundStyle(Color.secondary)
-                        Text(platform).font(.title.weight(.bold).monospacedDigit()).foregroundStyle(Color.trainYellow)
+            HStack(alignment: .center) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    // "12:35 pm" on a 12-hour clock stays on one line.
+                    Text(times.shown)
+                        .font(.system(size: timeSize, weight: .bold).monospacedDigit())
+                        .foregroundStyle(state.lead == nil ? Color.primary : state.kind.color)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                    if let booked = times.booked {
+                        Text(booked)
+                            .font(.subheadline.monospacedDigit())
+                            .strikethrough()
+                            .foregroundStyle(Color.secondary)
+                            .lineLimit(1)
                     }
-                    .accessibilityElement(children: .combine)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(times.booked.map { "\(times.shown), booked for \($0)" } ?? times.shown)
+                Spacer(minLength: 8)
+                HStack(alignment: .top, spacing: 8) {
+                    if let coach {
+                        chip(coach, caption: "Coach", label: "Coach \(coach)")
+                    }
+                    if platform != "–" {
+                        chip("PF \(platform)", caption: "Platform", label: "Platform \(platform)")
+                    }
                 }
             }
-            Text(note).font(.subheadline).foregroundStyle(noteColor)
+            Group {
+                if let lead = state.lead {
+                    Text("\(Text(lead).foregroundStyle(state.kind.color)) · \(state.rest)")
+                } else {
+                    Text(state.rest)
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(Color.secondary)
         }
+    }
+
+    /// A yellow chip like the signs on the platform ("PF 5", "B4"), named under it.
+    private func chip(_ value: String, caption: LocalizedStringKey, label: String) -> some View {
+        VStack(spacing: 3) {
+            Text(value)
+                .font(.headline.weight(.bold).monospacedDigit())
+                .foregroundStyle(Color.onYellow)
+                .lineLimit(1)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(Color.trainYellow, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            Text(caption)
+                .font(.caption2)
+                .foregroundStyle(Color.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
     }
 
     // MARK: Ticket and seat
 
     private var ticketTile: some View {
-        tile(
-            symbol: "ticket.fill",
-            title: trip.hasTicket ? "PNR \(trip.pnr)" : "Booking (PNR)",
-            detail: trip.hasTicket ? trip.chart : "Tap to add",
-            badge: trip.hasTicket ? nil : "ADD"
-        ) {
-            onOpen(trip.hasTicket ? .ticket : .addPNR)
+        // Copy and paste sit over the tile as their own buttons: a button
+        // inside another button's label would not get the tap.
+        ZStack(alignment: .topTrailing) {
+            tile(
+                caption: "PNR",
+                title: trip.hasTicket ? trip.pnr : "Add PNR",
+                detail: trip.hasTicket
+                    ? (trip.chartPrepared ? "Chart prepared" : "Chart not prepared")
+                    : (clipboardHasNumber ? "Paste your PNR" : "Tap to add"),
+                detailColor: trip.hasTicket && trip.chartPrepared ? Color.green : Color.secondary,
+                badge: trip.hasTicket || clipboardHasNumber ? nil : "ADD"
+            ) {
+                onOpen(trip.hasTicket ? .ticket : .addPNR)
+            }
+            if trip.hasTicket {
+                copyCapsule.padding(14)
+            } else if clipboardHasNumber {
+                PasteButton(payloadType: String.self) { strings in
+                    let digits = strings.joined().filter(\.isNumber)
+                    Task { @MainActor in onOpen(digits.count == 10 ? .pastePNR(digits) : .addPNR) }
+                }
+                .labelStyle(.titleOnly)
+                .buttonBorderShape(.capsule)
+                .controlSize(.mini)
+                .tint(Color.trainYellow)
+                .padding(14)
+                .accessibilityLabel("Paste PNR")
+            }
         }
+    }
+
+    /// Copies the PNR's digits, and says "Copied" for a moment.
+    private var copyCapsule: some View {
+        Button {
+            UIPasteboard.general.string = trip.pnr.filter(\.isNumber)
+            copied = true
+            copyTaps += 1
+            AccessibilityNotification.Announcement("PNR copied").post()
+        } label: {
+            Text(copied ? "Copied" : "COPY")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Color.trainYellow)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(Color.trainYellow.opacity(0.18), in: Capsule())
+                .touchArea(vertical: 10, horizontal: 6)
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.impact(weight: .light), trigger: copyTaps)
+        .accessibilityLabel(copied ? "PNR copied" : "Copy PNR")
     }
 
     private var seatTile: some View {
         tile(
-            symbol: "chair.lounge.fill",
-            title: trip.seat.map { "\($0.coach) · \($0.berth)" } ?? "Seat",
-            detail: trip.seat.map { "\($0.berthType) · \($0.classCode)" } ?? (trip.hasTicket ? "Not given yet" : "Comes with your PNR"),
+            caption: "Seat",
+            title: trip.seat.map { "\($0.coach) · \($0.berth)" } ?? (trip.hasTicket ? "Not given yet" : "–"),
+            detail: trip.seat.map { "\($0.berthType) · \($0.classCode)" } ?? (trip.hasTicket ? "Comes with the chart" : "Comes with your PNR"),
             badge: nil
         ) {
             onOpen(trip.hasTicket ? .ticket : .addPNR)
         }
     }
 
-    private func tile(symbol: String, title: String, detail: String, badge: String?, action: @escaping () -> Void) -> some View {
+    private func tile(caption: LocalizedStringKey, title: String, detail: String, detailColor: Color = Color.secondary, badge: String?, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Image(systemName: symbol).font(.system(size: 20, weight: .semibold))
+                    Text(caption).textCase(.uppercase).font(.caption.weight(.semibold)).foregroundStyle(Color.secondary)
                     Spacer()
                     if let badge {
                         Text(badge)
@@ -294,9 +495,11 @@ struct TrainDetailPanel: View {
                             .background(Color.accentBlue.opacity(0.16), in: Capsule())
                     }
                 }
+                // Room for the copy or paste capsule laid over this corner.
+                .frame(minHeight: 24)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(detail).font(.subheadline).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(title).font(.headline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(detail).font(.subheadline).foregroundStyle(detailColor).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             .padding(14)
@@ -306,32 +509,41 @@ struct TrainDetailPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// Whether a number is on the clipboard, asked without reading it, so no paste prompt shows.
+    private func checkClipboard() async {
+        guard !trip.hasTicket, UIPasteboard.general.hasStrings else {
+            clipboardHasNumber = false
+            return
+        }
+        let found = (try? await UIPasteboard.general.detectedPatterns(for: [\UIPasteboard.DetectedValues.number])) ?? []
+        clipboardHasNumber = found.contains(\UIPasteboard.DetectedValues.number)
     }
 
     // MARK: Where to stand
 
-    private var coachPlace: String? {
+    /// "in the middle", and which coach that is, when your coach is known.
+    private var coachPlace: (place: String, detail: String)? {
         guard let coach = trip.seat?.coach, let position = trip.coachPosition, trip.coaches.count > 1 else { return nil }
         let share = Double(position - 1) / Double(trip.coaches.count - 1)
         let place = share < 0.34 ? "near the engine" : (share < 0.67 ? "in the middle" : "towards the rear")
-        return "Coach \(coach) stops \(place): coach \(position) of \(trip.coaches.count) from the engine"
+        return (place, "Coach \(coach) is coach \(position) of \(trip.coaches.count) from the engine")
     }
 
-    private var standCard: some View {
+    /// Good to Know's first row: where on the platform to wait. Opens the coach order.
+    private var standRow: some View {
         Button { onOpen(.boarding) } label: {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Image(systemName: "figure.walk").font(.system(size: 20, weight: .semibold))
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Where to Stand").font(.headline)
-                        Text(coachPlace ?? "Platform \(trip.depPlatform) at \(trip.fromStation). See the coach order")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.secondary)
-                            .lineLimit(2)
-                    }
-                }
-                Spacer(minLength: 4)
+            HStack(alignment: .center, spacing: 14) {
                 PlatformBadge(number: trip.depPlatform, hot: trip.nextStop?.code == trip.fromCode)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(coachPlace.map { "Stand \($0.place)" } ?? "Where to Stand").font(.headline)
+                    Text(coachPlace?.detail ?? "Platform \(trip.depPlatform) at \(trip.fromStation). See the coach order")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.secondary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 0)
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -340,6 +552,8 @@ struct TrainDetailPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens the platform and coach order")
     }
 
     // MARK: Good to know
@@ -347,7 +561,8 @@ struct TrainDetailPanel: View {
     @ViewBuilder private var goodToKnow: some View {
         Text("Good to Know").font(.title2.bold()).padding(.top, 6)
         VStack(spacing: 10) {
-            weatherCard
+            standRow
+            weatherRow
             ForEach(Array(notes.enumerated()), id: \.offset) { _, note in
                 VStack(alignment: .leading, spacing: 0) {
                     if let station = note.station {
@@ -385,71 +600,33 @@ struct TrainDetailPanel: View {
 
     // MARK: Weather
 
-    /// The forecast where you board and where you get off, for the times the train is there.
-    @ViewBuilder private var weatherCard: some View {
-        if let w = WeatherCenter.shared.ends[trip.id], !w.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                if let departure = w.departure, let arrival = w.arrival {
-                    HStack(alignment: .top, spacing: 0) {
-                        weatherEnd(departure, leaving: true)
-                        Rectangle().fill(Color.white.opacity(0.1)).frame(width: 1, height: 84).padding(.horizontal, 14)
-                        weatherEnd(arrival, leaving: false)
+    /// Good to Know's weather row: where you get off, at the time the train
+    /// is there (where you board, when only that is known), with Apple's
+    /// Weather mark under it as WeatherKit's terms ask.
+    @ViewBuilder private var weatherRow: some View {
+        if let w = WeatherCenter.shared.ends[trip.id], let end = w.arrival ?? w.departure {
+            let rain = JourneyWeather.rain(end.hour.precipitationChance)
+            let line = "\(JourneyWeather.degrees(end.hour.celsius)), \(end.hour.condition.lowercased()) in \(end.city)"
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: end.hour.symbol)
+                        .symbolRenderingMode(.multicolor)
+                        .font(.system(size: 20, weight: .semibold))
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(w.arrival == nil ? "Departure weather" : "Arrival weather").font(.headline)
+                        Text(rain.map { "\(line) · \($0)" } ?? line).font(.subheadline).foregroundStyle(Color.secondary)
                     }
-                } else if let only = w.arrival ?? w.departure {
-                    weatherSingle(only, leaving: w.arrival == nil)
+                    Spacer(minLength: 0)
                 }
-                weatherAttribution
+                .accessibilityElement(children: .combine)
+                weatherAttribution.padding(.leading, 42)
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
         }
-    }
-
-    private func weatherEnd(_ end: EndWeather, leaving: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("\(leaving ? "Leaving" : "Arriving") \(end.code) · \(IST.time(end.time))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.secondary)
-                .lineLimit(1)
-            HStack(spacing: 8) {
-                Image(systemName: end.hour.symbol)
-                    .symbolRenderingMode(.multicolor)
-                    .font(.system(size: 26))
-                Text(JourneyWeather.degrees(end.hour.celsius))
-                    .font(.system(size: 30, weight: .bold).monospacedDigit())
-            }
-            Text(end.hour.condition).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
-            if let rain = JourneyWeather.rain(end.hour.precipitationChance) {
-                Label(rain, systemImage: "drop.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.cyan)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// One end only (on board, the departure is behind you): the conditions move to the right.
-    private func weatherSingle(_ end: EndWeather, leaving: Bool) -> some View {
-        HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(leaving ? "Leaving" : "Arriving") \(end.code) · \(IST.time(end.time))")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.secondary)
-                HStack(spacing: 8) {
-                    Image(systemName: end.hour.symbol).symbolRenderingMode(.multicolor).font(.system(size: 26))
-                    Text(JourneyWeather.degrees(end.hour.celsius)).font(.system(size: 30, weight: .bold).monospacedDigit())
-                }
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(end.hour.condition).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
-                if let rain = JourneyWeather.rain(end.hour.precipitationChance) {
-                    Label(rain, systemImage: "drop.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.cyan)
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 
     /// Apple's Weather mark and a link to its data sources, as WeatherKit's terms ask.

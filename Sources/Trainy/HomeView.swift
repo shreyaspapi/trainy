@@ -78,6 +78,7 @@ struct HomeView: View {
                 case .board(let code, let name): StationBoardView(code: code, name: name)
                 case .share: ShareTripView(trip: trip)
                 case .addPNR: AddTrainView()
+                case .pastePNR(let pnr): AddTrainView(pnr: pnr)
                 }
             }
         }

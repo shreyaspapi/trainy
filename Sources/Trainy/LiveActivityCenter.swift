@@ -189,9 +189,7 @@ final class LiveActivityCenter {
     func start(trip: Trip, train: TrainDTO) -> Bool {
         guard isEnabled else { return false }
         if isActive(trip.id) { return true }
-        var info = TrainActivityAttributes.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode)
-        // "Left 17:00" on the Lock Screen card.
-        info.departure = WidgetTrain.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: Date()).departure
+        let info = trip.liveActivityAttributes(train: train)
         let state = TrainLiveState.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: Date())
         guard !state.isFinished else { return false }
         do {
@@ -566,5 +564,41 @@ struct LiveActivityControl: View {
         } else {
             startProblem = center.isEnabled ? .failed : .disabled
         }
+    }
+}
+
+extension Trip {
+    /// The fixed part of this trip's Live Activity, with what only the app
+    /// knows: the departure time, the seat and the boarding line.
+    func liveActivityAttributes(train: TrainDTO) -> TrainActivityAttributes {
+        var info = TrainActivityAttributes.make(train: train, fromCode: fromCode, toCode: toCode)
+        // The departure time on the Lock Screen card when a push doesn't give it.
+        info.departure = WidgetTrain.make(train: train, fromCode: fromCode, toCode: toCode, now: Date()).departure
+        info.seat = liveActivitySeat
+        info.boardingNote = liveActivityNote
+        return info
+    }
+
+    /// Coach and berth for the Lock Screen card: `B4 · 23`.
+    var liveActivitySeat: String? {
+        seat.map { "\($0.coach) · \($0.berth)" }
+    }
+
+    /// The Lock Screen card's line before departure: `Chart prepared · Coach
+    /// B4 in the middle`, or whichever half is known.
+    var liveActivityNote: String? {
+        var parts: [String] = []
+        if chartPrepared { parts.append("Chart prepared") }
+        if let coach = seat?.coach {
+            if let position = coachPosition, coaches.count > 1 {
+                // Where to stand, as in the train's sheet.
+                let share = Double(position - 1) / Double(coaches.count - 1)
+                let place = share < 0.34 ? "near the engine" : (share < 0.67 ? "in the middle" : "towards the rear")
+                parts.append("Coach \(coach) \(place)")
+            } else {
+                parts.append("Coach \(coach)")
+            }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

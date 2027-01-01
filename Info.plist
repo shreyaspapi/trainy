@@ -5,7 +5,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>Trainy</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1.4</string>
+	<string>1.1.5</string>
 	<!-- Trainy is dark-only. Saying so here also makes the launch screen dark,
 	     so the app no longer flashes white while it starts. -->
 	<key>UIUserInterfaceStyle</key>
@@ -41,6 +41,10 @@
 	<!-- Asked when the Wake-up Alarm is switched on in My Train Alerts. -->
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Trainy rings an alarm before your stop on overnight trains, so you can sleep without missing it.</string>
+	<!-- Asked only when Save Image is tapped on the Passport share sheet.
+	     Add-only: Trainy can't see the photo library. -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Trainy saves your Passport card to Photos.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UISupportedInterfaceOrientations</key>

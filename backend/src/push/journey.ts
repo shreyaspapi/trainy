@@ -149,6 +149,9 @@ export function contentStateOf(view: JourneyView, readingAtMs: number): ContentS
     platform: view.platform,
     progress: Math.round(view.progress * 1000) / 1000,
     updatedAt: seconds(readingAtMs),
+    originDeparture: seconds(view.departureMs),
+    originDelayMinutes: view.status === 'cancelled' ? null : Math.round(view.from.delayMinutes),
+    destinationDelayMinutes: view.status === 'cancelled' ? null : Math.round(view.to.delayMinutes),
   };
 }
 
