@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.trainy.core.Trip
+import app.trainy.core.tr
 import app.trainy.store.AppAlert
 import app.trainy.store.LocalAppStore
 import app.trainy.services.LiveUpdateCenter
@@ -60,7 +61,16 @@ import app.trainy.ui.settings.MyTrainAlertsPage
 import app.trainy.ui.theme.TrainyColors
 import java.time.Instant
 
-private enum class AlertsPage(val title: String) { root("Alerts"), myTrains("My Train Alerts"), friends("Friends' Trains") }
+private enum class AlertsPage {
+    root, myTrains, friends;
+
+    val title: String
+        get() = when (this) {
+            root -> tr("Alerts")
+            myTrains -> tr("My Train Alerts")
+            friends -> tr("Friends' Trains")
+        }
+}
 
 /**
  * Alerts (iOS `AlertsView`, Figma 27): changes Trainy noticed on your trains
@@ -78,9 +88,9 @@ fun AlertsSheet(onDismiss: () -> Unit) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (stack.canPop) {
-                    IconButton(onClick = { stack.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                    IconButton(onClick = { stack.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) }
                 } else {
-                    IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Close") }
+                    IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, tr("Close")) }
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(stack.top.title, style = MaterialTheme.typography.titleLarge)
@@ -107,19 +117,19 @@ private fun AlertsHome(onOpen: (AlertsPage) -> Unit) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (liveTrip != null) {
-            Overline("Lock screen preview", modifier = Modifier.padding(top = 8.dp))
+            Overline(tr("Lock screen preview"), modifier = Modifier.padding(top = 8.dp))
             LockScreenPreview(liveTrip)
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Overline("Recent", modifier = Modifier.weight(1f))
-            if (store.alerts.isNotEmpty()) TextButton(onClick = { store.clearAlerts() }) { Text("Clear") }
+            Overline(tr("Recent"), modifier = Modifier.weight(1f))
+            if (store.alerts.isNotEmpty()) TextButton(onClick = { store.clearAlerts() }) { Text(tr("Clear")) }
         }
         if (store.alerts.isEmpty()) {
             TrainyCard(shape = RoundedCornerShape(20.dp)) {
-                Text("Nothing yet", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Nothing yet"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "When a platform changes, a train runs late, a chart is prepared or you arrive, it is listed here.",
+                    tr("When a platform changes, a train runs late, a chart is prepared or you arrive, it is listed here."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -130,22 +140,22 @@ private fun AlertsHome(onOpen: (AlertsPage) -> Unit) {
             }
         }
 
-        Overline("Settings", modifier = Modifier.padding(top = 16.dp))
+        Overline(tr("Settings"), modifier = Modifier.padding(top = 16.dp))
         RowGroup {
-            ListRow(title = "My Trains", icon = Icons.Rounded.Train, onClick = { onOpen(AlertsPage.myTrains) })
-            ListRow(title = "Friends' Trains", icon = Icons.Rounded.Group, value = store.friendAlertDefault.title, onClick = { onOpen(AlertsPage.friends) })
+            ListRow(title = tr("My Trains"), icon = Icons.Rounded.Train, onClick = { onOpen(AlertsPage.myTrains) })
+            ListRow(title = tr("Friends' Trains"), icon = Icons.Rounded.Group, value = store.friendAlertDefault.title, onClick = { onOpen(AlertsPage.friends) })
         }
 
-        Overline("Live updates", modifier = Modifier.padding(top = 16.dp))
+        Overline(tr("Live updates"), modifier = Modifier.padding(top = 16.dp))
         RowGroup {
             ListRow(
-                title = "Show a Live Update a few hours before my train leaves",
+                title = tr("Show a Live Update a few hours before my train leaves"),
                 icon = Icons.Rounded.PhoneAndroid,
                 trailing = { Switch(checked = LiveUpdateCenter.autoStart, onCheckedChange = { LiveUpdateCenter.autoStart = it }) },
             )
         }
         Text(
-            "Trainy sends these as notifications, even when the app is closed.",
+            tr("Trainy sends these as notifications, even when the app is closed."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
@@ -153,8 +163,8 @@ private fun AlertsHome(onOpen: (AlertsPage) -> Unit) {
 
         if (notifications.isDenied) {
             SettingsNotice(
-                title = "Notifications are off",
-                message = "Turn on notifications for Trainy in Settings to get these alerts while the app is closed.",
+                title = tr("Notifications are off"),
+                message = tr("Turn on notifications for Trainy in Settings to get these alerts while the app is closed."),
                 onClick = { notifications.openSettings() },
             )
         }
@@ -191,11 +201,11 @@ private fun TrainTile(size: Int) {
 internal fun age(date: Instant, now: Instant = Instant.now()): String {
     val seconds = now.epochSecond - date.epochSecond
     return when {
-        seconds < 60 -> "now"
-        seconds < 3600 -> "${seconds / 60}m ago"
-        seconds < 86_400 -> "${seconds / 3600}h ago"
-        seconds < 172_800 -> "Yesterday"
-        else -> "${seconds / 86_400}d ago"
+        seconds < 60 -> tr("now")
+        seconds < 3600 -> tr("%lldm ago", seconds / 60)
+        seconds < 86_400 -> tr("%lldh ago", seconds / 3600)
+        seconds < 172_800 -> tr("Yesterday")
+        else -> tr("%lldd ago", seconds / 86_400)
     }
 }
 
@@ -224,7 +234,7 @@ private fun LockScreenPreview(trip: Trip) {
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text("Arriving at ${trip.toStation} in", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+                Text(tr("Arriving at %@ in", trip.toStation), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(trip.countdownBig, fontSize = 42.sp, fontWeight = FontWeight.Bold, lineHeight = 44.sp)
                     Spacer(Modifier.width(6.dp))

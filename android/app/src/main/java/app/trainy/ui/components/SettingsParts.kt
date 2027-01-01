@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.trainy.core.FriendAlertLevel
+import app.trainy.core.tr
 import app.trainy.services.PushCenter
 import app.trainy.store.Prefs
 import app.trainy.ui.theme.TrainyColors
@@ -79,10 +80,10 @@ import app.trainy.ui.theme.TrainyColors
 fun SheetTopBar(title: String, modifier: Modifier = Modifier, onClose: (() -> Unit)? = null, onBack: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         when {
-            onBack != null -> IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = "Back" }) {
+            onBack != null -> IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = tr("Back") }) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, null)
             }
-            onClose != null -> IconButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = "Close" }) {
+            onClose != null -> IconButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = tr("Close") }) {
                 Icon(Icons.Rounded.Close, null)
             }
         }
@@ -290,7 +291,7 @@ fun SettingsNotice(title: String, message: String, onClick: () -> Unit, modifier
         Spacer(Modifier.size(4.dp))
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.size(6.dp))
-        Text("Open Settings", style = MaterialTheme.typography.labelLarge, color = TrainyColors.Yellow)
+        Text(tr("Open Settings"), style = MaterialTheme.typography.labelLarge, color = TrainyColors.Yellow)
     }
 }
 

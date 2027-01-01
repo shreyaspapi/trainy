@@ -89,7 +89,9 @@ Every alert is a **data message** (no `notification` block), `android.priority =
 |---|---|
 | `kind` | What the alert is about (table below). Never `live` or `check`. |
 | `title` | Notification title, e.g. `12951 Mumbai Rajdhani`, or `Aarav's train has arrived` for a friend's train. |
-| `body` | Notification text, e.g. `Platform 5 at Mumbai Central`. Times in it are IST. |
+| `body` | Notification text in English, e.g. `Platform 5 at Mumbai Central`. Times in it are IST. |
+| `bodyKey`, `bodyArgs` | The same text as a translation key and its values: `Platform %@ at %@` and `["5","Mumbai Central"]` (a JSON array of strings). Show `tr(bodyKey, *bodyArgs)` (the app's language); fall back to `body` when they are missing. The keys are in `localization/sources/core-push.json`. |
+| `titleKey`, `titleArgs` | Only for a friend's train, the title likewise: `%@'s train has arrived` and `["Aarav"]`. |
 | `threadId` | Group key, as iOS's `thread-id`: `12951-2026-12-09` for own trips, `friend-<friendID>-12951-2026-12-09` for a friend's. |
 | `trainNumber`, `date` | The run (as in the registration). Same as iOS's `trip`. |
 | `fromCode`, `toCode` | The journey's stations (as in the registration). |
@@ -98,7 +100,8 @@ Every alert is a **data message** (no `notification` block), `android.priority =
 Example (own trip):
 
 ```json
-{ "kind": "platform", "title": "12951 Mumbai Rajdhani", "body": "Platform 5 at Mumbai Central", "threadId": "12951-2026-12-09",
+{ "kind": "platform", "title": "12951 Mumbai Rajdhani", "body": "Platform 5 at Mumbai Central",
+  "bodyKey": "Platform %@ at %@", "bodyArgs": "[\"5\",\"Mumbai Central\"]", "threadId": "12951-2026-12-09",
   "trainNumber": "12951", "date": "2026-12-09", "fromCode": "MMCT", "toCode": "NDLS" }
 ```
 
@@ -106,6 +109,8 @@ Example (friend's train):
 
 ```json
 { "kind": "friendArrived", "title": "Aarav's train has arrived", "body": "12951 Mumbai Rajdhani reached New Delhi at 08:41, 9 min late.",
+  "bodyKey": "%@ reached %@ at %@, %@ min late.", "bodyArgs": "[\"12951 Mumbai Rajdhani\",\"New Delhi\",\"08:41\",\"9\"]",
+  "titleKey": "%@'s train has arrived", "titleArgs": "[\"Aarav\"]",
   "threadId": "friend-K7Q2MX-12951-2026-12-09", "trainNumber": "12951", "date": "2026-12-09", "fromCode": "NDLS", "toCode": "MMCT",
   "friendID": "K7Q2MX", "friendName": "Aarav" }
 ```

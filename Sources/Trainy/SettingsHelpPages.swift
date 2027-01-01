@@ -15,48 +15,48 @@ struct FAQPage: View {
 
     private let entries: [Entry] = [
         Entry(
-            question: "Where does Trainy get its train data?",
-            answer: "From Indian Railways' running information, which Trainy reads through data providers that collect it from the railway's systems. Trainy's server checks it often and sends it to your phone. Trainy is not an official Indian Railways app."
+            question: String(localized: "Where does Trainy get its train data?"),
+            answer: String(localized: "From Indian Railways' running information, which Trainy reads through data providers that collect it from the railway's systems. Trainy's server checks it often and sends it to your phone. Trainy is not an official Indian Railways app.")
         ),
         Entry(
-            question: "How accurate are the delays?",
-            answer: "As accurate as the railway's reports. A train reports at stations, so between two stations Trainy estimates where it is. A delay can jump when a new report comes in."
+            question: String(localized: "How accurate are the delays?"),
+            answer: String(localized: "As accurate as the railway's reports. A train reports at stations, so between two stations Trainy estimates where it is. A delay can jump when a new report comes in.")
         ),
         Entry(
-            question: "Why is my platform missing or different?",
-            answer: "Stations announce platforms, often only a short while before the train comes in, and they can change. Trainy shows a platform once the railway publishes it. When it differs from the station's announcement, go by the station."
+            question: String(localized: "Why is my platform missing or different?"),
+            answer: String(localized: "Stations announce platforms, often only a short while before the train comes in, and they can change. Trainy shows a platform once the railway publishes it. When it differs from the station's announcement, go by the station.")
         ),
         Entry(
-            question: "How do friends and share codes work?",
-            answer: "Sign in with Apple and you get a 6-letter share code. Enter a friend's code and you become friends both ways: each of you sees the other's upcoming trains. Remove a friend at any time and your trains and Passport are hidden from them. Friends are free."
+            question: String(localized: "How do friends and share codes work?"),
+            answer: String(localized: "Sign in with Apple and you get a 6-letter share code. Enter a friend's code and you become friends both ways: each of you sees the other's upcoming trains. Remove a friend at any time and your trains and Passport are hidden from them. Friends are free.")
         ),
         Entry(
-            question: "What does Trainy keep about me?",
-            answer: "Your first name, the trains you follow, your friends and your past trips. They stay on this iPhone, and if you sign in with Apple they're backed up so you get them back on a new phone. Trainy gets no email from Apple, and your location never leaves your iPhone. You can export or erase everything in Account Data."
+            question: String(localized: "What does Trainy keep about me?"),
+            answer: String(localized: "Your first name, the trains you follow, your friends and your past trips. They stay on this iPhone, and if you sign in with Apple they're backed up so you get them back on a new phone. Trainy gets no email from Apple, and your location never leaves your iPhone. You can export or erase everything in Account Data.")
         ),
         Entry(
-            question: "Why isn't my train on the Lock Screen?",
-            answer: "Check that Live Activities are on for Trainy in the Settings app. Trainy starts one by itself about 3 hours before departure, or straight away from the train's page with Live on Lock Screen."
+            question: String(localized: "Why isn't my train on the Lock Screen?"),
+            answer: String(localized: "Check that Live Activities are on for Trainy in the Settings app. Trainy starts one by itself about 3 hours before departure, or straight away from the train's page with Live on Lock Screen.")
         ),
         Entry(
-            question: "What is the Passport?",
-            answer: "Every journey you finish is kept in your Passport: the distance, time on trains, stations and states, and a map of the lines you've travelled. Add older journeys from Import Past Trips."
+            question: String(localized: "What is the Passport?"),
+            answer: String(localized: "Every journey you finish is kept in your Passport: the distance, time on trains, stations and states, and a map of the lines you've travelled. Add older journeys from Import Past Trips.")
         ),
         Entry(
-            question: "Does Trainy work without internet?",
-            answer: "It shows the last update it loaded and says how old it is. Once you're back online it catches up by itself."
+            question: String(localized: "Does Trainy work without internet?"),
+            answer: String(localized: "It shows the last update it loaded and says how old it is. Once you're back online it catches up by itself.")
         ),
     ]
 
     var body: some View {
-        SettingsPageScaffold(title: "FAQ", intro: "How Trainy works, in short.") {
+        SettingsPageScaffold(title: String(localized: "FAQ"), intro: String(localized: "How Trainy works, in short.")) {
             Card(padding: 0, spacing: 0) {
                 ForEach(entries.indices, id: \.self) { index in
                     row(index)
                     if index != entries.count - 1 { Divider().padding(.leading, 16) }
                 }
             }
-            SettingsFootnote("Something else? Write to us from Contact Us.")
+            SettingsFootnote(String(localized: "Something else? Write to us from Contact Us."))
         }
     }
 
@@ -83,7 +83,7 @@ struct FAQPage: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+            .accessibilityValue(expanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
             if expanded {
                 Text(entries[index].answer)
                     .font(.subheadline)
@@ -104,17 +104,17 @@ struct ContactPage: View {
 
     var body: some View {
         SettingsPageScaffold(
-            title: "Contact Us",
-            intro: "A question, an idea, or a train that looks wrong? Write or call Shreyas, who builds Trainy."
+            title: String(localized: "Contact Us"),
+            intro: String(localized: "A question, an idea, or a train that looks wrong? Write or call Shreyas, who builds Trainy.")
         ) {
             Card(padding: 0, spacing: 0) {
-                contact(symbol: "envelope", label: "Email", value: TrainyLinks.email, url: TrainyLinks.emailURL)
+                contact(symbol: "envelope", label: String(localized: "Email"), value: TrainyLinks.email, url: TrainyLinks.emailURL)
                 Divider().padding(.leading, SettingsRowLabel.textInset + 16)
                 contact(symbol: "message", label: "WhatsApp", value: TrainyLinks.phone, url: TrainyLinks.whatsAppURL)
                 Divider().padding(.leading, SettingsRowLabel.textInset + 16)
-                contact(symbol: "phone", label: "Call", value: TrainyLinks.phone, url: TrainyLinks.callURL)
+                contact(symbol: "phone", label: String(localized: "Call"), value: TrainyLinks.phone, url: TrainyLinks.callURL)
             }
-            SettingsFootnote("Include the train number and date when something looks wrong.")
+            SettingsFootnote(String(localized: "Include the train number and date when something looks wrong."))
 
             CoffeeCard()
                 .padding(.top, 10)
@@ -190,32 +190,36 @@ struct WhatsNewPage: View {
     }
 
     private let items: [Item] = [
-        Item(symbol: "tram.fill", title: "A clearer train page", detail: "A coloured band shows how your train is doing, late times are in orange, and platform and coach show as yellow chips."),
-        Item(symbol: "doc.on.clipboard", title: "Copy and paste your PNR", detail: "Copy a saved PNR in one tap, or paste a copied PNR to add your booking."),
-        Item(symbol: "lock.iphone", title: "New Lock Screen card", detail: "Big station codes, the delay at each end, and a progress line while you travel."),
-        Item(symbol: "map.fill", title: "Top routes and states", detail: "Your Passport now shows the routes you take most and the states and UTs you have visited."),
-        Item(symbol: "square.and.arrow.up", title: "Share your Passport", detail: "Preview your card, add a holo finish, then save, copy or share it."),
-        Item(symbol: "ticket.fill", title: "PNR on a train you follow", detail: "Adding your PNR to a train already in My Trains now saves your booking, coach and seat."),
-        Item(symbol: "gift.fill", title: "Free for everyone", detail: "Every feature, including platform and coach alerts, is now free. No purchases, no ads."),
-        Item(symbol: "map.fill", title: "Stations and running trains", detail: "Explore every station on the map, see which ones are running late, and find trains moving right now."),
-        Item(symbol: "cube.fill", title: "Ride in 3D", detail: "Take a running train for a ride through a miniature 3D landscape, and collect tickets on the way."),
-        Item(symbol: "view.3d", title: "3D trains on the map", detail: "Trains point the way they are heading. Tap 3D to see yours as a model on the tilted map."),
-        Item(symbol: "circle.grid.3x3.fill", title: "Calmer station map", detail: "Zoomed out, stations show as soft dots that stay in place as you move the map."),
-        Item(symbol: "rectangle.on.rectangle", title: "New widgets and Live Activity", detail: "Redesigned, with your platform, coach and next stop easier to read."),
-        Item(symbol: "person.2.fill", title: "Friends tab", detail: "Your friends' trains in one place, with alerts you choose for each friend."),
-        Item(symbol: "trophy.fill", title: "Passport leaderboard", detail: "See how your travel compares with your friends', and share your Passport."),
-        Item(symbol: "person.crop.circle.badge.checkmark", title: "Manage Friends", detail: "See each friend's Passport, change their alerts or remove them."),
-        Item(symbol: "hand.draw.fill", title: "Swipe to remove", detail: "Swipe a train left to remove it from My Trains."),
-        Item(symbol: "building.columns.fill", title: "All stations", detail: "The Stations panel lists every station. Tap one to see its live board."),
-        Item(symbol: "link", title: "Data by RailRadar", detail: "Each train links to RailRadar, where its running data comes from."),
-        Item(symbol: "gearshape.fill", title: "Settings from your profile", detail: "Open Settings from your profile as well as from Friends."),
-        Item(symbol: "eye.slash.fill", title: "Removing a friend hides your trains", detail: "A friend you remove no longer sees your trains or your Passport."),
-        Item(symbol: "magnifyingglass", title: "Better train search", detail: "Adding a train finds the run on its way now, or the next one, and PNR lookups match the exact day."),
-        Item(symbol: "wrench.and.screwdriver.fill", title: "Fixes", detail: "Alarms and alerts are kept while trains load, and bigger text fits better."),
+        Item(symbol: "globe", title: String(localized: "Trainy in your language"), detail: String(localized: "Use Trainy in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese or Urdu. Alerts come in your language too.")),
+        Item(symbol: "tram.fill", title: String(localized: "A clearer train page"), detail: String(localized: "A coloured band shows how your train is doing, late times are in orange, and platform and coach show as yellow chips.")),
+        Item(symbol: "doc.on.clipboard", title: String(localized: "Copy and paste your PNR"), detail: String(localized: "Copy a saved PNR in one tap, or paste a copied PNR to add your booking.")),
+        Item(symbol: "lock.iphone", title: String(localized: "New Lock Screen card"), detail: String(localized: "Big station codes, the delay at each end, and a progress line while you travel.")),
+        Item(symbol: "map.fill", title: String(localized: "Top routes and states"), detail: String(localized: "Your Passport now shows the routes you take most and the states and UTs you have visited.")),
+        Item(symbol: "square.and.arrow.up", title: String(localized: "Share your Passport"), detail: String(localized: "Preview your card, add a holo finish, then save, copy or share it.")),
+        Item(symbol: "ticket.fill", title: String(localized: "PNR on a train you follow"), detail: String(localized: "Adding your PNR to a train already in My Trains now saves your booking, coach and seat.")),
+        Item(symbol: "gift.fill", title: String(localized: "Free for everyone"), detail: String(localized: "Every feature, including platform and coach alerts, is now free. No purchases, no ads.")),
+        Item(symbol: "map.fill", title: String(localized: "Stations and running trains"), detail: String(localized: "Explore every station on the map, see which ones are running late, and find trains moving right now.")),
+        Item(symbol: "cube.fill", title: String(localized: "Ride in 3D"), detail: String(localized: "Take a running train for a ride through a miniature 3D landscape, and collect tickets on the way.")),
+        Item(symbol: "view.3d", title: String(localized: "3D trains on the map"), detail: String(localized: "Trains point the way they are heading. Tap 3D to see yours as a model on the tilted map.")),
+        Item(symbol: "circle.grid.3x3.fill", title: String(localized: "Calmer station map"), detail: String(localized: "Zoomed out, stations show as soft dots that stay in place as you move the map.")),
+        Item(symbol: "rectangle.on.rectangle", title: String(localized: "New widgets and Live Activity"), detail: String(localized: "Redesigned, with your platform, coach and next stop easier to read.")),
+        Item(symbol: "person.2.fill", title: String(localized: "Friends tab"), detail: String(localized: "Your friends' trains in one place, with alerts you choose for each friend.")),
+        Item(symbol: "trophy.fill", title: String(localized: "Passport leaderboard"), detail: String(localized: "See how your travel compares with your friends', and share your Passport.")),
+        Item(symbol: "person.crop.circle.badge.checkmark", title: String(localized: "Manage Friends"), detail: String(localized: "See each friend's Passport, change their alerts or remove them.")),
+        Item(symbol: "hand.draw.fill", title: String(localized: "Swipe to remove"), detail: String(localized: "Swipe a train left to remove it from My Trains.")),
+        Item(symbol: "building.columns.fill", title: String(localized: "All stations"), detail: String(localized: "The Stations panel lists every station. Tap one to see its live board.")),
+        Item(symbol: "link", title: String(localized: "Data by RailRadar"), detail: String(localized: "Each train links to RailRadar, where its running data comes from.")),
+        Item(symbol: "gearshape.fill", title: String(localized: "Settings from your profile"), detail: String(localized: "Open Settings from your profile as well as from Friends.")),
+        Item(symbol: "eye.slash.fill", title: String(localized: "Removing a friend hides your trains"), detail: String(localized: "A friend you remove no longer sees your trains or your Passport.")),
+        Item(symbol: "magnifyingglass", title: String(localized: "Better train search"), detail: String(localized: "Adding a train finds the run on its way now, or the next one, and PNR lookups match the exact day.")),
+        Item(symbol: "wrench.and.screwdriver.fill", title: String(localized: "Fixes"), detail: String(localized: "Alarms and alerts are kept while trains load, and bigger text fits better.")),
     ]
 
+    /// The release these notes are for.
+    private static let version = "1.1.5"
+
     var body: some View {
-        SettingsPageScaffold(title: "What's New", intro: "Version 1.1.5") {
+        SettingsPageScaffold(title: String(localized: "What's New"), intro: String(localized: "Version \(Self.version)")) {
             Card(spacing: 16) {
                 ForEach(items) { item in
                     HStack(alignment: .top, spacing: 14) {
@@ -244,7 +248,7 @@ struct AboutPage: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        SettingsPageScaffold(title: "About") {
+        SettingsPageScaffold(title: String(localized: "About")) {
             Card(spacing: 6) {
                 Text("Trainy").font(.title2.bold())
                 Text("Version \(AppVersion.version) (\(AppVersion.build))")
@@ -256,11 +260,11 @@ struct AboutPage: View {
                     .padding(.top, 6)
             }
 
-            SectionLabel(text: "Where the data comes from")
+            SectionLabel(text: String(localized: "Where the data comes from"))
             Card(spacing: 12) {
                 source(
-                    symbol: "tram.fill", title: "Train running",
-                    detail: "Indian Railways' running information, through data providers. Times are Indian Standard Time."
+                    symbol: "tram.fill", title: String(localized: "Train running"),
+                    detail: String(localized: "Indian Railways' running information, through data providers. Times are Indian Standard Time.")
                 )
                 Button { openURL(TrainyLinks.railRadar) } label: {
                     Text("Data by RailRadar")
@@ -271,7 +275,7 @@ struct AboutPage: View {
                 .buttonStyle(.plain)
                 .padding(.leading, 42)
                 Divider()
-                source(symbol: "cloud.sun.fill", title: "Weather", detail: "Apple Weather.")
+                source(symbol: "cloud.sun.fill", title: String(localized: "Weather"), detail: String(localized: "Apple Weather."))
                 Button { openURL(TrainyLinks.weatherAttribution) } label: {
                     Text("Weather data sources")
                         .font(.footnote.weight(.semibold))
@@ -283,18 +287,18 @@ struct AboutPage: View {
             }
 
             Card(padding: 0, spacing: 0) {
-                link("Website", TrainyLinks.website)
+                link(String(localized: "Website"), TrainyLinks.website)
                 Divider().padding(.leading, 16)
-                link("Privacy Policy", TrainyLinks.privacy)
+                link(String(localized: "Privacy Policy"), TrainyLinks.privacy)
                 Divider().padding(.leading, 16)
-                link("Support", TrainyLinks.support)
+                link(String(localized: "Support"), TrainyLinks.support)
                 if let review = TrainyLinks.writeReview {
                     Divider().padding(.leading, 16)
-                    link("Write a Review", review)
+                    link(String(localized: "Write a Review"), review)
                 }
             }
 
-            SettingsFootnote("Trainy is not affiliated with Indian Railways or IRCTC.")
+            SettingsFootnote(String(localized: "Trainy is not affiliated with Indian Railways or IRCTC."))
         }
     }
 

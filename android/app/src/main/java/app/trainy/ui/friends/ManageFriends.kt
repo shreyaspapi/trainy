@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.trainy.core.FriendTrip
+import app.trainy.core.tr
 import app.trainy.store.AppStore
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.Avatar
@@ -108,17 +109,17 @@ fun ManageFriendsScreen(onDismiss: () -> Unit, friendID: String? = null) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 val top = stack.top
                 val title = when (top) {
-                    ManagePage.Friends -> "Trainy friends"
-                    is ManagePage.Friend -> "Manage friend"
+                    ManagePage.Friends -> tr("Trainy friends")
+                    is ManagePage.Friend -> tr("Manage friend")
                     is ManagePage.Alerts -> friendAlertLevelTitle(top.name)
                 }
                 Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (stack.canPop) {
-                        IconButton(onClick = { stack.pop() }, modifier = Modifier.semantics { contentDescription = "Back" }) {
+                        IconButton(onClick = { stack.pop() }, modifier = Modifier.semantics { contentDescription = tr("Back") }) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, null)
                         }
                     } else {
-                        IconButton(onClick = onDismiss, modifier = Modifier.semantics { contentDescription = "Close" }) {
+                        IconButton(onClick = onDismiss, modifier = Modifier.semantics { contentDescription = tr("Close") }) {
                             Icon(Icons.Rounded.Close, null)
                         }
                     }
@@ -149,7 +150,7 @@ fun ManageFriendsScreen(onDismiss: () -> Unit, friendID: String? = null) {
                 ExtendedFloatingActionButton(
                     onClick = { showAdd = true },
                     icon = { Icon(Icons.Rounded.PersonAdd, null) },
-                    text = { Text("Add friend") },
+                    text = { Text(tr("Add friend")) },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp),
@@ -197,21 +198,21 @@ private fun FriendsListPage(onFriend: (String) -> Unit, onSharing: () -> Unit) {
         val code = friend.shareCode
         if (code == null) {
             val count = 1 + friend.moreTrips
-            return "Added by you · ${if (count == 1) "1 train" else "$count trains"}"
+            return if (count == 1) tr("Added by you · 1 train") else tr("Added by you · %lld trains", count)
         }
-        if (code in store.hiddenFriends) return "Shares with you · Your trains are hidden"
-        return if (store.sharesBothWays(code)) "Sharing both ways" else "Shares with you · Can't see yours"
+        if (code in store.hiddenFriends) return tr("Shares with you · Your trains are hidden")
+        return if (store.sharesBothWays(code)) tr("Sharing both ways") else tr("Shares with you · Can't see yours")
     }
 
     PageColumn {
-        Intro("Choose who sees your trains, set alerts for each friend and open their Passport.")
+        Intro(tr("Choose who sees your trains, set alerts for each friend and open their Passport."))
         if (friends.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Rounded.Group, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
                 Spacer(Modifier.height(10.dp))
-                Text("No friends yet", style = MaterialTheme.typography.titleMedium)
+                Text(tr("No friends yet"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Friends you follow show up here, with what they can see of your trains.",
+                    tr("Friends you follow show up here, with what they can see of your trains."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -239,17 +240,17 @@ private fun FriendsListPage(onFriend: (String) -> Unit, onSharing: () -> Unit) {
                 }
             }
         }
-        FriendGroupLabel("Your Passport")
+        FriendGroupLabel(tr("Your Passport"))
         FriendGroup {
             ListRow(
-                title = "Passport sharing",
+                title = tr("Passport sharing"),
                 icon = Icons.Rounded.Badge,
                 value = store.passportSharing.summary,
                 onClick = onSharing,
                 modifier = Modifier.background(scheme.surfaceContainer),
             )
         }
-        FriendFootnote("Friends see your trains once they add your code. You can hide your trains and Passport from anyone.")
+        FriendFootnote(tr("Friends see your trains once they add your code. You can hide your trains and Passport from anyone."))
     }
 }
 
@@ -273,8 +274,8 @@ private fun ManageFriendPage(friendID: String, onAlerts: (name: String) -> Unit,
             Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Rounded.PersonOff, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
                 Spacer(Modifier.height(10.dp))
-                Text("Friend removed", style = MaterialTheme.typography.titleMedium)
-                Text("This friend is no longer on your list.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                Text(tr("Friend removed"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("This friend is no longer on your list."), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
         }
         return
@@ -307,7 +308,7 @@ private fun ManageFriendPage(friendID: String, onAlerts: (name: String) -> Unit,
                 Icon(if (friend.shareCode == null) Icons.Rounded.Train else Icons.Rounded.Visibility, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    if (friend.shareCode == null) "Trains you added for them" else "Sharing their trains with you",
+                    if (friend.shareCode == null) tr("Trains you added for them") else tr("Sharing their trains with you"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
                 )
@@ -317,21 +318,21 @@ private fun ManageFriendPage(friendID: String, onAlerts: (name: String) -> Unit,
         friend.shareCode?.let { code ->
             val hidden = code in store.hiddenFriends
             val passportShared = store.passportSharing.isShared
-            FriendGroupLabel("Your trains")
+            FriendGroupLabel(tr("Your trains"))
             FriendGroup {
                 FriendChoiceCard(
                     icon = Icons.Rounded.VisibilityOff,
-                    title = "None",
-                    detail = "${friend.firstName} can't see your trains or Passport",
+                    title = tr("None"),
+                    detail = tr("%@ can't see your trains or Passport", friend.firstName),
                     selected = hidden,
                     enabled = !working,
                     onClick = { setHidden(true, code) },
                 )
                 FriendChoiceCard(
                     icon = Icons.Rounded.Visibility,
-                    title = if (passportShared) "Trains and Passport" else "Trains",
-                    detail = if (passportShared) "${friend.firstName} sees your trains and your Passport"
-                    else "${friend.firstName} sees your trains. Your Passport is set to Only me.",
+                    title = if (passportShared) tr("Trains and Passport") else tr("Trains"),
+                    detail = if (passportShared) tr("%@ sees your trains and your Passport", friend.firstName)
+                    else tr("%@ sees your trains. Your Passport is set to Only me.", friend.firstName),
                     selected = !hidden,
                     enabled = !working,
                     onClick = { setHidden(false, code) },
@@ -345,17 +346,17 @@ private fun ManageFriendPage(friendID: String, onAlerts: (name: String) -> Unit,
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TrainyColors.Late, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
             FriendFootnote(
                 when {
-                    hidden -> "Older versions of Trainy, and anyone who only follows without a code of their own, can still see your trains (never your Passport). To stop everyone, use Stop sharing and send a new code to the friends you want."
-                    store.sharesBothWays(code) -> "New trains you add show up for ${friend.firstName} too."
-                    else -> "${friend.firstName} hasn't added your code, so they can't see your trains yet."
+                    hidden -> tr("Older versions of Trainy, and anyone who only follows without a code of their own, can still see your trains (never your Passport). To stop everyone, use Stop sharing and send a new code to the friends you want.")
+                    store.sharesBothWays(code) -> tr("New trains you add show up for %@ too.", friend.firstName)
+                    else -> tr("%@ hasn't added your code, so they can't see your trains yet.", friend.firstName)
                 },
             )
         }
 
-        FriendGroupLabel("For ${friend.firstName}")
+        FriendGroupLabel(tr("For %@", friend.firstName))
         FriendGroup {
             ListRow(
-                title = "Alerts",
+                title = tr("Alerts"),
                 icon = Icons.Rounded.Notifications,
                 value = store.alertLevel(friend.id).title,
                 onClick = { onAlerts(friend.name) },
@@ -363,9 +364,9 @@ private fun ManageFriendPage(friendID: String, onAlerts: (name: String) -> Unit,
             )
             if (friend.shareCode != null) {
                 ListRow(
-                    title = "Passport",
+                    title = tr("Passport"),
                     icon = Icons.Rounded.Badge,
-                    value = "Open",
+                    value = tr("Open"),
                     onClick = onPassport,
                     modifier = Modifier.background(scheme.surfaceContainer),
                 )
@@ -379,18 +380,18 @@ private fun ManageFriendPage(friendID: String, onAlerts: (name: String) -> Unit,
         ) {
             Icon(Icons.Rounded.PersonRemove, null, modifier = Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text("Remove friend")
+            Text(tr("Remove friend"))
         }
     }
 
     if (confirmRemove) {
         AlertDialog(
             onDismissRequest = { confirmRemove = false },
-            title = { Text("Remove ${friend.firstName}?") },
+            title = { Text(tr("Remove %@?", friend.firstName)) },
             text = {
                 Text(
-                    if (friend.shareCode == null) "The trains you added for them are removed from this phone."
-                    else "You stop seeing their trains. They can still see yours until you hide them.",
+                    if (friend.shareCode == null) tr("The trains you added for them are removed from this phone.")
+                    else tr("You stop seeing their trains. They can still see yours until you hide them."),
                 )
             },
             confirmButton = {
@@ -401,9 +402,9 @@ private fun ManageFriendPage(friendID: String, onAlerts: (name: String) -> Unit,
                         store.removeFriend(id = friend.id)
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = TrainyColors.Cancelled),
-                ) { Text("Remove friend") }
+                ) { Text(tr("Remove friend")) }
             },
-            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(tr("Cancel")) } },
         )
     }
 }

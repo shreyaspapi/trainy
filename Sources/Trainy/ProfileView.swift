@@ -14,7 +14,7 @@ struct ProfileView: View {
 
     var body: some View {
         @Bindable var store = store
-        SheetScaffold(title: "Profile") {
+        SheetScaffold(title: String(localized: "Profile")) {
             HStack(spacing: 14) {
                 Avatar(initials: store.initials, color: Color(hex: 0xE2B340), size: 64)
                 VStack(alignment: .leading, spacing: 6) {
@@ -34,7 +34,7 @@ struct ProfileView: View {
 
             // The same Settings as Friends › ⋯, so every avatar reaches it.
             Button { showSettings = true } label: {
-                SettingsRowLabel(symbol: "gearshape", title: "Settings")
+                SettingsRowLabel(symbol: "gearshape", title: String(localized: "Settings"))
                     .padding(.horizontal, 14)
                     .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
@@ -51,7 +51,7 @@ struct ProfileView: View {
                     } label: {
                         HStack {
                             if store.isLoading { ProgressView() }
-                            Text(store.isLoading ? "Trying…" : "Try again").font(.headline)
+                            Text(store.isLoading ? String(localized: "Trying…") : String(localized: "Try again")).font(.headline)
                         }
                         .primaryLabel()
                     }
@@ -60,13 +60,13 @@ struct ProfileView: View {
                 }
             }
 
-            SectionLabel(text: "On this phone")
+            SectionLabel(text: String(localized: "On this phone"))
             Card(spacing: 12) {
-                row("Trains followed", "\(store.trips.count)")
+                row(String(localized: "Trains followed"), "\(store.trips.count)")
                 Divider()
-                row("Friends followed", "\(store.friends.count)")
+                row(String(localized: "Friends followed"), "\(store.friends.count)")
                 Divider()
-                row("Past trips", "\(store.pastTrips.count)")
+                row(String(localized: "Past trips"), "\(store.pastTrips.count)")
                 Divider()
                 Button(role: .destructive) { confirmReset = true } label: {
                     Text("Erase my trains, friends and history")
@@ -88,8 +88,8 @@ struct ProfileView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(store.isSignedIn
-                ? "Your followed trains, friends, alerts and past trips are removed from this phone and from your backup. This cannot be undone."
-                : "Your followed trains, friends, alerts and past trips are removed. This cannot be undone.")
+                ? String(localized: "Your followed trains, friends, alerts and past trips are removed from this phone and from your backup. This cannot be undone.")
+                : String(localized: "Your followed trains, friends, alerts and past trips are removed. This cannot be undone."))
         }
     }
 
@@ -110,11 +110,11 @@ struct ProfileView: View {
     private var statusInfo: (symbol: String, color: Color, title: String, detail: String) {
         switch store.status {
         case .notChecked, .checking:
-            return ("arrow.triangle.2.circlepath", Color.secondary, "Connecting…", "Getting the latest from Indian Railways.")
+            return ("arrow.triangle.2.circlepath", Color.secondary, String(localized: "Connecting…"), String(localized: "Getting the latest from Indian Railways."))
         case .online:
-            return ("checkmark.circle.fill", Color.green, "Live", "Running status, platforms and PNRs update automatically.")
+            return ("checkmark.circle.fill", Color.green, String(localized: "Live"), String(localized: "Running status, platforms and PNRs update automatically."))
         case .offline(let message):
-            return ("wifi.exclamationmark", Color.orange, "Offline", "\(message) Showing the last update meanwhile.")
+            return ("wifi.exclamationmark", Color.orange, String(localized: "Offline"), String(localized: "\(message) Showing the last update meanwhile."))
         }
     }
 

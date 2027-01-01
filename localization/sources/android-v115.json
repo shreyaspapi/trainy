@@ -1,0 +1,38 @@
+[
+  {
+    "key": "Support email",
+    "note": "Profile > Account: row and dialog title for the email Trainy replies to for support."
+  },
+  {
+    "key": "Add one so Trainy can reply when you ask for help.",
+    "note": "Profile > Account: shown under \"Support email\" when none is set."
+  },
+  {
+    "key": "Add",
+    "note": "Profile > Account: short action to add a support email."
+  },
+  {
+    "key": "Edit",
+    "note": "Profile > Account: short action to change the support email."
+  },
+  {
+    "key": "Used only to reply when you contact Trainy for support. Friends never see it, and Trainy sends no marketing email.",
+    "note": "Support email dialog: explains what the email is used for."
+  },
+  {
+    "key": "Save",
+    "note": "Support email dialog button."
+  },
+  {
+    "key": "Remove",
+    "note": "Support email dialog button: removes the saved email."
+  },
+  {
+    "key": "Cancel",
+    "note": "Support email dialog button."
+  },
+  {
+    "key": "That doesn't look like an email address.",
+    "note": "Error when the typed support email is not valid."
+  }
+]

@@ -15,7 +15,7 @@ struct WeatherLayerSheet: View {
     private var center: WeatherMapCenter { .shared }
 
     var body: some View {
-        SheetScaffold(title: "Weather on the Map", subtitle: "See rain along your route. It refreshes on its own and works on every map style.") {
+        SheetScaffold(title: String(localized: "Weather on the Map"), subtitle: String(localized: "See rain along your route. It refreshes on its own and works on every map style.")) {
             if let warning = RouteWeather.warning(center.spots, now: Date()), layer != .none {
                 Card {
                     Label("Storm on the way", systemImage: "cloud.bolt.rain.fill").font(.headline).foregroundStyle(Color.orange)
@@ -29,9 +29,9 @@ struct WeatherLayerSheet: View {
             }
 
             if let trip, layer != .none {
-                SettingsFootnote("Showing \(trip.number) \(trip.name), \(trip.fromCode) to \(trip.toCode). Open another train to see its route.")
+                SettingsFootnote(String(localized: "Showing \(trip.number) \(trip.name), \(trip.fromCode) to \(trip.toCode). Open another train to see its route."))
             } else if trip == nil {
-                SettingsFootnote("Add a train to My Trains to see the weather along its route.")
+                SettingsFootnote(String(localized: "Add a train to My Trains to see the weather along its route."))
             }
 
             if let legalURL {
@@ -113,7 +113,14 @@ struct WeatherSpotLabel: View {
         .padding(.vertical, 4)
         .background(spot.stormy ? Color.orange.opacity(0.9) : Color.black.opacity(0.55), in: Capsule())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(spot.name): \(JourneyWeather.degrees(spot.celsius))\(spot.stormy ? ", storm likely" : spot.level > 0 ? ", rain" : "")")
+        .accessibilityLabel(spokenLabel)
+    }
+
+    private var spokenLabel: String {
+        let degrees = JourneyWeather.degrees(spot.celsius)
+        if spot.stormy { return String(localized: "\(spot.name): \(degrees), storm likely") }
+        if spot.level > 0 { return String(localized: "\(spot.name): \(degrees), rain") }
+        return "\(spot.name): \(degrees)"
     }
 
     static func fill(_ spot: WeatherSpot) -> Color {

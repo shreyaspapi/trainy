@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.trainy.core.Seat
 import app.trainy.core.Trip
+import app.trainy.core.tr
 import app.trainy.ui.components.BayView
 import app.trainy.ui.components.CoachStrip
 import app.trainy.ui.components.FitText
@@ -49,7 +50,7 @@ fun BoardingSheet(trip: Trip, onDismiss: () -> Unit) {
 
     TrainySheet(onDismiss = onDismiss, sheetMaxWidth = if (wide) 1040.dp else BottomSheetDefaults.SheetMaxWidth) { close ->
         SheetHeader(
-            title = if (arriving) "Arriving" else "Boarding",
+            title = if (arriving) tr("Arriving") else tr("Boarding"),
             onClose = close,
             subtitle = "${trip.number} ${trip.name} · $station",
         )
@@ -57,7 +58,7 @@ fun BoardingSheet(trip: Trip, onDismiss: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 BoardingContent(trip, Modifier.weight(1f))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Overline("$station · ${if (arriving) "Arrivals" else "Departures"}", Modifier.padding(top = 4.dp))
+                    Overline(if (arriving) tr("%@ · Arrivals", station) else tr("%@ · Departures", station), Modifier.padding(top = 4.dp))
                     StationBoardContent(stationCode, initialMode = if (arriving) 1 else 0, showsModes = false)
                 }
             }
@@ -81,12 +82,12 @@ private fun BoardingContent(trip: Trip, modifier: Modifier = Modifier) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     FitText(trip.headline, MaterialTheme.typography.titleLarge, minScale = 0.8f)
                     Text(
-                        "${if (arriving) trip.arr else trip.dep} · ${if (arriving) trip.statusValue else "Scheduled"}",
+                        "${if (arriving) trip.arr else trip.dep} · ${if (arriving) trip.statusValue else tr("Scheduled")}",
                         style = MaterialTheme.typography.bodyLarge,
                         color = if (arriving) statusColor(trip.statusKind) else muted,
                     )
                     FitText(
-                        if (platform == "–") "Platform not announced yet" else "$station · Platform $platform",
+                        if (platform == "–") tr("Platform not announced yet") else tr("%@ · Platform %@", station, platform),
                         MaterialTheme.typography.bodyMedium,
                         color = muted,
                         minScale = 0.8f,
@@ -98,17 +99,17 @@ private fun BoardingContent(trip: Trip, modifier: Modifier = Modifier) {
         TrainyCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Where to stand", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(tr("Where to stand"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     trip.coachPosition?.let { position ->
                         Text(
-                            "Coach $position of ${trip.coaches.size} from engine",
+                            tr("Coach %lld of %lld from engine", position, trip.coaches.size),
                             style = MaterialTheme.typography.bodyMedium,
                             color = muted,
                         )
                     }
                 }
                 if (trip.formation.isEmpty()) {
-                    Text("The coach order for this train is not available yet.", style = MaterialTheme.typography.bodySmall, color = muted)
+                    Text(tr("The coach order for this train is not available yet."), style = MaterialTheme.typography.bodySmall, color = muted)
                 } else {
                     CoachStrip(trip.formation, highlight = trip.seat?.coach)
                 }
@@ -118,9 +119,9 @@ private fun BoardingContent(trip: Trip, modifier: Modifier = Modifier) {
         val seat = trip.seat
         if (seat != null) SeatCards(seat) else {
             TrainyCard {
-                Text("Seat not assigned yet", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Seat not assigned yet"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Your coach and berth appear here once the ticket is confirmed or the chart is prepared.",
+                    tr("Your coach and berth appear here once the ticket is confirmed or the chart is prepared."),
                     style = MaterialTheme.typography.bodySmall,
                     color = muted,
                 )
@@ -128,7 +129,7 @@ private fun BoardingContent(trip: Trip, modifier: Modifier = Modifier) {
         }
 
         Text(
-            "Platforms can change. Trainy adds an alert when yours does.",
+            tr("Platforms can change. Trainy adds an alert when yours does."),
             style = MaterialTheme.typography.bodyMedium,
             color = muted,
         )
@@ -140,14 +141,14 @@ private fun BoardingContent(trip: Trip, modifier: Modifier = Modifier) {
 private fun SeatCards(seat: Seat) {
     val seated = isSeatingClass(seat.classCode)
     val accent = MaterialTheme.colorScheme.primary
-    TileRow("Coach" to seat.coach, (if (seated) "Seat" else "Berth") to "${seat.berth}", "Class" to seat.className)
+    TileRow(tr("Coach") to seat.coach, (if (seated) tr("Seat") else tr("Berth")) to "${seat.berth}", tr("Class") to seat.className)
     if (!seated) {
         TrainyCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Your bay", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(tr("Your bay"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     Text(
-                        if (seat.berthType.isEmpty()) "Berth ${seat.berth}" else "Berth ${seat.berth} · ${seat.berthType}",
+                        if (seat.berthType.isEmpty()) tr("Berth %lld", seat.berth) else tr("Berth %lld · %@", seat.berth, seat.berthType),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = accent,
                     )
@@ -158,9 +159,9 @@ private fun SeatCards(seat: Seat) {
     } else if (seat.berthType.isNotEmpty()) {
         // Chair cars have seats in rows, not bays: nothing to draw.
         TrainyCard {
-            Text("Your seat", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Your seat"), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Seat ${seat.berth} · ${seat.berthType}",
+                tr("Seat %lld · %@", seat.berth, seat.berthType),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = accent,
             )

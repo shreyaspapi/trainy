@@ -31,7 +31,7 @@ struct FriendsView: View {
                 HStack(spacing: 10) {
                     Text("Friends").font(.largeTitle.bold())
                     Spacer()
-                    GlassIconButton(systemImage: "square.and.arrow.up", label: "Share my trains") { showShare = true }
+                    GlassIconButton(systemImage: "square.and.arrow.up", label: String(localized: "Share my trains")) { showShare = true }
                     moreMenu
                 }
                 .padding(.bottom, 4)
@@ -43,17 +43,17 @@ struct FriendsView: View {
                 if friends.isEmpty {
                     EmptyState(
                         systemImage: "person.2.fill",
-                        title: "No one is travelling yet",
-                        message: "Tap Add Friend and enter the code a friend sent you, or share your own trains with the button at the top.",
-                        actionTitle: "Add Friend"
+                        title: String(localized: "No one is travelling yet"),
+                        message: String(localized: "Tap Add Friend and enter the code a friend sent you, or share your own trains with the button at the top."),
+                        actionTitle: String(localized: "Add Friend")
                     ) { showAdd = true }
                 } else if let focused, focused.route.isEmpty {
                     idleCard(focused)
                 } else {
                     if !friends.contains(where: \.travelling) { nobodyTravelling }
-                    section("Travelling now", friends.filter(\.travelling))
+                    section(String(localized: "Travelling now"), friends.filter(\.travelling))
                     // Friends with nothing coming up stay in the chips above.
-                    section("Upcoming", friends.filter { !$0.travelling && !$0.route.isEmpty })
+                    section(String(localized: "Upcoming"), friends.filter { !$0.travelling && !$0.route.isEmpty })
                 }
             }
         }
@@ -289,8 +289,8 @@ struct FriendRow: View {
                 }
                 if friend.moreTrips > 0 || friend.addedByMe {
                     Text([
-                        friend.moreTrips > 0 ? (friend.moreTrips == 1 ? "1 more train coming up" : "\(friend.moreTrips) more trains coming up") : nil,
-                        friend.addedByMe ? "Added by you" : nil,
+                        friend.moreTrips > 0 ? (friend.moreTrips == 1 ? String(localized: "1 more train coming up") : String(localized: "\(friend.moreTrips) more trains coming up")) : nil,
+                        friend.addedByMe ? String(localized: "Added by you") : nil,
                     ].compactMap { $0 }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(Color.secondary)
@@ -300,7 +300,7 @@ struct FriendRow: View {
         .padding(.vertical, 12)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityHint(selected ? "Shows all friends on the map" : "Shows this friend's train on the map")
+        .accessibilityHint(selected ? String(localized: "Shows all friends on the map") : String(localized: "Shows this friend's train on the map"))
     }
 }
 
@@ -318,7 +318,7 @@ struct AddFriendView: View {
     private var cleaned: String { code.trimmingCharacters(in: .whitespaces).uppercased() }
 
     var body: some View {
-        SheetScaffold(title: "Add Friend") {
+        SheetScaffold(title: String(localized: "Add Friend")) {
             if store.isSignedIn { addCards } else { signInCard }
         }
         .sheet(isPresented: $showFriendTrain) { AddTrainView(forFriend: true) }
@@ -367,7 +367,7 @@ struct AddFriendView: View {
                 } label: {
                     HStack {
                         if working { ProgressView() }
-                        Text(working ? "Finding friend…" : "Follow friend").font(.headline)
+                        Text(working ? String(localized: "Finding friend…") : String(localized: "Follow friend")).font(.headline)
                     }
                     .primaryLabel()
                 }
@@ -431,12 +431,12 @@ struct ShareChooserView: View {
         VStack(spacing: 16) {
             HStack {
                 if showingCode {
-                    GlassIconButton(systemImage: "chevron.left", label: "Back") {
+                    GlassIconButton(systemImage: "chevron.left", label: String(localized: "Back")) {
                         withAnimation(.snappy) { showingCode = false }
                     }
                 }
                 Spacer()
-                GlassIconButton(systemImage: "xmark", label: "Close") { dismiss() }
+                GlassIconButton(systemImage: "xmark", label: String(localized: "Close")) { dismiss() }
             }
             if showingCode {
                 ScrollView { MyCodeCard() }
@@ -467,7 +467,7 @@ struct ShareChooserView: View {
             Button {
                 withAnimation(.snappy) { showingCode = true }
             } label: {
-                Label(store.myShare == nil ? "Get My Code" : "Show My Code", systemImage: "qrcode")
+                Label(store.myShare == nil ? String(localized: "Get My Code") : String(localized: "Show My Code"), systemImage: "qrcode")
                     .primaryLabel()
             }
             .buttonStyle(.glassProminent)
@@ -522,7 +522,7 @@ struct MyCodeCard: View {
                     .background(Color.cardFill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .textSelection(.enabled)
                     .accessibilityLabel("Your share code \(code.map(String.init).joined(separator: " "))")
-                ShareLink(item: "Follow my trains on Trainy: open Friends, tap Add Friend and enter \(code).") {
+                ShareLink(item: String(localized: "Follow my trains on Trainy: open Friends, tap Add Friend and enter \(code).")) {
                     Label("Send to a Friend", systemImage: "paperplane.fill")
                         .primaryLabel()
                 }
@@ -549,7 +549,7 @@ struct MyCodeCard: View {
                 } label: {
                     HStack {
                         if working { ProgressView() }
-                        Text(working ? "Creating code…" : "Create My Code").font(.headline)
+                        Text(working ? String(localized: "Creating code…") : String(localized: "Create My Code")).font(.headline)
                     }
                     .primaryLabel()
                 }
@@ -558,13 +558,15 @@ struct MyCodeCard: View {
             }
 
             if !store.canShare {
-                InlineMessage(text: "Sharing needs an internet connection. Try again once you're back online.")
+                InlineMessage(text: String(localized: "Sharing needs an internet connection. Try again once you're back online."))
             }
             if let message {
                 Text(message).font(.footnote).foregroundStyle(Color.orange)
             }
 
-            SectionLabel(text: shared.isEmpty ? "No trains to show yet" : "Friends see \(shared.count == 1 ? "1 train" : "\(shared.count) trains")")
+            SectionLabel(text: shared.isEmpty
+                ? String(localized: "No trains to show yet")
+                : (shared.count == 1 ? String(localized: "Friends see 1 train") : String(localized: "Friends see \(shared.count) trains")))
                 .padding(.top, 6)
             if shared.isEmpty {
                 Text("Add a train to My Trains and it shows up for your friends.")

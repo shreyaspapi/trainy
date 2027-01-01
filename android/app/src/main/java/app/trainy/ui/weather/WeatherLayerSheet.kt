@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.trainy.core.RouteWeather
 import app.trainy.core.Trip
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.IndiaOutline
 import app.trainy.ui.components.SheetHeader
@@ -71,8 +72,8 @@ fun WeatherLayerSheet(trip: Trip?, onDismiss: () -> Unit) {
 
     TrainySheet(onDismiss = onDismiss) { close ->
         SheetHeader(
-            title = "Weather on the map",
-            subtitle = "See rain along your route. It refreshes on its own and works on every map style.",
+            title = tr("Weather on the map"),
+            subtitle = tr("See rain along your route. It refreshes on its own and works on every map style."),
             onClose = close,
         )
 
@@ -83,7 +84,7 @@ fun WeatherLayerSheet(trip: Trip?, onDismiss: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Thunderstorm, null, tint = TrainyColors.Late)
                         Spacer(Modifier.width(8.dp))
-                        Text("Storm on the way", style = MaterialTheme.typography.titleMedium, color = TrainyColors.Late)
+                        Text(tr("Storm on the way"), style = MaterialTheme.typography.titleMedium, color = TrainyColors.Late)
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(warning, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -102,8 +103,8 @@ fun WeatherLayerSheet(trip: Trip?, onDismiss: () -> Unit) {
 
             val footnote = when {
                 trip != null && layer != WeatherLayer.none ->
-                    "Showing ${trip.number} ${trip.name}, ${trip.fromCode} to ${trip.toCode}. Open another train to see its route."
-                trip == null -> "Add a train to My Trains to see the weather along its route."
+                    tr("Showing %@ %@, %@ to %@. Open another train to see its route.", trip.number, trip.name, trip.fromCode, trip.toCode)
+                trip == null -> tr("Add a train to My Trains to see the weather along its route.")
                 else -> null
             }
             if (footnote != null) {
@@ -119,9 +120,9 @@ fun WeatherLayerSheet(trip: Trip?, onDismiss: () -> Unit) {
 /** Android titles are in sentence case (M3); the Swift ones are title case. */
 private val WeatherLayer.label: String
     get() = when (this) {
-        WeatherLayer.now -> "Rain now"
-        WeatherLayer.forecast -> "When you pass"
-        WeatherLayer.none -> "None"
+        WeatherLayer.now -> tr("Rain now")
+        WeatherLayer.forecast -> tr("When you pass")
+        WeatherLayer.none -> tr("None")
     }
 
 @Composable

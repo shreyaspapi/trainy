@@ -70,30 +70,30 @@ public enum JourneyWeather {
 
     /// "60% rain", or nil when rain is unlikely enough not to mention.
     public static func rain(_ chance: Double) -> String? {
-        chance >= 0.2 ? "\(percent(chance)) rain" : nil
+        chance >= 0.2 ? tr("%lld%% rain", percent(chance)) : nil
     }
 
     /// One line for Good to Know when the weather calls for something, else nil.
     /// Rain matters most, then heat, then a big drop in temperature, then cold.
     public static func advice(departure: EndWeather?, arrival: EndWeather?) -> WeatherAdvice? {
         if let a = arrival, a.hour.precipitationChance >= rainLikely {
-            return WeatherAdvice(kind: .rain, title: "Rain likely in \(a.city)", detail: "\(percent(a.hour.precipitationChance)) chance around \(IST.time(a.time)), when you arrive. Keep an umbrella handy.")
+            return WeatherAdvice(kind: .rain, title: tr("Rain likely in %@", a.city), detail: tr("%lld%% chance around %@, when you arrive. Keep an umbrella handy.", percent(a.hour.precipitationChance), IST.time(a.time)))
         }
         if let d = departure, d.hour.precipitationChance >= rainLikely {
-            return WeatherAdvice(kind: .rain, title: "Rain likely in \(d.city)", detail: "\(percent(d.hour.precipitationChance)) chance around \(IST.time(d.time)), when you leave. Give yourself extra time to reach the station.")
+            return WeatherAdvice(kind: .rain, title: tr("Rain likely in %@", d.city), detail: tr("%lld%% chance around %@, when you leave. Give yourself extra time to reach the station.", percent(d.hour.precipitationChance), IST.time(d.time)))
         }
         if let a = arrival, a.hour.celsius >= 40 {
-            return WeatherAdvice(kind: .heat, title: "Very hot in \(a.city)", detail: "\(degrees(a.hour.celsius)) when you arrive. Carry water.")
+            return WeatherAdvice(kind: .heat, title: tr("Very hot in %@", a.city), detail: tr("%@ when you arrive. Carry water.", degrees(a.hour.celsius)))
         }
         if let d = departure, let a = arrival, d.hour.celsius - a.hour.celsius >= 10 {
             let drop = Int((d.hour.celsius - a.hour.celsius).rounded())
-            return WeatherAdvice(kind: .cold, title: "Colder in \(a.city)", detail: "\(degrees(a.hour.celsius)) when you arrive, \(drop)° colder than \(d.city). Keep a warm layer handy.")
+            return WeatherAdvice(kind: .cold, title: tr("Colder in %@", a.city), detail: tr("%@ when you arrive, %lld° colder than %@. Keep a warm layer handy.", degrees(a.hour.celsius), drop, d.city))
         }
         if let a = arrival, a.hour.celsius <= 8 {
-            return WeatherAdvice(kind: .cold, title: "Cold in \(a.city)", detail: "\(degrees(a.hour.celsius)) when you arrive. Keep a warm layer handy.")
+            return WeatherAdvice(kind: .cold, title: tr("Cold in %@", a.city), detail: tr("%@ when you arrive. Keep a warm layer handy.", degrees(a.hour.celsius)))
         }
         return nil
     }
 
-    private static func percent(_ chance: Double) -> String { "\(Int((chance * 100).rounded()))%" }
+    private static func percent(_ chance: Double) -> Int { Int((chance * 100).rounded()) }
 }

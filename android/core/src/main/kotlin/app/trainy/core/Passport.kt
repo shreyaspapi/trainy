@@ -54,22 +54,23 @@ object Passport {
         val top = topCount(counts)
 
         val around = distance.toDouble() / earthCircumferenceKm
-        val aroundText = if (around >= 0.995) "${fixed(around, 1)}× around the Earth" else "${fixed(around, 2)}× around the Earth"
+        // The figure goes in already rounded (as Swift's printf does), so `tr` leaves it as it is.
+        val aroundText = if (around >= 0.995) tr("%.1f× around the Earth", fixed(around, 1)) else tr("%.2f× around the Earth", fixed(around, 2))
 
         return PassportStats(
-            title = if (year != null) "$year TRAINY PASSPORT" else "ALL-TIME TRAINY PASSPORT",
+            title = if (year != null) tr("%lld TRAINY PASSPORT", year) else tr("ALL-TIME TRAINY PASSPORT"),
             trips = "${trips.size}",
-            tripsNote = if (trips.isEmpty()) "No trips yet" else "Longest ${Format.km(longest)}",
+            tripsNote = if (trips.isEmpty()) tr("No trips yet") else tr("Longest %@", Format.km(longest)),
             distance = Format.km(distance),
-            distanceNote = if (trips.isEmpty()) "Add a train to start" else aroundText,
+            distanceNote = if (trips.isEmpty()) tr("Add a train to start") else aroundText,
             time = Format.span(minutes = minutes),
             stations = "${stationCodes.size}",
             states = "${states.size}",
-            delayHours = if (delayMinutes >= 60) "${delayMinutes / 60}" else "${delayMinutes}m",
-            delayNote = if (delayed.isEmpty()) "No delayed trains so far"
-            else "Delayed trains averaged ${Format.span(minutes = delayMinutes / delayed.size)} late",
+            delayHours = if (delayMinutes >= 60) "${delayMinutes / 60}" else tr("%lldm", delayMinutes),
+            delayNote = if (delayed.isEmpty()) tr("No delayed trains so far")
+            else tr("Delayed trains averaged %@ late", Format.span(minutes = delayMinutes / delayed.size)),
             topTrain = top?.key ?: "–",
-            topTrainTrips = top?.let { if (it.value == 1) "1 trip" else "${it.value} trips" } ?: "No trips yet",
+            topTrainTrips = top?.let { if (it.value == 1) tr("1 trip") else tr("%lld trips", it.value) } ?: tr("No trips yet"),
         )
     }
 
@@ -78,7 +79,7 @@ object Passport {
         counts.entries.sortedWith { a, b -> if (a.value != b.value) b.value.compareTo(a.value) else a.key.compareTo(b.key) }.firstOrNull()
 
     /** True when the delay figure is in whole hours (the card says "hours lost"), false for minutes. */
-    fun delayIsInHours(stats: PassportStats): Boolean = !stats.delayHours.endsWith("m")
+    fun delayIsInHours(stats: PassportStats): Boolean = stats.delayHours.isNotEmpty() && stats.delayHours.all { it.isDigit() }
 
     /** The trips that actually ran. */
     fun travelled(trips: List<PastTrip>): List<PastTrip> = trips.filter { it.cancelled != true }

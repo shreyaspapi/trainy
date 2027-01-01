@@ -78,6 +78,7 @@ import app.trainy.ui.components.ValueLine
 import app.trainy.ui.components.rememberNotificationAccess
 import app.trainy.ui.search.AddTrainSheet
 import app.trainy.ui.theme.TrainyColors
+import app.trainy.core.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -110,10 +111,10 @@ fun CalendarSyncPage() {
         onPauseOrDispose { }
     }
 
-    SettingsPage(intro = "Adds each upcoming train in My Trains to your calendar, with the PNR and coach when Trainy knows them.") {
+    SettingsPage(intro = tr("Adds each upcoming train in My Trains to your calendar, with the PNR and coach when Trainy knows them.")) {
         SettingsGroup {
             SwitchRow(
-                title = "Add my trains to Calendar",
+                title = tr("Add my trains to Calendar"),
                 checked = sync.isOn,
                 onCheckedChange = { on ->
                     when {
@@ -123,7 +124,7 @@ fun CalendarSyncPage() {
                     }
                 },
             )
-            if (sync.isOn) SettingsRow("Trains added", value = "${sync.addedCount}")
+            if (sync.isOn) SettingsRow(tr("Trains added"), value = "${sync.addedCount}")
         }
 
         sync.problem?.let { problem ->
@@ -136,14 +137,14 @@ fun CalendarSyncPage() {
 
         if ((refused && !sync.canWrite) || (sync.isOn && !sync.canWrite)) {
             SettingsNotice(
-                title = "Calendar access is off",
-                message = "Allow Trainy to use your calendar in Settings › Apps › Trainy › Permissions.",
+                title = tr("Calendar access is off"),
+                message = tr("Allow Trainy to use your calendar in Settings › Apps › Trainy › Permissions."),
                 onClick = context::openAppSettings,
             )
         }
 
-        SettingsFootnote("Times are the timetable times when a train is added. Trainy can't move an event later if the train runs late, so check Trainy on the day.")
-        SettingsFootnote("Trainy only adds events; it never reads what's in your calendar. Events already added stay if you turn this off; delete them in your calendar.")
+        SettingsFootnote(tr("Times are the timetable times when a train is added. Trainy can't move an event later if the train runs late, so check Trainy on the day."))
+        SettingsFootnote(tr("Trainy only adds events; it never reads what's in your calendar. Events already added stay if you turn this off; delete them in your calendar."))
     }
 }
 
@@ -175,7 +176,7 @@ fun TicketImportPage() {
         scope.launch { results[pnr] = lookUp(store, pnr) }
     }
 
-    SettingsPage(intro = "Paste the SMS or e-ticket email from IRCTC. Trainy finds the PNRs in it and adds each train.") {
+    SettingsPage(intro = tr("Paste the SMS or e-ticket email from IRCTC. Trainy finds the PNRs in it and adds each train.")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             FilledTonalButton(onClick = {
                 scope.launch {
@@ -187,16 +188,16 @@ fun TicketImportPage() {
             }) {
                 Icon(Icons.Rounded.ContentPaste, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Paste")
+                Text(tr("Paste"))
             }
             Spacer(Modifier.weight(1f))
-            if (text.isNotEmpty()) TextButton(onClick = { text = ""; results.clear() }) { Text("Clear") }
+            if (text.isNotEmpty()) TextButton(onClick = { text = ""; results.clear() }) { Text(tr("Clear")) }
         }
 
         TrainyTextField(
             value = text,
             onValueChange = { text = it },
-            placeholder = "Or paste or type the ticket here",
+            placeholder = tr("Or paste or type the ticket here"),
             singleLine = false,
             minLines = 4,
             maxLines = 10,
@@ -204,21 +205,21 @@ fun TicketImportPage() {
             modifier = Modifier.fillMaxWidth(),
         )
 
-        if (text.isNotBlank() && pnrs.isEmpty()) SettingsFootnote("No 10-digit PNR found in this text.")
+        if (text.isNotBlank() && pnrs.isEmpty()) SettingsFootnote(tr("No 10-digit PNR found in this text."))
 
         if (pnrs.isNotEmpty()) {
-            SettingsGroup(title = if (pnrs.size == 1) "PNR found" else "${pnrs.size} PNRs found") {
+            SettingsGroup(title = if (pnrs.size == 1) tr("PNR found") else tr("%lld PNRs found", pnrs.size)) {
                 for (pnr in pnrs) TicketRow(pnr, results[pnr]) { focus.clearFocus(); add(pnr) }
             }
             if (waiting.size > 1) {
                 PrimaryButton(
                     onClick = { focus.clearFocus(); waiting.forEach(::add) },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Add all ${waiting.size}") }
+                ) { Text(tr("Add all %lld", waiting.size)) }
             }
         }
 
-        SettingsFootnote("Journeys that are already over go to your Passport. Trainy reads only what you paste here.")
+        SettingsFootnote(tr("Journeys that are already over go to your Passport. Trainy reads only what you paste here."))
     }
 }
 
@@ -227,12 +228,12 @@ private suspend fun lookUp(store: AppStore, pnr: String): TicketOutcome = try {
     val pending = store.find(pnr)
     val title = "${pending.trip.number} ${pending.trip.name}"
     when {
-        store.isFollowing(pending) -> TicketOutcome.Done(title, "Already in My Trains")
-        store.pastTrips.any { it.id == pending.trip.id } -> TicketOutcome.Done(title, "Already in your Passport")
+        store.isFollowing(pending) -> TicketOutcome.Done(title, tr("Already in My Trains"))
+        store.pastTrips.any { it.id == pending.trip.id } -> TicketOutcome.Done(title, tr("Already in your Passport"))
         else -> {
             val passport = store.goesToPassport(pending)
             store.add(pending)
-            TicketOutcome.Done(title, if (passport) "Added to your Passport" else "Added to My Trains")
+            TicketOutcome.Done(title, if (passport) tr("Added to your Passport") else tr("Added to My Trains"))
         }
     }
 } catch (e: CancellationException) {
@@ -248,19 +249,19 @@ private fun TicketRow(pnr: String, outcome: TicketOutcome?, onAdd: () -> Unit) {
         detail = when (outcome) {
             is TicketOutcome.Done -> "${outcome.title} · ${outcome.note}"
             is TicketOutcome.Failed -> outcome.message
-            TicketOutcome.Working -> "Looking it up…"
+            TicketOutcome.Working -> tr("Looking it up…")
             null -> null
         },
         trailing = {
             when (outcome) {
                 TicketOutcome.Working -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.5.dp)
-                is TicketOutcome.Done -> Icon(Icons.Rounded.CheckCircle, "Added", tint = TrainyColors.OnTime)
+                is TicketOutcome.Done -> Icon(Icons.Rounded.CheckCircle, tr("Added"), tint = TrainyColors.OnTime)
                 is TicketOutcome.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Error, null, tint = TrainyColors.Late, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    FilledTonalButton(onClick = onAdd) { Text("Add") }
+                    FilledTonalButton(onClick = onAdd) { Text(tr("Add")) }
                 }
-                null -> FilledTonalButton(onClick = onAdd) { Text("Add") }
+                null -> FilledTonalButton(onClick = onAdd) { Text(tr("Add")) }
             }
         },
     )
@@ -283,17 +284,17 @@ fun LiveUpdatesPage() {
         enabled = live.isEnabled
         onPauseOrDispose { }
     }
-    SettingsPage(intro = "Your train in the status bar and on the lock screen: the next stop, your platform and how late it runs, without opening Trainy.") {
+    SettingsPage(intro = tr("Your train in the status bar and on the lock screen: the next stop, your platform and how late it runs, without opening Trainy.")) {
         if (!enabled) {
             SettingsNotice(
-                title = "Live updates are off for Trainy",
-                message = "Turn on notifications for Trainy, and its Live updates channel, in Settings.",
+                title = tr("Live updates are off for Trainy"),
+                message = tr("Turn on notifications for Trainy, and its Live updates channel, in Settings."),
                 onClick = notifications::openSettings,
             )
         }
         SettingsGroup {
             SwitchRow(
-                title = "Go live by itself a few hours before my train leaves",
+                title = tr("Go live by itself a few hours before my train leaves"),
                 checked = live.autoStart,
                 onCheckedChange = {
                     live.autoStart = it
@@ -302,7 +303,7 @@ fun LiveUpdatesPage() {
                 },
             )
         }
-        SettingsFootnote("Trainy starts the live update about 3 hours before departure, and its server keeps it current while the app is closed. You can also start one from a train's page.")
+        SettingsFootnote(tr("Trainy starts the live update about 3 hours before departure, and its server keeps it current while the app is closed. You can also start one from a train's page."))
     }
 }
 
@@ -311,16 +312,16 @@ fun LiveUpdatesPage() {
 /** How to add Trainy's Home screen widgets on Android. (iOS draws widget previews here.) */
 @Composable
 fun HomeScreenWidgetsPage() {
-    SettingsPage(intro = "Your train on its way, or the next one you take, at a glance.") {
+    SettingsPage(intro = tr("Your train on its way, or the next one you take, at a glance.")) {
         NumberedSteps(
             listOf(
-                "Touch and hold an empty part of your Home screen.",
-                "Tap Widgets.",
-                "Find Trainy and choose Next train, or My Trains for the large one.",
-                "Touch and hold the widget, then drag it where you want it.",
+                tr("Touch and hold an empty part of your Home screen."),
+                tr("Tap Widgets."),
+                tr("Find Trainy and choose Next train, or My Trains for the large one."),
+                tr("Touch and hold the widget, then drag it where you want it."),
             ),
         )
-        SettingsFootnote("Next train shows the train in My Trains that is on its way now, or else the next one to leave. My Trains adds the ones after it. Both move on by themselves when your train leaves and arrives.")
+        SettingsFootnote(tr("Next train shows the train in My Trains that is on its way now, or else the next one to leave. My Trains adds the ones after it. Both move on by themselves when your train leaves and arrives."))
     }
 }
 
@@ -353,22 +354,22 @@ fun UnitsPage() {
     // 17:00 IST, to show what each choice looks like.
     val sample = remember { (IST.date("2026-12-09") ?: Instant.now()).plusSeconds(17 * 3600) }
 
-    SettingsPage(intro = "How Trainy shows times and distances. Times are always Indian Standard Time, the time at the station.") {
-        SettingsGroup(title = "Time") {
+    SettingsPage(intro = tr("How Trainy shows times and distances. Times are always Indian Standard Time, the time at the station.")) {
+        SettingsGroup(title = tr("Time")) {
             for (clock in listOf(ClockStyle.twentyFour, ClockStyle.twelve)) {
                 Choice(clock.title, IST.time(sample, clock), selected = units.clock == clock) {
                     settings.update(units.copy(clock = clock), store)
                 }
             }
         }
-        SettingsGroup(title = "Distance") {
+        SettingsGroup(title = tr("Distance")) {
             for (unit in listOf(DistanceUnit.km, DistanceUnit.miles)) {
                 Choice(unit.title, Format.distance(km = 1386, unit = unit), selected = units.distance == unit) {
                     settings.update(units.copy(distance = unit), store)
                 }
             }
         }
-        SettingsFootnote("Used across Trainy, the Home screen widgets and live updates.")
+        SettingsFootnote(tr("Used across Trainy, the Home screen widgets and live updates."))
     }
 }
 
@@ -381,7 +382,7 @@ private fun Choice(title: String, example: String, selected: Boolean, onClick: (
         trailing = {
             Icon(
                 Icons.Rounded.Check,
-                if (selected) "Selected" else null,
+                if (selected) tr("Selected") else null,
                 tint = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
                 modifier = Modifier.size(24.dp),
             )
@@ -396,22 +397,22 @@ private fun Choice(title: String, example: String, selected: Boolean, onClick: (
 fun ImportPastTripsPage() {
     // null: closed; true: by PNR; false: by train number.
     var adding by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    SettingsPage(intro = "Add journeys you took before you had Trainy. They go straight to your Passport, with the distance and the line on the map.") {
+    SettingsPage(intro = tr("Add journeys you took before you had Trainy. They go straight to your Passport, with the distance and the line on the map.")) {
         SettingsGroup {
             SettingsRow(
-                title = "Add by PNR",
+                title = tr("Add by PNR"),
                 icon = Icons.Rounded.ConfirmationNumber,
-                detail = "Brings the class and berth along, while the railway can still look the booking up.",
+                detail = tr("Brings the class and berth along, while the railway can still look the booking up."),
                 onClick = { adding = true },
             )
             SettingsRow(
-                title = "Add by train number and date",
+                title = tr("Add by train number and date"),
                 icon = Icons.Rounded.Tag,
-                detail = "For any journey. Pick the day the train left its first station.",
+                detail = tr("For any journey. Pick the day the train left its first station."),
                 onClick = { adding = false },
             )
         }
-        SettingsFootnote("When a journey is already over, the button says Add to Passport instead of Add to My Trains.")
+        SettingsFootnote(tr("When a journey is already over, the button says Add to Passport instead of Add to My Trains."))
     }
     adding?.let { byPNR -> AddTrainSheet(onDismiss = { adding = null }, startWithPNR = byPNR) }
 }
@@ -433,36 +434,36 @@ fun AccountDataPage() {
         exportMessage = try {
             val stream = context.contentResolver.openOutputStream(uri) ?: error("no stream")
             DataExport.write(store, stream)
-            "Your data was saved." to true
+            tr("Your data was saved.") to true
         } catch (_: Exception) {
-            "Your data couldn't be prepared for export." to false
+            tr("Your data couldn't be prepared for export.") to false
         }
     }
 
-    SettingsPage(intro = "What Trainy keeps for you on this phone and, when you sign in, in your backup.") {
+    SettingsPage(intro = tr("What Trainy keeps for you on this phone and, when you sign in, in your backup.")) {
         TrainyCard(shape = cardShape) {
-            ValueLine("Trains followed", "${store.trips.size}")
+            ValueLine(tr("Trains followed"), "${store.trips.size}")
             HorizontalDivider(Modifier.padding(vertical = 6.dp))
-            ValueLine("Friends", "${store.friends.size}")
+            ValueLine(tr("Friends"), "${store.friends.size}")
             HorizontalDivider(Modifier.padding(vertical = 6.dp))
-            ValueLine("Past trips", "${store.pastTrips.size}")
+            ValueLine(tr("Past trips"), "${store.pastTrips.size}")
         }
 
-        SettingsSectionLabel("Account")
+        SettingsSectionLabel(tr("Account"))
         AccountCard()
 
-        SettingsGroup(title = "Your data") {
+        SettingsGroup(title = tr("Your data")) {
             SettingsRow(
-                title = "Export my data",
+                title = tr("Export my data"),
                 icon = Icons.Rounded.FileDownload,
                 iconTint = MaterialTheme.colorScheme.primary,
                 titleColor = MaterialTheme.colorScheme.primary,
-                detail = "A JSON file with your trains, past trips, friends' names and settings. It never includes your sign-in or sharing keys.",
+                detail = tr("A JSON file with your trains, past trips, friends' names and settings. It never includes your sign-in or sharing keys."),
                 accessory = RowAccessory.none,
                 onClick = { save.launch(DataExport.fileName) },
             )
             SettingsRow(
-                title = "Erase my trains, friends and history",
+                title = tr("Erase my trains, friends and history"),
                 titleColor = MaterialTheme.colorScheme.error,
                 onClick = { confirmReset = true },
                 accessory = RowAccessory.none,

@@ -3,6 +3,9 @@ package app.trainy.services
 import app.trainy.core.PushTripRef
 import app.trainy.core.TrainLiveState
 import app.trainy.core.TrainyJson
+import app.trainy.core.tr
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 
 // What the Trainy server sends Android as FCM data messages (see
 // backend/src/push/PushWatcher.ts, `sendAlerts` and `sendLiveUpdate`). Every
@@ -10,6 +13,10 @@ import app.trainy.core.TrainyJson
 //
 // Alert:  kind (AlertKind), title, body, threadId, trainNumber, date,
 //         fromCode, toCode, and for a friend's train friendID, friendName.
+//         bodyKey + bodyArgs (JSON array of strings): the body as a
+//         translation key (localization/sources/core-push.json) and its
+//         values; titleKey + titleArgs likewise for a friend's title. Shown
+//         in the app's language; title/body when they are missing.
 // Live:   kind = "live", event = "update" | "end", state (TrainLiveState
 //         JSON), trainNumber, date, fromCode, toCode, timestamp, staleDate,
 //         dismissalDate (end only); Unix seconds as strings.
@@ -87,8 +94,8 @@ object PushMessages {
     fun alert(data: Map<String, String>): AlertContent? {
         val kind = data["kind"] ?: ""
         if (kind == KIND_LIVE || kind == "check") return null
-        val title = data["title"]?.trim().orEmpty()
-        val body = data["body"]?.trim().orEmpty()
+        val title = (translated(data["titleKey"], data["titleArgs"]) ?: data["title"])?.trim().orEmpty()
+        val body = (translated(data["bodyKey"], data["bodyArgs"]) ?: data["body"])?.trim().orEmpty()
         if (title.isEmpty() && body.isEmpty()) return null
         val number = data["trainNumber"]?.takeIf { it.isNotEmpty() }
         val date = data["date"]?.takeIf { it.isNotEmpty() }
@@ -105,6 +112,21 @@ object PushMessages {
             trip = trip,
             notificationID = "$group:$kind".hashCode(),
         )
+    }
+
+    /**
+     * `key` (an English template with `%@`) filled with `args` (a JSON array
+     * of strings) in the app's language; null when there is no key or the
+     * values can't be read, so the English text is shown instead.
+     */
+    private fun translated(key: String?, args: String?): String? {
+        if (key.isNullOrBlank()) return null
+        val values = if (args.isNullOrEmpty()) emptyList() else try {
+            TrainyJson.decodeFromString(ListSerializer(String.serializer()), args)
+        } catch (_: Exception) {
+            return null
+        }
+        return tr(key, *values.toTypedArray())
     }
 
     /** The live update in `data`; null when it isn't one or can't be read. */

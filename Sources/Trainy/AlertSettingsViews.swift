@@ -11,12 +11,12 @@ struct MyTrainAlertsView: View {
 
     var body: some View {
         @Bindable var store = store
-        SettingsPageScaffold(title: "My Train Alerts", intro: "Pick the alerts you get for your trains.") {
+        SettingsPageScaffold(title: String(localized: "My Train Alerts"), intro: String(localized: "Pick the alerts you get for your trains.")) {
 
             AlertToggleCard(
                 symbol: "bell.fill",
-                title: "Basics",
-                detail: "Delays, cancellations and the chart being prepared.",
+                title: String(localized: "Basics"),
+                detail: String(localized: "Delays, cancellations and the chart being prepared."),
                 isOn: Binding(
                     get: { store.notifyDelays || store.notifyChart },
                     set: { store.notifyDelays = $0; store.notifyChart = $0 }
@@ -24,26 +24,26 @@ struct MyTrainAlertsView: View {
             )
             AlertToggleCard(
                 symbol: "signpost.right.fill",
-                title: "Platform and Coach",
-                detail: "Your platform as soon as it's announced or changed, and where your coach stops.",
+                title: String(localized: "Platform and Coach"),
+                detail: String(localized: "Your platform as soon as it's announced or changed, and where your coach stops."),
                 isOn: $store.notifyPlatform
             )
             AlertToggleCard(
                 symbol: "map.fill",
-                title: "Along the Way",
-                detail: "When your train leaves your station, and when your stop is the next one.",
+                title: String(localized: "Along the Way"),
+                detail: String(localized: "When your train leaves your station, and when your stop is the next one."),
                 isOn: $store.notifyJourney
             )
             AlertToggleCard(
                 symbol: "mappin.and.ellipse",
-                title: "Arrival",
-                detail: "30 minutes before your stop, and when you arrive.",
+                title: String(localized: "Arrival"),
+                detail: String(localized: "30 minutes before your stop, and when you arrive."),
                 isOn: $store.notifyArrival
             )
             AlertToggleCard(
                 symbol: "alarm.fill",
-                title: "Wake-up Alarm",
-                detail: "An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode, and moves with delays each time Trainy refreshes your train.",
+                title: String(localized: "Wake-up Alarm"),
+                detail: String(localized: "An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode, and moves with delays each time Trainy refreshes your train."),
                 isOn: Binding(
                     get: { store.wakeAlarm },
                     set: { on in
@@ -59,14 +59,14 @@ struct MyTrainAlertsView: View {
 
             if push.authorization == .denied {
                 SettingsNotice(
-                    title: "Notifications are off",
-                    message: "Turn on notifications for Trainy in Settings to get these alerts while the app is closed."
+                    title: String(localized: "Notifications are off"),
+                    message: String(localized: "Turn on notifications for Trainy in Settings to get these alerts while the app is closed.")
                 ) { openSettings(UIApplication.openNotificationSettingsURLString) }
             }
             if alarmDenied || (store.wakeAlarm == false && WakeAlarmCenter.shared.isDenied) {
                 SettingsNotice(
-                    title: "Alarms are off",
-                    message: "Allow Trainy to set alarms in Settings to use the wake-up alarm."
+                    title: String(localized: "Alarms are off"),
+                    message: String(localized: "Allow Trainy to set alarms in Settings to use the wake-up alarm.")
                 ) { openSettings(UIApplication.openSettingsURLString) }
             }
             if store.wakeAlarm, !WakeAlarmCenter.shared.failedTripIDs.isEmpty {
@@ -92,8 +92,8 @@ struct FriendAlertsView: View {
 
     var body: some View {
         SettingsPageScaffold(
-            title: "Friends' Train Alerts",
-            intro: "Pick the alerts you get about friends' trains.\nChange it for one friend in Manage Friends."
+            title: String(localized: "Friends' Train Alerts"),
+            intro: String(localized: "Pick the alerts you get about friends' trains.\nChange it for one friend in Manage Friends.")
         ) {
             FriendLevelPicker(
                 selected: store.friendAlertDefault
@@ -115,14 +115,14 @@ struct FriendAlertLevelView: View {
 
     var body: some View {
         let own = store.ownAlertLevel(for: friendID)
-        SettingsPageScaffold(title: "\(firstName)'s Alerts", intro: "What Trainy tells you about \(firstName)'s trains.") {
+        SettingsPageScaffold(title: String(localized: "\(firstName)'s Alerts"), intro: String(localized: "What Trainy tells you about \(firstName)'s trains.")) {
             Button {
                 store.setAlertLevel(nil, for: friendID)
             } label: {
                 LevelCard(
                     symbol: "arrow.uturn.backward",
-                    title: "Use My Default",
-                    detail: "Same as your other friends: \(store.friendAlertDefault.title).",
+                    title: String(localized: "Use My Default"),
+                    detail: String(localized: "Same as your other friends: \(store.friendAlertDefault.title)."),
                     selected: own == nil
                 )
             }

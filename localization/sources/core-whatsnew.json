@@ -1,0 +1,18 @@
+[
+  {
+    "key": "Trainy in your language",
+    "note": "What's New title for the release that adds Indian languages.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Use Trainy in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese or Urdu. Alerts come in your language too.",
+    "note": "What's New detail. Name the languages in your own language.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  }
+]

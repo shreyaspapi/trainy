@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import app.trainy.core.Trip
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.theme.TrainyColors
+import app.trainy.core.tr
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -141,18 +142,18 @@ fun StaleBanner(modifier: Modifier = Modifier) {
     val store = LocalAppStore.current
     if (!(store.isOffline || store.refreshFailed || store.staleSince != null)) return
     val scope = rememberCoroutineScope()
-    val prefix = if (store.isOffline) "Offline" else "Couldn't refresh"
+    val offline = store.isOffline
     val since = store.staleSince
-    val message = if (since == null) {
-        if (store.isOffline) "$prefix · showing the last update" else "Couldn't load your trains"
-    } else {
-        val age = ageText(since)
-        if (age == "now") "$prefix · updated just now" else "$prefix · last update $age"
+    val message = when {
+        since == null -> if (offline) tr("Offline · showing the last update") else tr("Couldn't load your trains")
+        Duration.between(since, Instant.now()).seconds < 60 -> if (offline) tr("Offline · updated just now") else tr("Couldn't refresh · updated just now")
+        offline -> tr("Offline · last update %@", ageText(since))
+        else -> tr("Couldn't refresh · last update %@", ageText(since))
     }
     Banner(
         icon = if (store.isOffline) Icons.Rounded.WifiOff else Icons.Rounded.SyncProblem,
         message = message,
-        action = "Retry",
+        action = tr("Retry"),
         modifier = modifier,
         onClick = { scope.launch { store.refresh() } },
     )
@@ -161,7 +162,7 @@ fun StaleBanner(modifier: Modifier = Modifier) {
 /** Shown when nothing was ever loaded and Trainy can't be reached. */
 @Composable
 fun OfflineBanner(retry: () -> Unit, modifier: Modifier = Modifier) {
-    Banner(Icons.Rounded.WifiOff, "Offline · showing the last update", "Retry", modifier, onClick = retry)
+    Banner(Icons.Rounded.WifiOff, tr("Offline · showing the last update"), tr("Retry"), modifier, onClick = retry)
 }
 
 /** The tonal one-line banner of Figma 26: icon, message, a text action on the right. */
@@ -219,11 +220,11 @@ fun EmptyState(
 fun ageText(date: Instant, now: Instant = Instant.now()): String {
     val seconds = Duration.between(date, now).seconds
     return when {
-        seconds < 60 -> "now"
-        seconds < 3600 -> "${seconds / 60}m ago"
-        seconds < 86_400 -> "${seconds / 3600}h ago"
-        seconds < 172_800 -> "Yesterday"
-        else -> "${seconds / 86_400}d ago"
+        seconds < 60 -> tr("now")
+        seconds < 3600 -> tr("%lldm ago", seconds / 60)
+        seconds < 86_400 -> tr("%lldh ago", seconds / 3600)
+        seconds < 172_800 -> tr("Yesterday")
+        else -> tr("%lldd ago", seconds / 86_400)
     }
 }
 
@@ -271,7 +272,7 @@ fun SwipeToRemove(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.onErrorContainer)
-                            Text("Remove", color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.labelLarge)
+                            Text(tr("Remove"), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }

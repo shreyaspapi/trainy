@@ -126,7 +126,7 @@ struct StationsPanel: View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
                 if selection != nil {
-                    GlassIconButton(systemImage: "chevron.left", label: "Back") {
+                    GlassIconButton(systemImage: "chevron.left", label: String(localized: "Back")) {
                         request = nil
                         explorer.clearSelection()
                     }
@@ -138,7 +138,7 @@ struct StationsPanel: View {
                     } else if let id = explorer.selectedID {
                         Text("Train \(id.prefix(5))").font(.title2.bold())
                     } else {
-                        Text(explorer.mode == .trains ? "Running now" : "Stations").font(.title.bold())
+                        Text(explorer.mode == .trains ? "Running now" : "Stations" as LocalizedStringKey).font(.title.bold())
                     }
                 }
                 Spacer(minLength: 0)
@@ -147,11 +147,11 @@ struct StationsPanel: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Share")
                 }
-                GlassIconButton(systemImage: "xmark", label: "Close", action: onClose)
+                GlassIconButton(systemImage: "xmark", label: String(localized: "Close"), action: onClose)
             }
             if selection == nil {
                 Picker("View", selection: $explorer.mode) {
-                    ForEach(RailExplorer.Mode.allCases, id: \.self) { mode in Text(mode.rawValue).tag(mode) }
+                    ForEach(RailExplorer.Mode.allCases, id: \.self) { mode in Text(mode.title).tag(mode) }
                 }
                 .pickerStyle(.segmented)
                 if explorer.mode == .delays { filters } else { search }
@@ -162,7 +162,7 @@ struct StationsPanel: View {
     private var search: some View {
         HStack {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField(explorer.mode == .stations ? "Station name or code" : "Train name or number", text: $explorer.query)
+            TextField(explorer.mode == .stations ? "Station name or code" : "Train name or number" as LocalizedStringKey, text: $explorer.query)
                 .autocorrectionDisabled()
                 .focused($searching)
                 .submitLabel(.search)
@@ -179,9 +179,9 @@ struct StationsPanel: View {
 
     @ViewBuilder private var directoryList: some View {
         if explorer.directory == nil {
-            LoadingRow(text: "Loading stations…")
+            LoadingRow(text: String(localized: "Loading stations…"))
         } else if explorer.matches.isEmpty {
-            InlineMessage(text: "No matching stations. Try another name or code.")
+            InlineMessage(text: String(localized: "No matching stations. Try another name or code."))
         } else {
             Text("\(explorer.matches.count) active stations · Tap a group to zoom")
                 .font(.footnote).foregroundStyle(.secondary)
@@ -220,7 +220,7 @@ struct StationsPanel: View {
             if let run = runs.first(where: { $0.id == id }) {
                 trainDetail(run)
             } else {
-                InlineMessage(text: "No recent position. Return to Running for other trains.")
+                InlineMessage(text: String(localized: "No recent position. Return to Running for other trains."))
             }
         } else {
             if !runs.isEmpty {
@@ -241,16 +241,16 @@ struct StationsPanel: View {
                     .buttonStyle(.glass).disabled(explorer.finding)
             }
             if explorer.finding || (explorer.loading && runs.isEmpty) {
-                LoadingRow(text: "Checking positions…")
+                LoadingRow(text: String(localized: "Checking positions…"))
             } else if request != nil, let error = explorer.lookupError {
                 Text(error).font(.subheadline).foregroundStyle(.secondary)
             }
             Text(explorer.networkError
                  ? "Network map unavailable. Showing recent positions on this phone."
-                 : "Trains seen by Trainy in the past 20 minutes. Coverage varies.")
+                 : "Trains seen by Trainy in the past 20 minutes. Coverage varies." as LocalizedStringKey)
                 .font(.footnote).foregroundStyle(.secondary)
             if runs.isEmpty && !explorer.loading && !explorer.finding {
-                InlineMessage(text: "No recent matches. Enter a 5-digit train number to locate a train.")
+                InlineMessage(text: String(localized: "No recent matches. Enter a 5-digit train number to locate a train."))
                 RideButton()
             }
             LazyVStack(spacing: 8) {
@@ -279,8 +279,8 @@ struct StationsPanel: View {
     }
 
     private func reading(_ run: RunningTrain) -> some View {
-        let source = run.live.estimated == false ? "Reported" : "Estimated"
-        return Text("\(source) · Reading at \(run.live.updatedAt.map(IST.time) ?? "–")")
+        let time = run.live.updatedAt.map(IST.time) ?? "–"
+        return Text(run.live.estimated == false ? String(localized: "Reported · Reading at \(time)") : String(localized: "Estimated · Reading at \(time)"))
             .font(.caption.weight(.medium)).foregroundStyle(Color.trainBlue)
     }
 
@@ -313,7 +313,7 @@ struct StationsPanel: View {
                     if let speed = run.live.speedKmh { Text(Format.speed(kmh: speed)) }
                     Spacer()
                     if let delay = run.live.delayMinutes {
-                        Text(delay > 0 ? "\(Format.span(minutes: Int(delay))) late" : "On time")
+                        Text(delay > 0 ? String(localized: "\(Format.span(minutes: Int(delay))) late") : String(localized: "On time"))
                             .foregroundStyle(delay > 15 ? Color.orange : Color.green)
                     }
                 }.font(.subheadline.bold())
@@ -379,8 +379,8 @@ struct StationsPanel: View {
             } else {
                 EmptyState(
                     systemImage: "building.columns",
-                    title: "Nothing to show yet",
-                    message: "Trainy reads the live boards of India's busiest stations through the day, so this fills in soon. Try Today, or another region."
+                    title: String(localized: "Nothing to show yet"),
+                    message: String(localized: "Trainy reads the live boards of India's busiest stations through the day, so this fills in soon. Try Today, or another region.")
                 )
             }
         } else {
@@ -431,8 +431,8 @@ struct StationsPanel: View {
 
     private var shareText: String {
         let worst = center.stations.filter { $0.severity == .major }.prefix(3).map(\.name)
-        if worst.isEmpty { return "Indian Railways stations are running well right now, says Trainy." }
-        return "Delays right now at \(worst.joined(separator: ", ")), says Trainy."
+        if worst.isEmpty { return String(localized: "Indian Railways stations are running well right now, says Trainy.") }
+        return String(localized: "Delays right now at \(worst.joined(separator: ", ")), says Trainy.")
     }
 }
 
@@ -454,12 +454,12 @@ struct StationStatsRow: View {
                 Text(station.name).font(.title3.weight(.semibold)).lineLimit(1)
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 2) {
                     GridRow {
-                        header("ON TIME")
-                        header("AVG. DELAY")
-                        header("CANCELLED")
+                        header(String(localized: "ON TIME"))
+                        header(String(localized: "AVG. DELAY"))
+                        header(String(localized: "CANCELLED"))
                     }
-                    row(station.departures, symbol: "arrow.up.right.circle.fill", label: "Departures")
-                    row(station.arrivals, symbol: "arrow.down.right.circle.fill", label: "Arrivals")
+                    row(station.departures, symbol: "arrow.up.right.circle.fill", label: String(localized: "Departures"))
+                    row(station.arrivals, symbol: "arrow.down.right.circle.fill", label: String(localized: "Arrivals"))
                 }
             }
         }

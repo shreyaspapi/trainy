@@ -17,6 +17,7 @@ import app.trainy.MainActivity
 import app.trainy.R
 import app.trainy.core.Trip
 import app.trainy.core.WakeAlarm
+import app.trainy.core.tr
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -137,8 +138,8 @@ class WakeAlarmCenter(private val context: Context) {
         const val CHANNEL = "wake-alarm"
 
         fun createChannel(context: Context) {
-            val channel = NotificationChannel(CHANNEL, "Wake-up alarm", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Rings before your stop on overnight trains"
+            val channel = NotificationChannel(CHANNEL, tr("Wake-up alarm"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr("Rings before your stop on overnight trains")
                 setSound(
                     RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
@@ -176,12 +177,12 @@ class WakeAlarmRestorer : BroadcastReceiver() {
 /** Rings the wake-up alarm: a loud, insistent notification that opens the app. */
 class WakeAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val title = intent.getStringExtra("title") ?: "Your stop is coming up"
+        val title = intent.getStringExtra("title") ?: tr("Your stop is coming up")
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val builder = NotificationCompat.Builder(context, WakeAlarmCenter.CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_train)
             .setContentTitle(title)
-            .setContentText("Trainy wake-up alarm")
+            .setContentText(tr("Trainy wake-up alarm"))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setContentIntent(open)

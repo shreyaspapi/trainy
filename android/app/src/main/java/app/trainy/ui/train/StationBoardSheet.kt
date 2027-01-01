@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import app.trainy.core.BoardRow
 import app.trainy.core.SampleData
 import app.trainy.core.distantPast
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.FitText
 import app.trainy.ui.components.FollowPrompt
@@ -55,14 +56,14 @@ fun StationBoardSheet(code: String, name: String, onDismiss: () -> Unit) {
         SheetHeader(
             title = name.ifEmpty { SampleData.stationName(code) },
             onClose = close,
-            subtitle = "$code · Live board · Next 4 hours",
+            subtitle = tr("%@ · Live board · Next 4 hours", code),
         )
         StationBoardContent(code)
     }
 }
 
 /** Which trains a board lists. */
-private val BoardModes = listOf("Departures", "Arrivals", "All")
+private val BoardModes get() = listOf(tr("Departures"), tr("Arrivals"), tr("All"))
 
 /**
  * Departures and arrivals at one station. Tapping a train offers to follow it.
@@ -128,12 +129,12 @@ fun StationBoardContent(
             }
         }
         when {
-            loading && rows.isEmpty() -> LoadingRow("Loading the board…")
-            rows.isEmpty() -> InlineMessage(message ?: "No trains to show.", retry = { reloads++ })
+            loading && rows.isEmpty() -> LoadingRow(tr("Loading the board…"))
+            rows.isEmpty() -> InlineMessage(message ?: tr("No trains to show."), retry = { reloads++ })
             else -> {
                 if (isSample) {
                     Text(
-                        "Sample board. Connect to the Trainy server for the live one.",
+                        tr("Sample board. Connect to the Trainy server for the live one."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

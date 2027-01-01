@@ -90,6 +90,6 @@ public enum Passing {
 
     /// "1 station without a stop", "12 stations without a stop".
     public static func summary(count: Int) -> String {
-        count == 1 ? "1 station without a stop" : "\(count) stations without a stop"
+        count == 1 ? tr("1 station without a stop") : tr("%lld stations without a stop", count)
     }
 }

@@ -1,7 +1,4 @@
 <resources>
-    <string name="app_name">Trainy</string>
-    <string name="widget_next_train_name">Next train</string>
-    <string name="widget_next_train_description">Your train on its way, or the next one you take.</string>
-    <string name="widget_my_trains_name">My Trains</string>
-    <string name="widget_my_trains_description">The train on its way and the ones coming up.</string>
+    <string name="app_name" translatable="false">Trainy</string>
+    <!-- Everything else is generated into strings_l10n.xml by tools/l10n/build.mjs. -->
 </resources>

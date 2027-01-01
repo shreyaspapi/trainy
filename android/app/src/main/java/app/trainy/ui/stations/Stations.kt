@@ -64,6 +64,7 @@ import app.trainy.core.StatsRegion
 import app.trainy.core.StatsWindow
 import app.trainy.core.TrainyAPI
 import app.trainy.core.stationStats
+import app.trainy.core.tr
 import app.trainy.store.AppConfig
 import app.trainy.store.AppStore
 import app.trainy.store.LocalAppStore
@@ -193,7 +194,7 @@ fun StationsPanel(onClose: () -> Unit, onSearch: () -> Unit) {
                 onClick = onSearch,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.semantics { contentDescription = "Search stations" },
+                modifier = Modifier.semantics { contentDescription = tr("Search stations") },
             ) { Icon(Icons.Rounded.Search, null) }
         },
     ) {
@@ -208,8 +209,8 @@ fun StationsPanel(onClose: () -> Unit, onSearch: () -> Unit) {
             stations.isEmpty() -> EmptyState()
             else -> {
                 if (forYou.isNotEmpty()) {
-                    Text("For you", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
-                    Text("Stations on your trains", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("For you"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+                    Text(tr("Stations on your trains"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))
                     Column(Modifier.clip(RoundedCornerShape(16.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         for (station in forYou) ForYouRow(station) { open(station) }
@@ -222,7 +223,7 @@ fun StationsPanel(onClose: () -> Unit, onSearch: () -> Unit) {
                     }
                 }
                 Text(
-                    "From the live boards of India's busiest stations and the trains Trainy follows, so smaller stations may be missing. On time means within 15 minutes.",
+                    tr("From the live boards of India's busiest stations and the trains Trainy follows, so smaller stations may be missing. On time means within 15 minutes."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 16.dp),
@@ -243,11 +244,11 @@ private fun Header(onClose: () -> Unit) {
     var windowMenu by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Stations", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            Text(tr("Stations"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText(center.stations))
                 context.startActivity(Intent.createChooser(send, null))
-            }) { Icon(Icons.Rounded.Share, "Share") }
+            }) { Icon(Icons.Rounded.Share, tr("Share")) }
             Spacer(Modifier.width(4.dp))
             CloseButton(onClose)
         }
@@ -259,7 +260,7 @@ private fun Header(onClose: () -> Unit) {
                     contentPadding = PaddingValues(start = 12.dp, end = 6.dp),
                 ) {
                     Text(center.window.title)
-                    Icon(Icons.Rounded.ArrowDropDown, "Choose when")
+                    Icon(Icons.Rounded.ArrowDropDown, tr("Choose when"))
                 }
                 DropdownMenu(expanded = windowMenu, onDismissRequest = { windowMenu = false }) {
                     for (window in StatsWindow.entries) {
@@ -289,8 +290,8 @@ private fun Header(onClose: () -> Unit) {
 
 private fun shareText(stations: List<StationDelayDTO>): String {
     val worst = stations.filter { it.severity == StationSeverity.major }.take(3).map { it.name }
-    if (worst.isEmpty()) return "Indian Railways stations are running well right now, says Trainy."
-    return "Delays right now at ${worst.joinToString(", ")}, says Trainy."
+    if (worst.isEmpty()) return tr("Indian Railways stations are running well right now, says Trainy.")
+    return tr("Delays right now at %@, says Trainy.", worst.joinToString(", "))
 }
 
 @Composable
@@ -298,10 +299,10 @@ private fun EmptyState() {
     Column(Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(Icons.Rounded.AccountBalance, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
         Spacer(Modifier.height(12.dp))
-        Text("Nothing to show yet", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Nothing to show yet"), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Trainy reads the live boards of India's busiest stations through the day, so this fills in soon. Try Today, or another region.",
+            tr("Trainy reads the live boards of India's busiest stations through the day, so this fills in soon. Try Today, or another region."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -315,7 +316,7 @@ private fun ForYouRow(station: StationDelayDTO, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(onClickLabel = "Open the live board", onClick = onClick)
+            .clickable(onClickLabel = tr("Open the live board"), onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -326,7 +327,7 @@ private fun ForYouRow(station: StationDelayDTO, onClick: () -> Unit) {
         Text(station.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         station.onTimePercent?.let {
             Spacer(Modifier.width(6.dp))
-            Text("$it% on time", style = MaterialTheme.typography.labelLarge, color = station.severity.color)
+            Text(tr("%lld%% on time", it), style = MaterialTheme.typography.labelLarge, color = station.severity.color)
         }
     }
 }
@@ -339,7 +340,7 @@ private fun StationStatsRow(station: StationDelayDTO, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .background(colors.surfaceContainer)
-            .clickable(onClickLabel = "Open the live board", onClick = onClick)
+            .clickable(onClickLabel = tr("Open the live board"), onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -355,7 +356,7 @@ private fun StationStatsRow(station: StationDelayDTO, onClick: () -> Unit) {
             Text(station.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             Row {
-                for (title in listOf("On time", "Avg. delay", "Cancelled")) {
+                for (title in listOf(tr("On time"), tr("Avg. delay"), tr("Cancelled"))) {
                     Overline(title, modifier = Modifier.weight(1f))
                 }
             }
@@ -368,11 +369,15 @@ private fun StationStatsRow(station: StationDelayDTO, onClick: () -> Unit) {
 @Composable
 private fun SummaryRow(summary: DelaySummaryDTO?, departures: Boolean) {
     summary ?: return
-    val label = if (departures) "Departures" else "Arrivals"
     val style = MaterialTheme.typography.bodyMedium
     Row(
         Modifier.clearAndSetSemantics {
-            contentDescription = "$label: ${summary.onTimePercent}% on time, average delay ${StationBoardSummary.delay(summary.averageDelayMinutes)}, ${summary.cancelledPercent}% cancelled"
+            val delay = StationBoardSummary.delay(summary.averageDelayMinutes)
+            contentDescription = if (departures) {
+                tr("Departures: %lld%% on time, average delay %@, %lld%% cancelled", summary.onTimePercent, delay, summary.cancelledPercent)
+            } else {
+                tr("Arrivals: %lld%% on time, average delay %@, %lld%% cancelled", summary.onTimePercent, delay, summary.cancelledPercent)
+            }
         },
         verticalAlignment = Alignment.CenterVertically,
     ) {

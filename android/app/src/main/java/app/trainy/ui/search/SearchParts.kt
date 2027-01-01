@@ -59,6 +59,7 @@ import app.trainy.core.IST
 import app.trainy.core.SampleData
 import app.trainy.core.StationRef
 import app.trainy.core.TrainResult
+import app.trainy.core.tr
 import app.trainy.store.AppStore
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.TrainySheet
@@ -95,7 +96,7 @@ internal fun InlineMessage(text: String, retry: (() -> Unit)? = null) {
         )
         if (retry != null) {
             Spacer(Modifier.size(10.dp))
-            FilledTonalButton(onClick = retry) { Text("Try again") }
+            FilledTonalButton(onClick = retry) { Text(tr("Try again")) }
         }
     }
 }
@@ -151,7 +152,7 @@ internal fun PillField(
         }
         if (value.isNotEmpty()) {
             IconButton(onClick = { onValueChange("") }) {
-                Icon(Icons.Rounded.Cancel, "Clear", tint = colors.onSurfaceVariant)
+                Icon(Icons.Rounded.Cancel, tr("Clear"), tint = colors.onSurfaceVariant)
             }
         }
         trailing?.invoke()
@@ -247,10 +248,10 @@ internal fun StationList(onPick: (StationRef) -> Unit, debounceMillis: Long = 20
         stations = store.searchStations(text)
     }
     Column {
-        PillField(value = text, onValueChange = { text = it }, placeholder = "Station name or code")
+        PillField(value = text, onValueChange = { text = it }, placeholder = tr("Station name or code"))
         Spacer(Modifier.size(8.dp))
         if (stations.isEmpty() && text.isNotBlank()) {
-            InlineMessage("No stations match “$text”.")
+            InlineMessage(tr("No stations match “%@”.", text))
         }
         stations.forEachIndexed { index, station ->
             StationListRow(station) { onPick(station) }
@@ -282,14 +283,14 @@ internal data class FollowPrompt(
     val name: String,
     val detail: String,
     val date: Instant? = null,
-    val action: String? = "Follow in My Trains",
+    val action: String? = tr("Follow in My Trains"),
 ) {
     companion object {
         fun of(row: BoardRow) = FollowPrompt(
             number = row.number,
             name = row.name,
             detail = "${row.time} · ${row.place} · ${row.status}",
-            action = if (row.cancelled) null else "Follow in My Trains",
+            action = if (row.cancelled) null else tr("Follow in My Trains"),
         )
 
         /**
@@ -301,7 +302,7 @@ internal data class FollowPrompt(
             name = result.name,
             detail = "${result.times} · ${result.duration}",
             date = result.startDate?.let { IST.date(it) } ?: date,
-            action = "Follow on $dayTitle",
+            action = tr("Follow on %@", dayTitle),
         )
     }
 }
@@ -331,23 +332,23 @@ internal fun FollowPromptDialogs(prompt: FollowPrompt?, onDismiss: () -> Unit) {
                             val result = try {
                                 val pending = store.find(train = prompt.number, date = prompt.date)
                                 if (store.isFollowing(pending)) {
-                                    "Already in My Trains" to "You are already following ${prompt.name}."
+                                    tr("Already in My Trains") to tr("You are already following %@.", prompt.name)
                                 } else {
                                     store.add(pending)
                                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    "Added to My Trains" to "${prompt.number} ${prompt.name} now shows on the My Trains tab."
+                                    tr("Added to My Trains") to tr("%@ %@ now shows on the My Trains tab.", prompt.number, prompt.name)
                                 }
                             } catch (e: kotlinx.coroutines.CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                "Could not add the train" to AppStore.describe(e)
+                                tr("Could not add the train") to AppStore.describe(e)
                             }
                             outcome = result
                         }
                     }) { Text(action) }
                 }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Close")) } },
         )
     }
     outcome?.let { (title, text) ->
@@ -355,7 +356,7 @@ internal fun FollowPromptDialogs(prompt: FollowPrompt?, onDismiss: () -> Unit) {
             onDismissRequest = { outcome = null },
             title = { Text(title) },
             text = { Text(text) },
-            confirmButton = { TextButton(onClick = { outcome = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { outcome = null }) { Text(tr("OK")) } },
         )
     }
 }

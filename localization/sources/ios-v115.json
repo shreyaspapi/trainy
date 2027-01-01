@@ -1,0 +1,732 @@
+[
+  {
+    "key": "Support email",
+    "note": "Row title and alert title on Profile: the email Trainy replies to for support"
+  },
+  {
+    "key": "Add one so Trainy can reply when you ask for help.",
+    "note": "Shown under Support email when none is set"
+  },
+  {
+    "key": "Add",
+    "note": "Button beside Support email when none is set; keep short"
+  },
+  {
+    "key": "Edit",
+    "note": "Button beside Support email; keep short"
+  },
+  {
+    "key": "Save"
+  },
+  {
+    "key": "Remove",
+    "note": "Removes the support email"
+  },
+  {
+    "key": "Cancel"
+  },
+  {
+    "key": "Used only to reply when you contact Trainy for support. Friends never see it, and Trainy sends no marketing email."
+  },
+  {
+    "key": "Sign out of Trainy?",
+    "note": "Confirmation title"
+  },
+  {
+    "key": "Sign Out"
+  },
+  {
+    "key": "Your trains, friends and Passport are backed up, then removed from this iPhone. Sign in again to get them back.",
+    "note": "Sign-out confirmation message"
+  },
+  {
+    "key": "That doesn't look like an email address.",
+    "note": "Error when saving the support email"
+  },
+  {
+    "key": "Your latest changes couldn't be backed up, so you're still signed in. Check your connection and try again.",
+    "note": "Error when signing out fails"
+  },
+  {
+    "key": "An alarm 45 minutes before your stop on overnight trains. It rings even in Silent mode, and moves with delays each time Trainy refreshes your train.",
+    "note": "Wake-up Alarm setting description"
+  },
+  {
+    "key": "Wake-up alarm not set",
+    "note": "Warning title in alert settings"
+  },
+  {
+    "key": "iOS didn't let Trainy set the alarm for one of your trains. Trainy tries again each time your trains refresh; set an alarm yourself if you need one for sure."
+  },
+  {
+    "key": "Train %@ · %@",
+    "note": "Row for a train that could not load: train number, then a day such as Mon 12 Jan. E.g. Train 12951 · Mon 12 Jan"
+  },
+  {
+    "key": "Trainy has no running details for this date.",
+    "note": "Under a saved train that the server cannot find for its date"
+  },
+  {
+    "key": "Couldn't load this train. Trainy keeps trying.",
+    "note": "Under a saved train that failed to load"
+  },
+  {
+    "key": "Remove train %@ from My Trains",
+    "note": "Accessibility label of a trash button; %@ is the train number, e.g. 12951"
+  },
+  {
+    "key": "Remove from My Trains"
+  },
+  {
+    "key": "Chart prepared",
+    "note": "Final reservation chart is out; keep short"
+  },
+  {
+    "key": "Coach %@ near the engine",
+    "note": "Lock Screen line: where your coach stops. %@ is a coach code such as B4"
+  },
+  {
+    "key": "Coach %@ in the middle",
+    "note": "Lock Screen line: where your coach stops. %@ is a coach code such as B4"
+  },
+  {
+    "key": "Coach %@ towards the rear",
+    "note": "Lock Screen line: where your coach stops. %@ is a coach code such as B4"
+  },
+  {
+    "key": "Coach %@",
+    "note": "%@ is a coach code such as B4"
+  },
+  {
+    "key": "My Trainy Passport: %@ trips, %@ by train.",
+    "note": "Share text. First %@ is a number of trips (e.g. 12), second a distance (e.g. 4,210 km)"
+  },
+  {
+    "key": "Share passport",
+    "note": "Accessibility label"
+  },
+  {
+    "key": "Top Routes",
+    "note": "Passport section title"
+  },
+  {
+    "key": "My top train routes (%@): %@. Tracked with Trainy.",
+    "note": "Share text. First %@ is a period (2026 or all time), second a list such as MMCT–NDLS (3 trips), SBC–MAS (2 trips)"
+  },
+  {
+    "key": "%@ to %@",
+    "note": "Start to end, e.g. Mumbai to Delhi (cities) or MMCT to NDLS (station codes, read by VoiceOver)"
+  },
+  {
+    "key": "States & UTs",
+    "note": "Passport section title: states and union territories of India; keep short"
+  },
+  {
+    "key": "I have been to %lld of India's %lld states and UTs by train (%@). Tracked with Trainy.",
+    "note": "Share text. E.g. I have been to 9 of India's 36 states and UTs by train (2026)"
+  },
+  {
+    "key": "of %lld",
+    "note": "After a big number: e.g. 9 of 36"
+  },
+  {
+    "key": "%lld of %lld states and union territories",
+    "note": "Accessibility label, e.g. 9 of 36 states and union territories"
+  },
+  {
+    "key": "Show Less"
+  },
+  {
+    "key": "Show All"
+  },
+  {
+    "key": "Show fewer states",
+    "note": "Accessibility label"
+  },
+  {
+    "key": "Show all %lld states and union territories",
+    "note": "Accessibility label, e.g. Show all 9 states and union territories"
+  },
+  {
+    "key": "%@: %lld of %lld states and union territories visited",
+    "note": "Accessibility label: a region of India, e.g. South: 3 of 8 states and union territories visited"
+  },
+  {
+    "key": "1 trip"
+  },
+  {
+    "key": "%lld trips",
+    "note": "E.g. 3 trips"
+  },
+  {
+    "key": "Share Passport",
+    "note": "Sheet title"
+  },
+  {
+    "key": "Close"
+  },
+  {
+    "key": "Trainy can't save to Photos",
+    "note": "Alert title"
+  },
+  {
+    "key": "Open Settings"
+  },
+  {
+    "key": "OK"
+  },
+  {
+    "key": "Allow Trainy to add photos in Settings, then try again."
+  },
+  {
+    "key": "Couldn't save the image",
+    "note": "Alert title"
+  },
+  {
+    "key": "Please try again."
+  },
+  {
+    "key": "Passport card preview",
+    "note": "Accessibility label"
+  },
+  {
+    "key": "Preparing the passport card",
+    "note": "Accessibility label while the image is made"
+  },
+  {
+    "key": "Holo finish",
+    "note": "A shiny holographic effect on the shared card; keep short"
+  },
+  {
+    "key": "Tilt your phone to see it shine"
+  },
+  {
+    "key": "Saved",
+    "note": "Button after saving the image; keep short"
+  },
+  {
+    "key": "Save Image",
+    "note": "Button; keep short"
+  },
+  {
+    "key": "Saved to Photos",
+    "note": "Accessibility label"
+  },
+  {
+    "key": "Save image to Photos",
+    "note": "Accessibility label"
+  },
+  {
+    "key": "Copied",
+    "note": "Shown for a moment after copying; keep short"
+  },
+  {
+    "key": "Copy Image",
+    "note": "Button; keep short"
+  },
+  {
+    "key": "Image copied",
+    "note": "Accessibility label"
+  },
+  {
+    "key": "Copy image",
+    "note": "Accessibility label"
+  },
+  {
+    "key": "Share"
+  },
+  {
+    "key": "My Trainy Passport",
+    "note": "Title of the shared picture"
+  },
+  {
+    "key": "A clearer train page",
+    "note": "What's New title"
+  },
+  {
+    "key": "A coloured band shows how your train is doing, late times are in orange, and platform and coach show as yellow chips."
+  },
+  {
+    "key": "Copy and paste your PNR",
+    "note": "What's New title"
+  },
+  {
+    "key": "Copy a saved PNR in one tap, or paste a copied PNR to add your booking."
+  },
+  {
+    "key": "New Lock Screen card",
+    "note": "What's New title"
+  },
+  {
+    "key": "Big station codes, the delay at each end, and a progress line while you travel."
+  },
+  {
+    "key": "Top routes and states",
+    "note": "What's New title"
+  },
+  {
+    "key": "Your Passport now shows the routes you take most and the states and UTs you have visited."
+  },
+  {
+    "key": "Share your Passport",
+    "note": "What's New title"
+  },
+  {
+    "key": "Preview your card, add a holo finish, then save, copy or share it."
+  },
+  {
+    "key": "What's New"
+  },
+  {
+    "key": "Version %@",
+    "note": "%@ is the app version, e.g. 1.1.5"
+  },
+  {
+    "key": "Example: 12951 Mumbai Rajdhani from Mumbai Central to New Delhi, on time, arriving at platform 3.",
+    "note": "Accessibility label of a sample Lock Screen card; keep the train and station names"
+  },
+  {
+    "key": "Seat %@",
+    "note": "Accessibility label; %@ is coach and berth such as B4 · 23"
+  },
+  {
+    "key": "left %@",
+    "note": "Part of a VoiceOver sentence: the train left at a time, e.g. left 17:04"
+  },
+  {
+    "key": "leaves %@",
+    "note": "Part of a VoiceOver sentence: the train leaves at a time, e.g. leaves 17:04"
+  },
+  {
+    "key": "arrived %@",
+    "note": "Part of a VoiceOver sentence, e.g. arrived 08:56"
+  },
+  {
+    "key": "arrives %@",
+    "note": "Part of a VoiceOver sentence, e.g. arrives 08:56"
+  },
+  {
+    "key": "From %@. To %@.",
+    "note": "VoiceOver sentence. Each %@ is a station name with its time and delay, e.g. From Mumbai Central, left 17:04, 12m late. To New Delhi, arrives 08:56, On time."
+  },
+  {
+    "key": "Arriving now"
+  },
+  {
+    "key": "To %@ · %@",
+    "note": "Lock Screen caption: destination station, then a note such as Updated 22:10"
+  },
+  {
+    "key": "PF %@",
+    "note": "Platform chip, e.g. PF 5; keep PF"
+  },
+  {
+    "key": "Platform %@",
+    "note": "E.g. Platform 5"
+  },
+  {
+    "key": "Departs in %@",
+    "note": "%@ is a live countdown timer such as 2:36:00"
+  },
+  {
+    "key": "Departs %@",
+    "note": "%@ is a time such as 17:04"
+  },
+  {
+    "key": "Not left yet",
+    "note": "Train has not departed; keep short"
+  },
+  {
+    "key": "Journey progress",
+    "note": "Accessibility label of the progress line"
+  },
+  {
+    "key": "%lld percent of the way",
+    "note": "Accessibility value, e.g. 40 percent of the way"
+  },
+  {
+    "key": "Updated %@",
+    "note": "The reading is old: %@ is a time such as 22:10"
+  },
+  {
+    "key": "You're on board"
+  },
+  {
+    "key": "Opens the journey timeline",
+    "note": "Accessibility hint"
+  },
+  {
+    "key": "Opens how this train usually runs",
+    "note": "Accessibility hint"
+  },
+  {
+    "key": "Cancelled",
+    "note": "Train status; keep short"
+  },
+  {
+    "key": "%@ is not running on %@",
+    "note": "Train number, then a day such as Mon 12 Jan. E.g. 12951 is not running on Mon 12 Jan"
+  },
+  {
+    "key": "Total %@ · %@",
+    "note": "After arrival: journey time, then distance. E.g. Total 15h 52m · 1,386 km"
+  },
+  {
+    "key": "Arrived %@ late",
+    "note": "%@ is a duration such as 24m or 1h 5m"
+  },
+  {
+    "key": "Arrived on time"
+  },
+  {
+    "key": "Running %@ late",
+    "note": "%@ is a duration such as 24m or 1h 5m"
+  },
+  {
+    "key": "On its way. See the journey"
+  },
+  {
+    "key": "On time · %@",
+    "note": "%@ is a short status line such as Next stop Ratlam in 12m"
+  },
+  {
+    "key": "Chart not prepared",
+    "note": "Final reservation chart is not out yet; keep short"
+  },
+  {
+    "key": "This train is usually on time"
+  },
+  {
+    "key": "Usually %@ late at %@",
+    "note": "First %@ is a duration (e.g. 12m), second is the destination city"
+  },
+  {
+    "key": "See how often this train runs late"
+  },
+  {
+    "key": "departed %@ ago",
+    "note": "Lower case, follows a status such as On time · . %@ is a duration, e.g. departed 2h 10m ago"
+  },
+  {
+    "key": "departed",
+    "note": "Lower case, follows a status such as On time · "
+  },
+  {
+    "key": "%@ late",
+    "note": "%@ is a duration such as 12m; keep short"
+  },
+  {
+    "key": "On time",
+    "note": "Keep short"
+  },
+  {
+    "key": "%@ · Scheduled",
+    "note": "%@ is a day such as Mon 12 Jan; the time shown is the timetable time"
+  },
+  {
+    "key": "arrived",
+    "note": "Lower case, follows a status such as 12m late · "
+  },
+  {
+    "key": "arrives in %@",
+    "note": "Lower case, follows a status. %@ is a duration such as 3h 20m"
+  },
+  {
+    "key": "arriving now",
+    "note": "Lower case, follows a status such as On time · "
+  },
+  {
+    "key": "Opens the station board",
+    "note": "Accessibility hint"
+  },
+  {
+    "key": "%@, booked for %@",
+    "note": "Accessibility label: expected time, then the timetable time. E.g. 17:20, booked for 17:04"
+  },
+  {
+    "key": "Coach",
+    "note": "Small caption under a coach chip; keep very short"
+  },
+  {
+    "key": "Platform",
+    "note": "Small caption under a platform chip; keep very short"
+  },
+  {
+    "key": "PNR",
+    "note": "Keep PNR"
+  },
+  {
+    "key": "Add PNR",
+    "note": "Keep short"
+  },
+  {
+    "key": "Paste your PNR",
+    "note": "Keep short"
+  },
+  {
+    "key": "Tap to add",
+    "note": "Keep short"
+  },
+  {
+    "key": "ADD",
+    "note": "Small badge on a tile; keep very short"
+  },
+  {
+    "key": "Paste PNR",
+    "note": "Accessibility label"
+  },
+  {
+    "key": "PNR copied",
+    "note": "Announced / accessibility label after copying"
+  },
+  {
+    "key": "COPY",
+    "note": "Small capsule button; keep very short"
+  },
+  {
+    "key": "Copy PNR",
+    "note": "Accessibility label"
+  },
+  {
+    "key": "Seat",
+    "note": "Tile title; keep short"
+  },
+  {
+    "key": "Not given yet",
+    "note": "Seat not allotted yet; keep short"
+  },
+  {
+    "key": "Comes with the chart",
+    "note": "Seat details come once the chart is prepared; keep short"
+  },
+  {
+    "key": "Comes with your PNR",
+    "note": "Seat details appear once the booking number is added; keep short"
+  },
+  {
+    "key": "Stand near the engine",
+    "note": "Where to wait on the platform for your coach"
+  },
+  {
+    "key": "Stand in the middle",
+    "note": "Where to wait on the platform for your coach"
+  },
+  {
+    "key": "Stand towards the rear",
+    "note": "Where to wait on the platform for your coach"
+  },
+  {
+    "key": "Coach %@ is coach %lld of %lld from the engine",
+    "note": "E.g. Coach B4 is coach 7 of 22 from the engine"
+  },
+  {
+    "key": "Where to Stand",
+    "note": "Title: where to wait on the platform"
+  },
+  {
+    "key": "Platform %@ at %@. See the coach order",
+    "note": "Platform number, then station name. E.g. Platform 5 at Mumbai Central. See the coach order"
+  },
+  {
+    "key": "Opens the platform and coach order",
+    "note": "Accessibility hint"
+  },
+  {
+    "key": "Good to Know",
+    "note": "Section title"
+  },
+  {
+    "key": "%@, %@ in %@",
+    "note": "Weather line: temperature, condition (lower case, e.g. light rain), city. E.g. 31°, partly cloudy in Delhi"
+  },
+  {
+    "key": "Departure weather"
+  },
+  {
+    "key": "Arrival weather"
+  },
+  {
+    "key": "Data sources",
+    "note": "Link to Apple Weather's data sources"
+  },
+  {
+    "key": "Platforms can change on the day. Trainy tells you when it does."
+  },
+  {
+    "key": "Arriving on Platform %@",
+    "note": "E.g. Arriving on Platform 5"
+  },
+  {
+    "key": "Expected %@. Trainy tells you if the platform changes.",
+    "note": "%@ is a time such as 08:56"
+  },
+  {
+    "key": "Your coach and berth are final."
+  },
+  {
+    "key": "%lld%% chance to confirm",
+    "note": "E.g. 72% chance to confirm (waitlisted ticket)"
+  },
+  {
+    "key": "Based on how this waitlist usually moves. The chart is prepared about 4 hours before departure."
+  },
+  {
+    "key": "Chart not prepared yet"
+  },
+  {
+    "key": "It is usually prepared about 4 hours before departure."
+  },
+  {
+    "key": "Overnight journey"
+  },
+  {
+    "key": "Leaves on %@ at %@, arrives on %@ at %@.",
+    "note": "Day, time, day, time. E.g. Leaves on Mon 12 Jan at 17:04, arrives on Tue 13 Jan at 08:56."
+  },
+  {
+    "key": "Same-day journey"
+  },
+  {
+    "key": "Leaves at %@ and arrives the same day at %@.",
+    "note": "Two times, e.g. 06:00 and 12:30"
+  },
+  {
+    "key": "Arrival Forecast",
+    "note": "Card title"
+  },
+  {
+    "key": "%@ over its last %lld runs",
+    "note": "Train number, then a count. E.g. 12951 over its last 30 runs"
+  },
+  {
+    "key": "Late",
+    "note": "Small label; keep short"
+  },
+  {
+    "key": "Average late",
+    "note": "Average delay; keep short"
+  },
+  {
+    "key": "Observed",
+    "note": "Number of runs looked at; keep short"
+  },
+  {
+    "key": "%lld runs",
+    "note": "E.g. 30 runs (journeys of this train looked at)"
+  },
+  {
+    "key": "%@: %lld percent",
+    "note": "Accessibility label: a delay band, e.g. Up to 15m late: 20 percent"
+  },
+  {
+    "key": "Where's My Train?",
+    "note": "Card title"
+  },
+  {
+    "key": "%lld coaches · %@",
+    "note": "Count of coaches, then train name. E.g. 22 coaches · Mumbai Rajdhani"
+  },
+  {
+    "key": "Next · %@",
+    "note": "Next stop; %@ is a time or duration such as in 12m"
+  },
+  {
+    "key": "Departed",
+    "note": "Stop already passed; keep short"
+  },
+  {
+    "key": "Detailed Timetable",
+    "note": "Card title"
+  },
+  {
+    "key": "Scheduled times, with delays and platforms"
+  },
+  {
+    "key": "STATION",
+    "note": "Column header; keep short"
+  },
+  {
+    "key": "TIME",
+    "note": "Column header; keep short"
+  },
+  {
+    "key": "STATUS",
+    "note": "Column header; keep short"
+  },
+  {
+    "key": "PF",
+    "note": "Column header: platform; keep PF"
+  },
+  {
+    "key": "Full Journey Timeline"
+  },
+  {
+    "key": "Data by RailRadar",
+    "note": "RailRadar is a brand name; keep it"
+  },
+  {
+    "key": "Journey Timeline",
+    "note": "Menu item"
+  },
+  {
+    "key": "Platform & Coach",
+    "note": "Menu item"
+  },
+  {
+    "key": "Ticket",
+    "note": "Menu item"
+  },
+  {
+    "key": "Punctuality",
+    "note": "Menu item: how often the train is late"
+  },
+  {
+    "key": "Station Board",
+    "note": "Menu item: live departures board of a station"
+  },
+  {
+    "key": "More actions",
+    "note": "Accessibility label"
+  },
+  {
+    "key": "%@ %@, %@ to %@. %@.",
+    "note": "Share text: train number, train name, from city, to city, then a status sentence. E.g. 12951 Mumbai Rajdhani, Mumbai to Delhi. Running 12m late."
+  },
+  {
+    "key": "Share Trip",
+    "note": "Sheet title"
+  },
+  {
+    "key": "Send the status"
+  },
+  {
+    "key": "Share as text"
+  },
+  {
+    "key": "Let friends follow live"
+  },
+  {
+    "key": "Friends type your code in their Friends tab and see this train, and the rest of My Trains, move on their map."
+  },
+  {
+    "key": "Share code %@",
+    "note": "Accessibility label: the code spelled out, e.g. Share code A B 3 X 9 K"
+  },
+  {
+    "key": "Follow my trains on Trainy: open Friends, tap Add Friend and enter %@. %@",
+    "note": "Share text: %@ is a 6-character share code, then the train's status sentence"
+  },
+  {
+    "key": "Send code"
+  },
+  {
+    "key": "Your first name",
+    "note": "Text field placeholder"
+  },
+  {
+    "key": "Creating code…"
+  },
+  {
+    "key": "Create my code"
+  }
+]

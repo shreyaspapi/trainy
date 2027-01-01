@@ -55,6 +55,7 @@ import app.trainy.ui.components.TrainySheet
 import app.trainy.ui.settings.AppVersion
 import app.trainy.ui.settings.SettingsSheet
 import app.trainy.ui.theme.TrainyColors
+import app.trainy.core.tr
 import kotlinx.coroutines.launch
 
 /**
@@ -70,22 +71,22 @@ fun ProfileSheet(onDismiss: () -> Unit) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
     TrainySheet(onDismiss = onDismiss) { close ->
-        SheetTopBar("Profile", onClose = close)
+        SheetTopBar(tr("Profile"), onClose = close)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TrainyCard(shape = RoundedCornerShape(20.dp)) {
-                Text("Your name", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Your name"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 TrainyTextField(
                     value = store.userName,
                     onValueChange = { store.userName = it },
-                    placeholder = "Add your name",
+                    placeholder = tr("Add your name"),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Friends see this name when you share a trip.",
+                    tr("Friends see this name when you share a trip."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -95,9 +96,9 @@ fun ProfileSheet(onDismiss: () -> Unit) {
             // The same Settings the Friends tab's menu opens, so it can be found from every tab.
             SettingsGroup {
                 SettingsRow(
-                    "Settings",
+                    tr("Settings"),
                     icon = Icons.Rounded.Settings,
-                    detail = "Alerts, live updates, widgets and help",
+                    detail = tr("Alerts, live updates, widgets and help"),
                     onClick = { showSettings = true },
                 )
             }
@@ -105,7 +106,7 @@ fun ProfileSheet(onDismiss: () -> Unit) {
             AccountCard()
 
             TrainyCard(shape = RoundedCornerShape(20.dp)) {
-                Text("Train data", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Train data"), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(12.dp))
                 StatusRow(store.status)
                 if (store.isOffline) {
@@ -119,21 +120,21 @@ fun ProfileSheet(onDismiss: () -> Unit) {
                             CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
                         }
-                        Text(if (store.isLoading) "Trying…" else "Try again")
+                        Text(if (store.isLoading) tr("Trying…") else tr("Try again"))
                     }
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile("${store.trips.size}", "Trains", Modifier.weight(1f))
-                StatTile("${store.friends.size}", "Friends", Modifier.weight(1f))
-                StatTile("${store.pastTrips.size}", "Past trips", Modifier.weight(1f))
+                StatTile("${store.trips.size}", tr("Trains"), Modifier.weight(1f))
+                StatTile("${store.friends.size}", tr("Friends"), Modifier.weight(1f))
+                StatTile("${store.pastTrips.size}", tr("Past trips"), Modifier.weight(1f))
             }
 
             EraseButton(onClick = { confirmReset = true })
 
             Text(
-                "Trainy ${AppVersion.version} · Times are Indian Standard Time.",
+                tr("Trainy %@ · Times are Indian Standard Time.", AppVersion.version),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp),
@@ -150,11 +151,11 @@ fun ProfileSheet(onDismiss: () -> Unit) {
 private fun StatusRow(status: ServerStatus) {
     val (icon: ImageVector, color: Color, title: String, detail: String) = when (status) {
         ServerStatus.notChecked, ServerStatus.checking ->
-            StatusInfo(Icons.Rounded.Sync, MaterialTheme.colorScheme.onSurfaceVariant, "Connecting…", "Getting the latest from Indian Railways.")
+            StatusInfo(Icons.Rounded.Sync, MaterialTheme.colorScheme.onSurfaceVariant, tr("Connecting…"), tr("Getting the latest from Indian Railways."))
         is ServerStatus.online ->
-            StatusInfo(Icons.Rounded.CheckCircle, TrainyColors.OnTime, "Live", "Running status, platforms and PNRs update automatically.")
+            StatusInfo(Icons.Rounded.CheckCircle, TrainyColors.OnTime, tr("Live"), tr("Running status, platforms and PNRs update automatically."))
         is ServerStatus.offline ->
-            StatusInfo(Icons.Rounded.WifiOff, TrainyColors.Late, "Offline", "${status.message} Showing the last update meanwhile.")
+            StatusInfo(Icons.Rounded.WifiOff, TrainyColors.Late, tr("Offline"), tr("%@ Showing the last update meanwhile.", status.message))
     }
     Row(verticalAlignment = Alignment.Top) {
         Icon(icon, null, tint = color, modifier = Modifier.size(28.dp))

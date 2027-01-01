@@ -81,6 +81,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.trainy.core.Trip
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.alerts.AlertsSheet
 import app.trainy.ui.components.EmptyState
@@ -177,7 +178,7 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
                 ExtendedFloatingActionButton(
                     onClick = { showAdd = true },
                     icon = { Icon(Icons.Rounded.Add, null) },
-                    text = { Text("Add train") },
+                    text = { Text(tr("Add train")) },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
@@ -218,7 +219,7 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
                     topStart = {
                         FilledTonalIconButton(
                             onClick = ::close,
-                            modifier = Modifier.size(48.dp).semantics { contentDescription = "Back to My Trains" },
+                            modifier = Modifier.size(48.dp).semantics { contentDescription = tr("Back to My Trains") },
                             colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                         ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) }
                     },
@@ -327,17 +328,17 @@ fun HomeView(selectedID: String?, onSelect: (String?) -> Unit) {
 private fun ListHeader(canShare: Boolean, onShare: () -> Unit, onAlerts: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "My Trains",
+            tr("My Trains"),
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.weight(1f).semantics { heading() },
             maxLines = 1,
         )
         // Recent alerts and the alert settings, as the bell on iOS My Trains.
-        IconButton(onClick = onAlerts, modifier = Modifier.semantics { contentDescription = "Alerts" }) {
+        IconButton(onClick = onAlerts, modifier = Modifier.semantics { contentDescription = tr("Alerts") }) {
             Icon(Icons.Rounded.NotificationsNone, null)
         }
         if (canShare) {
-            IconButton(onClick = onShare, modifier = Modifier.semantics { contentDescription = "Share my trains" }) {
+            IconButton(onClick = onShare, modifier = Modifier.semantics { contentDescription = tr("Share my trains") }) {
                 Icon(Icons.Rounded.Share, null)
             }
         }
@@ -367,13 +368,13 @@ private fun TripList(
         ) {
             CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
             Spacer(Modifier.width(12.dp))
-            Text("Loading your trains…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Loading your trains…"), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         trips.isEmpty() -> EmptyState(
             icon = Icons.Rounded.Train,
-            title = "No trains yet",
-            message = "Add a train with your PNR or its number and it shows up here with live status, platform and coach position.",
-            actionTitle = "Add a train",
+            title = tr("No trains yet"),
+            message = tr("Add a train with your PNR or its number and it shows up here with live status, platform and coach position."),
+            actionTitle = tr("Add a train"),
             action = onAdd,
         )
         else -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -382,7 +383,7 @@ private fun TripList(
                 val bottom = if (index == trips.lastIndex) 20.dp else 6.dp
                 val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
                 var menu by remember { mutableStateOf(false) }
-                SwipeToRemove(label = "Remove from My Trains", onRemove = { onRemove(trip) }, shape = shape) {
+                SwipeToRemove(label = tr("Remove from My Trains"), onRemove = { onRemove(trip) }, shape = shape) {
                     Box {
                         TripRow(
                             trip,
@@ -390,8 +391,8 @@ private fun TripList(
                                 .clip(shape)
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .combinedClickable(
-                                    onClickLabel = "Open",
-                                    onLongClickLabel = "More actions",
+                                    onClickLabel = tr("Open"),
+                                    onLongClickLabel = tr("More actions"),
                                     onLongClick = { menu = true },
                                     onClick = { onOpen(trip.id) },
                                 )
@@ -399,7 +400,7 @@ private fun TripList(
                         )
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(
-                                text = { Text("Remove from My Trains") },
+                                text = { Text(tr("Remove from My Trains")) },
                                 leadingIcon = { Icon(Icons.Rounded.Delete, null) },
                                 onClick = { menu = false; onRemove(trip) },
                             )
@@ -431,31 +432,31 @@ private fun TrainToolbar(
     ) {
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 6.dp) {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onAlerts, modifier = Modifier.semantics { contentDescription = "Alerts" }) {
+                IconButton(onClick = onAlerts, modifier = Modifier.semantics { contentDescription = tr("Alerts") }) {
                     Icon(Icons.Rounded.NotificationsNone, null)
                 }
                 Box {
-                    IconButton(onClick = { menu = true }, modifier = Modifier.semantics { contentDescription = "More actions" }) {
+                    IconButton(onClick = { menu = true }, modifier = Modifier.semantics { contentDescription = tr("More actions") }) {
                         Icon(Icons.Rounded.MoreVert, null)
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         fun pick(action: () -> Unit) { menu = false; action() }
-                        MenuItem("Journey timeline", Icons.Rounded.Route) { pick { onOpen(DetailSheet.Timeline) } }
-                        MenuItem("Platform & coach", Icons.AutoMirrored.Rounded.DirectionsWalk) {
+                        MenuItem(tr("Journey timeline"), Icons.Rounded.Route) { pick { onOpen(DetailSheet.Timeline) } }
+                        MenuItem(tr("Platform & coach"), Icons.AutoMirrored.Rounded.DirectionsWalk) {
                             pick { onOpen(DetailSheet.Boarding) }
                         }
                         if (trip.hasTicket) {
-                            MenuItem("Ticket", Icons.Rounded.ConfirmationNumber) { pick { onOpen(DetailSheet.Ticket) } }
+                            MenuItem(tr("Ticket"), Icons.Rounded.ConfirmationNumber) { pick { onOpen(DetailSheet.Ticket) } }
                         } else {
-                            MenuItem("Add PNR", Icons.Rounded.ConfirmationNumber) { pick { onOpen(DetailSheet.AddPNR) } }
+                            MenuItem(tr("Add PNR"), Icons.Rounded.ConfirmationNumber) { pick { onOpen(DetailSheet.AddPNR) } }
                         }
-                        MenuItem("Punctuality", Icons.Rounded.BarChart) { pick { onOpen(DetailSheet.Punctuality) } }
-                        MenuItem("Station board", Icons.Rounded.DepartureBoard) {
+                        MenuItem(tr("Punctuality"), Icons.Rounded.BarChart) { pick { onOpen(DetailSheet.Punctuality) } }
+                        MenuItem(tr("Station board"), Icons.Rounded.DepartureBoard) {
                             pick { onOpen(DetailSheet.Board(code = trip.boardStationCode, name = trip.boardStationName)) }
                         }
                         HorizontalDivider()
                         DropdownMenuItem(
-                            text = { Text("Remove from My Trains", color = MaterialTheme.colorScheme.error) },
+                            text = { Text(tr("Remove from My Trains"), color = MaterialTheme.colorScheme.error) },
                             leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.error) },
                             onClick = { pick(onRemove) },
                         )
@@ -467,7 +468,7 @@ private fun TrainToolbar(
             onClick = { onOpen(DetailSheet.Share) },
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.semantics { contentDescription = "Share" },
+            modifier = Modifier.semantics { contentDescription = tr("Share") },
         ) { Icon(Icons.Rounded.Share, null) }
     }
 }
@@ -485,14 +486,14 @@ private fun RemoveDialog(trip: Trip, onRemove: () -> Unit, onKeep: () -> Unit) {
     AlertDialog(
         onDismissRequest = onKeep,
         icon = { Icon(Icons.Rounded.Train, null) },
-        title = { Text("Remove from My Trains?") },
-        text = { Text("${trip.number} ${trip.name} will no longer be tracked.") },
+        title = { Text(tr("Remove from My Trains?")) },
+        text = { Text(tr("%@ %@ will no longer be tracked.", trip.number, trip.name)) },
         confirmButton = {
             TextButton(onClick = onRemove, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                Text("Remove")
+                Text(tr("Remove"))
             }
         },
-        dismissButton = { TextButton(onClick = onKeep) { Text("Keep") } },
+        dismissButton = { TextButton(onClick = onKeep) { Text(tr("Keep")) } },
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
 }

@@ -132,7 +132,7 @@ final class CalendarSync {
         } catch {
             refreshAccess()
             setOn(false)
-            problem = "Calendar access couldn't be asked for. Try again."
+            problem = String(localized: "Calendar access couldn't be asked for. Try again.")
         }
     }
 
@@ -167,7 +167,7 @@ final class CalendarSync {
         let pending = CalendarPlan.pending(drafts, added: added, now: Date())
         guard !pending.isEmpty else { return }
         guard let calendar = eventStore.defaultCalendarForNewEvents else {
-            problem = "There's no calendar to add to. Choose a default calendar in the Calendar app's settings."
+            problem = String(localized: "There's no calendar to add to. Choose a default calendar in the Calendar app's settings.")
             return
         }
         for draft in pending {
@@ -185,7 +185,7 @@ final class CalendarSync {
                 added.insert(draft.tripID)
                 problem = nil
             } catch {
-                problem = "\(draft.title) couldn't be added to your calendar."
+                problem = String(localized: "\(draft.title) couldn't be added to your calendar.")
             }
         }
         addedCount = added.count

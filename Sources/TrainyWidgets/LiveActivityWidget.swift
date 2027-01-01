@@ -94,7 +94,7 @@ struct LockScreenLiveView: View {
         let lines = WidgetLines(info: info, state: state, departure: info.departure, now: Date())
         // The Lock Screen gives a Live Activity at most 160 points of height;
         // the card draws its own padding so its bottom band reaches the edges.
-        LiveActivityCard(lines: lines, note: isStale ? "Updated \(IST.time(state.updatedDate))" : nil)
+        LiveActivityCard(lines: lines, note: isStale ? String(localized: "Updated \(IST.time(state.updatedDate))") : nil)
     }
 }
 

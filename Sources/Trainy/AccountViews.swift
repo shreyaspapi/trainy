@@ -31,7 +31,7 @@ struct AppleSignInButton: View {
                     }
                 case .failure(let error):
                     if (error as? ASAuthorizationError)?.code != .canceled {
-                        failure = "Sign in with Apple did not finish. Please try again."
+                        failure = String(localized: "Sign in with Apple did not finish. Please try again.")
                     }
                 }
             }
@@ -89,14 +89,14 @@ struct AccountCard: View {
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Support email").foregroundStyle(Color.primary)
-                            Text(store.accountEmail ?? "Add one so Trainy can reply when you ask for help.")
+                            Text(store.accountEmail ?? String(localized: "Add one so Trainy can reply when you ask for help."))
                                 .font(.footnote)
                                 .foregroundStyle(Color.secondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
                         Spacer(minLength: 6)
-                        Text(store.accountEmail == nil ? "Add" : "Edit").foregroundStyle(Color.accentBlue)
+                        Text(store.accountEmail == nil ? String(localized: "Add") : String(localized: "Edit")).foregroundStyle(Color.accentBlue)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -161,8 +161,8 @@ struct AccountCard: View {
     }
 
     private var syncText: String {
-        guard let date = store.lastSynced else { return "Backing up your trains, friends and Passport." }
-        return "Backed up \(date.formatted(.relative(presentation: .named)))."
+        guard let date = store.lastSynced else { return String(localized: "Backing up your trains, friends and Passport.") }
+        return String(localized: "Backed up \(date.formatted(.relative(presentation: .named))).")
     }
 
     private func saveEmail(_ text: String) {
@@ -232,7 +232,7 @@ struct WelcomeView: View {
         }
         .safeAreaInset(edge: .bottom) {
             Button { store.hasOnboarded = true } label: {
-                Text(store.isSignedIn ? "Done" : "Continue")
+                Text(store.isSignedIn ? String(localized: "Done") : String(localized: "Continue"))
                     .primaryLabel()
             }
             .buttonStyle(.glassProminent)

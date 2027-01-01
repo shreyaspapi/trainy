@@ -9,15 +9,25 @@ public enum StatsWindow: String, CaseIterable, Identifiable, Sendable {
     case threeHours = "3h", today
 
     public var id: String { rawValue }
-    public var title: String { self == .threeHours ? "Now" : "Today" }
-    public var detail: String { self == .threeHours ? "The last 3 hours" : "Since midnight" }
+    public var title: String { self == .threeHours ? tr("Now") : tr("Today") }
+    public var detail: String { self == .threeHours ? tr("The last 3 hours") : tr("Since midnight") }
 }
 
 public enum StatsRegion: String, CaseIterable, Identifiable, Sendable {
     case all, north, west, south, east, central, northeast
 
     public var id: String { rawValue }
-    public var title: String { self == .northeast ? "Northeast" : rawValue.capitalized }
+    public var title: String {
+        switch self {
+        case .all: return tr("All")
+        case .north: return tr("North")
+        case .west: return tr("West")
+        case .south: return tr("South")
+        case .east: return tr("East")
+        case .central: return tr("Central")
+        case .northeast: return tr("Northeast")
+        }
+    }
 }
 
 public enum StationSeverity: String, Codable, Sendable {
@@ -98,7 +108,7 @@ public enum StationBoardSummary {
     /// trains) is shown apart as For You and left out of the groups.
     public static func groups(_ stations: [StationDelayDTO], mine: Set<String>) -> [(title: String, severity: StationSeverity, stations: [StationDelayDTO])] {
         let rest = stations.filter { !mine.contains($0.code) }
-        let order: [(String, StationSeverity)] = [("Major Issues", .major), ("Minor Delays", .minor), ("Running Well", .good)]
+        let order: [(String, StationSeverity)] = [(tr("Major Issues"), .major), (tr("Minor Delays"), .minor), (tr("Running Well"), .good)]
         return order.compactMap { title, severity in
             let list = rest.filter { $0.severity == severity }.sorted { $0.trains != $1.trains ? $0.trains > $1.trains : $0.name < $1.name }
             return list.isEmpty ? nil : (title, severity, list)
@@ -107,6 +117,6 @@ public enum StationBoardSummary {
 
     /// "1h 12m", "52m" or "On time".
     public static func delay(_ minutes: Int) -> String {
-        minutes <= 0 ? "On time" : Format.span(minutes: minutes)
+        minutes <= 0 ? tr("On time") : Format.span(minutes: minutes)
     }
 }

@@ -33,10 +33,21 @@ object IST {
         .appendText(ChronoField.AMPM_OF_DAY, mapOf(0L to "am", 1L to "pm"))
         .toFormatter(Locale.US)
         .withZone(zone)
-    private val weekdayFormatter = formatter("EEE")
-    private val longDateFormatter = formatter("EEE, d MMM yyyy")
-    private val shortDateFormatter = formatter("EEE d MMM")
-    private val monthDayYearFormatter = formatter("MMM d, yyyy")
+    /**
+     * The app's language, for day and month names. English (the default)
+     * keeps the fixed US names; other languages get their own names. Digits
+     * stay Western either way (java.time's standard decimal style).
+     */
+    @Volatile var nameLocale: () -> Locale = { Locale.US }
+    private val namedFormatters = java.util.concurrent.ConcurrentHashMap<String, DateTimeFormatter>()
+
+    private fun named(format: String): DateTimeFormatter {
+        val base = nameLocale()
+        val locale = if (base.language.isEmpty() || base.language == "en") Locale.US else base
+        return namedFormatters.getOrPut("${locale.toLanguageTag()}|$format") {
+            DateTimeFormatter.ofPattern(format, locale).withZone(zone)
+        }
+    }
     private val isoDayFormatter = formatter("yyyy-MM-dd")
     private val isoDayParser: DateTimeFormatter =
         DateTimeFormatter.ofPattern("uuuu-MM-dd", Locale.US).withResolverStyle(ResolverStyle.STRICT)
@@ -52,16 +63,16 @@ object IST {
         }
 
     /** `Wed` */
-    fun weekday(date: Instant): String = weekdayFormatter.format(date)
+    fun weekday(date: Instant): String = named("EEE").format(date)
 
     /** `Wed, 9 Dec 2026` */
-    fun longDate(date: Instant): String = longDateFormatter.format(date)
+    fun longDate(date: Instant): String = named("EEE, d MMM yyyy").format(date)
 
     /** `Wed 9 Dec` */
-    fun shortDate(date: Instant): String = shortDateFormatter.format(date)
+    fun shortDate(date: Instant): String = named("EEE d MMM").format(date)
 
     /** `Dec 9, 2026` */
-    fun monthDayYear(date: Instant): String = monthDayYearFormatter.format(date)
+    fun monthDayYear(date: Instant): String = named("MMM d, yyyy").format(date)
 
     /** `2026-12-09` */
     fun isoDay(date: Instant): String = isoDayFormatter.format(date)
@@ -90,9 +101,9 @@ object Format {
         val days = total / 1440
         val hours = (total % 1440) / 60
         val mins = total % 60
-        if (days > 0) return if (hours > 0) "${days}d ${hours}h" else "${days}d"
-        if (hours > 0) return if (mins > 0) "${hours}h ${mins}m" else "${hours}h"
-        return "${mins}m"
+        if (days > 0) return if (hours > 0) tr("%lldd %lldh", days, hours) else tr("%lldd", days)
+        if (hours > 0) return if (mins > 0) tr("%lldh %lldm", hours, mins) else tr("%lldh", hours)
+        return tr("%lldm", mins)
     }
 
     /** The two-line countdown in a trip row: (`10h`, `22 MINUTES`). */
@@ -101,9 +112,9 @@ object Format {
         val days = total / 1440
         val hours = (total % 1440) / 60
         val mins = total % 60
-        if (days > 0) return Countdown("${days}d", if (hours == 1) "1 HOUR" else "$hours HOURS")
-        if (hours > 0) return Countdown("${hours}h", if (mins == 1) "1 MINUTE" else "$mins MINUTES")
-        return Countdown("${mins}m", "TO GO")
+        if (days > 0) return Countdown(tr("%lldd", days), if (hours == 1) tr("1 HOUR") else tr("%lld HOURS", hours))
+        if (hours > 0) return Countdown(tr("%lldh", hours), if (mins == 1) tr("1 MINUTE") else tr("%lld MINUTES", mins))
+        return Countdown(tr("%lldm", mins), tr("TO GO"))
     }
 
     /**
@@ -132,22 +143,22 @@ object Format {
      */
     fun kmParts(value: Int): KmParts =
         when (DisplayUnits.current.distance) {
-            DistanceUnit.km -> KmParts(grouped(value), "km")
-            DistanceUnit.miles -> KmParts(grouped((value.toDouble() * DistanceUnit.milesPerKm).rounded().toInt()), "mi")
+            DistanceUnit.km -> KmParts(grouped(value), tr("km"))
+            DistanceUnit.miles -> KmParts(grouped((value.toDouble() * DistanceUnit.milesPerKm).rounded().toInt()), tr("mi"))
         }
 
     /** `1,386 km` or `861 mi`. */
     fun distance(km: Int, unit: DistanceUnit): String =
         when (unit) {
-            DistanceUnit.km -> "${grouped(km)} km"
-            DistanceUnit.miles -> "${grouped((km.toDouble() * DistanceUnit.milesPerKm).rounded().toInt())} mi"
+            DistanceUnit.km -> tr("%@ km", grouped(km))
+            DistanceUnit.miles -> tr("%@ mi", grouped((km.toDouble() * DistanceUnit.milesPerKm).rounded().toInt()))
         }
 
     /** A speed measured in km/h, in the unit the user picked: `118 km/h` or `73 mph`. */
     fun speed(kmh: Double, unit: DistanceUnit = DisplayUnits.current.distance): String =
         when (unit) {
-            DistanceUnit.km -> "${kmh.rounded().toInt()} km/h"
-            DistanceUnit.miles -> "${(kmh * DistanceUnit.milesPerKm).rounded().toInt()} mph"
+            DistanceUnit.km -> tr("%lld km/h", kmh.rounded().toInt())
+            DistanceUnit.miles -> tr("%lld mph", (kmh * DistanceUnit.milesPerKm).rounded().toInt())
         }
 
     fun rupees(value: Int): String = "₹${grouped(value)}"

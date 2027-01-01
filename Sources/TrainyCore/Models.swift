@@ -160,7 +160,7 @@ public struct Trip: Identifiable {
     /// "Next station: Dahod · 23:01" while the next station is one without a stop; empty otherwise.
     public var nextStationText: String {
         guard let station = nextPassingStation else { return "" }
-        return station.time == "–" ? "Next station: \(station.name)" : "Next station: \(station.name) · \(station.time)"
+        return station.time == "–" ? tr("Next station: %@", station.name) : tr("Next station: %@ · %@", station.name, station.time)
     }
 
     /// Where to draw the train on the map.
@@ -314,11 +314,11 @@ public struct ArrivalForecast: Sendable {
             delays.isEmpty ? 0 : Double(delays.filter(test).count) / Double(delays.count)
         }
         bands = [
-            Band(label: "On time", share: share { $0 <= 5 }, kind: .good),
-            Band(label: "Up to 15m late", share: share { (6...15).contains($0) }, kind: .warn),
-            Band(label: "15–30m late", share: share { (16...30).contains($0) }, kind: .warn),
-            Band(label: "30–60m late", share: share { (31...60).contains($0) }, kind: .bad),
-            Band(label: "Over 1h late", share: share { $0 > 60 }, kind: .bad),
+            Band(label: tr("On time"), share: share { $0 <= 5 }, kind: .good),
+            Band(label: tr("Up to 15m late"), share: share { (6...15).contains($0) }, kind: .warn),
+            Band(label: tr("15–30m late"), share: share { (16...30).contains($0) }, kind: .warn),
+            Band(label: tr("30–60m late"), share: share { (31...60).contains($0) }, kind: .bad),
+            Band(label: tr("Over 1h late"), share: share { $0 > 60 }, kind: .bad),
         ]
     }
 }

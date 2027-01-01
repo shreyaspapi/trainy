@@ -77,6 +77,7 @@ import app.trainy.core.insights
 import app.trainy.core.period
 import app.trainy.core.rounded
 import app.trainy.core.stats
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.Avatar
 import app.trainy.ui.components.FullScreenPage
@@ -116,8 +117,8 @@ fun PassportLeaderboardCard(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Friends this year", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            Text("By distance", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Friends this year"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            Text(tr("By distance"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         for (row in rows) {
             val match = friend(row)
@@ -127,14 +128,14 @@ fun PassportLeaderboardCard(
             val base = Modifier.fillMaxWidth().clip(shape)
             val modifier = when {
                 row.isMe -> base.background(PassportColors.Me.copy(alpha = 0.16f))
-                match != null -> base.clickable(onClickLabel = "Opens ${row.name}'s Passport") { openFriend(match) }
+                match != null -> base.clickable(onClickLabel = tr("Opens %@'s Passport", row.name)) { openFriend(match) }
                 else -> base
             }
             LeaderboardLine(row, tint, initials, modifier)
         }
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Tap a friend to open their Passport",
+                tr("Tap a friend to open their Passport"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
@@ -143,11 +144,11 @@ fun PassportLeaderboardCard(
                 Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = openSharing)
-                    .semantics(mergeDescendants = true) { contentDescription = "Passport Sharing" }
+                    .semantics(mergeDescendants = true) { contentDescription = tr("Passport Sharing") }
                     .padding(horizontal = 6.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Sharing", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Sharing"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
         }
@@ -209,40 +210,41 @@ fun PassportSharingSheet(onDismiss: () -> Unit) {
     TrainySheet(onDismiss = onDismiss) { close ->
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text("Passport sharing", style = MaterialTheme.typography.headlineSmall)
-                Text("Choose who can open your Passport.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Passport sharing"), style = MaterialTheme.typography.headlineSmall)
+                Text(tr("Choose who can open your Passport."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TextButton(onClick = close) { Text("Done") }
+            TextButton(onClick = close) { Text(tr("Done")) }
         }
 
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) {
-            AudienceRow("Friends", "Everyone who follows you with your code", sharing.audience == PassportSharing.Audience.friends) {
+            AudienceRow(tr("Friends"), tr("Everyone who follows you with your code"), sharing.audience == PassportSharing.Audience.friends) {
                 update { it.copy(audience = PassportSharing.Audience.friends) }
             }
-            AudienceRow("Only me", "Your Passport stays private", sharing.audience == PassportSharing.Audience.onlyMe) {
+            AudienceRow(tr("Only me"), tr("Your Passport stays private"), sharing.audience == PassportSharing.Audience.onlyMe) {
                 update { it.copy(audience = PassportSharing.Audience.onlyMe) }
             }
         }
 
         Text(
-            "What friends see",
+            tr("What friends see"),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 10.dp),
         )
         val enabled = sharing.audience != PassportSharing.Audience.onlyMe
+        val leaderboardTitle = tr("Friends leaderboard")
         val toggles = buildList {
-            add(Triple("Stats and map", sharing.stats) { on: Boolean -> update { it.copy(stats = on) } })
-            add(Triple("Past trips", sharing.pastTrips) { on: Boolean -> update { it.copy(pastTrips = on) } })
-            add(Triple("Delays", sharing.delays) { on: Boolean -> update { it.copy(delays = on) } })
+            add(Triple(tr("Stats and map"), sharing.stats) { on: Boolean -> update { it.copy(stats = on) } })
+            add(Triple(tr("Past trips"), sharing.pastTrips) { on: Boolean -> update { it.copy(pastTrips = on) } })
+            add(Triple(tr("Delays"), sharing.delays) { on: Boolean -> update { it.copy(delays = on) } })
             if (ServerFeatures.leaderboardOptOut) {
                 // Being on friends' leaderboards needs the stats.
-                add(Triple("Friends leaderboard", sharing.leaderboard && sharing.stats) { on: Boolean -> update { it.copy(leaderboard = on) } })
+                add(Triple(leaderboardTitle, sharing.leaderboard && sharing.stats) { on: Boolean -> update { it.copy(leaderboard = on) } })
             }
         }
         Column(Modifier.alpha(if (enabled) 1f else 0.45f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             toggles.forEachIndexed { index, (title, on, set) ->
-                val blocked = title == "Friends leaderboard" && !sharing.stats
+                val blocked = title == leaderboardTitle && !sharing.stats
                 val top = if (index == 0) 20.dp else 4.dp
                 val bottom = if (index == toggles.lastIndex) 20.dp else 4.dp
                 Row(
@@ -261,12 +263,12 @@ fun PassportSharingSheet(onDismiss: () -> Unit) {
         }
 
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Footnote("Friends see the month of each trip, never the exact date. PNR, coach and seat numbers are never shared.")
+            Footnote(tr("Friends see the month of each trip, never the exact date. PNR, coach and seat numbers are never shared."))
             if (sharing.audience == PassportSharing.Audience.friends && !sharing.isShared) {
-                Footnote("With Stats and map and Past trips both off, friends see nothing of your Passport.")
+                Footnote(tr("With Stats and map and Past trips both off, friends see nothing of your Passport."))
             }
             if (store.myShare == null) {
-                Footnote("Friends can open your Passport once you share your trains with them from the Friends tab.")
+                Footnote(tr("Friends can open your Passport once you share your trains with them from the Friends tab."))
             }
         }
     }
@@ -317,8 +319,8 @@ fun FriendPassportView(code: String, name: String, initials: String, color: Colo
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close") }
-                    Text("$firstName's Passport", style = MaterialTheme.typography.headlineSmall, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                    IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Close")) }
+                    Text(tr("%@'s Passport", firstName), style = MaterialTheme.typography.headlineSmall, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 4.dp))
                     Avatar(initials, color, size = 40.dp)
                 }
                 if (passport != null && passport.years.isNotEmpty()) {
@@ -326,7 +328,7 @@ fun FriendPassportView(code: String, name: String, initials: String, color: Colo
                         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        YearChip("All-time", year == null) { year = null }
+                        YearChip(tr("All-time"), year == null) { year = null }
                         for (value in passport.years) YearChip("$value", year == value) { year = value }
                     }
                 }
@@ -348,7 +350,7 @@ fun FriendPassportView(code: String, name: String, initials: String, color: Colo
                         verticalArrangement = Arrangement.spacedBy(22.dp),
                     ) {
                         // Their stats are private (Passport Sharing), their trips aren't.
-                        Text("$firstName keeps their stats private.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("%@ keeps their stats private.", firstName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         RecentTrips(passport.recent)
                         Spacer(Modifier.navigationBarsPadding())
                     }
@@ -358,9 +360,9 @@ fun FriendPassportView(code: String, name: String, initials: String, color: Colo
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.MenuBook, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
-                        Text("No Passport yet", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
+                        Text(tr("No Passport yet"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
                         Text(
-                            "$firstName's Passport shows here once they update Trainy and finish a journey.",
+                            tr("%@'s Passport shows here once they update Trainy and finish a journey.", firstName),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -374,7 +376,7 @@ fun FriendPassportView(code: String, name: String, initials: String, color: Colo
                 ExtendedFloatingActionButton(
                     onClick = { scope.launch { scroll.animateScrollTo(compareAt.toInt()) } },
                     icon = { Icon(Icons.Rounded.Group, null) },
-                    text = { Text("Compare with you") },
+                    text = { Text(tr("Compare with you")) },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
@@ -410,7 +412,7 @@ private fun FriendContent(
         PassportBooklet(
             stats = Passport.stats(period = period, recent = passport.recent),
             insights = Passport.insights(period = period, stationCodes = passport.stationCodes),
-            period = period.year?.toString() ?: "All-Time",
+            period = period.year?.toString() ?: tr("All-Time"),
             name = name,
             firstTrip = passport.firstTrip,
         )
@@ -419,7 +421,7 @@ private fun FriendContent(
             val stats = Passport.stats(period = period, recent = emptyList())
             DelayCard(stats) {
                 val onTime = ((period.knownDelays - period.delayedTrips).toDouble() / period.knownDelays * 100).rounded().toInt()
-                Text("Arrived on time: $onTime%", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Arrived on time: %lld%%", onTime), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleSmall)
             }
         }
         Column(Modifier.onGloballyPositioned { onCompareAt(it.positionInParent().y) }) {
@@ -433,14 +435,14 @@ private fun FriendContent(
 @Composable
 private fun Comparison(mine: PassportPeriodDTO, theirs: PassportPeriodDTO, firstName: String, color: Color) {
     Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("You vs $firstName", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
+        Text(tr("You vs %@", firstName), style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
         PassportComparison.headline(mine = mine, theirs = theirs, name = firstName)?.let {
             Text(it, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
         }
-        val rows = PassportComparison.rows(mine = mine, theirs = theirs).filter { it.label != "Lost to delays" || theirs.knownDelays > 0 }
+        val rows = PassportComparison.rows(mine = mine, theirs = theirs).filter { it.label != tr("Lost to delays") || theirs.knownDelays > 0 }
         for (row in rows) {
             Column(
-                Modifier.clearAndSetSemantics { contentDescription = "${row.label}: you ${row.mine}, $firstName ${row.theirs}" },
+                Modifier.clearAndSetSemantics { contentDescription = tr("%@: you %@, %@ %@", row.label, row.mine, firstName, row.theirs) },
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -458,7 +460,7 @@ private fun Comparison(mine: PassportPeriodDTO, theirs: PassportPeriodDTO, first
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Legend(PassportColors.Violet, "You")
+            Legend(PassportColors.Violet, tr("You"))
             Legend(color, firstName)
         }
     }
@@ -477,7 +479,7 @@ private fun Legend(color: Color, text: String) {
 private fun RecentTrips(trips: List<PassportRecentDTO>) {
     if (trips.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Recent Trips", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
+        Text(tr("Recent Trips"), style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
         val months = trips.fold(listOf<String>()) { acc, t -> if (acc.lastOrNull() != t.month) acc + t.month else acc }
         for (month in months) {
             Text(
@@ -501,7 +503,7 @@ private fun RecentTrips(trips: List<PassportRecentDTO>) {
                         Icon(Icons.Rounded.Tram, null, tint = TrainyColors.OnYellow, modifier = Modifier.size(18.dp))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("${trip.fromCode} to ${trip.toCode}", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("%@ to %@", trip.fromCode, trip.toCode), style = MaterialTheme.typography.titleMedium)
                         Text("${trip.trainNumber} ${trip.trainName}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                     Text(
@@ -520,11 +522,14 @@ private fun RecentTrips(trips: List<PassportRecentDTO>) {
 }
 
 internal fun delayText(trip: PassportRecentDTO): String {
-    if (trip.cancelled) return "Cancelled"
+    if (trip.cancelled) return tr("Cancelled")
     val delay = trip.delayMinutes ?: return "–"
-    return if (delay <= 0) "On time" else "${Format.span(minutes = delay)} late"
+    return if (delay <= 0) tr("On time") else tr("%@ late", Format.span(minutes = delay))
 }
 
-/** `2026-11` as "November 2026". */
+/** `2026-11` as "November 2026", the month in the app's language. */
 internal fun monthTitle(month: String): String =
-    runCatching { YearMonth.parse(month).format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)) }.getOrDefault(month)
+    runCatching {
+        val date = YearMonth.parse(month)
+        "${tr(date.format(DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)))} ${date.year}"
+    }.getOrDefault(month)

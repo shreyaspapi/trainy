@@ -114,35 +114,35 @@ struct PassportSharingView: View {
                         .foregroundStyle(Color.secondary)
 
                     Button { set(\.audience, .friends) } label: {
-                        LevelCard(symbol: "person.2.fill", title: "Friends", detail: "Everyone who follows you with your code", selected: sharing.audience == .friends)
+                        LevelCard(symbol: "person.2.fill", title: String(localized: "Friends"), detail: String(localized: "Everyone who follows you with your code"), selected: sharing.audience == .friends)
                     }
                     .buttonStyle(.plain)
                     Button { set(\.audience, .onlyMe) } label: {
-                        LevelCard(symbol: "lock.fill", title: "Only me", detail: "Your Passport stays private", selected: sharing.audience == .onlyMe)
+                        LevelCard(symbol: "lock.fill", title: String(localized: "Only me"), detail: String(localized: "Your Passport stays private"), selected: sharing.audience == .onlyMe)
                     }
                     .buttonStyle(.plain)
 
-                    SectionLabel(text: "What friends see").padding(.top, 8)
+                    SectionLabel(text: String(localized: "What friends see")).padding(.top, 8)
                     Card(padding: 0, spacing: 0) {
-                        toggle("Stats and map", symbol: "chart.bar.fill", \.stats)
+                        toggle(String(localized: "Stats and map"), symbol: "chart.bar.fill", \.stats)
                         Divider().padding(.leading, 56)
-                        toggle("Past trips", symbol: "clock.arrow.circlepath", \.pastTrips)
+                        toggle(String(localized: "Past trips"), symbol: "clock.arrow.circlepath", \.pastTrips)
                         Divider().padding(.leading, 56)
-                        toggle("Delays", symbol: "hourglass", \.delays)
+                        toggle(String(localized: "Delays"), symbol: "hourglass", \.delays)
                         if ServerFeatures.leaderboardOptOut {
                             Divider().padding(.leading, 56)
-                            toggle("Friends leaderboard", symbol: "list.number", \.leaderboard, needsStats: true)
+                            toggle(String(localized: "Friends leaderboard"), symbol: "list.number", \.leaderboard, needsStats: true)
                         }
                     }
                     .disabled(sharing.audience == .onlyMe)
                     .opacity(sharing.audience == .onlyMe ? 0.45 : 1)
 
-                    SettingsFootnote("Friends see the month of each trip, never the exact date. PNR, coach and seat numbers are never shared.")
+                    SettingsFootnote(String(localized: "Friends see the month of each trip, never the exact date. PNR, coach and seat numbers are never shared."))
                     if sharing.audience == .friends && !sharing.isShared {
-                        SettingsFootnote("With Stats and map and Past trips both off, friends see nothing of your Passport.")
+                        SettingsFootnote(String(localized: "With Stats and map and Past trips both off, friends see nothing of your Passport."))
                     }
                     if store.myShare == nil {
-                        SettingsFootnote("Friends can open your Passport once you share your trains with them from the Friends tab.")
+                        SettingsFootnote(String(localized: "Friends can open your Passport once you share your trains with them from the Friends tab."))
                     }
                 }
                 .padding(.horizontal, 16)

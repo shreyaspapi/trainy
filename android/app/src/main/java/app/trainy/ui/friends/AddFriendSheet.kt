@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import app.trainy.core.tr
 import app.trainy.store.AppStore
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.account.SignInWithAppleButton
@@ -103,7 +104,7 @@ fun AddFriendSheet(onDismiss: () -> Unit) {
     var showFriendTrain by rememberSaveable { mutableStateOf(false) }
 
     TrainySheet(onDismiss = onDismiss) { close ->
-        SheetHeader("Add friend", onClose = close)
+        SheetHeader(tr("Add friend"), onClose = close)
         if (store.isSignedIn) {
             AddCards(onAdded = close, onFriendTrain = { showFriendTrain = true })
         } else {
@@ -121,11 +122,11 @@ private fun SignInCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.PersonAdd, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
-            Text("Sign in to add friends", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Sign in to add friends"), style = MaterialTheme.typography.titleMedium)
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "Friends you follow are kept with your Apple account, so they come back on a new phone. Trainy only gets your name.",
+            tr("Friends you follow are kept with your Apple account, so they come back on a new phone. Trainy only gets your name."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -171,10 +172,10 @@ private fun AddCards(onAdded: () -> Unit, onFriendTrain: () -> Unit) {
         keyboard?.show()
     }
 
-    Text("Enter a share code", style = MaterialTheme.typography.titleMedium)
+    Text(tr("Enter a share code"), style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(8.dp))
     Text(
-        "Your friend taps Share on their Friends tab and sends you a 6-character code. You'll see all their trains, including ones they add later.",
+        tr("Your friend taps Share on their Friends tab and sends you a 6-character code. You'll see all their trains, including ones they add later."),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -193,7 +194,7 @@ private fun AddCards(onAdded: () -> Unit, onFriendTrain: () -> Unit) {
         onClick = { add() },
         enabled = !working && code.length == CodeLength,
         modifier = Modifier.fillMaxWidth().height(56.dp),
-    ) { WorkingLabel(if (working) "Finding friend…" else "Follow friend", working, icon = Icons.Rounded.PersonAdd) }
+    ) { WorkingLabel(if (working) tr("Finding friend…") else tr("Follow friend"), working, icon = Icons.Rounded.PersonAdd) }
     message?.let {
         Text(it, style = MaterialTheme.typography.bodySmall, color = TrainyColors.Late, modifier = Modifier.padding(top = 8.dp))
     }
@@ -202,9 +203,9 @@ private fun AddCards(onAdded: () -> Unit, onFriendTrain: () -> Unit) {
     // Friend not sharing: add their train yourself.
     LinkCard(
         icon = Icons.Rounded.Train,
-        title = "Friend not sharing?",
-        detail = "Add their train yourself with its PNR or train number. It shows here under their name. Only you see it.",
-        actionLabel = "Add a friend's train",
+        title = tr("Friend not sharing?"),
+        detail = tr("Add their train yourself with its PNR or train number. It shows here under their name. Only you see it."),
+        actionLabel = tr("Add a friend's train"),
         onClick = {
             focusManager.clearFocus()
             onFriendTrain()
@@ -217,11 +218,11 @@ private fun AddCards(onAdded: () -> Unit, onFriendTrain: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.WifiOff, null, tint = TrainyColors.Late)
                 Spacer(Modifier.width(12.dp))
-                Text("You're offline", style = MaterialTheme.typography.titleMedium)
+                Text(tr("You're offline"), style = MaterialTheme.typography.titleMedium)
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "Share codes can be checked once your phone is back online.",
+                tr("Share codes can be checked once your phone is back online."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -252,7 +253,7 @@ private fun CodeField(code: String, onChange: (String) -> Unit, onDone: () -> Un
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
-            .semantics { contentDescription = "Share code, 6 characters" },
+            .semantics { contentDescription = tr("Share code, 6 characters") },
         decorationBox = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeat(CodeLength) { index ->
@@ -321,7 +322,7 @@ fun ShareChooserSheet(onDismiss: () -> Unit, onEnterCode: () -> Unit) {
         BackHandler(enabled = showingCode) { showingCode = false }
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (showingCode) {
-                IconButton(onClick = { showingCode = false }, modifier = Modifier.semantics { contentDescription = "Back" }) {
+                IconButton(onClick = { showingCode = false }, modifier = Modifier.semantics { contentDescription = tr("Back") }) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, null)
                 }
             }
@@ -334,15 +335,15 @@ fun ShareChooserSheet(onDismiss: () -> Unit, onEnterCode: () -> Unit) {
             } else {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Bubbles()
-                    Text("Share my trains", style = MaterialTheme.typography.headlineSmall)
+                    Text(tr("Share my trains"), style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "Friends enter your code once and see every train in My Trains, including ones you add later.",
+                        tr("Friends enter your code once and see every train in My Trains, including ones you add later."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
                     Button(onClick = { showingCode = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                        WorkingLabel(if (store.myShare == null) "Get my code" else "Show my code", working = false, icon = Icons.Rounded.QrCode2)
+                        WorkingLabel(if (store.myShare == null) tr("Get my code") else tr("Show my code"), working = false, icon = Icons.Rounded.QrCode2)
                     }
                     FilledTonalButton(
                         onClick = {
@@ -350,7 +351,7 @@ fun ShareChooserSheet(onDismiss: () -> Unit, onEnterCode: () -> Unit) {
                             close()
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
-                    ) { WorkingLabel("Add a friend", working = false, icon = Icons.Rounded.PersonAdd) }
+                    ) { WorkingLabel(tr("Add a friend"), working = false, icon = Icons.Rounded.PersonAdd) }
                 }
             }
         }

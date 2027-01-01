@@ -10,13 +10,13 @@ struct PunctualityView: View {
     @State private var loading = true
 
     var body: some View {
-        SheetScaffold(title: "Punctuality", subtitle: "\(trip.number) \(trip.name) · Recent runs") {
+        SheetScaffold(title: String(localized: "Punctuality"), subtitle: String(localized: "\(trip.number) \(trip.name) · Recent runs")) {
             if let data {
                 content(data)
             } else if loading {
-                LoadingRow(text: "Loading delay history…")
+                LoadingRow(text: String(localized: "Loading delay history…"))
             } else {
-                InlineMessage(text: message ?? "No delay history for this train yet.", retry: { Task { await load() } })
+                InlineMessage(text: message ?? String(localized: "No delay history for this train yet."), retry: { Task { await load() } })
             }
         }
         .task { await load() }
@@ -47,14 +47,14 @@ struct PunctualityView: View {
                 .foregroundStyle(Color.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(data.averageDelay)").font(.system(size: 48, weight: .bold))
-                Text(data.averageDelay == 0 ? "min · on time" : "min late").font(.title3).foregroundStyle(Color.secondary)
+                Text(data.averageDelay == 0 ? "min · on time" : "min late" as LocalizedStringKey).font(.title3).foregroundStyle(Color.secondary)
             }
         }
 
         HStack(spacing: 8) {
-            Tile(label: "On time", value: data.onTimePercent.map { "\($0)%" } ?? "–")
-            Tile(label: "Runs shown", value: "\(data.lastRuns.count)")
-            Tile(label: "Slowest stop", value: slowest?.name ?? "–")
+            Tile(label: String(localized: "On time"), value: data.onTimePercent.map { "\($0)%" } ?? "–")
+            Tile(label: String(localized: "Runs shown"), value: "\(data.lastRuns.count)")
+            Tile(label: String(localized: "Slowest stop"), value: slowest?.name ?? "–")
         }
 
         if !data.stations.isEmpty {
@@ -107,7 +107,7 @@ struct PunctualityView: View {
         }
 
         if data.disruptions.isEmpty {
-            disruption(title: "No disruptions reported", detail: "Cancellations and diversions show up here.", calm: true)
+            disruption(title: String(localized: "No disruptions reported"), detail: String(localized: "Cancellations and diversions show up here."), calm: true)
         } else {
             ForEach(Array(data.disruptions.enumerated()), id: \.offset) { _, item in
                 disruption(title: item.title, detail: item.detail, calm: item.title.lowercased().hasPrefix("no "))

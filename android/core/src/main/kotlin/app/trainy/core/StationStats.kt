@@ -11,8 +11,8 @@ enum class StatsWindow(val rawValue: String) {
     threeHours("3h"), today("today");
 
     val id: String get() = rawValue
-    val title: String get() = if (this == threeHours) "Now" else "Today"
-    val detail: String get() = if (this == threeHours) "The last 3 hours" else "Since midnight"
+    val title: String get() = if (this == threeHours) tr("Now") else tr("Today")
+    val detail: String get() = if (this == threeHours) tr("The last 3 hours") else tr("Since midnight")
 
     companion object {
         fun fromRawValue(rawValue: String): StatsWindow? = entries.firstOrNull { it.rawValue == rawValue }
@@ -25,8 +25,16 @@ enum class StatsRegion {
     val rawValue: String get() = name
     val id: String get() = rawValue
 
-    /** Swift `rawValue.capitalized`, with Northeast written as one word. */
-    val title: String get() = if (this == northeast) "Northeast" else rawValue.replaceFirstChar { it.uppercaseChar() }
+    val title: String
+        get() = when (this) {
+            all -> tr("All")
+            north -> tr("North")
+            west -> tr("West")
+            south -> tr("South")
+            east -> tr("East")
+            central -> tr("Central")
+            northeast -> tr("Northeast")
+        }
 
     companion object {
         fun fromRawValue(rawValue: String): StatsRegion? = entries.firstOrNull { it.name == rawValue }
@@ -101,7 +109,7 @@ object StationBoardSummary {
      */
     fun groups(stations: List<StationDelayDTO>, mine: Set<String>): List<Group> {
         val rest = stations.filter { it.code !in mine }
-        val order = listOf("Major Issues" to StationSeverity.major, "Minor Delays" to StationSeverity.minor, "Running Well" to StationSeverity.good)
+        val order = listOf(tr("Major Issues") to StationSeverity.major, tr("Minor Delays") to StationSeverity.minor, tr("Running Well") to StationSeverity.good)
         return order.mapNotNull { (title, severity) ->
             val list = rest.filter { it.severity == severity }
                 .sortedWith { a, b -> if (a.trains != b.trains) b.trains.compareTo(a.trains) else a.name.compareTo(b.name) }
@@ -110,7 +118,7 @@ object StationBoardSummary {
     }
 
     /** "1h 12m", "52m" or "On time". */
-    fun delay(minutes: Int): String = if (minutes <= 0) "On time" else Format.span(minutes = minutes)
+    fun delay(minutes: Int): String = if (minutes <= 0) tr("On time") else Format.span(minutes = minutes)
 }
 
 /**

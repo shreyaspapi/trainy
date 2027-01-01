@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.trainy.core.FriendTrip
 import app.trainy.core.StatusKind
+import app.trainy.core.tr
 import app.trainy.store.AppStore
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.map.color
@@ -112,12 +113,12 @@ fun FriendRow(friend: FriendTrip, modifier: Modifier = Modifier, selected: Boole
             }
             if (friend.moreTrips > 0 || friend.addedByMe) {
                 val more = when {
-                    friend.moreTrips == 1 -> "1 more train coming up"
-                    friend.moreTrips > 1 -> "${friend.moreTrips} more trains coming up"
+                    friend.moreTrips == 1 -> tr("1 more train coming up")
+                    friend.moreTrips > 1 -> tr("%lld more trains coming up", friend.moreTrips)
                     else -> null
                 }
                 Text(
-                    listOfNotNull(more, if (friend.addedByMe) "Added by you" else null).joinToString(" · "),
+                    listOfNotNull(more, if (friend.addedByMe) tr("Added by you") else null).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = muted,
                 )
@@ -274,7 +275,7 @@ fun MyCodeCard(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { if (store.myShare != null) store.syncShare() }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("My code", style = MaterialTheme.typography.headlineMedium)
+        Text(tr("My code"), style = MaterialTheme.typography.headlineMedium)
 
         if (shown != null) {
             SelectionContainer {
@@ -290,16 +291,16 @@ fun MyCodeCard(modifier: Modifier = Modifier) {
                         .clip(RoundedCornerShape(20.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                         .padding(vertical = 14.dp)
-                        .clearAndSetSemantics { contentDescription = "Your share code ${shown.toList().joinToString(" ")}" },
+                        .clearAndSetSemantics { contentDescription = tr("Your share code %@", shown.toList().joinToString(" ")) },
                 )
             }
             Button(
-                onClick = { shareText(context, "Follow my trains on Trainy: open Friends, tap Add Friend and enter $shown.") },
+                onClick = { shareText(context, tr("Follow my trains on Trainy: open Friends, tap Add Friend and enter %@.", shown)) },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { WorkingLabel("Send to a friend", working = false, icon = Icons.AutoMirrored.Rounded.Send) }
+            ) { WorkingLabel(tr("Send to a friend"), working = false, icon = Icons.AutoMirrored.Rounded.Send) }
         } else {
             Text(
-                "Friends who enter your code see every train in My Trains, including ones you add later. Your PNR and seat stay private.",
+                tr("Friends who enter your code see every train in My Trains, including ones you add later. Your PNR and seat stay private."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -307,7 +308,7 @@ fun MyCodeCard(modifier: Modifier = Modifier) {
                 OutlinedTextField(
                     value = draftName,
                     onValueChange = { draftName = it },
-                    label = { Text("Your first name") },
+                    label = { Text(tr("Your first name")) },
                     singleLine = true,
                     shape = RoundedCornerShape(28.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
@@ -319,25 +320,25 @@ fun MyCodeCard(modifier: Modifier = Modifier) {
                 onClick = { create() },
                 enabled = !working && name.isNotEmpty() && store.canShare,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { WorkingLabel(if (working) "Creating code…" else "Create my code", working) }
+            ) { WorkingLabel(if (working) tr("Creating code…") else tr("Create my code"), working) }
         }
 
-        if (!store.canShare) FriendNote("Sharing needs an internet connection. Try again once you're back online.")
+        if (!store.canShare) FriendNote(tr("Sharing needs an internet connection. Try again once you're back online."))
         message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TrainyColors.Late) }
 
         Overline(
-            if (shared.isEmpty()) "No trains to show yet" else "Friends see ${if (shared.size == 1) "1 train" else "${shared.size} trains"}",
+            if (shared.isEmpty()) tr("No trains to show yet") else if (shared.size == 1) tr("Friends see 1 train") else tr("Friends see %lld trains", shared.size),
             modifier = Modifier.padding(top = 6.dp),
         )
         if (shared.isEmpty()) {
-            Text("Add a train to My Trains and it shows up for your friends.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Add a train to My Trains and it shows up for your friends."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         for (trip in shared) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
                 Icon(Icons.Rounded.Train, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("${trip.fromCity} to ${trip.toCity}", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(tr("%@ to %@", trip.fromCity, trip.toCity), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         "${trip.number} ${trip.name} · ${trip.date}",
                         style = MaterialTheme.typography.bodyMedium,
@@ -354,15 +355,15 @@ fun MyCodeCard(modifier: Modifier = Modifier) {
                 onClick = { confirmStop = true },
                 colors = ButtonDefaults.textButtonColors(contentColor = TrainyColors.Cancelled),
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            ) { Text("Stop sharing") }
+            ) { Text(tr("Stop sharing")) }
         }
     }
 
     if (confirmStop) {
         AlertDialog(
             onDismissRequest = { confirmStop = false },
-            title = { Text("Stop sharing your trains?") },
-            text = { Text("Friends with your code will no longer see your trains. Sharing again gives you a new code.") },
+            title = { Text(tr("Stop sharing your trains?")) },
+            text = { Text(tr("Friends with your code will no longer see your trains. Sharing again gives you a new code.")) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -379,9 +380,9 @@ fun MyCodeCard(modifier: Modifier = Modifier) {
                         }
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = TrainyColors.Cancelled),
-                ) { Text("Stop sharing") }
+                ) { Text(tr("Stop sharing")) }
             },
-            dismissButton = { TextButton(onClick = { confirmStop = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmStop = false }) { Text(tr("Cancel")) } },
         )
     }
 }

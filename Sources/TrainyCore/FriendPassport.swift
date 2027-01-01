@@ -221,20 +221,20 @@ extension Passport {
         }
         let top = counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.first
         return PassportStats(
-            title: period.year.map { "\($0) TRAINY PASSPORT" } ?? "ALL-TIME TRAINY PASSPORT",
+            title: period.year.map { tr("%lld TRAINY PASSPORT", $0) } ?? tr("ALL-TIME TRAINY PASSPORT"),
             trips: "\(period.trips)",
-            tripsNote: period.trips == 0 ? "No trips yet" : (period.overnight == 1 ? "1 overnight" : "\(period.overnight) overnight"),
+            tripsNote: period.trips == 0 ? tr("No trips yet") : (period.overnight == 1 ? tr("1 overnight") : tr("%lld overnight", period.overnight)),
             distance: Format.km(distance),
-            distanceNote: period.trips == 0 ? "No trips yet" : (around >= 0.995 ? String(format: "%.1f× around the Earth", around) : String(format: "%.2f× around the Earth", around)),
+            distanceNote: period.trips == 0 ? tr("No trips yet") : (around >= 0.995 ? tr("%.1f× around the Earth", around) : tr("%.2f× around the Earth", around)),
             time: Format.span(minutes: period.minutes),
             stations: "\(period.stations)",
             states: "\(period.states)",
-            delayHours: period.delayMinutes >= 60 ? "\(period.delayMinutes / 60)" : "\(period.delayMinutes)m",
+            delayHours: period.delayMinutes >= 60 ? "\(period.delayMinutes / 60)" : tr("%lldm", period.delayMinutes),
             delayNote: period.delayedTrips == 0
-                ? "No delayed trains so far"
-                : "Delayed trains averaged \(Format.span(minutes: period.delayMinutes / period.delayedTrips)) late",
+                ? tr("No delayed trains so far")
+                : tr("Delayed trains averaged %@ late", Format.span(minutes: period.delayMinutes / period.delayedTrips)),
             topTrain: top?.key ?? "–",
-            topTrainTrips: top.map { $0.value == 1 ? "1 recent trip" : "\($0.value) recent trips" } ?? "No trips yet"
+            topTrainTrips: top.map { $0.value == 1 ? tr("1 recent trip") : tr("%lld recent trips", $0.value) } ?? tr("No trips yet")
         )
     }
 
@@ -283,11 +283,11 @@ public struct PassportComparison: Hashable, Sendable {
             PassportComparison(label: label, mine: text(a), theirs: text(b), myShare: a + b == 0 ? 0.5 : a / (a + b))
         }
         return [
-            row("Distance", mine.distanceKm, theirs.distanceKm) { Format.km(Int($0.rounded())) },
-            row("Trips", Double(mine.trips), Double(theirs.trips)) { "\(Int($0))" },
-            row("Time on trains", Double(mine.minutes), Double(theirs.minutes)) { Format.span(minutes: Int($0)) },
-            row("Stations", Double(mine.stations), Double(theirs.stations)) { "\(Int($0))" },
-            row("Lost to delays", Double(mine.delayMinutes), Double(theirs.delayMinutes)) { Format.span(minutes: Int($0)) },
+            row(tr("Distance"), mine.distanceKm, theirs.distanceKm) { Format.km(Int($0.rounded())) },
+            row(tr("Trips"), Double(mine.trips), Double(theirs.trips)) { "\(Int($0))" },
+            row(tr("Time on trains"), Double(mine.minutes), Double(theirs.minutes)) { Format.span(minutes: Int($0)) },
+            row(tr("Stations"), Double(mine.stations), Double(theirs.stations)) { "\(Int($0))" },
+            row(tr("Lost to delays"), Double(mine.delayMinutes), Double(theirs.delayMinutes)) { Format.span(minutes: Int($0)) },
         ]
     }
 
@@ -295,7 +295,7 @@ public struct PassportComparison: Hashable, Sendable {
     public static func headline(mine: PassportPeriodDTO, theirs: PassportPeriodDTO, name: String) -> String? {
         let gap = Int((theirs.distanceKm - mine.distanceKm).rounded())
         if gap == 0 { return nil }
-        return gap > 0 ? "\(name) is \(Format.km(gap)) ahead of you" : "You're \(Format.km(-gap)) ahead of \(name)"
+        return gap > 0 ? tr("%@ is %@ ahead of you", name, Format.km(gap)) : tr("You're %@ ahead of %@", Format.km(-gap), name)
     }
 }
 
@@ -307,19 +307,19 @@ public enum FriendAlertLevel: String, Codable, CaseIterable, Hashable, Sendable 
 
     public var title: String {
         switch self {
-        case .none: return "None"
-        case .arrived: return "Just Arrived"
-        case .basics: return "Basics"
-        case .everything: return "Everything"
+        case .none: return tr("None")
+        case .arrived: return tr("Just Arrived")
+        case .basics: return tr("Basics")
+        case .everything: return tr("Everything")
         }
     }
 
     public var detail: String {
         switch self {
-        case .none: return "No alerts. I'll check their trains in the app."
-        case .arrived: return "Only tell me when they reach."
-        case .basics: return "Big delays, cancellations, departure, 1 hour before arrival and arrival."
-        case .everything: return "Every delay, the platform where they arrive, cancellations, departure and arrival."
+        case .none: return tr("No alerts. I'll check their trains in the app.")
+        case .arrived: return tr("Only tell me when they reach.")
+        case .basics: return tr("Big delays, cancellations, departure, 1 hour before arrival and arrival.")
+        case .everything: return tr("Every delay, the platform where they arrive, cancellations, departure and arrival.")
         }
     }
 

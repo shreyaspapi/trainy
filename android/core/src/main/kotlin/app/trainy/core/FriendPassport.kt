@@ -99,20 +99,20 @@ fun Passport.stats(period: PassportPeriodDTO, recent: List<PassportRecentDTO>): 
     }
     val top = topCount(counts)
     return PassportStats(
-        title = if (year != null) "$year TRAINY PASSPORT" else "ALL-TIME TRAINY PASSPORT",
+        title = if (year != null) tr("%lld TRAINY PASSPORT", year) else tr("ALL-TIME TRAINY PASSPORT"),
         trips = "${period.trips}",
-        tripsNote = if (period.trips == 0) "No trips yet" else (if (period.overnight == 1) "1 overnight" else "${period.overnight} overnight"),
+        tripsNote = if (period.trips == 0) tr("No trips yet") else (if (period.overnight == 1) tr("1 overnight") else tr("%lld overnight", period.overnight)),
         distance = Format.km(distance),
-        distanceNote = if (period.trips == 0) "No trips yet"
-        else (if (around >= 0.995) "${fixed(around, 1)}× around the Earth" else "${fixed(around, 2)}× around the Earth"),
+        distanceNote = if (period.trips == 0) tr("No trips yet")
+        else (if (around >= 0.995) tr("%.1f× around the Earth", fixed(around, 1)) else tr("%.2f× around the Earth", fixed(around, 2))),
         time = Format.span(minutes = period.minutes),
         stations = "${period.stations}",
         states = "${period.states}",
-        delayHours = if (period.delayMinutes >= 60) "${period.delayMinutes / 60}" else "${period.delayMinutes}m",
-        delayNote = if (period.delayedTrips == 0) "No delayed trains so far"
-        else "Delayed trains averaged ${Format.span(minutes = period.delayMinutes / period.delayedTrips)} late",
+        delayHours = if (period.delayMinutes >= 60) "${period.delayMinutes / 60}" else tr("%lldm", period.delayMinutes),
+        delayNote = if (period.delayedTrips == 0) tr("No delayed trains so far")
+        else tr("Delayed trains averaged %@ late", Format.span(minutes = period.delayMinutes / period.delayedTrips)),
         topTrain = top?.key ?: "–",
-        topTrainTrips = top?.let { if (it.value == 1) "1 recent trip" else "${it.value} recent trips" } ?: "No trips yet",
+        topTrainTrips = top?.let { if (it.value == 1) tr("1 recent trip") else tr("%lld recent trips", it.value) } ?: tr("No trips yet"),
     )
 }
 
@@ -156,11 +156,11 @@ data class PassportComparison(
             fun row(label: String, a: Double, b: Double, text: (Double) -> String): PassportComparison =
                 PassportComparison(label = label, mine = text(a), theirs = text(b), myShare = if (a + b == 0.0) 0.5 else a / (a + b))
             return listOf(
-                row("Distance", mine.distanceKm, theirs.distanceKm) { Format.km(it.rounded().toInt()) },
-                row("Trips", mine.trips.toDouble(), theirs.trips.toDouble()) { "${it.toInt()}" },
-                row("Time on trains", mine.minutes.toDouble(), theirs.minutes.toDouble()) { Format.span(minutes = it.toInt()) },
-                row("Stations", mine.stations.toDouble(), theirs.stations.toDouble()) { "${it.toInt()}" },
-                row("Lost to delays", mine.delayMinutes.toDouble(), theirs.delayMinutes.toDouble()) { Format.span(minutes = it.toInt()) },
+                row(tr("Distance"), mine.distanceKm, theirs.distanceKm) { Format.km(it.rounded().toInt()) },
+                row(tr("Trips"), mine.trips.toDouble(), theirs.trips.toDouble()) { "${it.toInt()}" },
+                row(tr("Time on trains"), mine.minutes.toDouble(), theirs.minutes.toDouble()) { Format.span(minutes = it.toInt()) },
+                row(tr("Stations"), mine.stations.toDouble(), theirs.stations.toDouble()) { "${it.toInt()}" },
+                row(tr("Lost to delays"), mine.delayMinutes.toDouble(), theirs.delayMinutes.toDouble()) { Format.span(minutes = it.toInt()) },
             )
         }
 
@@ -168,7 +168,7 @@ data class PassportComparison(
         fun headline(mine: PassportPeriodDTO, theirs: PassportPeriodDTO, name: String): String? {
             val gap = (theirs.distanceKm - mine.distanceKm).rounded().toInt()
             if (gap == 0) return null
-            return if (gap > 0) "$name is ${Format.km(gap)} ahead of you" else "You're ${Format.km(-gap)} ahead of $name"
+            return if (gap > 0) tr("%@ is %@ ahead of you", name, Format.km(gap)) else tr("You're %@ ahead of %@", Format.km(-gap), name)
         }
     }
 }

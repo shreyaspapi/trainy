@@ -1,0 +1,1435 @@
+[
+  {
+    "key": "Train no.",
+    "note": "Tab in Add train: add by train number. Keep very short."
+  },
+  {
+    "key": "Route",
+    "note": "Tab in Add train: find trains between two stations. Keep very short."
+  },
+  {
+    "key": "Add a friend's train",
+    "note": "Sheet title / button: add a train for a friend who doesn't share theirs."
+  },
+  {
+    "key": "Add train",
+    "note": "Sheet title."
+  },
+  {
+    "key": "A PNR has 10 digits."
+  },
+  {
+    "key": "A train number has 5 digits."
+  },
+  {
+    "key": "Friend's name",
+    "note": "Text field label."
+  },
+  {
+    "key": "Train number",
+    "note": "Segmented choice or page title: look up by train number."
+  },
+  {
+    "key": "10-digit PNR",
+    "note": "Placeholder in the PNR field."
+  },
+  {
+    "key": "5-digit train number or name",
+    "note": "Placeholder in the train number field."
+  },
+  {
+    "key": "Paste ticket",
+    "note": "Button: read the PNR from a copied IRCTC SMS or e-ticket."
+  },
+  {
+    "key": "Journey starts",
+    "note": "Row label next to the date the train starts its run."
+  },
+  {
+    "key": "Looking…",
+    "note": "Button label while searching."
+  },
+  {
+    "key": "Find booking"
+  },
+  {
+    "key": "Find train"
+  },
+  {
+    "key": "This train couldn't be added. Try again."
+  },
+  {
+    "key": "Sign in with Apple to add friends.",
+    "note": "Apple is the brand; keep \"Sign in with Apple\" as the button reads."
+  },
+  {
+    "key": "Open in My Trains"
+  },
+  {
+    "key": "Add your friend's name first."
+  },
+  {
+    "key": "OK"
+  },
+  {
+    "key": "Cancel"
+  },
+  {
+    "key": "Added to Friends"
+  },
+  {
+    "key": "Add to Friends"
+  },
+  {
+    "key": "Add as %@'s Train",
+    "note": "Button. %@ is the friend's first name."
+  },
+  {
+    "key": "In Your Passport",
+    "note": "Button state after a finished journey was added. Passport is the feature listing your past journeys."
+  },
+  {
+    "key": "Add to Passport",
+    "note": "Button for a journey that is already over. Passport is the feature listing your past journeys."
+  },
+  {
+    "key": "Add booking to this train"
+  },
+  {
+    "key": "In My Trains"
+  },
+  {
+    "key": "Add to My Trains"
+  },
+  {
+    "key": "Booking found",
+    "note": "Small heading above the found booking card. Shown in capitals."
+  },
+  {
+    "key": "Train found",
+    "note": "Small heading above the found train card. Shown in capitals."
+  },
+  {
+    "key": "%@ · Coach %@ · Berth %@ · %@",
+    "note": "Booking line: date · coach · berth · class name. Coach/berth are codes like B4 and 23."
+  },
+  {
+    "key": "Today"
+  },
+  {
+    "key": "Tomorrow"
+  },
+  {
+    "key": "Pick two different stations."
+  },
+  {
+    "key": "From",
+    "note": "Label for the starting station, or a sort option for past trips (by starting station). Keep short."
+  },
+  {
+    "key": "To",
+    "note": "Label for the destination station, or a sort option for past trips (by destination). Keep short."
+  },
+  {
+    "key": "Swap stations"
+  },
+  {
+    "key": "Finding trains…"
+  },
+  {
+    "key": "No trains found."
+  },
+  {
+    "key": "%lld direct train · sorted by departure",
+    "note": "Heading above route search results; count is 1. Shown in capitals."
+  },
+  {
+    "key": "%lld direct trains · sorted by departure",
+    "note": "Heading above route search results; %lld is the number of trains. Shown in capitals."
+  },
+  {
+    "key": "Sample results. Connect to the Trainy server to search real routes."
+  },
+  {
+    "key": "Choose another station",
+    "note": "Accessibility action on a station slot."
+  },
+  {
+    "key": "Try again"
+  },
+  {
+    "key": "Clear",
+    "note": "Accessibility label for the button that clears the search field."
+  },
+  {
+    "key": "Station name or code"
+  },
+  {
+    "key": "No stations match “%@”.",
+    "note": "%@ is what the user typed."
+  },
+  {
+    "key": "Follow in My Trains"
+  },
+  {
+    "key": "Follow on %@",
+    "note": "Button. %@ is a day: Today, Tomorrow or a short date."
+  },
+  {
+    "key": "Already in My Trains"
+  },
+  {
+    "key": "You are already following %@.",
+    "note": "%@ is a train name."
+  },
+  {
+    "key": "Added to My Trains"
+  },
+  {
+    "key": "%@ %@ now shows on the My Trains tab.",
+    "note": "%@ %@ are the train number and train name."
+  },
+  {
+    "key": "Could not add the train"
+  },
+  {
+    "key": "Close"
+  },
+  {
+    "key": "Trains",
+    "note": "Filter chip / section heading. Also a sharing option meaning only your trains (not your Passport)."
+  },
+  {
+    "key": "Stations",
+    "note": "Filter chip / section heading."
+  },
+  {
+    "key": "Add by PNR"
+  },
+  {
+    "key": "Find trains"
+  },
+  {
+    "key": "Station board",
+    "note": "A station's departures and arrivals list."
+  },
+  {
+    "key": "Direct trains between two stations"
+  },
+  {
+    "key": "Pick the day the train starts"
+  },
+  {
+    "key": "Brings your coach and berth along"
+  },
+  {
+    "key": "Departures and arrivals at a station"
+  },
+  {
+    "key": "Close search"
+  },
+  {
+    "key": "Train, station or PNR"
+  },
+  {
+    "key": "Search trains, stations or PNR"
+  },
+  {
+    "key": "Back"
+  },
+  {
+    "key": "Popular"
+  },
+  {
+    "key": "Frequently used"
+  },
+  {
+    "key": "%@ · Station board",
+    "note": "%@ is a station code like NDLS."
+  },
+  {
+    "key": "More",
+    "note": "Section heading in search; also the label of a three-dot menu button."
+  },
+  {
+    "key": "Find by Route"
+  },
+  {
+    "key": "Trains between two stations"
+  },
+  {
+    "key": "Find by Train Number"
+  },
+  {
+    "key": "Any day, with live status"
+  },
+  {
+    "key": "Your coach, berth and waitlist"
+  },
+  {
+    "key": "Station Board",
+    "note": "Search menu item: a station's departures and arrivals list."
+  },
+  {
+    "key": "What leaves and arrives soon"
+  },
+  {
+    "key": "Random Train"
+  },
+  {
+    "key": "Take a look at a train somewhere in India"
+  },
+  {
+    "key": "Look up PNR %@",
+    "note": "%@ is a PNR number."
+  },
+  {
+    "key": "Booking, coach and berth"
+  },
+  {
+    "key": "Train %@",
+    "note": "%@ is a 5-digit train number."
+  },
+  {
+    "key": "Look it up"
+  },
+  {
+    "key": "In My Trains · %@",
+    "note": "%@ is the route, like NDLS 16:55 → MMCT 08:35."
+  },
+  {
+    "key": "Live status and schedule"
+  },
+  {
+    "key": "No trains or stations match “%@”.",
+    "note": "%@ is what the user typed."
+  },
+  {
+    "key": "Add, opens with Go",
+    "note": "Accessibility label: this result opens when the keyboard's Go key is pressed."
+  },
+  {
+    "key": "Add",
+    "note": "Accessibility label of an add button."
+  },
+  {
+    "key": "PNR number"
+  },
+  {
+    "key": "10 digits, from your ticket or SMS. Trainy adds the train, coach and berth."
+  },
+  {
+    "key": "Add ticket"
+  },
+  {
+    "key": "Copy the booking SMS or e-ticket from IRCTC first, then tap Paste ticket."
+  },
+  {
+    "key": "No PNR in the copied text. Copy the booking SMS or e-ticket from IRCTC, then try again."
+  },
+  {
+    "key": "Which booking?",
+    "note": "Dialog title when a pasted ticket has several PNRs."
+  },
+  {
+    "key": "All-Time",
+    "note": "Period chip and Passport period: every year together."
+  },
+  {
+    "key": "Trainy Passport",
+    "note": "Page title. Passport is the feature listing your past journeys."
+  },
+  {
+    "key": "Share passport",
+    "note": "Accessibility label of the share button."
+  },
+  {
+    "key": "My Trainy Passport: %@ trips, %@ by train.",
+    "note": "Share text. First %@ is the number of trips, second the distance like 18,420 km."
+  },
+  {
+    "key": "My Trainy Passport",
+    "note": "Share sheet title."
+  },
+  {
+    "key": "all time",
+    "note": "Period inside share text, in parentheses: \"I took 12 train trips (all time)\". Lower case where your language has case."
+  },
+  {
+    "key": "More Stats"
+  },
+  {
+    "key": "Trip Stats"
+  },
+  {
+    "key": "By year, class and station"
+  },
+  {
+    "key": "Delay Report"
+  },
+  {
+    "key": "Time lost and the most delayed trips"
+  },
+  {
+    "key": "Train Stats"
+  },
+  {
+    "key": "Trains, classes and berths"
+  },
+  {
+    "key": "Trips",
+    "note": "Heading / tile label: number of journeys."
+  },
+  {
+    "key": "I took %lld train trip (%@) — tracked with Trainy.",
+    "note": "Share text, count is 1. %@ is the period: a year or \"all time\"."
+  },
+  {
+    "key": "I took %lld train trips (%@) — tracked with Trainy.",
+    "note": "Share text. %@ is the period: a year or \"all time\"."
+  },
+  {
+    "key": "under 8 hours",
+    "note": "Follows a bold number: \"5 under 8 hours\" (trips)."
+  },
+  {
+    "key": "overnight",
+    "note": "Follows a bold number: \"3 overnight\" (trips)."
+  },
+  {
+    "key": "longer than a day",
+    "note": "Follows a bold number: \"1 longer than a day\" (trips)."
+  },
+  {
+    "key": "TRIPS PER",
+    "note": "Label before the Month / Weekday toggle on a chart. Capitals."
+  },
+  {
+    "key": "Month",
+    "note": "Chart toggle: trips per month."
+  },
+  {
+    "key": "Weekday",
+    "note": "Chart toggle: trips per day of the week."
+  },
+  {
+    "key": "Sun",
+    "note": "Short weekday name under a chart bar. Keep to about 3 letters."
+  },
+  {
+    "key": "Mon",
+    "note": "Short weekday name under a chart bar. Keep to about 3 letters."
+  },
+  {
+    "key": "Tue",
+    "note": "Short weekday name under a chart bar. Keep to about 3 letters."
+  },
+  {
+    "key": "Wed",
+    "note": "Short weekday name under a chart bar. Keep to about 3 letters."
+  },
+  {
+    "key": "Thu",
+    "note": "Short weekday name under a chart bar. Keep to about 3 letters."
+  },
+  {
+    "key": "Fri",
+    "note": "Short weekday name under a chart bar. Keep to about 3 letters."
+  },
+  {
+    "key": "Sat",
+    "note": "Short weekday name under a chart bar. Keep to about 3 letters."
+  },
+  {
+    "key": "January",
+    "note": "Month name. Its first letter also labels the chart bar, and it heads a friend's trips as \"January 2026\"."
+  },
+  {
+    "key": "February",
+    "note": "Month name (see January)."
+  },
+  {
+    "key": "March",
+    "note": "Month name (see January)."
+  },
+  {
+    "key": "April",
+    "note": "Month name (see January)."
+  },
+  {
+    "key": "May",
+    "note": "Month name (see January)."
+  },
+  {
+    "key": "June",
+    "note": "Month name (see January)."
+  },
+  {
+    "key": "July",
+    "note": "Month name (see January)."
+  },
+  {
+    "key": "August",
+    "note": "Month name (see January)."
+  },
+  {
+    "key": "September",
+    "note": "Month name (see January)."
+  },
+  {
+    "key": "October",
+    "note": "Month name (see January)."
+  },
+  {
+    "key": "November",
+    "note": "Month name (see January)."
+  },
+  {
+    "key": "December",
+    "note": "Month name (see January)."
+  },
+  {
+    "key": "Trips per weekday: %@",
+    "note": "Accessibility label of a chart. %@ lists day and count pairs like \"Sun 2, Mon 0\"."
+  },
+  {
+    "key": "Trips per month: %@",
+    "note": "Accessibility label of a chart. %@ lists month and count pairs like \"January 2, February 0\"."
+  },
+  {
+    "key": "Distance",
+    "note": "Heading / tile label / sort option: distance travelled."
+  },
+  {
+    "key": "I travelled %@ by train (%@), %@× around the Earth. Tracked with Trainy.",
+    "note": "Share text. %@ distance like 18,420 km; %@ period (a year or \"all time\"); %@ a ratio like 0.5."
+  },
+  {
+    "key": "Average trip: %@",
+    "note": "%@ is a distance like 640 km."
+  },
+  {
+    "key": "Around Earth",
+    "note": "Distance compared with going around the Earth, after a ratio: \"0.5× Around Earth\"."
+  },
+  {
+    "key": "To the Moon",
+    "note": "Distance compared with the trip to the Moon, after a ratio: \"0.05× To the Moon\"."
+  },
+  {
+    "key": "Around the Sun",
+    "note": "Distance compared with Earth's orbit around the Sun, after a ratio."
+  },
+  {
+    "key": "Shortest trip"
+  },
+  {
+    "key": "Longest trip"
+  },
+  {
+    "key": "%@ times %@",
+    "note": "Accessibility: \"0.5 times around earth\". First %@ is a ratio, second one of Around Earth / To the Moon / Around the Sun."
+  },
+  {
+    "key": "Time on Trains",
+    "note": "Section heading."
+  },
+  {
+    "key": "I spent %@ on trains (%@). Tracked with Trainy.",
+    "note": "Share text. First %@ is a duration like 13h 6m, second the period (a year or \"all time\")."
+  },
+  {
+    "key": "Days",
+    "note": "Time on trains expressed in days."
+  },
+  {
+    "key": "Weeks",
+    "note": "Time on trains expressed in weeks."
+  },
+  {
+    "key": "Months",
+    "note": "Time on trains expressed in months."
+  },
+  {
+    "key": "Years",
+    "note": "Time on trains expressed in years."
+  },
+  {
+    "key": "Share",
+    "note": "Small pill button. Keep short."
+  },
+  {
+    "key": "Friends this year"
+  },
+  {
+    "key": "By distance"
+  },
+  {
+    "key": "Opens %@'s Passport",
+    "note": "Accessibility hint. %@ is a friend's name."
+  },
+  {
+    "key": "Tap a friend to open their Passport"
+  },
+  {
+    "key": "Passport Sharing",
+    "note": "Accessibility label of the Sharing link."
+  },
+  {
+    "key": "Sharing",
+    "note": "Link to the Passport sharing settings. Keep short."
+  },
+  {
+    "key": "Passport sharing"
+  },
+  {
+    "key": "Choose who can open your Passport."
+  },
+  {
+    "key": "Done"
+  },
+  {
+    "key": "Friends",
+    "note": "Tab title; also a sharing audience choice: everyone who follows you with your code."
+  },
+  {
+    "key": "Everyone who follows you with your code"
+  },
+  {
+    "key": "Only me",
+    "note": "Sharing audience choice: nobody else sees your Passport."
+  },
+  {
+    "key": "Your Passport stays private"
+  },
+  {
+    "key": "What friends see"
+  },
+  {
+    "key": "Friends leaderboard",
+    "note": "Toggle: appear on friends' distance leaderboard."
+  },
+  {
+    "key": "Stats and map",
+    "note": "Toggle: friends see your Passport stats and map."
+  },
+  {
+    "key": "Past trips",
+    "note": "Heading / toggle: your finished journeys."
+  },
+  {
+    "key": "Delays",
+    "note": "Toggle: friends see how late your trains were."
+  },
+  {
+    "key": "Friends see the month of each trip, never the exact date. PNR, coach and seat numbers are never shared."
+  },
+  {
+    "key": "With Stats and map and Past trips both off, friends see nothing of your Passport."
+  },
+  {
+    "key": "Friends can open your Passport once you share your trains with them from the Friends tab."
+  },
+  {
+    "key": "%@'s Passport",
+    "note": "%@ is a friend's first name."
+  },
+  {
+    "key": "All-time",
+    "note": "Period chip on a friend's Passport: every year together."
+  },
+  {
+    "key": "%@ keeps their stats private.",
+    "note": "%@ is a friend's first name."
+  },
+  {
+    "key": "No Passport yet"
+  },
+  {
+    "key": "%@'s Passport shows here once they update Trainy and finish a journey.",
+    "note": "%@ is a friend's first name."
+  },
+  {
+    "key": "Compare with you"
+  },
+  {
+    "key": "Arrived on time: %lld%%",
+    "note": "%lld is a percentage number; %% is the percent sign."
+  },
+  {
+    "key": "You vs %@",
+    "note": "Heading comparing you with a friend. %@ is the friend's first name."
+  },
+  {
+    "key": "Lost to delays"
+  },
+  {
+    "key": "%@: you %@, %@ %@",
+    "note": "Accessibility: \"Distance: you 1,200 km, Aarav 900 km\". Figure name, your value, friend's name, friend's value."
+  },
+  {
+    "key": "You",
+    "note": "Chart legend for your own figures."
+  },
+  {
+    "key": "Recent Trips"
+  },
+  {
+    "key": "%@ to %@",
+    "note": "A route between two places, e.g. \"Delhi to Agra\". Both %@ are station or city names."
+  },
+  {
+    "key": "Cancelled",
+    "note": "Trip status."
+  },
+  {
+    "key": "On time",
+    "note": "Share of trains on time, or a trip status."
+  },
+  {
+    "key": "%@ late",
+    "note": "%@ is a duration like 1h 20m."
+  },
+  {
+    "key": "Passport",
+    "note": "Tab / page title. Passport is the feature listing your past journeys."
+  },
+  {
+    "key": "Profile and settings"
+  },
+  {
+    "key": "Opens every passport stat",
+    "note": "Accessibility hint on the Passport card."
+  },
+  {
+    "key": "hours lost to delays",
+    "note": "Under a big number of hours."
+  },
+  {
+    "key": "lost to delays",
+    "note": "Under a big duration like 7h 52m."
+  },
+  {
+    "key": "Most travelled train"
+  },
+  {
+    "key": "sorted",
+    "note": "Accessibility label of the arrow on the selected sort chip."
+  },
+  {
+    "key": "All time",
+    "note": "Heading above the list of past trips."
+  },
+  {
+    "key": "1 trip",
+    "note": "Count above the list of past trips. Shown in capitals."
+  },
+  {
+    "key": "%lld trips",
+    "note": "Count above the list of past trips. Shown in capitals."
+  },
+  {
+    "key": "Trains you follow move here once they arrive."
+  },
+  {
+    "key": "Delay Stats"
+  },
+  {
+    "key": "No trips yet"
+  },
+  {
+    "key": "Stats appear after your first followed train arrives."
+  },
+  {
+    "key": "Trains travelled most"
+  },
+  {
+    "key": "trips",
+    "note": "Column unit at the top of a ranking list."
+  },
+  {
+    "key": "By train number"
+  },
+  {
+    "key": "On trains"
+  },
+  {
+    "key": "Average trip"
+  },
+  {
+    "key": "Longest",
+    "note": "Tile label: longest trip's distance."
+  },
+  {
+    "key": "By year"
+  },
+  {
+    "key": "By class"
+  },
+  {
+    "key": "Unknown",
+    "note": "Travel class when it isn't known."
+  },
+  {
+    "key": "Stations visited most"
+  },
+  {
+    "key": "visits",
+    "note": "Column unit at the top of a ranking list of stations."
+  },
+  {
+    "key": "Average late",
+    "note": "Tile label: average delay of late trains."
+  },
+  {
+    "key": "Every trip arrived on time."
+  },
+  {
+    "key": "Most delayed trips"
+  },
+  {
+    "key": "Add friend"
+  },
+  {
+    "key": "Sign in to add friends"
+  },
+  {
+    "key": "Friends you follow are kept with your Apple account, so they come back on a new phone. Trainy only gets your name."
+  },
+  {
+    "key": "Enter a share code"
+  },
+  {
+    "key": "Your friend taps Share on their Friends tab and sends you a 6-character code. You'll see all their trains, including ones they add later."
+  },
+  {
+    "key": "Finding friend…",
+    "note": "Button label while looking up the share code."
+  },
+  {
+    "key": "Follow friend"
+  },
+  {
+    "key": "Friend not sharing?"
+  },
+  {
+    "key": "Add their train yourself with its PNR or train number. It shows here under their name. Only you see it."
+  },
+  {
+    "key": "You're offline"
+  },
+  {
+    "key": "Share codes can be checked once your phone is back online."
+  },
+  {
+    "key": "Share code, 6 characters",
+    "note": "Accessibility label of the code entry field."
+  },
+  {
+    "key": "Share my trains"
+  },
+  {
+    "key": "Friends enter your code once and see every train in My Trains, including ones you add later."
+  },
+  {
+    "key": "Get my code",
+    "note": "Button: create your share code."
+  },
+  {
+    "key": "Show my code",
+    "note": "Button: show your share code."
+  },
+  {
+    "key": "Add a friend"
+  },
+  {
+    "key": "No one is travelling yet"
+  },
+  {
+    "key": "Tap Add friend and enter the code a friend sent you, or share your own trains with the button at the top."
+  },
+  {
+    "key": "Travelling now",
+    "note": "Section heading: friends on a train right now."
+  },
+  {
+    "key": "Upcoming",
+    "note": "Section heading: friends' next trains."
+  },
+  {
+    "key": "Edit profile"
+  },
+  {
+    "key": "Manage friends"
+  },
+  {
+    "key": "Settings"
+  },
+  {
+    "key": "Everyone",
+    "note": "Chip: show all friends on the map."
+  },
+  {
+    "key": "Show all friends on the map"
+  },
+  {
+    "key": "Show this friend's train on the map"
+  },
+  {
+    "key": "Selected",
+    "note": "Accessibility state of a friend chip."
+  },
+  {
+    "key": "Manage %@",
+    "note": "%@ is a friend's first name."
+  },
+  {
+    "key": "Stop following"
+  },
+  {
+    "key": "%@ has no upcoming trains",
+    "note": "%@ is a friend's first name."
+  },
+  {
+    "key": "Their next train shows up here as soon as they add it."
+  },
+  {
+    "key": "Explore %@'s Passport",
+    "note": "%@ is a friend's first name."
+  },
+  {
+    "key": "No one is travelling"
+  },
+  {
+    "key": "Tap Add friend to follow someone's train."
+  },
+  {
+    "key": "Or explore your friends' latest Passports.",
+    "note": "Follows \"Tap Add friend to follow someone's train.\" in the same paragraph."
+  },
+  {
+    "key": "Open Passport"
+  },
+  {
+    "key": "Trainy friends",
+    "note": "Page title: the list of your friends."
+  },
+  {
+    "key": "Manage friend"
+  },
+  {
+    "key": "Added by you · 1 train",
+    "note": "Subtitle of a friend you added trains for yourself."
+  },
+  {
+    "key": "Added by you · %lld trains",
+    "note": "Subtitle of a friend you added trains for yourself."
+  },
+  {
+    "key": "Shares with you · Your trains are hidden"
+  },
+  {
+    "key": "Sharing both ways"
+  },
+  {
+    "key": "Shares with you · Can't see yours"
+  },
+  {
+    "key": "Choose who sees your trains, set alerts for each friend and open their Passport."
+  },
+  {
+    "key": "No friends yet"
+  },
+  {
+    "key": "Friends you follow show up here, with what they can see of your trains."
+  },
+  {
+    "key": "Your Passport"
+  },
+  {
+    "key": "Friends see your trains once they add your code. You can hide your trains and Passport from anyone."
+  },
+  {
+    "key": "Friend removed"
+  },
+  {
+    "key": "This friend is no longer on your list."
+  },
+  {
+    "key": "Trains you added for them"
+  },
+  {
+    "key": "Sharing their trains with you"
+  },
+  {
+    "key": "Your trains"
+  },
+  {
+    "key": "None",
+    "note": "Choice: the friend sees none of your trains; also shown when you have no repeat trains."
+  },
+  {
+    "key": "%@ can't see your trains or Passport",
+    "note": "%@ is a friend's first name."
+  },
+  {
+    "key": "Trains and Passport"
+  },
+  {
+    "key": "%@ sees your trains and your Passport",
+    "note": "%@ is a friend's first name."
+  },
+  {
+    "key": "%@ sees your trains. Your Passport is set to Only me.",
+    "note": "%@ is a friend's first name. \"Only me\" is a sharing choice."
+  },
+  {
+    "key": "Older versions of Trainy, and anyone who only follows without a code of their own, can still see your trains (never your Passport). To stop everyone, use Stop sharing and send a new code to the friends you want."
+  },
+  {
+    "key": "New trains you add show up for %@ too.",
+    "note": "%@ is a friend's first name."
+  },
+  {
+    "key": "%@ hasn't added your code, so they can't see your trains yet.",
+    "note": "%@ is a friend's first name."
+  },
+  {
+    "key": "For %@",
+    "note": "Section heading: settings for one friend. %@ is the friend's first name."
+  },
+  {
+    "key": "Alerts"
+  },
+  {
+    "key": "Open",
+    "note": "Row value: opens the friend's Passport."
+  },
+  {
+    "key": "Remove friend"
+  },
+  {
+    "key": "Remove %@?",
+    "note": "Dialog title. %@ is a friend's first name."
+  },
+  {
+    "key": "The trains you added for them are removed from this phone."
+  },
+  {
+    "key": "You stop seeing their trains. They can still see yours until you hide them."
+  },
+  {
+    "key": "Delay report"
+  },
+  {
+    "key": "TRAINY · DELAY BOARD",
+    "note": "Header on the delay report, styled like a station display board. Capitals."
+  },
+  {
+    "key": "No delays known yet"
+  },
+  {
+    "key": "No journeys yet"
+  },
+  {
+    "key": "Trains added after they ran have no live record, so how late they were isn't known. Follow a train before it leaves and its delay shows here."
+  },
+  {
+    "key": "Trains you follow move here once they arrive, with how late they ran."
+  },
+  {
+    "key": "of my trains arrived late",
+    "note": "Under a big percentage like 42%."
+  },
+  {
+    "key": "%lld of %lld journeys reached after the scheduled time",
+    "note": "Late journeys of all journeys."
+  },
+  {
+    "key": "1 journey added after it ran is left out: its delay isn't known."
+  },
+  {
+    "key": "%lld journeys added after they ran are left out: their delays aren't known.",
+    "note": "%lld is a number of journeys (more than one)."
+  },
+  {
+    "key": "Worst delay"
+  },
+  {
+    "key": "%@ late on %@, %@ to %@",
+    "note": "Accessibility: delay duration, train number, from station code, to station code."
+  },
+  {
+    "key": "NOTHING LOST TO DELAYS YET",
+    "note": "Caption on the display board. Capitals."
+  },
+  {
+    "key": "LOST TO DELAYS · EVERY TRAIN ON TIME",
+    "note": "Caption on the display board. Capitals."
+  },
+  {
+    "key": "LOST TO DELAYS · LATE TRAINS AVERAGED %@",
+    "note": "Caption on the display board. %@ is a duration like 1H 20M. Capitals."
+  },
+  {
+    "key": "%@ lost to delays",
+    "note": "%@ is a duration like 7h 52m."
+  },
+  {
+    "key": "Most delayed train"
+  },
+  {
+    "key": "%@ · %@ late in total",
+    "note": "Train name · total delay duration."
+  },
+  {
+    "key": "My punctuality"
+  },
+  {
+    "key": "My trains ran %@ late in total (%@). Tracked with Trainy.",
+    "note": "Share text. %@ duration; %@ period (a year or All-Time)."
+  },
+  {
+    "key": "late",
+    "note": "Unit after a big duration: \"7h 52m late\"."
+  },
+  {
+    "key": "across every arrival",
+    "note": "Note under the total delay."
+  },
+  {
+    "key": "Train performance"
+  },
+  {
+    "key": "%lld%% of my trains arrived late (%@). Tracked with Trainy.",
+    "note": "Share text. %lld%% is a percentage; %@ the period (a year or All-Time)."
+  },
+  {
+    "key": "late arrivals",
+    "note": "Unit after a big percentage: \"42% late arrivals\"."
+  },
+  {
+    "key": "Station performance"
+  },
+  {
+    "key": "%lld%% of my trains reached %@ late. Tracked with Trainy.",
+    "note": "Share text. %@ is a station name."
+  },
+  {
+    "key": "late at %@",
+    "note": "Unit after a big percentage. %@ is a station name."
+  },
+  {
+    "key": "Late arrivals"
+  },
+  {
+    "key": "%lld late arrivals, worst %@. Tracked with Trainy.",
+    "note": "Share text. %@ is a duration."
+  },
+  {
+    "key": "total",
+    "note": "Unit after a big number of late arrivals."
+  },
+  {
+    "key": "My Trainy Delay Report",
+    "note": "Share text title."
+  },
+  {
+    "key": "My Trainy Delay Report (%@): %lld%% of my trains arrived late, %@ lost to delays.",
+    "note": "Share text. %@ period; %lld%% percentage; %@ duration."
+  },
+  {
+    "key": "My Trainy Delay Report (%@): %lld%% of my trains arrived late, %@ lost to delays. Worst: %@ on %@.",
+    "note": "Share text. Period; percentage; total duration; worst delay duration; train number."
+  },
+  {
+    "key": "Journeys",
+    "note": "Segmented choice: rank train types by journeys. Keep short."
+  },
+  {
+    "key": "Hours",
+    "note": "Segmented choice: rank train types by hours. Keep short."
+  },
+  {
+    "key": "Train stats"
+  },
+  {
+    "key": "My Trainy Train Stats (%@): %lld trains over %lld journeys. Most ridden: %@ %@.",
+    "note": "Share text. Period; number of trains; number of journeys; train number and name."
+  },
+  {
+    "key": "My Trainy Train Stats"
+  },
+  {
+    "key": "No trains yet"
+  },
+  {
+    "key": "Every train you finish a journey on shows up here: the kind of train, your class and your berth."
+  },
+  {
+    "key": "Total Trains"
+  },
+  {
+    "key": "1 journey",
+    "note": "Small text under a figure."
+  },
+  {
+    "key": "%lld journeys",
+    "note": "Small text under a figure."
+  },
+  {
+    "key": "Longest Ride"
+  },
+  {
+    "key": "Shortest Ride"
+  },
+  {
+    "key": "Most ridden train"
+  },
+  {
+    "key": "Train types"
+  },
+  {
+    "key": "%lld kinds of train so far. Tracked with Trainy.",
+    "note": "Share text, e.g. Rajdhani, Vande Bharat, Express."
+  },
+  {
+    "key": "kind of train",
+    "note": "Unit after a big number (1)."
+  },
+  {
+    "key": "kinds of train",
+    "note": "Unit after a big number."
+  },
+  {
+    "key": "Grouped by Indian Railways service"
+  },
+  {
+    "key": "Class and berth"
+  },
+  {
+    "key": "I travel %@ most often (%lld%%). Tracked with Trainy.",
+    "note": "Share text. %@ is a class like \"AC 3 Tier (3A)\"."
+  },
+  {
+    "key": "Tracked with Trainy."
+  },
+  {
+    "key": "Add trains with their PNR to see your classes and berths."
+  },
+  {
+    "key": "Your regulars"
+  },
+  {
+    "key": "I've taken %@ %@ %lld times. Tracked with Trainy.",
+    "note": "Share text. Train number, train name, count."
+  },
+  {
+    "key": "%@ is your most repeated train",
+    "note": "%@ is a train name."
+  },
+  {
+    "key": "No repeat trains yet."
+  },
+  {
+    "key": "Longest and shortest"
+  },
+  {
+    "key": "Longest train ride: %@ on %@. Tracked with Trainy.",
+    "note": "Share text. Duration; train number."
+  },
+  {
+    "key": "Longest ride"
+  },
+  {
+    "key": "Shortest ride"
+  },
+  {
+    "key": "Share %@",
+    "note": "Accessibility label. %@ is the page title (Delay report / Train stats)."
+  },
+  {
+    "key": "Trainy Passport, %@: %@ trips, %@, %@ on trains, %@ stations, %@ states",
+    "note": "Accessibility label of the Passport card. Period; trips; distance; duration; number of stations; number of Indian states."
+  },
+  {
+    "key": "MY TRAINY PASSPORT",
+    "note": "Title on the Passport card. Capitals."
+  },
+  {
+    "key": "PASSPORT · RAIL PASS · पासपोर्ट",
+    "note": "Decorative line on the Passport card, like the multilingual header of a real passport. You may keep it as is or put your language in place of the Hindi."
+  },
+  {
+    "key": "TRIPS",
+    "note": "Figure label on the Passport card. Capitals, keep short."
+  },
+  {
+    "key": "DISTANCE",
+    "note": "Figure label on the Passport card. Capitals, keep short."
+  },
+  {
+    "key": "TIME ON TRAINS",
+    "note": "Figure label on the Passport card. Capitals, keep short."
+  },
+  {
+    "key": "STATIONS",
+    "note": "Figure label on the Passport card. Capitals, keep short."
+  },
+  {
+    "key": "STATES",
+    "note": "Figure label on the Passport card (Indian states visited). Capitals, keep short."
+  },
+  {
+    "key": "1 more train coming up"
+  },
+  {
+    "key": "%lld more trains coming up",
+    "note": "Under a friend's train: how many more trains they have."
+  },
+  {
+    "key": "Added by you"
+  },
+  {
+    "key": "My code"
+  },
+  {
+    "key": "Your share code %@",
+    "note": "Accessibility label. %@ is the code spelled out letter by letter."
+  },
+  {
+    "key": "Follow my trains on Trainy: open Friends, tap Add Friend and enter %@.",
+    "note": "Share text. %@ is the 6-character share code."
+  },
+  {
+    "key": "Send to a friend"
+  },
+  {
+    "key": "Friends who enter your code see every train in My Trains, including ones you add later. Your PNR and seat stay private."
+  },
+  {
+    "key": "Your first name"
+  },
+  {
+    "key": "Creating code…",
+    "note": "Button label while working."
+  },
+  {
+    "key": "Create my code"
+  },
+  {
+    "key": "Sharing needs an internet connection. Try again once you're back online."
+  },
+  {
+    "key": "No trains to show yet",
+    "note": "Heading above your shared trains. Shown in capitals."
+  },
+  {
+    "key": "Friends see 1 train",
+    "note": "Heading above your shared trains. Shown in capitals."
+  },
+  {
+    "key": "Friends see %lld trains",
+    "note": "Heading above your shared trains. Shown in capitals."
+  },
+  {
+    "key": "Add a train to My Trains and it shows up for your friends."
+  },
+  {
+    "key": "Stop sharing"
+  },
+  {
+    "key": "Stop sharing your trains?"
+  },
+  {
+    "key": "Friends with your code will no longer see your trains. Sharing again gives you a new code."
+  },
+  {
+    "key": "Trainy can't be reached right now.",
+    "note": "Status message when the server is offline."
+  },
+  {
+    "key": "Platform changed",
+    "note": "Alert title."
+  },
+  {
+    "key": "%@ now arrives at %@ on Platform %@, not Platform %@.",
+    "note": "Alert. Train name; station name; new platform; old platform."
+  },
+  {
+    "key": "%@ now leaves %@ from Platform %@, not Platform %@.",
+    "note": "Alert. Train name; station name; new platform; old platform."
+  },
+  {
+    "key": "Train cancelled",
+    "note": "Alert title."
+  },
+  {
+    "key": "%@ %@ is cancelled.",
+    "note": "Alert. Train number and train name."
+  },
+  {
+    "key": "Running late",
+    "note": "Alert title."
+  },
+  {
+    "key": "%@ %@. Coach %@, Berth %@.",
+    "note": "Alert. Train number; train name; coach like B4; berth number."
+  },
+  {
+    "key": "Chart prepared",
+    "note": "Alert title: the railway's final passenger chart is ready."
+  },
+  {
+    "key": "Waitlist moved",
+    "note": "Alert title: the waitlist position changed."
+  },
+  {
+    "key": "Arrived",
+    "note": "Alert title: the train reached its destination."
+  },
+  {
+    "key": "%@ has reached %@.",
+    "note": "Alert. Train name; station name."
+  },
+  {
+    "key": "The booking was found, but the train's schedule could not be loaded. Try again."
+  },
+  {
+    "key": "No trains in the next 4 hours.",
+    "note": "Station board is empty."
+  },
+  {
+    "key": "No direct trains found for that day."
+  },
+  {
+    "key": "A share code has 6 characters."
+  },
+  {
+    "key": "That's your own code. Send it to a friend instead."
+  },
+  {
+    "key": "Add your name first, so friends know whose trains these are."
+  },
+  {
+    "key": "Sign in with Apple did not finish. Please try again.",
+    "note": "Apple is the brand; keep \"Sign in with Apple\" as the button reads."
+  },
+  {
+    "key": "Signed in, but your backup could not be loaded. Check your connection and try again."
+  },
+  {
+    "key": "You were signed out. Sign in again to keep your trains backed up."
+  },
+  {
+    "key": "Something went wrong. Try again."
+  },
+  {
+    "key": "Date",
+    "note": "Sort option for past trips."
+  },
+  {
+    "key": "Train",
+    "note": "Sort option for past trips (by train)."
+  }
+]

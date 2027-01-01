@@ -153,8 +153,8 @@ struct ArrivalAccessoryView: View {
         switch lines.phase {
         case .upcoming: return "\(train.info.fromCode) \(IST.time(train.departureDate)) \(lines.status.lowercased())"
         case .running: return "\(train.info.toCode) \(IST.time(train.state.destinationDate)) \(lines.status.lowercased())"
-        case .arrived: return "\(train.info.toCode) arrived"
-        case .cancelled: return "\(train.info.trainNumber) cancelled"
+        case .arrived: return String(localized: "\(train.info.toCode) arrived")
+        case .cancelled: return String(localized: "\(train.info.trainNumber) cancelled")
         }
     }
 }
@@ -188,7 +188,7 @@ struct PlatformAccessoryView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(platform.map { "Platform \($0)" } ?? "No platform yet")
+        .accessibilityLabel(platform.map { String(localized: "Platform \($0)") } ?? String(localized: "No platform yet"))
         .widgetURL(entry.current?.url)
     }
 }

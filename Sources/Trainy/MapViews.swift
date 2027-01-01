@@ -117,8 +117,8 @@ enum MapLook: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .satellite: return "Satellite"
-        case .standard: return "Standard"
+        case .satellite: return String(localized: "Satellite")
+        case .standard: return String(localized: "Standard")
         }
     }
 
@@ -351,7 +351,7 @@ struct TrainMap: View {
             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(count == 1 ? station.name : "Zoom to \(count) stations")
+        .accessibilityLabel(count == 1 ? station.name : String(localized: "Zoom to \(count) stations"))
     }
 
     private var displayPins: [MapPin] {
@@ -463,7 +463,7 @@ struct TrainMap: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(tilted ? "Switch to flat map" : "Switch to tilted map")
+                    .accessibilityLabel(tilted ? "Switch to flat map" : "Switch to tilted map" as LocalizedStringKey)
                 }
                 .glassEffect(.regular.interactive(), in: .capsule)
 
@@ -484,7 +484,7 @@ struct TrainMap: View {
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityLabel(followingTrain ? "Show the whole route" : (target?.isMoving == true ? "Zoom to the train" : "Zoom to the station"))
+                .accessibilityLabel(followingTrain ? "Show the whole route" : (target?.isMoving == true ? "Zoom to the train" : "Zoom to the station" as LocalizedStringKey))
 
                 // 4. Weather on the Map.
                 if let onWeather {

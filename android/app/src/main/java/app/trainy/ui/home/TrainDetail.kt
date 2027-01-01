@@ -81,6 +81,7 @@ import app.trainy.core.StopState
 import app.trainy.core.Trip
 import app.trainy.core.WeatherAdvice
 import app.trainy.core.rounded
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.CloseButton
 import app.trainy.ui.components.Overline
@@ -129,7 +130,7 @@ fun TrainDetailHeader(trip: Trip, onClose: () -> Unit, modifier: Modifier = Modi
                 maxLines = 1,
             )
             Text(
-                "${trip.fromCity} to ${trip.toCity}",
+                tr("%@ to %@", trip.fromCity, trip.toCity),
                 style = MaterialTheme.typography.headlineSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -170,17 +171,17 @@ fun TrainDetailPanel(trip: Trip, onOpen: (DetailSheet) -> Unit, modifier: Modifi
             val open = { onOpen(if (trip.hasTicket) DetailSheet.Ticket else DetailSheet.AddPNR) }
             Tile(
                 icon = Icons.Rounded.ConfirmationNumber,
-                title = if (trip.hasTicket) "PNR ${trip.pnr}" else "Booking (PNR)",
-                detail = if (trip.hasTicket) trip.chart else "Tap to add",
-                badge = if (trip.hasTicket) null else "ADD",
+                title = if (trip.hasTicket) tr("PNR %@", trip.pnr) else tr("Booking (PNR)"),
+                detail = if (trip.hasTicket) trip.chart else tr("Tap to add"),
+                badge = if (trip.hasTicket) null else tr("ADD"),
                 onClick = open,
                 modifier = Modifier.weight(1f),
             )
             val seat = trip.seat
             Tile(
                 icon = Icons.Rounded.AirlineSeatReclineNormal,
-                title = seat?.let { "${it.coach} · ${it.berth}" } ?: "Seat",
-                detail = seat?.let { "${it.berthType} · ${it.classCode}" } ?: (if (trip.hasTicket) "Not given yet" else "Comes with your PNR"),
+                title = seat?.let { "${it.coach} · ${it.berth}" } ?: tr("Seat"),
+                detail = seat?.let { "${it.berthType} · ${it.classCode}" } ?: (if (trip.hasTicket) tr("Not given yet") else tr("Comes with your PNR")),
                 badge = null,
                 onClick = open,
                 modifier = Modifier.weight(1f),
@@ -223,7 +224,7 @@ private fun StatusCard(trip: Trip, punctuality: Punctuality?, onOpen: (DetailShe
             ) {
                 Icon(Icons.Rounded.MyLocation, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("You're on board", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(tr("You're on board"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
     }
@@ -245,14 +246,14 @@ private fun StatusChip(trip: Trip) {
 private fun statusNote(trip: Trip, punctuality: Punctuality?): String {
     if (trip.isLive) {
         val parts = listOf(trip.liveText, trip.nextText).filter { it.isNotEmpty() }
-        return if (parts.isEmpty()) "On its way. See the journey" else parts.joinToString(" · ")
+        return if (parts.isEmpty()) tr("On its way. See the journey") else parts.joinToString(" · ")
     }
-    if (trip.hasArrived) return "Arrived. See how the journey went"
+    if (trip.hasArrived) return tr("Arrived. See how the journey went")
     if (punctuality != null) {
-        return if (punctuality.averageDelay <= 5) "This train is usually on time"
-        else "Usually ${Format.span(minutes = punctuality.averageDelay)} late at ${trip.toCity}"
+        return if (punctuality.averageDelay <= 5) tr("This train is usually on time")
+        else tr("Usually %@ late at %@", Format.span(minutes = punctuality.averageDelay), trip.toCity)
     }
-    return "See how often this train runs late"
+    return tr("See how often this train runs late")
 }
 
 // MARK: The two ends
@@ -266,7 +267,7 @@ private fun Ends(trip: Trip, onOpen: (DetailSheet) -> Unit) {
             code = trip.fromCode,
             station = trip.fromStation,
             time = trip.dep,
-            note = if (moving) "Departed" else "${trip.depDay} · Scheduled",
+            note = if (moving) tr("Departed") else tr("%@ · Scheduled", trip.depDay),
             noteColor = if (moving) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             platform = trip.depPlatform,
             onOpen = onOpen,
@@ -281,7 +282,7 @@ private fun Ends(trip: Trip, onOpen: (DetailSheet) -> Unit) {
             code = trip.toCode,
             station = trip.toStation,
             time = trip.arr,
-            note = if (moving) trip.statusValue else "${trip.arrDay} · Scheduled",
+            note = if (moving) trip.statusValue else tr("%@ · Scheduled", trip.arrDay),
             noteColor = if (moving) statusColor(trip.statusKind) else MaterialTheme.colorScheme.onSurfaceVariant,
             platform = trip.arrPlatform,
             onOpen = onOpen,
@@ -305,7 +306,7 @@ private fun End(
             Row(
                 Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClickLabel = "Open the station board") { onOpen(DetailSheet.Board(code = code, name = station)) }
+                    .clickable(onClickLabel = tr("Open the station board")) { onOpen(DetailSheet.Board(code = code, name = station)) }
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -318,8 +319,8 @@ private fun End(
             Text(note, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = noteColor)
         }
         if (platform != "–") {
-            Column(horizontalAlignment = Alignment.End, modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Platform $platform" }) {
-                Overline("Platform")
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = tr("Platform %@", platform) }) {
+                Overline(tr("Platform"))
                 Spacer(Modifier.height(6.dp))
                 PlatformBadge(platform)
             }
@@ -368,8 +369,8 @@ private fun coachPlace(trip: Trip): String? {
     val count = trip.coaches.size
     if (count <= 1) return null
     val share = (position - 1).toDouble() / (count - 1).toDouble()
-    val place = if (share < 0.34) "near the engine" else if (share < 0.67) "in the middle" else "towards the rear"
-    return "Coach $coach stops $place: coach $position of $count from the engine"
+    val place = if (share < 0.34) tr("near the engine") else if (share < 0.67) tr("in the middle") else tr("towards the rear")
+    return tr("Coach %@ stops %@: coach %lld of %lld from the engine", coach, place, position, count)
 }
 
 @Composable
@@ -380,10 +381,10 @@ private fun StandCard(trip: Trip, onClick: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Place, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Where to stand", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Where to stand"), style = MaterialTheme.typography.titleMedium)
                 }
                 Text(
-                    coachPlace(trip) ?: "Platform ${trip.depPlatform} at ${trip.fromStation}. See the coach order",
+                    coachPlace(trip) ?: tr("Platform %@ at %@. See the coach order", trip.depPlatform, trip.fromStation),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -424,8 +425,8 @@ private fun notes(trip: Trip, punctuality: Punctuality?, departure: EndWeather?,
     if (!trip.hasArrived && !trip.isLive && trip.depPlatform != "–") {
         list += Note(
             Icons.AutoMirrored.Rounded.ArrowForward,
-            "Platform ${trip.depPlatform}",
-            "Platforms can change on the day. Trainy tells you when it does.",
+            tr("Platform %@", trip.depPlatform),
+            tr("Platforms can change on the day. Trainy tells you when it does."),
             station = trip.fromCode,
             stationName = trip.fromStation,
         )
@@ -433,8 +434,8 @@ private fun notes(trip: Trip, punctuality: Punctuality?, departure: EndWeather?,
     if (trip.isLive && trip.arrPlatform != "–") {
         list += Note(
             Icons.AutoMirrored.Rounded.ArrowForward,
-            "Arriving on Platform ${trip.arrPlatform}",
-            "Expected ${trip.arr}. Trainy tells you if the platform changes.",
+            tr("Arriving on Platform %@", trip.arrPlatform),
+            tr("Expected %@. Trainy tells you if the platform changes.", trip.arr),
             station = trip.toCode,
             stationName = trip.toStation,
         )
@@ -442,19 +443,19 @@ private fun notes(trip: Trip, punctuality: Punctuality?, departure: EndWeather?,
     if (trip.hasTicket) {
         val chance = trip.confirmChance
         list += when {
-            trip.chartPrepared -> Note(Icons.Rounded.TaskAlt, "Chart prepared", "Your coach and berth are final.", tint = TrainyColors.OnTime)
+            trip.chartPrepared -> Note(Icons.Rounded.TaskAlt, tr("Chart prepared"), tr("Your coach and berth are final."), tint = TrainyColors.OnTime)
             chance != null -> Note(
                 Icons.Rounded.HourglassTop,
-                "${(chance * 100).rounded().toInt()}% chance to confirm",
-                "Based on how this waitlist usually moves. The chart is prepared about 4 hours before departure.",
+                tr("%lld%% chance to confirm", (chance * 100).rounded().toInt()),
+                tr("Based on how this waitlist usually moves. The chart is prepared about 4 hours before departure."),
             )
-            else -> Note(Icons.Rounded.Description, "Chart not prepared yet", "It is usually prepared about 4 hours before departure.")
+            else -> Note(Icons.Rounded.Description, tr("Chart not prepared yet"), tr("It is usually prepared about 4 hours before departure."))
         }
     }
     list += if (trip.depDay != trip.arrDay) {
-        Note(Icons.Rounded.Bedtime, "Overnight journey", "Leaves on ${trip.depDay} at ${trip.dep}, arrives on ${trip.arrDay} at ${trip.arr}.")
+        Note(Icons.Rounded.Bedtime, tr("Overnight journey"), tr("Leaves on %@ at %@, arrives on %@ at %@.", trip.depDay, trip.dep, trip.arrDay, trip.arr))
     } else {
-        Note(Icons.Rounded.WbSunny, "Same-day journey", "Leaves at ${trip.dep} and arrives the same day at ${trip.arr}.")
+        Note(Icons.Rounded.WbSunny, tr("Same-day journey"), tr("Leaves at %@ and arrives the same day at %@.", trip.dep, trip.arr))
     }
     return list
 }
@@ -467,7 +468,7 @@ private fun GoodToKnow(trip: Trip, punctuality: Punctuality?, onOpen: (DetailShe
     val notes = notes(trip, punctuality, departure, arrival)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            "Good to know",
+            tr("Good to know"),
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(top = 8.dp, bottom = 8.dp).semantics { heading() },
         )
@@ -488,7 +489,7 @@ private fun GoodToKnow(trip: Trip, punctuality: Punctuality?, onOpen: (DetailShe
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clickable(onClickLabel = "Open the station board") { onOpen(DetailSheet.Board(code = note.station, name = note.stationName ?: note.station)) }
+                            .clickable(onClickLabel = tr("Open the station board")) { onOpen(DetailSheet.Board(code = note.station, name = note.stationName ?: note.station)) }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -527,7 +528,7 @@ private fun WeatherCard(departure: EndWeather?, arrival: EndWeather?) {
             val only = arrival ?: departure ?: return@Card
             Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics(mergeDescendants = true) {}) {
                 Column(Modifier.weight(1f)) {
-                    Overline("${if (arrival == null) "Leaving" else "Arriving"} ${only.code} · ${IST.time(only.time)}")
+                    Overline(if (arrival == null) tr("Leaving %@ · %@", only.code, IST.time(only.time)) else tr("Arriving %@ · %@", only.code, IST.time(only.time)))
                     Degrees(only)
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -545,7 +546,7 @@ private fun WeatherCard(departure: EndWeather?, arrival: EndWeather?) {
 @Composable
 private fun WeatherEnd(end: EndWeather, leaving: Boolean, modifier: Modifier) {
     Column(modifier.semantics(mergeDescendants = true) {}) {
-        Overline("${if (leaving) "Leaving" else "Arriving"} ${end.code} · ${IST.time(end.time)}")
+        Overline(if (leaving) tr("Leaving %@ · %@", end.code, IST.time(end.time)) else tr("Arriving %@ · %@", end.code, IST.time(end.time)))
         Degrees(end)
         Text(end.hour.condition, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         JourneyWeather.rain(end.hour.precipitationChance)?.let {
@@ -570,19 +571,19 @@ private fun ForecastCard(trip: Trip, punctuality: Punctuality?, onClick: () -> U
     val forecast = punctuality?.forecast ?: return
     if (forecast.observed <= 0) return
     Card(onClick = onClick) {
-        Text("Arrival forecast", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-        Text("${trip.number} over its last ${forecast.observed} runs", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr("Arrival forecast"), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        Text(tr("%@ over its last %lld runs", trip.number, forecast.observed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.padding(vertical = 14.dp)) {
-            Figure("Late", "${(forecast.lateShare * 100).rounded().toInt()}%", if (forecast.lateShare > 0) TrainyColors.Late else null, Modifier.weight(1f))
-            Figure("Average late", if (forecast.averageLate > 0) Format.span(minutes = forecast.averageLate) else "–", null, Modifier.weight(1f))
-            Figure("Observed", "${forecast.observed} runs", null, Modifier.weight(1f))
+            Figure(tr("Late"), "${(forecast.lateShare * 100).rounded().toInt()}%", if (forecast.lateShare > 0) TrainyColors.Late else null, Modifier.weight(1f))
+            Figure(tr("Average late"), if (forecast.averageLate > 0) Format.span(minutes = forecast.averageLate) else "–", null, Modifier.weight(1f))
+            Figure(tr("Observed"), tr("%lld runs", forecast.observed), null, Modifier.weight(1f))
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for (band in forecast.bands) {
                 val percent = (band.share * 100).rounded().toInt()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clearAndSetSemantics { contentDescription = "${band.label}: $percent percent" },
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = tr("%@: %lld percent", band.label, percent) },
                 ) {
                     Text(band.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(112.dp), maxLines = 1)
                     Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
@@ -633,9 +634,9 @@ private fun WhereIsMyTrain(trip: Trip) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column {
-            Text("Where's my train?", style = MaterialTheme.typography.headlineSmall, color = Color.White, modifier = Modifier.semantics { heading() })
+            Text(tr("Where's my train?"), style = MaterialTheme.typography.headlineSmall, color = Color.White, modifier = Modifier.semantics { heading() })
             Text(
-                if (trip.formation.isEmpty()) trip.name else "${trip.formation.size} coaches · ${trip.name}",
+                if (trip.formation.isEmpty()) trip.name else tr("%lld coaches · %@", trip.formation.size, trip.name),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color(0xFFB9D4FF),
             )
@@ -655,8 +656,8 @@ private fun WhereIsMyTrain(trip: Trip) {
                         Text(stop.name, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             when (stop.state) {
-                                StopState.next -> "Next · ${stop.eta}"
-                                StopState.departed -> "Departed"
+                                StopState.next -> tr("Next · %@", stop.eta)
+                                StopState.departed -> tr("Departed")
                                 else -> stop.eta
                             },
                             style = MaterialTheme.typography.bodySmall,
@@ -683,7 +684,7 @@ private fun WhereIsMyTrain(trip: Trip) {
 private fun CoachBar(formation: List<String>, highlight: String?) {
     Row(
         Modifier.fillMaxWidth().height(14.dp).clearAndSetSemantics {
-            contentDescription = if (highlight != null && highlight in formation) "Coach $highlight of ${formation.size}" else "${formation.size} coaches"
+            contentDescription = if (highlight != null && highlight in formation) tr("Coach %@ of %lld", highlight, formation.size) else tr("%lld coaches", formation.size)
         },
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -705,14 +706,14 @@ private fun Timetable(trip: Trip, onOpen: (DetailSheet) -> Unit) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val uri = LocalUriHandler.current
     Card {
-        Text("Detailed timetable", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-        Text("Scheduled times, with delays and platforms", style = MaterialTheme.typography.bodyMedium, color = secondary)
+        Text(tr("Detailed timetable"), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        Text(tr("Scheduled times, with delays and platforms"), style = MaterialTheme.typography.bodyMedium, color = secondary)
         Spacer(Modifier.height(14.dp))
         TimetableRow(
-            station = { Overline("Station") },
-            time = { Overline("Time") },
-            status = { Overline("Status") },
-            platform = { Overline("PF") },
+            station = { Overline(tr("Station")) },
+            time = { Overline(tr("Time")) },
+            status = { Overline(tr("Status")) },
+            platform = { Overline(tr("PF")) },
         )
         trip.stops.forEach { stop ->
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -743,10 +744,10 @@ private fun Timetable(trip: Trip, onOpen: (DetailSheet) -> Unit) {
         TextButton(onClick = { onOpen(DetailSheet.Timeline) }, modifier = Modifier.padding(top = 4.dp)) {
             Icon(Icons.Rounded.Route, null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Full journey timeline")
+            Text(tr("Full journey timeline"))
         }
         Text(
-            "Data by RailRadar",
+            tr("Data by RailRadar"),
             style = MaterialTheme.typography.bodySmall,
             color = secondary,
             modifier = Modifier
@@ -803,7 +804,7 @@ internal fun StopsMapCard(trip: Trip, modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp),
     ) {
-        Text("Stops", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 6.dp).semantics { heading() })
+        Text(tr("Stops"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 6.dp).semantics { heading() })
         Column(Modifier.verticalScroll(rememberScrollState())) {
             trip.stops.forEach { stop ->
                 val next = stop.state == StopState.next
@@ -813,8 +814,8 @@ internal fun StopsMapCard(trip: Trip, modifier: Modifier = Modifier) {
                     StopState.upcoming -> MaterialTheme.colorScheme.outline
                 }
                 val detail = listOfNotNull(
-                    stop.platform.takeIf { it.isNotEmpty() && it != "–" }?.let { "PF $it" },
-                    if (next) "Next stop" else stop.delay.ifEmpty { null },
+                    stop.platform.takeIf { it.isNotEmpty() && it != "–" }?.let { tr("PF %@", it) },
+                    if (next) tr("Next stop") else stop.delay.ifEmpty { null },
                 ).joinToString(" · ")
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) {},

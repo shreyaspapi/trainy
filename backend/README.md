@@ -400,9 +400,13 @@ Alerts about a saved trip, and Lock Screen Live Activity updates and starts, sen
 **Alerts** (`apns-push-type: alert`, topic `APNS_TOPIC`, priority 10), each only when its preference is `true` and never twice. APNs gives up on a phone it cannot reach after an hour (12 hours for a cancellation, a chart or a friend's arrival), and a newer platform, delay or arrival alert takes the older one's place on the phone (`apns-collapse-id`):
 
 ```json
-{ "aps": { "alert": { "title": "12951 Mumbai Rajdhani", "body": "Platform 5 at Mumbai Central" }, "sound": "default", "thread-id": "12951-2026-12-09" },
+{ "aps": { "alert": { "title": "12951 Mumbai Rajdhani", "body": "Platform 5 at Mumbai Central",
+                       "loc-key": "Platform %@ at %@", "loc-args": ["5", "Mumbai Central"] },
+           "sound": "default", "thread-id": "12951-2026-12-09" },
   "trip": { "trainNumber": "12951", "date": "2026-12-09" } }
 ```
+
+The body is shown in the app's language: `loc-key` is the English template (`%@` for each value, the key of the app's `Localizable.strings`, listed in `localization/sources/core-push.json`) and `loc-args` its values (names, codes, numbers, times, dates). An app without that key shows the template filled with the values, which is exactly `body`. A friend's title comes the same way as `title-loc-key` and `title-loc-args`; own trips' titles are the train's number and name.
 
 | Preference | When | Example body |
 |---|---|---|
@@ -431,7 +435,9 @@ Alerts about a friend's journey (their `fromCode` and `toCode`), whatever the de
 The payload has the same `trip` as an own alert plus the friend; its own thread:
 
 ```json
-{ "aps": { "alert": { "title": "Aarav's train has arrived", "body": "12951 Mumbai Rajdhani reached New Delhi at 08:41, 6 min late." },
+{ "aps": { "alert": { "title": "Aarav's train has arrived", "body": "12951 Mumbai Rajdhani reached New Delhi at 08:41, 6 min late.",
+                       "loc-key": "%@ reached %@ at %@, %@ min late.", "loc-args": ["12951 Mumbai Rajdhani", "New Delhi", "08:41", "6"],
+                       "title-loc-key": "%@'s train has arrived", "title-loc-args": ["Aarav"] },
            "sound": "default", "thread-id": "friend-K7Q2MX-12951-2026-12-09" },
   "trip": { "trainNumber": "12951", "date": "2026-12-09" },
   "friend": { "name": "Aarav", "friendID": "K7Q2MX" } }
@@ -460,11 +466,12 @@ The payload has the same `trip` as an own alert plus the friend; its own thread:
            "attributes-type": "TrainActivityAttributes",
            "attributes": { "trainNumber": "12951", "trainName": "Mumbai Rajdhani", "date": "2026-12-09", "fromCode": "MMCT",
                            "toCode": "NDLS", "fromName": "Mumbai Central", "toName": "New Delhi" },
-           "alert": { "title": "12951 Mumbai Rajdhani", "body": "Leaves Mumbai Central at 17:00. Follow it live on your Lock Screen." },
+           "alert": { "title": "12951 Mumbai Rajdhani",
+                      "body": { "loc-key": "Leaves %@ at %@. Follow it live on your Lock Screen.", "loc-args": ["Mumbai Central", "17:00"] } },
            "input-push-token": 1, "stale-date": 1796824860 } }
 ```
 
-- `attributes-type` is the Swift type's name and `attributes` has exactly its `Codable` keys (`Sources/TrainyCore/LiveActivity.swift`); `content-state` is the same as for updates. Apple requires the `alert` with a start. `input-push-token: 1` asks iOS 18 and later for an update token for the new activity; the app receives it through `Activity.activityUpdates` and registers it with `PUT /v1/live-activities/:token` as usual.
+- `attributes-type` is the Swift type's name and `attributes` has exactly its `Codable` keys (`Sources/TrainyCore/LiveActivity.swift`); `content-state` is the same as for updates. Apple requires the `alert` with a start. A Live Activity's alert takes the template as a `{ loc-key, loc-args }` dictionary in place of the text (the flat `loc-key` of ordinary alerts is not read there): `Leaves Mumbai Central at 17:00. Follow it live on your Lock Screen.` in English. `input-push-token: 1` asks iOS 18 and later for an update token for the new activity; the app receives it through `Activity.activityUpdates` and registers it with `PUT /v1/live-activities/:token` as usual.
 - Not sent when the device already registered a Live Activity for that trip (the app started one itself), nor once the trip arrived or was cancelled. A failure on the network or with a 5xx or 429 is tried again next minute; a token APNs reports as gone is removed.
 
 How the server watches (`src/push/PushWatcher.ts`): once a minute it looks at every trip (own or a friend's) with a validated device registration, a Live Activity or a start token of a validated device, groups them by train run, and reads each run whose watch window is open (from 6 h before the scheduled departure at `fromCode` until an hour after the arrival at `toCode`, plus the known delay) once, through `RailService`, so the cache and the live refresh rules apply: one live reading per run per `LIVE_REFRESH_SECONDS` to `LIVE_REFRESH_MAX_SECONDS` however many devices follow it, shared with app users. While every trip of a run is more than 2 h from departure (3 h for a Live Activity due to start), the run is read at most every 15 min. Track geometry and coach order are never fetched for it. Trips far from today cost nothing. At most `PUSH_MAX_RUNS` runs are looked at per minute, nearest dates first. A token APNs reports as gone (410, `BadDeviceToken`, `Unregistered`) is removed; a push that failed on the network or with a 5xx or 429 is tried again next minute. Without the APNs settings the watcher makes no upstream requests and sends nothing.

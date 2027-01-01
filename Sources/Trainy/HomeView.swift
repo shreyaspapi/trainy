@@ -105,8 +105,8 @@ struct HomeView: View {
         HStack(spacing: 10) {
             Text("My Trains").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.7)
             Spacer()
-            GlassIconButton(systemImage: "bell.fill", label: "Alerts") { showAlerts = true }
-            GlassIconButton(systemImage: "plus", label: "Add train") { showAdd = true }
+            GlassIconButton(systemImage: "bell.fill", label: String(localized: "Alerts")) { showAlerts = true }
+            GlassIconButton(systemImage: "plus", label: String(localized: "Add train")) { showAdd = true }
             Button { showProfile = true } label: {
                 Avatar(initials: store.initials, color: Color(hex: 0xE2B340), size: 40)
                     // 44pt to touch, like the round buttons beside it.
@@ -131,9 +131,9 @@ struct HomeView: View {
         } else if trips.isEmpty && unloaded.isEmpty {
             EmptyState(
                 systemImage: "tram.fill",
-                title: "No trains yet",
-                message: "Add a train with your PNR or its number and it shows up here with live status, platform and coach position.",
-                actionTitle: "Add a train"
+                title: String(localized: "No trains yet"),
+                message: String(localized: "Add a train with your PNR or its number and it shows up here with live status, platform and coach position."),
+                actionTitle: String(localized: "Add a train")
             ) { showAdd = true }
         } else {
             ForEach(trips) { trip in
@@ -150,7 +150,7 @@ struct HomeView: View {
                         Label("Remove from My Trains", systemImage: "trash")
                     }
                 }
-                .swipeToDelete(label: "Remove from My Trains") {
+                .swipeToDelete(label: String(localized: "Remove from My Trains")) {
                     withAnimation(.snappy) { store.remove(tripID: trip.id) }
                 }
                 if trip.id != trips.last?.id || !unloaded.isEmpty {
@@ -168,7 +168,7 @@ struct HomeView: View {
                         Label("Remove from My Trains", systemImage: "trash")
                     }
                 }
-                .swipeToDelete(label: "Remove from My Trains") {
+                .swipeToDelete(label: String(localized: "Remove from My Trains")) {
                     withAnimation(.snappy) { store.remove(tripID: item.id) }
                 }
                 if item.id != unloaded.last?.id {
@@ -198,7 +198,7 @@ struct UnloadedTripRow: View {
                     .font(.title3)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Text(item.unavailable ? "Trainy has no running details for this date." : "Couldn't load this train. Trainy keeps trying.")
+                Text(item.unavailable ? String(localized: "Trainy has no running details for this date.") : String(localized: "Couldn't load this train. Trainy keeps trying."))
                     .font(.subheadline)
                     .foregroundStyle(Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -258,7 +258,7 @@ struct TripRow: View {
                 if trip.isLive {
                     ProgressBar(value: trip.progress).padding(.top, 4)
                     HStack {
-                        Text(trip.liveText.isEmpty ? "LIVE" : "LIVE · \(trip.liveText)")
+                        Text(trip.liveText.isEmpty ? String(localized: "LIVE") : String(localized: "LIVE · \(trip.liveText)"))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Color.green)
                             .lineLimit(1)
@@ -300,12 +300,16 @@ struct StaleBanner: View {
     }
 
     private var message: String {
-        let prefix = store.isOffline ? "Offline" : "Couldn't refresh"
+        let offline = store.isOffline
         guard let since = store.staleSince else {
-            return store.isOffline ? "\(prefix) · showing the last update" : "Couldn't load your trains"
+            return offline ? String(localized: "Offline · showing the last update") : String(localized: "Couldn't load your trains")
+        }
+        // AlertsView.age says "now" under a minute.
+        if Date().timeIntervalSince(since) < 60 {
+            return offline ? String(localized: "Offline · updated just now") : String(localized: "Couldn't refresh · updated just now")
         }
         let age = AlertsView.age(of: since)
-        return age == "now" ? "\(prefix) · updated just now" : "\(prefix) · last update \(age)"
+        return offline ? String(localized: "Offline · last update \(age)") : String(localized: "Couldn't refresh · last update \(age)")
     }
 }
 

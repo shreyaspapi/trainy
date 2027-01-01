@@ -26,6 +26,7 @@ import app.trainy.ui.OpenRequest
 import app.trainy.ui.RootScreen
 import app.trainy.ui.components.NotificationAccess
 import app.trainy.ui.theme.TrainyTheme
+import app.trainy.core.tr
 
 class MainActivity : ComponentActivity() {
     private var openRequest by mutableStateOf<OpenRequest?>(null)
@@ -112,7 +113,7 @@ class MainActivity : ComponentActivity() {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    store.accountNotice = "Sign in with Apple didn't finish. Please try again."
+                    store.accountNotice = tr("Sign in with Apple didn't finish. Please try again.")
                 }
             }
         }

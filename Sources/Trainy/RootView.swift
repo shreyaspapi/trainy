@@ -217,9 +217,9 @@ struct TrainyTabBar: View {
     @Namespace private var highlight
 
     private let items: [(tab: AppTab, title: String, symbol: String)] = [
-        (.trains, "My Trains", "tram.fill"),
-        (.friends, "Friends", "person.2.fill"),
-        (.passport, "Passport", "book.closed.fill"),
+        (.trains, String(localized: "My Trains"), "tram.fill"),
+        (.friends, String(localized: "Friends"), "person.2.fill"),
+        (.passport, String(localized: "Passport"), "book.closed.fill"),
     ]
 
     var body: some View {

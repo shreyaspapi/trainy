@@ -69,6 +69,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import app.trainy.core.tr
 
 /**
  * Where the tabs' panels sit, chosen once by the root from the window width
@@ -319,7 +320,7 @@ private fun Grabber(expanded: Boolean, onTap: () -> Unit) {
             .fillMaxWidth()
             .height(28.dp)
             .clickable(remember { MutableInteractionSource() }, null, onClick = onTap)
-            .semantics { contentDescription = if (expanded) "Collapse panel" else "Expand panel" },
+            .semantics { contentDescription = if (expanded) tr("Collapse panel") else tr("Expand panel") },
         contentAlignment = Alignment.Center,
     ) {
         Spacer(

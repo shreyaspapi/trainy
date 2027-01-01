@@ -126,19 +126,19 @@ struct PassportShareSheet: View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
                 Button { save() } label: {
-                    Label(saved ? "Saved" : "Save Image", systemImage: saved ? "checkmark" : "arrow.down.to.line")
+                    Label(saved ? String(localized: "Saved") : String(localized: "Save Image"), systemImage: saved ? "checkmark" : "arrow.down.to.line")
                         .font(.subheadline.weight(.semibold))
                         .primaryLabel()
                 }
                 .buttonStyle(.glass)
-                .accessibilityLabel(saved ? "Saved to Photos" : "Save image to Photos")
+                .accessibilityLabel(saved ? String(localized: "Saved to Photos") : String(localized: "Save image to Photos"))
                 Button { copy() } label: {
-                    Label(copied ? "Copied" : "Copy Image", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    Label(copied ? String(localized: "Copied") : String(localized: "Copy Image"), systemImage: copied ? "checkmark" : "doc.on.doc")
                         .font(.subheadline.weight(.semibold))
                         .primaryLabel()
                 }
                 .buttonStyle(.glass)
-                .accessibilityLabel(copied ? "Image copied" : "Copy image")
+                .accessibilityLabel(copied ? String(localized: "Image copied") : String(localized: "Copy image"))
             }
             .disabled(exported == nil)
             share

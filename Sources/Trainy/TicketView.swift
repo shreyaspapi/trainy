@@ -6,13 +6,13 @@ struct TicketView: View {
     let trip: Trip
 
     var body: some View {
-        SheetScaffold(title: "Ticket", subtitle: "PNR \(trip.pnr)") {
+        SheetScaffold(title: String(localized: "Ticket"), subtitle: String(localized: "PNR \(trip.pnr)")) {
             Card(spacing: 12) {
                 HStack {
                     Image(systemName: "tram.fill").font(.caption).foregroundStyle(Color.secondary)
                     Text("\(trip.number) · \(trip.name)").font(.subheadline).foregroundStyle(Color.secondary).lineLimit(1)
                     Spacer()
-                    Pill(text: "Chart \(trip.chart.lowercased())", color: trip.chartPrepared ? Color.green : Color.orange)
+                    Pill(text: trip.chartPrepared ? String(localized: "Chart prepared") : String(localized: "Chart not prepared"), color: trip.chartPrepared ? Color.green : Color.orange)
                 }
                 HStack(alignment: .center) {
                     endpoint(code: trip.fromCode, name: trip.fromStation, time: "\(trip.depDay) \(trip.dep)", alignment: .leading)
@@ -39,7 +39,7 @@ struct TicketView: View {
                         Text("\(Int((chance * 100).rounded()))%").font(.title2.bold()).foregroundStyle(chance >= 0.6 ? Color.green : Color.orange)
                     }
                     ProgressBar(value: chance, color: chance >= 0.6 ? Color.green : Color.orange)
-                    Text(chance >= 0.6 ? "Likely to confirm before the chart is prepared" : "May not confirm. Consider a backup")
+                    Text(chance >= 0.6 ? "Likely to confirm before the chart is prepared" : "May not confirm. Consider a backup" as LocalizedStringKey)
                         .font(.footnote)
                         .foregroundStyle(Color.secondary)
                 }
@@ -64,9 +64,9 @@ struct TicketView: View {
             }
 
             HStack(spacing: 8) {
-                Tile(label: "Fare", value: trip.fare)
-                Tile(label: "Boarding", value: trip.fromCode)
-                Tile(label: "Platform", value: trip.depPlatform)
+                Tile(label: String(localized: "Fare"), value: trip.fare)
+                Tile(label: String(localized: "Boarding"), value: trip.fromCode)
+                Tile(label: String(localized: "Platform"), value: trip.depPlatform)
             }
 
             Card {

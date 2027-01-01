@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.trainy.core.Format
 import app.trainy.core.TicketText
+import app.trainy.core.tr
 
 /**
  * Reads a PNR from a copied IRCTC SMS or e-ticket.
@@ -42,10 +43,10 @@ internal class TicketPaste(private val context: Context) {
     fun paste(onPNR: (String) -> Unit): String? {
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         val text = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-        if (text.isBlank()) return "Copy the booking SMS or e-ticket from IRCTC first, then tap Paste ticket."
+        if (text.isBlank()) return tr("Copy the booking SMS or e-ticket from IRCTC first, then tap Paste ticket.")
         val found = TicketText.pnrs(text)
         return when (found.size) {
-            0 -> "No PNR in the copied text. Copy the booking SMS or e-ticket from IRCTC, then try again."
+            0 -> tr("No PNR in the copied text. Copy the booking SMS or e-ticket from IRCTC, then try again.")
             1 -> { onPNR(found[0]); null }
             else -> { choices = found; null }
         }
@@ -64,7 +65,7 @@ internal fun TicketPasteChooser(paste: TicketPaste, onPNR: (String) -> Unit) {
     if (paste.choices.isEmpty()) return
     AlertDialog(
         onDismissRequest = { paste.choices = emptyList() },
-        title = { Text("Which booking?") },
+        title = { Text(tr("Which booking?")) },
         text = {
             Column {
                 for (pnr in paste.choices) {
@@ -80,6 +81,6 @@ internal fun TicketPasteChooser(paste: TicketPaste, onPNR: (String) -> Unit) {
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = { paste.choices = emptyList() }) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = { paste.choices = emptyList() }) { Text(tr("Cancel")) } },
     )
 }

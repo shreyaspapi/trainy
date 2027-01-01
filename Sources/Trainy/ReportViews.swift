@@ -22,12 +22,12 @@ struct DelayReportView: View {
     private var trips: [PastTrip] {
         year.map { y in store.pastTrips.filter { $0.date.hasPrefix("\(y)-") } } ?? store.pastTrips
     }
-    private var period: String { year.map(String.init) ?? "All-Time" }
+    private var period: String { year.map(String.init) ?? String(localized: "All-Time") }
 
     var body: some View {
         let report = DelayReport(trips)
         ReportScaffold(
-            title: "Delay Report",
+            title: String(localized: "Delay Report"),
             ink: .white,
             barBackground: Self.bar,
             buttonFill: Color.white.opacity(0.18),
@@ -63,10 +63,10 @@ struct DelayReportView: View {
             if r.journeys == 0 {
                 lostBoard(r)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(r.unknown > 0 ? "No delays known yet" : "No journeys yet").font(.title.bold())
+                    Text(r.unknown > 0 ? String(localized: "No delays known yet") : String(localized: "No journeys yet")).font(.title.bold())
                     Text(r.unknown > 0
-                         ? "Trains added after they ran have no live record, so how late they were isn't known. Follow a train before it leaves and its delay shows here."
-                         : "Trains you follow move here once they arrive, with how late they ran.")
+                         ? String(localized: "Trains added after they ran have no live record, so how late they were isn't known. Follow a train before it leaves and its delay shows here.")
+                         : String(localized: "Trains you follow move here once they arrive, with how late they ran."))
                         .font(.subheadline)
                         .foregroundStyle(Self.blush)
                 }
@@ -79,8 +79,8 @@ struct DelayReportView: View {
                         .foregroundStyle(Self.blush)
                     if r.unknown > 0 {
                         Text(r.unknown == 1
-                             ? "1 journey added after it ran is left out: its delay isn't known."
-                             : "\(r.unknown) journeys added after they ran are left out: their delays aren't known.")
+                             ? String(localized: "1 journey added after it ran is left out: its delay isn't known.")
+                             : String(localized: "\(r.unknown) journeys added after they ran are left out: their delays aren't known."))
                             .font(.footnote)
                             .foregroundStyle(Self.blush.opacity(0.8))
                             .padding(.top, 4)
@@ -117,9 +117,9 @@ struct DelayReportView: View {
 
     private func lostBoard(_ r: DelayReport) -> some View {
         let hours = String(format: "%02d", r.lateMinutes / 60), minutes = String(format: "%02d", r.lateMinutes % 60)
-        let caption = r.journeys == 0 ? "NOTHING LOST TO DELAYS YET"
-            : r.late == 0 ? "LOST TO DELAYS · EVERY TRAIN ON TIME"
-            : "LOST TO DELAYS · LATE TRAINS AVERAGED \(Format.span(minutes: r.averageLateMinutes).uppercased())"
+        let caption = r.journeys == 0 ? String(localized: "NOTHING LOST TO DELAYS YET")
+            : r.late == 0 ? String(localized: "LOST TO DELAYS · EVERY TRAIN ON TIME")
+            : String(localized: "LOST TO DELAYS · LATE TRAINS AVERAGED \(Format.span(minutes: r.averageLateMinutes).uppercased())")
         return VStack(alignment: .leading, spacing: 12) {
             ViewThatFits(in: .horizontal) {
                 lostRow(hours, minutes, big: 8, small: 3)
@@ -150,9 +150,17 @@ struct DelayReportView: View {
         }
     }
 
+    /// `Format.span` kept in English: the lamp font only has Latin letters.
+    private static func ledSpan(_ minutes: Int) -> String {
+        let total = max(0, minutes), days = total / 1440, hours = total % 1440 / 60, mins = total % 60
+        if days > 0 { return hours > 0 ? "\(days)d \(hours)h" : "\(days)d" }
+        if hours > 0 { return mins > 0 ? "\(hours)h \(mins)m" : "\(hours)h" }
+        return "\(mins)m"
+    }
+
     private func worstRow(_ worst: PastTrip, pitch: CGFloat) -> some View {
         HStack(spacing: 12) {
-            LEDText(text: Format.span(minutes: worst.delayMinutes), pitch: pitch, color: Color(hex: 0xFF4D3D))
+            LEDText(text: Self.ledSpan(worst.delayMinutes), pitch: pitch, color: Color(hex: 0xFF4D3D))
             Spacer(minLength: 0)
             LEDText(text: worst.number, pitch: pitch, color: Self.amber)
             Spacer(minLength: 0)
@@ -192,8 +200,8 @@ struct DelayReportView: View {
     // MARK: White sections
 
     @ViewBuilder private func sections(_ r: DelayReport) -> some View {
-        ReportSection(title: "My Punctuality", share: "My trains ran \(Format.span(minutes: r.lateMinutes)) late in total (\(period)). Tracked with Trainy.") {
-            BigStat(value: Format.span(minutes: r.lateMinutes), unit: "late", note: "across every arrival")
+        ReportSection(title: String(localized: "My Punctuality"), share: String(localized: "My trains ran \(Format.span(minutes: r.lateMinutes)) late in total (\(period)). Tracked with Trainy.")) {
+            BigStat(value: Format.span(minutes: r.lateMinutes), unit: String(localized: "late"), note: String(localized: "across every arrival"))
             VStack(spacing: 12) {
                 ForEach(r.bands) { band in
                     BandBar(label: band.label, percent: band.percent, color: tone(band.tone))
@@ -201,8 +209,8 @@ struct DelayReportView: View {
             }
             .padding(.top, 10)
         }
-        ReportSection(title: "Train Performance", share: "\(r.latePercent)% of my trains arrived late (\(period)). Tracked with Trainy.") {
-            BigStat(value: "\(r.latePercent)%", unit: "late arrivals")
+        ReportSection(title: String(localized: "Train Performance"), share: String(localized: "\(r.latePercent)% of my trains arrived late (\(period)). Tracked with Trainy.")) {
+            BigStat(value: "\(r.latePercent)%", unit: String(localized: "late arrivals"))
             VStack(spacing: 14) {
                 ForEach(r.byTrain) { share in
                     ShareBar(badge: TrainKind.of(name: share.name, number: share.code).badge, badgeColor: TrainKind.of(name: share.name, number: share.code).livery.body,
@@ -212,8 +220,8 @@ struct DelayReportView: View {
             .padding(.top, 10)
         }
         if let worst = r.worstStation {
-            ReportSection(title: "Station Performance", share: "\(worst.percent)% of my trains reached \(worst.name) late. Tracked with Trainy.") {
-                BigStat(value: "\(worst.percent)%", unit: "late at \(worst.name)")
+            ReportSection(title: String(localized: "Station Performance"), share: String(localized: "\(worst.percent)% of my trains reached \(worst.name) late. Tracked with Trainy.")) {
+                BigStat(value: "\(worst.percent)%", unit: String(localized: "late at \(worst.name)"))
                 VStack(spacing: 14) {
                     ForEach(r.byStation) { share in
                         ShareBar(badge: share.code, badgeColor: Color(hex: 0x2B2F38), title: share.name, share: share)
@@ -223,8 +231,8 @@ struct DelayReportView: View {
             }
         }
         if !r.lateTrips.isEmpty {
-            ReportSection(title: "Late Arrivals", share: "\(r.lateTrips.count) late arrivals, worst \(Format.span(minutes: r.lateTrips[0].delayMinutes)). Tracked with Trainy.") {
-                BigStat(value: "\(r.lateTrips.count)", unit: "total")
+            ReportSection(title: String(localized: "Late Arrivals"), share: String(localized: "\(r.lateTrips.count) late arrivals, worst \(Format.span(minutes: r.lateTrips[0].delayMinutes)). Tracked with Trainy.")) {
+                BigStat(value: "\(r.lateTrips.count)", unit: String(localized: "total"))
                 VStack(spacing: 10) {
                     ForEach(r.lateTrips) { trip in
                         HStack(spacing: 8) {
@@ -252,10 +260,12 @@ struct DelayReportView: View {
     }
 
     private func summary(_ r: DelayReport) -> String {
-        guard r.journeys > 0 else { return "My Trainy Delay Report" }
-        var text = "My Trainy Delay Report (\(period)): \(r.latePercent)% of my trains arrived late, \(Format.span(minutes: r.lateMinutes)) lost to delays."
-        if let worst = r.worst { text += " Worst: \(Format.span(minutes: worst.delayMinutes)) on \(worst.number)." }
-        return text
+        guard r.journeys > 0 else { return String(localized: "My Trainy Delay Report") }
+        let lost = Format.span(minutes: r.lateMinutes)
+        if let worst = r.worst {
+            return String(localized: "My Trainy Delay Report (\(period)): \(r.latePercent)% of my trains arrived late, \(lost) lost to delays. Worst: \(Format.span(minutes: worst.delayMinutes)) on \(worst.number).")
+        }
+        return String(localized: "My Trainy Delay Report (\(period)): \(r.latePercent)% of my trains arrived late, \(lost) lost to delays.")
     }
 }
 
@@ -346,7 +356,17 @@ struct TrainStatsView: View {
     @State private var year: Int?
     @State private var metric = Metric.journeys
 
-    enum Metric: String, CaseIterable { case journeys = "Journeys", hours = "Hours", distance = "Distance" }
+    enum Metric: String, CaseIterable {
+        case journeys = "Journeys", hours = "Hours", distance = "Distance"
+
+        var title: String {
+            switch self {
+            case .journeys: String(localized: "Journeys")
+            case .hours: String(localized: "Hours")
+            case .distance: String(localized: "Distance")
+            }
+        }
+    }
 
     static let navy = Color(hex: 0x16235C)
     private static let lavender = Color(hex: 0xDCD3FF)
@@ -354,12 +374,12 @@ struct TrainStatsView: View {
     private var trips: [PastTrip] {
         year.map { y in store.pastTrips.filter { $0.date.hasPrefix("\(y)-") } } ?? store.pastTrips
     }
-    private var period: String { year.map(String.init) ?? "All-Time" }
+    private var period: String { year.map(String.init) ?? String(localized: "All-Time") }
 
     var body: some View {
         let stats = TrainStats(trips)
         ReportScaffold(
-            title: "Train Stats",
+            title: String(localized: "Train Stats"),
             ink: Self.navy,
             barBackground: Self.lavender,
             buttonFill: Color.white.opacity(0.55),
@@ -394,12 +414,12 @@ struct TrainStatsView: View {
                     .accessibilityHidden(true)
             } else {
                 HStack(alignment: .top, spacing: 10) {
-                    headline("Total Trains", "\(s.trains.count)", s.journeys == 1 ? "1 journey" : "\(s.journeys) journeys", chip: s.topKindShare)
+                    headline(String(localized: "Total Trains"), "\(s.trains.count)", s.journeys == 1 ? String(localized: "1 journey") : String(localized: "\(s.journeys) journeys"), chip: s.topKindShare)
                     if let t = s.longest {
-                        headline("Longest Ride", Format.span(minutes: t.durationMinutes), "\(t.fromCode) → \(t.toCode)", chip: t.number)
+                        headline(String(localized: "Longest Ride"), Format.span(minutes: t.durationMinutes), "\(t.fromCode) → \(t.toCode)", chip: t.number)
                     }
                     if let t = s.shortest {
-                        headline("Shortest Ride", Format.span(minutes: t.durationMinutes), "\(t.fromCode) → \(t.toCode)", chip: t.number)
+                        headline(String(localized: "Shortest Ride"), Format.span(minutes: t.durationMinutes), "\(t.fromCode) → \(t.toCode)", chip: t.number)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -408,7 +428,7 @@ struct TrainStatsView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Most ridden train").font(.headline)
                         Text(top.name).font(.system(size: 40, weight: .medium)).kerning(-0.8).lineLimit(1).minimumScaleFactor(0.6)
-                        Text("\(top.number) · \(top.journeys == 1 ? "1 journey" : "\(top.journeys) journeys") · \(Format.span(minutes: top.minutes))")
+                        Text("\(top.number) · \(top.journeys == 1 ? String(localized: "1 journey") : String(localized: "\(top.journeys) journeys")) · \(Format.span(minutes: top.minutes))")
                             .font(.callout)
                             .foregroundStyle(Color(hex: 0x2C4FA8))
                     }
@@ -452,7 +472,7 @@ struct TrainStatsView: View {
                     HStack(alignment: .bottom, spacing: 12) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text("\(train.number) \(train.name)").font(.subheadline.weight(.semibold)).lineLimit(1)
-                            Text(train.journeys == 1 ? "1 journey" : "\(train.journeys) journeys").font(.caption).opacity(0.75)
+                            Text(train.journeys == 1 ? String(localized: "1 journey") : String(localized: "\(train.journeys) journeys")).font(.caption).opacity(0.75)
                         }
                         .frame(width: 140, alignment: .leading)
                         .padding(.bottom, 6)
@@ -485,12 +505,12 @@ struct TrainStatsView: View {
     // MARK: White sections
 
     @ViewBuilder private func sections(_ s: TrainStats) -> some View {
-        ReportSection(title: "Train Types", share: "\(s.kinds.count) kinds of train so far. Tracked with Trainy.") {
-            BigStat(value: "\(s.kinds.count)", unit: s.kinds.count == 1 ? "kind of train" : "kinds of train", note: "Grouped by Indian Railways service")
+        ReportSection(title: String(localized: "Train Types"), share: String(localized: "\(s.kinds.count) kinds of train so far. Tracked with Trainy.")) {
+            BigStat(value: "\(s.kinds.count)", unit: s.kinds.count == 1 ? String(localized: "kind of train") : String(localized: "kinds of train"), note: String(localized: "Grouped by Indian Railways service"))
             HStack(spacing: 6) {
                 ForEach(Metric.allCases, id: \.self) { m in
                     Button { withAnimation(.snappy) { metric = m } } label: {
-                        Text(m.rawValue)
+                        Text(m.title)
                             .font(.subheadline.weight(metric == m ? .semibold : .medium))
                             .foregroundStyle(metric == m ? Color.primary : Color.secondary)
                             .padding(.horizontal, 14)
@@ -510,7 +530,7 @@ struct TrainStatsView: View {
             VStack(spacing: 10) {
                 ForEach(values, id: \.kind) { item in
                     HStack(spacing: 10) {
-                        Text(item.kind.rawValue).font(.callout.weight(.medium)).frame(width: 104, alignment: .leading)
+                        Text(item.kind.title).font(.callout.weight(.medium)).frame(width: 104, alignment: .leading)
                         GeometryReader { geo in
                             RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 .fill(Color(hex: 0x1F6FEB))
@@ -525,7 +545,7 @@ struct TrainStatsView: View {
 
         let classes = s.classes.filter { $0.count > 0 }
         let berths = s.berths.filter { $0.count > 0 }
-        ReportSection(title: "Class and Berth", share: classShare(classes)) {
+        ReportSection(title: String(localized: "Class and Berth"), share: classShare(classes)) {
             if classes.isEmpty && berths.isEmpty {
                 Text("Add trains with their PNR to see your classes and berths.").font(.callout).foregroundStyle(Color.secondary)
             }
@@ -538,19 +558,19 @@ struct TrainStatsView: View {
             }
         }
 
-        ReportSection(title: "Your Regulars", share: s.regulars.first.map { "I've taken \($0.number) \($0.name) \($0.journeys) times. Tracked with Trainy." } ?? "Tracked with Trainy.") {
+        ReportSection(title: String(localized: "Your Regulars"), share: s.regulars.first.map { String(localized: "I've taken \($0.number) \($0.name) \($0.journeys) times. Tracked with Trainy.") } ?? String(localized: "Tracked with Trainy.")) {
             if let regular = s.regulars.first {
-                BigStat(value: regular.number, unit: "× \(regular.journeys)", note: "\(regular.name) is your most repeated train")
+                BigStat(value: regular.number, unit: "× \(regular.journeys)", note: String(localized: "\(regular.name) is your most repeated train"))
             } else {
-                BigStat(value: "None", unit: "", note: "No repeat trains yet.")
+                BigStat(value: String(localized: "None"), unit: "", note: String(localized: "No repeat trains yet."))
             }
         }
 
         if let longest = s.longest {
-            ReportSection(title: "Longest and Shortest", share: "Longest train ride: \(Format.span(minutes: longest.durationMinutes)) on \(longest.number). Tracked with Trainy.") {
+            ReportSection(title: String(localized: "Longest and Shortest"), share: String(localized: "Longest train ride: \(Format.span(minutes: longest.durationMinutes)) on \(longest.number). Tracked with Trainy.")) {
                 HStack(alignment: .top, spacing: 12) {
-                    rideCard("Longest ride", longest)
-                    if let shortest = s.shortest { rideCard("Shortest ride", shortest) } else { Color.clear.frame(maxWidth: .infinity) }
+                    rideCard(String(localized: "Longest ride"), longest)
+                    if let shortest = s.shortest { rideCard(String(localized: "Shortest ride"), shortest) } else { Color.clear.frame(maxWidth: .infinity) }
                 }
                 .padding(.top, 4)
             }
@@ -614,13 +634,13 @@ struct TrainStatsView: View {
     }
 
     private func classShare(_ classes: [Tally]) -> String {
-        guard let top = classes.max(by: { $0.count < $1.count }) else { return "Tracked with Trainy." }
-        return "I travel \(top.name) most often (\(top.percent)%). Tracked with Trainy."
+        guard let top = classes.max(by: { $0.count < $1.count }) else { return String(localized: "Tracked with Trainy.") }
+        return String(localized: "I travel \(top.name) most often (\(top.percent)%). Tracked with Trainy.")
     }
 
     private func summary(_ s: TrainStats) -> String {
-        guard let top = s.mostRidden else { return "My Trainy Train Stats" }
-        return "My Trainy Train Stats (\(period)): \(s.trains.count) trains over \(s.journeys) journeys. Most ridden: \(top.number) \(top.name)."
+        guard let top = s.mostRidden else { return String(localized: "My Trainy Train Stats") }
+        return String(localized: "My Trainy Train Stats (\(period)): \(s.trains.count) trains over \(s.journeys) journeys. Most ridden: \(top.number) \(top.name).")
     }
 }
 
@@ -663,7 +683,7 @@ struct ReportScaffold<Hero: View, Sections: View>: View {
                 }
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
-                        chip("All-Time", selected: year == nil) { year = nil }
+                        chip(String(localized: "All-Time"), selected: year == nil) { year = nil }
                         ForEach(years, id: \.self) { value in
                             chip(String(value), selected: year == value) { year = value }
                         }

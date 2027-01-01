@@ -8,6 +8,7 @@ import app.trainy.core.TrainLiveState
 import app.trainy.core.TrainyPalette
 import app.trainy.core.WidgetLines
 import app.trainy.core.instantSince1970
+import app.trainy.core.tr
 import java.time.Instant
 import kotlin.math.max
 import kotlin.math.min
@@ -81,17 +82,18 @@ object LiveUpdateContent {
         val title = when (phase) {
             WidgetLines.Phase.upcoming -> {
                 val time = state.nextStopDate?.let { IST.time(it) } ?: departure
-                if (time != null) "Leaves ${info.fromName} $time" else "Leaves ${info.fromName}"
+                if (time != null) tr("Leaves %@ %@", info.fromName, time) else tr("Leaves %@", info.fromName)
             }
-            WidgetLines.Phase.running -> "Arrives ${info.toName} $arrival"
-            WidgetLines.Phase.arrived -> "Arrived ${info.toName} $arrival"
-            WidgetLines.Phase.cancelled -> "${info.trainNumber} is not running"
+            WidgetLines.Phase.running -> tr("Arrives %@ %@", info.toName, arrival)
+            WidgetLines.Phase.arrived -> tr("Arrived %@ %@", info.toName, arrival)
+            WidgetLines.Phase.cancelled -> tr("%@ is not running", info.trainNumber)
         }
 
         val parts = mutableListOf(lines.status)
         when (phase) {
             WidgetLines.Phase.upcoming -> {
-                if (lines.countdownTarget != null) parts.add(if (lines.countdown == "Now") "Leaving now" else "Leaves in ${lines.countdown}")
+                // WidgetLines says "Now" (in the app's language) once the time has come.
+                if (lines.countdownTarget != null) parts.add(if (lines.countdown == WidgetLines.span(now, now)) tr("Leaving now") else tr("Leaves in %@", lines.countdown))
             }
             WidgetLines.Phase.running -> {
                 near?.trim()?.takeIf { it.isNotEmpty() }?.let { parts.add(it) }
@@ -100,19 +102,19 @@ object LiveUpdateContent {
             WidgetLines.Phase.arrived -> {}
             WidgetLines.Phase.cancelled -> {
                 parts.clear()
-                parts.add("This train is not running")
+                parts.add(tr("This train is not running"))
             }
         }
-        if (stale && !state.isFinished) parts.add("Updated ${IST.time(state.updatedDate)}")
+        if (stale && !state.isFinished) parts.add(tr("Updated %@", IST.time(state.updatedDate)))
         val text = parts.joinToString(" · ")
 
         val chip = when (phase) {
             WidgetLines.Phase.upcoming, WidgetLines.Phase.running -> when {
                 lines.countdownTarget != null -> lines.countdown
                 state.delayMinutes > 0 -> "+" + Format.span(minutes = state.delayMinutes)
-                else -> "On time"
+                else -> tr("On time")
             }
-            WidgetLines.Phase.arrived -> "Arrived"
+            WidgetLines.Phase.arrived -> tr("Arrived")
             // "Cancelled" doesn't fit; the title and the red say it.
             WidgetLines.Phase.cancelled -> null
         }?.let { fit(it) }

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PnrStatus } from '../../src/domain/contract.js';
 import type { LiveSnapshot, LiveStopUpdate, Timetable } from '../../src/domain/model.js';
 import type { RailProvider } from '../../src/providers/RailProvider.js';
@@ -7,10 +7,48 @@ import { DisabledFcmSender, type FcmMessage, type FcmPushSender } from '../../sr
 import { ContentStateSchema, type ApnsEnvironment, type PushPrefsInput } from '../../src/push/model.js';
 import { memoryPushRepository, type PushRepository } from '../../src/push/PushRepository.js';
 import { PushService, type DeviceInput, type FriendTripInput, type LiveActivityInput } from '../../src/push/PushService.js';
+import { formatTemplate } from '../../src/push/journey.js';
 import { EXPIRY_MS, PushWatcher } from '../../src/push/PushWatcher.js';
 import { MemoryCache } from '../../src/services/cache.js';
 import { RailService } from '../../src/services/RailService.js';
 import { DAY, HOUR, MINUTE, TestClock, spyLogger } from '../helpers.js';
+import { PUSH_CATALOG } from './pushCatalog.js';
+
+/**
+ * Every alert any test sends, as [template, values, English shown] per text:
+ * checked after each test to be a catalog template that fills to exactly the
+ * English (so apps with or without a translation show the right thing).
+ */
+const localizedTexts: Array<{ key: unknown; args: unknown; english: unknown }> = [];
+
+afterEach(() => {
+  const texts = localizedTexts.splice(0);
+  for (const { key, args, english } of texts) {
+    expect(typeof key, String(english)).toBe('string');
+    expect(PUSH_CATALOG.has(key as string), String(key)).toBe(true);
+    expect(Array.isArray(args) && args.every((arg) => typeof arg === 'string'), String(key)).toBe(true);
+    expect(formatTemplate(key as string, args as string[])).toBe(english);
+  }
+});
+
+function recordApns(push: Push): void {
+  const alert = (push.payload as any).aps?.alert;
+  if (!alert) return;
+  if (typeof alert.body === 'object') {
+    // A Live Activity's alert: the template in place of the text.
+    localizedTexts.push({ key: alert.body['loc-key'], args: alert.body['loc-args'], english: formatTemplate(alert.body['loc-key'], alert.body['loc-args']) });
+    return;
+  }
+  localizedTexts.push({ key: alert['loc-key'], args: alert['loc-args'], english: alert.body });
+  if ('title-loc-key' in alert) localizedTexts.push({ key: alert['title-loc-key'], args: alert['title-loc-args'], english: alert.title });
+}
+
+function recordFcm(message: FcmMessage): void {
+  const data = message.data;
+  if (data.kind === 'live' || data.kind === 'check') return;
+  localizedTexts.push({ key: data.bodyKey, args: JSON.parse(data.bodyArgs ?? 'null'), english: data.body });
+  if (data.titleKey !== undefined) localizedTexts.push({ key: data.titleKey, args: JSON.parse(data.titleArgs ?? 'null'), english: data.title });
+}
 
 /** Leaves Mumbai Central 17:00 (platform 5), Kota 03:15 to 03:25 (919 km), New Delhi 08:32 next day (1386 km, platform 3). */
 const timetable: Timetable = {
@@ -113,6 +151,7 @@ class FakeSender implements PushSender {
       return this.check(push);
     }
     this.sent.push(push);
+    recordApns(push);
     return this.respond(push);
   }
   close(): void {}
@@ -137,6 +176,7 @@ class FakeFcm implements FcmPushSender {
       return this.check(message);
     }
     this.sent.push(message);
+    recordFcm(message);
     return this.respond(message);
   }
   close(): void {}
@@ -210,7 +250,12 @@ describe('PushWatcher alerts', () => {
       collapseId: expect.stringMatching(/^[0-9a-f]{32}$/),
       payload: {
         aps: {
-          alert: { title: '12951 Mumbai Rajdhani', body: 'Platform 5 at Mumbai Central' },
+          alert: {
+            title: '12951 Mumbai Rajdhani',
+            body: 'Platform 5 at Mumbai Central',
+            'loc-key': 'Platform %@ at %@',
+            'loc-args': ['5', 'Mumbai Central'],
+          },
           sound: 'default',
           'thread-id': '12951-2026-12-09',
         },
@@ -883,7 +928,10 @@ describe('PushWatcher push-to-start', () => {
         fromName: 'Mumbai Central',
         toName: 'New Delhi',
       },
-      alert: { title: '12951 Mumbai Rajdhani', body: 'Leaves Mumbai Central at 17:00. Follow it live on your Lock Screen.' },
+      alert: {
+        title: '12951 Mumbai Rajdhani',
+        body: { 'loc-key': 'Leaves %@ at %@. Follow it live on your Lock Screen.', 'loc-args': ['Mumbai Central', '17:00'] },
+      },
       'input-push-token': 1,
       'stale-date': now + 30 * 60,
     });
@@ -976,6 +1024,11 @@ const friend = (level: 'arrived' | 'basics' | 'everything', fields: Partial<Frie
   level,
   ...fields,
 });
+/** What an English reader sees of an alert. */
+const shown = (push: Push): { title: string; body: string } => {
+  const { title, body } = (push.payload as any).aps.alert;
+  return { title, body };
+};
 const titles = (sender: FakeSender): string[] =>
   sender.sent.filter((push) => push.pushType === 'alert').map((push) => (push.payload as any).aps.alert.title);
 
@@ -1061,7 +1114,14 @@ describe("PushWatcher friends' trains", () => {
         collapseId: expect.stringMatching(/^[0-9a-f]{32}$/),
         payload: {
           aps: {
-            alert: { title: "Aarav's train has arrived", body: '12951 Mumbai Rajdhani reached New Delhi at 08:41, 9 min late.' },
+            alert: {
+              title: "Aarav's train has arrived",
+              body: '12951 Mumbai Rajdhani reached New Delhi at 08:41, 9 min late.',
+              'loc-key': '%@ reached %@ at %@, %@ min late.',
+              'loc-args': ['12951 Mumbai Rajdhani', 'New Delhi', '08:41', '9'],
+              'title-loc-key': "%@'s train has arrived",
+              'title-loc-args': ['Aarav'],
+            },
             sound: 'default',
             'thread-id': 'friend-friend-1-12951-2026-12-09',
           },
@@ -1120,7 +1180,7 @@ describe("PushWatcher friends' trains", () => {
     await step(running(40), '2026-12-09T18:30:00');
     await step(pastKota(20), '2026-12-10T07:55:00');
     await step(arrived(), '2026-12-10T08:45:00');
-    expect(s.sender.sent.map((push) => (push.payload as any).aps.alert)).toEqual([
+    expect(s.sender.sent.map(shown)).toEqual([
       { title: "Aarav's train has left", body: '12951 Mumbai Rajdhani left Mumbai Central at 17:00, on time. Due in New Delhi at 08:42.' },
       { title: "Aarav's train is running late", body: '12951 Mumbai Rajdhani is running 35 min late. Due in New Delhi at 09:07.' },
       { title: "Aarav's train is running late", body: '12951 Mumbai Rajdhani is running 66 min late. Due in New Delhi at 09:38.' },
@@ -1135,7 +1195,7 @@ describe("PushWatcher friends' trains", () => {
     await s.watcher.tick();
     s.clock.advance(MINUTE);
     await s.watcher.tick();
-    expect(s.sender.sent.map((push) => (push.payload as any).aps.alert)).toEqual([
+    expect(s.sender.sent.map(shown)).toEqual([
       { title: "Aarav's train is cancelled", body: '12951 Mumbai Rajdhani on 9 Dec is cancelled.' },
     ]);
   });
@@ -1151,7 +1211,7 @@ describe("PushWatcher friends' trains", () => {
     };
     await step(running(15), '2026-12-09T17:20:00');
     await step(running(0), '2026-12-09T17:40:00');
-    expect(s.sender.sent.map((push) => (push.payload as any).aps.alert)).toEqual([
+    expect(s.sender.sent.map(shown)).toEqual([
       { title: "Aarav's train is running late", body: '12951 Mumbai Rajdhani is running 15 min late. Leaves Mumbai Central at 17:15.' },
       { title: "Platform for Aarav's train", body: 'Platform 3 at New Delhi for 12951 Mumbai Rajdhani.' },
       { title: "Aarav's train has left", body: '12951 Mumbai Rajdhani left Mumbai Central at 17:00, on time. Due in New Delhi at 08:47.' },
@@ -1221,6 +1281,8 @@ describe('PushWatcher on Android (FCM)', () => {
           kind: 'platform',
           title: '12951 Mumbai Rajdhani',
           body: 'Platform 5 at Mumbai Central',
+          bodyKey: 'Platform %@ at %@',
+          bodyArgs: '["5","Mumbai Central"]',
           threadId: '12951-2026-12-09',
           trainNumber: '12951',
           date: '2026-12-09',
@@ -1247,6 +1309,10 @@ describe('PushWatcher on Android (FCM)', () => {
         kind: 'friendArrived',
         title: "Aarav's train has arrived",
         body: '12951 Mumbai Rajdhani reached New Delhi at 08:41, 9 min late.',
+        bodyKey: '%@ reached %@ at %@, %@ min late.',
+        bodyArgs: '["12951 Mumbai Rajdhani","New Delhi","08:41","9"]',
+        titleKey: "%@'s train has arrived",
+        titleArgs: '["Aarav"]',
         threadId: 'friend-friend-1-12951-2026-12-09',
         trainNumber: '12951',
         date: '2026-12-09',

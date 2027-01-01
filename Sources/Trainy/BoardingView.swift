@@ -10,16 +10,16 @@ struct BoardingView: View {
     private var platform: String { arriving ? trip.arrPlatform : trip.depPlatform }
 
     var body: some View {
-        SheetScaffold(title: arriving ? "Arriving" : "Boarding", subtitle: "\(trip.number) \(trip.name) · \(station)") {
+        SheetScaffold(title: arriving ? String(localized: "Arriving") : String(localized: "Boarding"), subtitle: "\(trip.number) \(trip.name) · \(station)") {
             Card {
                 HStack(spacing: 16) {
                     PlatformHero(number: platform)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(trip.headline).font(.title3.weight(.semibold))
-                        Text("\(arriving ? trip.arr : trip.dep) · \(arriving ? trip.statusValue : "Scheduled")")
+                        Text("\(arriving ? trip.arr : trip.dep) · \(arriving ? trip.statusValue : String(localized: "Scheduled"))")
                             .font(.callout)
                             .foregroundStyle(arriving ? trip.statusKind.color : Color.secondary)
-                        Text(platform == "–" ? "Platform not announced yet" : "\(station) · Platform \(platform)").font(.footnote).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(platform == "–" ? String(localized: "Platform not announced yet") : String(localized: "\(station) · Platform \(platform)")).font(.footnote).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
                     }
                 }
             }
@@ -46,16 +46,16 @@ struct BoardingView: View {
             if let seat = trip.seat {
                 let seated = BayView.isSeating(seat.classCode)
                 HStack(spacing: 8) {
-                    Tile(label: "Coach", value: seat.coach)
-                    Tile(label: seated ? "Seat" : "Berth", value: "\(seat.berth)")
-                    Tile(label: "Class", value: seat.className)
+                    Tile(label: String(localized: "Coach"), value: seat.coach)
+                    Tile(label: seated ? String(localized: "Seat") : String(localized: "Berth"), value: "\(seat.berth)")
+                    Tile(label: String(localized: "Class"), value: seat.className)
                 }
                 if !seated {
                     Card {
                         HStack {
                             Text("Your bay").font(.headline)
                             Spacer()
-                            Text(seat.berthType.isEmpty ? "Berth \(seat.berth)" : "Berth \(seat.berth) · \(seat.berthType)")
+                            Text(seat.berthType.isEmpty ? String(localized: "Berth \(seat.berth)") : String(localized: "Berth \(seat.berth) · \(seat.berthType)"))
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Color.accentBlue)
                         }
@@ -102,23 +102,23 @@ struct BayView: View {
         case "3A", "3E", "SL":
             let base = ((seat.berth - 1) / 8) * 8
             return [
-                [(base + 3, "Upper"), (base + 2, "Middle"), (base + 1, "Lower")],
-                [(base + 6, "Upper"), (base + 5, "Middle"), (base + 4, "Lower")],
-                [(base + 8, "Side U"), (base + 7, "Side L")],
+                [(base + 3, String(localized: "Upper")), (base + 2, String(localized: "Middle")), (base + 1, String(localized: "Lower"))],
+                [(base + 6, String(localized: "Upper")), (base + 5, String(localized: "Middle")), (base + 4, String(localized: "Lower"))],
+                [(base + 8, String(localized: "Side U")), (base + 7, String(localized: "Side L"))],
             ]
         case "1A":
             // Coupés of 2 and cabins of 4, numbered along the coach; no side berths.
             let base = ((seat.berth - 1) / 4) * 4
             return [
-                [(base + 2, "Upper"), (base + 1, "Lower")],
-                [(base + 4, "Upper"), (base + 3, "Lower")],
+                [(base + 2, String(localized: "Upper")), (base + 1, String(localized: "Lower"))],
+                [(base + 4, String(localized: "Upper")), (base + 3, String(localized: "Lower"))],
             ]
         default:
             let base = ((seat.berth - 1) / 6) * 6
             return [
-                [(base + 2, "Upper"), (base + 1, "Lower")],
-                [(base + 4, "Upper"), (base + 3, "Lower")],
-                [(base + 6, "Side U"), (base + 5, "Side L")],
+                [(base + 2, String(localized: "Upper")), (base + 1, String(localized: "Lower"))],
+                [(base + 4, String(localized: "Upper")), (base + 3, String(localized: "Lower"))],
+                [(base + 6, String(localized: "Side U")), (base + 5, String(localized: "Side L"))],
             ]
         }
     }

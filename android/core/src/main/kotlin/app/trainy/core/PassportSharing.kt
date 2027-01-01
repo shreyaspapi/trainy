@@ -54,7 +54,7 @@ data class PassportSharing(
     val isShared: Boolean get() = audience == Audience.friends && (stats || pastTrips)
 
     /** Short summary for a settings row: `Friends`, `Only me`. */
-    val summary: String get() = if (isShared) "Friends" else "Only me"
+    val summary: String get() = if (isShared) tr("Friends") else tr("Only me")
 
     /**
      * What friends get of `summary`: null when they get nothing, and the
@@ -95,7 +95,7 @@ data class LeaderboardEntry(
     /** This row's distance as a share of the longest, 0...1, for its bar. */
     val share: Double,
 ) {
-    val tripsText: String get() = if (trips == 1) "1 trip" else "$trips trips"
+    val tripsText: String get() = if (trips == 1) tr("1 trip") else tr("%lld trips", trips)
 }
 
 object PassportLeaderboard {
@@ -125,7 +125,7 @@ object PassportLeaderboard {
             items.add(Item(id = friend.id, name = first, isMe = false, km = period?.distanceKm ?: 0.0, trips = period?.trips ?: 0))
         }
         if (items.isEmpty()) return emptyList()
-        items.add(Item(id = "me", name = "You", isMe = true, km = me?.distanceKm ?: 0.0, trips = me?.trips ?: 0))
+        items.add(Item(id = "me", name = tr("You"), isMe = true, km = me?.distanceKm ?: 0.0, trips = me?.trips ?: 0))
         val sorted = items.sortedWith { a, b ->
             when {
                 a.km != b.km -> b.km.compareTo(a.km)

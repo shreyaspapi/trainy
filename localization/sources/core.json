@@ -1,0 +1,1495 @@
+[
+  {
+    "key": "%.1f× around the Earth",
+    "note": "Distance travelled as times around the Earth, e.g. \"1.4× around the Earth\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%.2f× around the Earth",
+    "note": "Distance travelled as times around the Earth, e.g. \"0.35× around the Earth\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ %@ · %@ to %@",
+    "note": "Calendar event title: train number, train name, from station code, to station code. E.g. \"12951 Mumbai Rajdhani · MMCT to NDLS\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ is %@ ahead of you",
+    "note": "Friend's name, then a distance like \"2,880 km\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ km",
+    "note": "A distance; %@ is the number, e.g. \"1,386\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ late",
+    "note": "Status chip; %@ is a duration like \"25m\" or \"1h 5m\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ Late",
+    "note": "Status value; %@ is a duration like \"25m\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ mi",
+    "note": "A distance in miles; %@ is the number, e.g. \"861\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ to %@",
+    "note": "Calendar event notes: from station name, to station name.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ when you arrive, %lld° colder than %@. Keep a warm layer handy.",
+    "note": "Temperature like \"6°\", the drop in degrees, then the departure city.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ when you arrive. Carry water.",
+    "note": "%@ is a temperature like \"42°\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%@ when you arrive. Keep a warm layer handy.",
+    "note": "%@ is a temperature like \"6°\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld HOURS",
+    "note": "Small caps line under a countdown (\"2d\" / \"5 HOURS\").",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld km/h",
+    "note": "Train speed.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld MINUTES",
+    "note": "Small caps line under a countdown (\"3h\" / \"22 MINUTES\").",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld mph",
+    "note": "Train speed in miles per hour.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld overnight",
+    "note": "Friend's Passport card note: number of overnight journeys.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld recent trips",
+    "note": "Friend's Passport: their top train's count among recent trips.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld stations without a stop",
+    "note": "Collapsed group in a journey timeline.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld TRAINY PASSPORT",
+    "note": "Passport card title; %lld is a year like 2026. Upper case in English.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld trips",
+    "note": "Count of train journeys.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld%% %@",
+    "note": "Most common kind of train, e.g. \"57% Rajdhani\". %% is a percent sign.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld%% chance around %@, when you arrive. Keep an umbrella handy.",
+    "note": "Chance of rain in percent (%% is a percent sign), then a time like 14:45.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld%% chance around %@, when you leave. Give yourself extra time to reach the station.",
+    "note": "Chance of rain in percent (%% is a percent sign), then a time like 14:45.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lld%% rain",
+    "note": "Weather chip, e.g. \"60% rain\" (chance of rain). %% is a percent sign.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lldd",
+    "note": "Short duration: days, e.g. \"2d\". Keep it very short.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lldd %lldh",
+    "note": "Short duration: days and hours, e.g. \"1d 18h\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lldh",
+    "note": "Short duration: hours, e.g. \"10h\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lldh %lldm",
+    "note": "Short duration: hours and minutes, e.g. \"10h 22m\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "%lldm",
+    "note": "Short duration: minutes, e.g. \"14m\". Also the Passport's delay figure under 1 hour.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "+%lld min",
+    "note": "Delay at a stop in minutes, e.g. \"+12 min\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "1 HOUR",
+    "note": "Small caps line under a countdown (\"2d\" / \"1 HOUR\").",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "1 MINUTE",
+    "note": "Small caps line under a countdown (\"3h\" / \"1 MINUTE\").",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "1 overnight",
+    "note": "Friend's Passport card note: one overnight journey.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "1 recent trip",
+    "note": "Friend's Passport: their top train's count among recent trips.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "1 station without a stop",
+    "note": "Collapsed group in a journey timeline.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "1 trip",
+    "note": "Count of train journeys.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "12-hour",
+    "note": "Time format setting.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "15–30m late",
+    "note": "Punctuality band.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "15–60m Late",
+    "note": "Delay report band.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "1–3h Late",
+    "note": "Delay report band.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "24-hour",
+    "note": "Time format setting.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "30–60m late",
+    "note": "Punctuality band.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "3h+ Late",
+    "note": "Delay report band: more than 3 hours late.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "AC Chair Car",
+    "note": "Travel class (CC).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "AC Economy",
+    "note": "Travel class (3E).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Add a train to start",
+    "note": "Passport card note when there are no trips.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "All",
+    "note": "Station stats region filter: all of India.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "ALL-TIME TRAINY PASSPORT",
+    "note": "Passport card title. Upper case in English.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Arrived",
+    "note": "Status: the train has arrived.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "ARRIVED",
+    "note": "Small caps line under the countdown of a train that has arrived.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Arrived %@",
+    "note": "%@ is a time like 08:32.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Arrived at",
+    "note": "Widget cell heading above the destination name.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Arrived at %@",
+    "note": "%@ is a time like 08:32.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Arrives",
+    "note": "Status label above the arrival delay (\"Arrives\" / \"On Time\").",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Arrives %@",
+    "note": "Widget line; %@ is a time like 08:32.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Arrives in",
+    "note": "Widget countdown label (\"Arrives in\" / \"2h 10m\").",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Arrives in %@",
+    "note": "%@ is a duration like \"5h 20m\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Arriving now",
+    "note": "Lock Screen widget.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Avg %@ late",
+    "note": "Train search result punctuality; %@ is a duration like \"25m\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Basics",
+    "note": "Friend alert level option.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Between %@ and %@",
+    "note": "Where a running train is: between two station names.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Big delays, cancellations, departure, 1 hour before arrival and arrival.",
+    "note": "Friend alert level description.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Boarding",
+    "note": "Widget cell heading: your boarding station.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Boarding now",
+    "note": "Station board status.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Booked %@",
+    "note": "Booking status on a ticket, e.g. \"CNF/B2/34\" or \"WL 12\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Cancelled",
+    "note": "Status of a cancelled train.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "CANCELLED",
+    "note": "Small caps line under the countdown of a cancelled train.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Central",
+    "note": "Region of India (station stats filter).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Coach %@",
+    "note": "Calendar event notes; %@ is the coach, e.g. \"B2\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Coach %@, Berth %lld",
+    "note": "Calendar event notes; coach (e.g. \"B2\") and berth number.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Cold in %@",
+    "note": "%@ is a city name.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Colder in %@",
+    "note": "%@ is a city name.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Confirmed",
+    "note": "Ticket status: seat confirmed.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Could not reach the Trainy server.",
+    "note": "Error message.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Delayed trains averaged %@ late",
+    "note": "%@ is a duration like \"1h 12m\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Departed",
+    "note": "The train has left this stop.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Departed %@",
+    "note": "Station board status; %@ is a time like 17:05.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Departs",
+    "note": "Status label above the departure time or delay.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Departs in %@",
+    "note": "%@ is a duration like \"5h 20m\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Distance",
+    "note": "Row label comparing you and a friend.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Due",
+    "note": "The train is due at this stop now.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Duronto",
+    "note": "Indian Railways train service name; usually transliterated.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "East",
+    "note": "Region of India (station stats filter).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "ETA %@",
+    "note": "Expected arrival; %@ is a time like 14:45.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Every delay, the platform where they arrive, cancellations, departure and arrival.",
+    "note": "Friend alert level description.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Everything",
+    "note": "Friend alert level option.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Executive Chair",
+    "note": "Travel class (EC).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Expected %@ · %@ late",
+    "note": "Station board status: expected time like 17:25, then a delay like \"20m\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Express",
+    "note": "Kind of train (Mail/Express).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "First AC",
+    "note": "Travel class (1A).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Friends",
+    "note": "Who can see your Passport (settings row value).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "from %@",
+    "note": "Station board, arrivals: where the train comes from (station name).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Garib Rath",
+    "note": "Indian Railways train service name; usually transliterated.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "hour lost to delays",
+    "note": "Under the Passport's delay figure \"1\" (\"1 hour lost to delays\").",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "hours lost to delays",
+    "note": "Under the Passport's delay figure in hours (\"5 hours lost to delays\").",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Humsafar",
+    "note": "Indian Railways train service name; usually transliterated.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "in %@",
+    "note": "Time until something; %@ is a duration like \"14m\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Just Arrived",
+    "note": "Friend alert level option.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Kilometres",
+    "note": "Distance unit setting.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "km",
+    "note": "Unit for kilometres, shown next to a big number.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Leaves %@",
+    "note": "Widget line; %@ is a time like 17:00.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Leaves in",
+    "note": "Widget countdown label (\"Leaves in\" / \"2h 10m\").",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Leaves in %@",
+    "note": "Lock Screen widget; %@ is a duration like \"14m\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Leaving now",
+    "note": "Lock Screen widget.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Left %@",
+    "note": "Widget line; %@ is a time like 17:00.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Longest %@",
+    "note": "Passport card note; %@ is a distance like \"1,386 km\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Lost to delays",
+    "note": "Row label comparing you and a friend.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "lost to delays",
+    "note": "Under the Passport's delay figure when it is in minutes (\"45m lost to delays\").",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "key": "Lower",
+    "note": "Berth type: lower berth.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Major Issues",
+    "note": "Station stats group heading.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "mi",
+    "note": "Unit for miles, shown next to a big number.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Middle",
+    "note": "Berth type: middle berth.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Miles",
+    "note": "Distance unit setting.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "miles",
+    "note": "Short unit name in the Units setting summary (\"24-hour · miles\").",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Minor Delays",
+    "note": "Station stats group heading.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Next %@",
+    "note": "Next stop; %@ is a station name.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Next %@ %@",
+    "note": "Next stop: station name, then a time like 00:25.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Next station: %@",
+    "note": "%@ is a station the train passes without stopping.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Next station: %@ · %@",
+    "note": "Station the train passes without stopping, then a time like 23:01.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Next stop",
+    "note": "Widget cell heading.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "No alerts. I'll check their trains in the app.",
+    "note": "Friend alert level description.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "No delay data",
+    "note": "Train search result punctuality.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "No delayed trains so far",
+    "note": "Passport card note.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "No trains shared right now",
+    "note": "Friend row when they share no trains.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "No trips yet",
+    "note": "Passport card note.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "None",
+    "note": "An option meaning nothing/off (map weather layer, friend alerts).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "North",
+    "note": "Region of India (station stats filter).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Northeast",
+    "note": "Region of India (station stats filter).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Not prepared",
+    "note": "Reservation chart status: not prepared yet.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Not running",
+    "note": "Widget: the train is cancelled.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "now",
+    "note": "Lock Screen widget, after the platform (\"Platform 3 · now\").",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Now",
+    "note": "Station stats time window: the last 3 hours.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "On time",
+    "note": "Short status chip: the train is not late.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "On Time",
+    "note": "Status value or report band heading: the train is not late.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Only me",
+    "note": "Who can see your Passport (settings row value).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Only tell me when they reach.",
+    "note": "Friend alert level description.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Over 1h late",
+    "note": "Punctuality band.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Passenger",
+    "note": "Kind of train: passenger/local train.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Passenger %lld",
+    "note": "Passenger number on a ticket.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Platform %@ · %@",
+    "note": "Lock Screen widget: platform number, then when (\"in 14m\", \"now\", \"On time\").",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "PNR %@",
+    "note": "Calendar event notes; %@ is the PNR number.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Prepared",
+    "note": "Reservation chart status: prepared.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Rain and storms right now at stations on your route",
+    "note": "Map weather layer description.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Rain likely in %@",
+    "note": "%@ is a city name.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Rain Now",
+    "note": "Map weather layer option.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Rajdhani",
+    "note": "Indian Railways train service name; usually transliterated.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Running Well",
+    "note": "Station stats group heading.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Scheduled",
+    "note": "Stop status before the train starts.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Seat",
+    "note": "Berth type: a seat (window, aisle, middle).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Second AC",
+    "note": "Travel class (2A).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Second Sitting",
+    "note": "Travel class (2S).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Shatabdi",
+    "note": "Indian Railways train service name; usually transliterated.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Side Lower",
+    "note": "Berth type: side lower berth.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Side Upper",
+    "note": "Berth type: side upper berth.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Since midnight",
+    "note": "Station stats time window description.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Sleeper",
+    "note": "Travel class (SL).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "South",
+    "note": "Region of India (station stats filter).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Stations",
+    "note": "Row label comparing you and a friend.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Status",
+    "note": "Label above a status value such as Cancelled.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Storm likely near %@ around %@. It may slow your train.",
+    "note": "Station name, then a time like 02:10.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Superfast",
+    "note": "Kind of train (Superfast express).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Tejas",
+    "note": "Indian Railways train service name; usually transliterated.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "The last 3 hours",
+    "note": "Station stats time window description.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "The server address is not valid.",
+    "note": "Error message.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "The server answered with an error (%lld).",
+    "note": "Error message; %lld is an HTTP status code like 500.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "The server sent something the app could not read.",
+    "note": "Error message.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "The weather at each station for the time your train gets there",
+    "note": "Map weather layer description.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Third AC",
+    "note": "Travel class (3A).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "This train is not running",
+    "note": "Widget line for a cancelled train.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Time on trains",
+    "note": "Row label comparing you and a friend.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Timetable times when this was added. Open Trainy for live running.",
+    "note": "Calendar event notes.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "to %@",
+    "note": "Station board, departures: where the train goes (station name).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "TO GO",
+    "note": "Small caps line under a countdown in minutes (\"14m\" / \"TO GO\").",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Today",
+    "note": "Station stats time window: since midnight.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Trips",
+    "note": "Row label comparing you and a friend.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Up to 15m",
+    "note": "Delay report band: up to 15 minutes late.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Up to 15m late",
+    "note": "Punctuality band (how often a train ran this late).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Upper",
+    "note": "Berth type: upper berth.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Usually on time",
+    "note": "Train search result punctuality.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Vande Bharat",
+    "note": "Indian Railways train service name; usually transliterated.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Very hot in %@",
+    "note": "%@ is a city name.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Wake up: %@ in 45 min",
+    "note": "Wake-up alarm title; %@ is the station name.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "West",
+    "note": "Region of India (station stats filter).",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "When You Pass",
+    "note": "Map weather layer option: the forecast for when the train reaches each station.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "You",
+    "note": "Your own row in the friends leaderboard.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "You're %@ ahead of %@",
+    "note": "A distance like \"2,880 km\", then the friend's name.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  }
+]

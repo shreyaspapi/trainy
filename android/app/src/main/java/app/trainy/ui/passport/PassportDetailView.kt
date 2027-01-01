@@ -79,6 +79,7 @@ import app.trainy.core.Passport
 import app.trainy.core.PassportInsights
 import app.trainy.core.PastTrip
 import app.trainy.core.PastTripSort
+import app.trainy.core.tr
 import app.trainy.store.LocalAppStore
 import app.trainy.ui.components.FitText
 import app.trainy.ui.components.FullScreenPage
@@ -127,7 +128,7 @@ fun PassportDetailView(onDismiss: () -> Unit) {
     val insights = remember(trips) { Passport.insights(trips) }
     // The chosen year's routes, like the figures above them.
     val routes = remember(trips) { MapScenes.passport(pastTrips = trips).routes.map { it.points } }
-    val period = year?.toString() ?: "All-Time"
+    val period = year?.toString() ?: tr("All-Time")
     val ink = PassportColors.Ink
 
     FullScreenPage(onDismiss = onDismiss, background = ink) {
@@ -138,15 +139,15 @@ fun PassportDetailView(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RoundBarButton(Icons.Rounded.Close, "Close", PassportColors.Lilac.copy(alpha = 0.4f), Color.White, onDismiss)
-                    Text("Trainy Passport", color = Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                    RoundBarButton(Icons.Rounded.Share, "Share passport", PassportColors.Lilac.copy(alpha = 0.4f), Color.White) {
+                    RoundBarButton(Icons.Rounded.Close, tr("Close"), PassportColors.Lilac.copy(alpha = 0.4f), Color.White, onDismiss)
+                    Text(tr("Trainy Passport"), color = Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                    RoundBarButton(Icons.Rounded.Share, tr("Share passport"), PassportColors.Lilac.copy(alpha = 0.4f), Color.White) {
                         scope.launch {
                             shareImage(
                                 context,
                                 capture.bitmap(marginPx),
-                                text = "My Trainy Passport: ${stats.trips} trips, ${stats.distance} by train.",
-                                title = "My Trainy Passport",
+                                text = tr("My Trainy Passport: %@ trips, %@ by train.", stats.trips, stats.distance),
+                                title = tr("My Trainy Passport"),
                             )
                         }
                     }
@@ -182,7 +183,7 @@ fun PassportDetailView(onDismiss: () -> Unit) {
                         modifier = Modifier.capturedBy(capture),
                     )
                     Column(Modifier.fillMaxWidth().background(Color.White)) {
-                        PassportSections(insights, period = year?.toString() ?: "all time")
+                        PassportSections(insights, period = year?.toString() ?: tr("all time"))
                         MoreStats(
                             onTrips = { topic = PassportTopic.trips },
                             onDelays = { report = ReportPage.delays },
@@ -204,13 +205,13 @@ fun PassportDetailView(onDismiss: () -> Unit) {
 @Composable
 private fun MoreStats(onTrips: () -> Unit, onDelays: () -> Unit, onTrains: () -> Unit) {
     Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("More Stats", color = PageInk, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(top = 18.dp))
+        Text(tr("More Stats"), color = PageInk, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(top = 18.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.04f))) {
-            StatLink("Trip Stats", "By year, class and station", Icons.Rounded.Tram, onTrips)
+            StatLink(tr("Trip Stats"), tr("By year, class and station"), Icons.Rounded.Tram, onTrips)
             HorizontalDivider(Modifier.padding(start = 52.dp), color = PageDivider)
-            StatLink("Delay Report", "Time lost and the most delayed trips", Icons.Rounded.Timer, onDelays)
+            StatLink(tr("Delay Report"), tr("Time lost and the most delayed trips"), Icons.Rounded.Timer, onDelays)
             HorizontalDivider(Modifier.padding(start = 52.dp), color = PageDivider)
-            StatLink("Train Stats", "Trains, classes and berths", Icons.Rounded.Train, onTrains)
+            StatLink(tr("Train Stats"), tr("Trains, classes and berths"), Icons.Rounded.Train, onTrains)
         }
     }
 }
@@ -248,31 +249,34 @@ fun PassportSections(insights: PassportInsights, period: String) {
 @Composable
 private fun TripsSection(insights: PassportInsights, period: String) {
     var byWeekday by rememberSaveable { mutableStateOf(true) }
-    PageSection("Trips", share = "I took ${insights.trips} train ${if (insights.trips == 1) "trip" else "trips"} ($period) — tracked with Trainy.") {
+    PageSection(tr("Trips"), share = if (insights.trips == 1) tr("I took %lld train trip (%@) — tracked with Trainy.", insights.trips, period) else tr("I took %lld train trips (%@) — tracked with Trainy.", insights.trips, period)) {
         Text("${insights.trips}", color = PageInk, fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Breakdown(insights.dayTrips, "under 8 hours")
-            Breakdown(insights.overnight, "overnight")
-            Breakdown(insights.multiDay, "longer than a day")
+            Breakdown(insights.dayTrips, tr("under 8 hours"))
+            Breakdown(insights.overnight, tr("overnight"))
+            Breakdown(insights.multiDay, tr("longer than a day"))
         }
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("TRIPS PER", color = PageInk, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp))
+            Text(tr("TRIPS PER"), color = PageInk, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp))
             Spacer(Modifier.width(6.dp))
-            PageToggle("Month", selected = !byWeekday) { byWeekday = false }
-            PageToggle("Weekday", selected = byWeekday) { byWeekday = true }
+            PageToggle(tr("Month"), selected = !byWeekday) { byWeekday = false }
+            PageToggle(tr("Weekday"), selected = byWeekday) { byWeekday = true }
         }
         Crossfade(byWeekday, label = "trips-chart") { weekday ->
-            val labels = if (weekday) listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
-            else listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
-            val names = if (weekday) labels
-            else listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+            val names = if (weekday) listOf(tr("Sun"), tr("Mon"), tr("Tue"), tr("Wed"), tr("Thu"), tr("Fri"), tr("Sat"))
+            else listOf(
+                tr("January"), tr("February"), tr("March"), tr("April"), tr("May"), tr("June"),
+                tr("July"), tr("August"), tr("September"), tr("October"), tr("November"), tr("December"),
+            )
+            // Months show their first letter under the bars ("J", "F", …), in the app's language.
+            val labels = if (weekday) names else names.map(::initial)
             val values = if (weekday) insights.perWeekday else insights.perMonth
             BarChart(
                 values,
                 labels,
                 Modifier.fillMaxWidth().height(170.dp).clearAndSetSemantics {
-                    contentDescription = "Trips per ${if (weekday) "weekday" else "month"}: " +
-                        names.zip(values).joinToString(", ") { (n, v) -> "$n $v" }
+                    val list = names.zip(values).joinToString(", ") { (n, v) -> "$n $v" }
+                    contentDescription = if (weekday) tr("Trips per weekday: %@", list) else tr("Trips per month: %@", list)
                 },
             )
         }
@@ -334,25 +338,25 @@ private fun BarChart(values: List<Int>, labels: List<String>, modifier: Modifier
 private fun DistanceSection(insights: PassportInsights, period: String) {
     val km = Format.kmParts(insights.distanceKm)
     PageSection(
-        "Distance",
-        share = "I travelled ${Format.km(insights.distanceKm)} by train ($period), ${Passport.ratio(insights.aroundEarth)}× around the Earth. Tracked with Trainy.",
+        tr("Distance"),
+        share = tr("I travelled %@ by train (%@), %@× around the Earth. Tracked with Trainy.", Format.km(insights.distanceKm), period, Passport.ratio(insights.aroundEarth)),
     ) {
         BigFigure(listOf(km.number to km.unit))
-        Text("Average trip: ${Format.km(insights.averageKm)}", color = PageInk, style = MaterialTheme.typography.bodyMedium)
+        Text(tr("Average trip: %@", Format.km(insights.averageKm)), color = PageInk, style = MaterialTheme.typography.bodyMedium)
         Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Comparison(insights.aroundEarth, "Around Earth", Icons.Rounded.Public, Color(0xFF4FC3F7))
-            Comparison(insights.toMoon, "To the Moon", Icons.Rounded.DarkMode, Color(0xFF9E9EA6))
-            Comparison(insights.aroundSun, "Around the Sun", Icons.Rounded.WbSunny, Color(0xFFFFB300))
+            Comparison(insights.aroundEarth, tr("Around Earth"), Icons.Rounded.Public, Color(0xFF4FC3F7))
+            Comparison(insights.toMoon, tr("To the Moon"), Icons.Rounded.DarkMode, Color(0xFF9E9EA6))
+            Comparison(insights.aroundSun, tr("Around the Sun"), Icons.Rounded.WbSunny, Color(0xFFFFB300))
         }
         val shortest = insights.shortest
         val longest = insights.longest
         if (shortest != null) {
             HorizontalDivider(Modifier.padding(vertical = 6.dp), color = PageDivider)
-            Extreme("Shortest trip", shortest)
+            Extreme(tr("Shortest trip"), shortest)
         }
         if (longest != null && longest.id != shortest?.id) {
             HorizontalDivider(Modifier.padding(vertical = 6.dp), color = PageDivider)
-            Extreme("Longest trip", longest)
+            Extreme(tr("Longest trip"), longest)
         }
     }
 }
@@ -361,7 +365,7 @@ private fun DistanceSection(insights: PassportInsights, period: String) {
 @Composable
 private fun Comparison(value: Double, label: String, icon: ImageVector, tint: Color) {
     BoxWithConstraints(
-        Modifier.fillMaxWidth().height(46.dp).clearAndSetSemantics { contentDescription = "${Passport.ratio(value)} times ${label.lowercase()}" },
+        Modifier.fillMaxWidth().height(46.dp).clearAndSetSemantics { contentDescription = tr("%@ times %@", Passport.ratio(value), label.lowercase()) },
     ) {
         val height = maxHeight
         val fill = maxOf(height, minOf(maxWidth, maxWidth * value.toFloat()))
@@ -421,16 +425,16 @@ private fun Extreme(title: String, trip: PastTrip) {
 
 @Composable
 private fun TimeSection(insights: PassportInsights, period: String) {
-    PageSection("Time on Trains", share = "I spent ${Format.span(minutes = insights.minutes)} on trains ($period). Tracked with Trainy.") {
+    PageSection(tr("Time on Trains"), share = tr("I spent %@ on trains (%@). Tracked with Trainy.", Format.span(minutes = insights.minutes), period)) {
         BigFigure(listOf("${insights.minutes / 60}" to "h", " ${insights.minutes % 60}" to "m"), gap = "")
         Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                TimeUnit("Days", insights.days, Modifier.weight(1f))
-                TimeUnit("Weeks", insights.weeks, Modifier.weight(1f))
+                TimeUnit(tr("Days"), insights.days, Modifier.weight(1f))
+                TimeUnit(tr("Weeks"), insights.weeks, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                TimeUnit("Months", insights.months, Modifier.weight(1f))
-                TimeUnit("Years", insights.years, Modifier.weight(1f))
+                TimeUnit(tr("Months"), insights.months, Modifier.weight(1f))
+                TimeUnit(tr("Years"), insights.years, Modifier.weight(1f))
             }
         }
     }
@@ -493,7 +497,7 @@ internal fun SharePill(text: String, dark: Boolean) {
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(Icons.Rounded.Share, null, modifier = Modifier.size(16.dp))
-            Text("Share", style = MaterialTheme.typography.labelLarge)
+            Text(tr("Share"), style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -523,6 +527,14 @@ private fun PageToggle(title: String, selected: Boolean, onClick: () -> Unit) {
             .semantics { this.selected = selected }
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )
+}
+
+/** The first letter of [name] as the reader sees it, which in Indian scripts can be several chars. */
+private fun initial(name: String): String {
+    val chars = java.text.BreakIterator.getCharacterInstance()
+    chars.setText(name)
+    val end = chars.next()
+    return if (end == java.text.BreakIterator.DONE) name else name.substring(0, end)
 }
 
 /** Swift's `capitalized`: each word, also after a hyphen, starts upper case ("All-Time Trainy Passport"). */

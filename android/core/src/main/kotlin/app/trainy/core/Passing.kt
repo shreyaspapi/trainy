@@ -102,5 +102,5 @@ object Passing {
 
     /** "1 station without a stop", "12 stations without a stop". */
     fun summary(count: Int): String =
-        if (count == 1) "1 station without a stop" else "$count stations without a stop"
+        if (count == 1) tr("1 station without a stop") else tr("%lld stations without a stop", count)
 }
