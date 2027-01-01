@@ -168,6 +168,7 @@ class AppStore(context: Context) {
 
         // Renamed when the welcome screen was redesigned, so it shows once more.
         const val onboarded = "welcomeSeen"
+        const val whatsNewSeen = "whatsNewSeenVersion"
         const val session = "session"
         const val syncedAt = "syncedAt"
         const val syncedHash = "syncedHash"
@@ -199,6 +200,11 @@ class AppStore(context: Context) {
 
     /** False until the welcome screen has been seen once. */
     var hasOnboarded: Boolean by observed(defaults.bool(Keys.onboarded)) { _, new -> defaults.set(new, Keys.onboarded) }
+
+    /** The release whose notes the user last saw (see `WhatsNew`); empty before the first. */
+    var whatsNewSeen: String
+        get() = defaults.string(Keys.whatsNewSeen) ?: ""
+        set(value) { defaults.set(value, Keys.whatsNewSeen) }
     var notifyPlatform: Boolean by observed(defaults.bool(Keys.notifyPlatform, true)) { _, new -> setting(new, Keys.notifyPlatform) }
     var notifyDelays: Boolean by observed(defaults.bool(Keys.notifyDelays, true)) { _, new -> setting(new, Keys.notifyDelays) }
     var notifyChart: Boolean by observed(defaults.bool(Keys.notifyChart, true)) { _, new -> setting(new, Keys.notifyChart) }

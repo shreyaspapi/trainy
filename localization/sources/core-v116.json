@@ -1,0 +1,74 @@
+[
+  {
+    "key": "What's new after each update",
+    "note": "What's New item title: the app now shows release notes after an update.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "After an update, Trainy shows what changed the first time you open it.",
+    "note": "What's New item detail.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Trainy is free with no ads. If it helps your journeys, you can buy me a coffee from Settings.",
+    "note": "What's New item detail; 'buy me a coffee' means a small donation to the developer.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Trainy %@",
+    "note": "Subtitle of the What's New sheet: app name and version, e.g. \"Trainy 1.1.6\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Also in %@",
+    "note": "Heading over an older release's notes in the What's New sheet, e.g. \"Also in 1.1.5\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "What's New",
+    "note": "Title of the What's New sheet and page.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Continue",
+    "note": "Button that closes the What's New sheet.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Buy Me a Coffee",
+    "note": "Button/row: donate to the developer via Buy Me a Coffee.",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "key": "Version %@",
+    "note": "Version label, e.g. \"Version 1.1.6\".",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  }
+]

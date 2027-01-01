@@ -196,6 +196,7 @@
     <string name="t_added_to_your_passport_a2388fac" formatted="false">Added to your Passport</string>
     <string name="t_adding_your_pnr_to_a_train_alrea_8271405d" formatted="false">Adding your PNR to a train already in My Trains now saves your booking, coach and seat.</string>
     <string name="t_adds_each_upcoming_train_in_my_t_a850f0dd" formatted="false">Adds each upcoming train in My Trains to your calendar, with the PNR and coach when Trainy knows them.</string>
+    <string name="t_after_an_update_trainy_shows_wha_87dcdf9d" formatted="false">After an update, Trainy shows what changed the first time you open it.</string>
     <string name="t_alarms_are_off_a2643fba" formatted="false">Alarms are off</string>
     <string name="t_alarms_survive_a_restart_b690832e" formatted="false">Alarms survive a restart</string>
     <string name="t_alerts_d0efe0b2" formatted="false">Alerts</string>
@@ -210,6 +211,7 @@
     <string name="t_along_the_way_2fe26134" formatted="false">Along the way</string>
     <string name="t_already_in_my_trains_00ee8074" formatted="false">Already in My Trains</string>
     <string name="t_already_in_your_passport_fb719b04" formatted="false">Already in your Passport</string>
+    <string name="t_also_in_fe756b78" formatted="false">Also in %@</string>
     <string name="t_an_alarm_45_minutes_before_your_594aef28" formatted="false">An alarm 45 minutes before your stop on overnight trains. It rings even on silent and moves if the train runs late.</string>
     <string name="t_an_alarm_before_your_stop_so_you_c03f2720" formatted="false">An alarm before your stop, so you don\'t sleep past it.</string>
     <string name="t_any_day_with_live_status_814d34c6" formatted="false">Any day, with live status</string>
@@ -949,6 +951,7 @@
     <string name="t_trains_you_follow_move_here_once_9de587db" formatted="false">Trains you follow move here once they arrive, with how late they ran.</string>
     <string name="t_trains_you_follow_move_here_once_7a0e439f" formatted="false">Trains you follow move here once they arrive.</string>
     <string name="t_trains_classes_and_berths_a76657b0" formatted="false">Trains, classes and berths</string>
+    <string name="t_trainy_9cf33979" formatted="false">Trainy %@</string>
     <string name="t_trainy_imes_are_indian_standard_2e9ce697" formatted="false">Trainy %@ · Times are Indian Standard Time.</string>
     <string name="t_trainy_passport_dc1777d2" formatted="false">Trainy Passport</string>
     <string name="t_trainy_passport_rips_n_trains_ta_5b9fc99a" formatted="false">Trainy Passport, %@: %@ trips, %@, %@ on trains, %@ stations, %@ states</string>
@@ -958,6 +961,7 @@
     <string name="t_trainy_friends_0a528b64" formatted="false">Trainy friends</string>
     <string name="t_trainy_in_your_language_2d5871e6" formatted="false">Trainy in your language</string>
     <string name="t_trainy_is_built_by_one_person_a_71e10a88" formatted="false">Trainy is built by one person. A coffee keeps the trains running.</string>
+    <string name="t_trainy_is_free_with_no_ads_if_it_2b5e01a2" formatted="false">Trainy is free with no ads. If it helps your journeys, you can buy me a coffee from Settings.</string>
     <string name="t_trainy_is_not_affiliated_with_in_1ec77c27" formatted="false">Trainy is not affiliated with Indian Railways or IRCTC.</string>
     <string name="t_trainy_only_adds_events_it_never_dcc15f8b" formatted="false">Trainy only adds events; it never reads what\'s in your calendar. Events already added stay if you turn this off; delete them in your calendar.</string>
     <string name="t_trainy_reads_the_live_boards_of_601f58fd" formatted="false">Trainy reads the live boards of India\'s busiest stations through the day, so this fills in soon. Try Today, or another region.</string>
@@ -1023,6 +1027,7 @@
     <string name="t_what_leaves_and_arrives_soon_e15b67a7" formatted="false">What leaves and arrives soon</string>
     <string name="t_what_s_new_a2efe202" formatted="false">What\'s New</string>
     <string name="t_what_s_new_4d8dc5fe" formatted="false">What\'s new</string>
+    <string name="t_what_s_new_after_each_update_be6dd985" formatted="false">What\'s new after each update</string>
     <string name="t_when_you_pass_1a03ba91" formatted="false">When You Pass</string>
     <string name="t_when_a_journey_is_already_over_t_861ddae0" formatted="false">When a journey is already over, the button says Add to Passport instead of Add to My Trains.</string>
     <string name="t_when_a_platform_changes_a_train_cffc9aee" formatted="false">When a platform changes, a train runs late, a chart is prepared or you arrive, it is listed here.</string>

@@ -96,6 +96,10 @@ import app.trainy.ui.theme.TrainyColors
 import app.trainy.ui.weather.WeatherLayerSheet
 import app.trainy.ui.weather.WeatherMapCenter
 import app.trainy.ui.welcome.WelcomeScreen
+import app.trainy.ui.settings.AppVersion
+import app.trainy.ui.settings.NewRelease
+import app.trainy.ui.settings.WhatsNew
+import app.trainy.ui.settings.WhatsNewSheet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -361,6 +365,30 @@ fun RootScreen(openRequest: OpenRequest?, onOpenHandled: () -> Unit, locationCen
     if (profileOpen) ProfileSheet(onDismiss = { profileOpen = false })
     if (weatherOpen) WeatherLayerSheet(trip = weatherTrip, onDismiss = { weatherOpen = false })
     if (!store.hasOnboarded) WelcomeScreen(onDone = { store.hasOnboarded = true })
+
+    // After an update, once: what changed in this release (and any skipped
+    // ones). A new install has nothing to catch up on, so it just notes the version.
+    var whatsNew by remember { mutableStateOf<List<NewRelease>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        val latest = WhatsNew.latest
+        // Only when these notes are for the installed version.
+        if (latest != AppVersion.version) return@LaunchedEffect
+        if (!store.hasOnboarded) {
+            store.whatsNewSeen = latest
+            return@LaunchedEffect
+        }
+        val seen = store.whatsNewSeen
+        if (seen.isNotEmpty() && !WhatsNew.isNewer(latest, seen)) return@LaunchedEffect
+        // A moment after launch, so it doesn't land on top of the first screen.
+        delay(1200)
+        whatsNew = WhatsNew.unseen(seen)
+    }
+    if (whatsNew.isNotEmpty()) {
+        WhatsNewSheet(whatsNew, onDismiss = {
+            whatsNew = emptyList()
+            store.whatsNewSeen = WhatsNew.latest
+        })
+    }
 }
 
 /**
