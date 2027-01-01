@@ -2,7 +2,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { androidAppleRedirect, parseFormBody } from '../accounts/AppleWebRedirect.js';
-import { SyncDataSchema, type Health, type Meta } from '../domain/contract.js';
+import { ContactEmailSchema, SyncDataSchema, type Health, type Meta } from '../domain/contract.js';
 import { BadRequestError, UnauthorizedError, UpstreamUnavailableError } from '../domain/errors.js';
 import { startDateAt } from '../domain/refresh.js';
 import { istDateOf, toIstIso } from '../domain/time.js';
@@ -264,6 +264,12 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     return reply.status(204).send();
   });
 
+  app.put('/v1/me/email', async (request) => {
+    const account = await accounts.authenticate(bearerToken(request.headers.authorization));
+    const { email } = parseRequest(ContactEmailSchema, request.body);
+    return fresh(await accounts.setEmail(account, email?.trim() ?? null));
+  });
+
   app.get('/v1/me/data', async (request) => {
     const account = await accounts.authenticate(bearerToken(request.headers.authorization));
     return fresh(accounts.synced(account));
@@ -338,6 +344,22 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.put('/v1/me/data', { bodyLimit: SYNC_BODY_LIMIT }, async (request) => {
     const account = await accounts.authenticate(bearerToken(request.headers.authorization));
     const data = parseRequest(SyncDataSchema, request.body);
-    return fresh(await accounts.saveData(account, data));
+    return fresh(await accounts.saveData(account, data, expectedCopy(request.headers)));
   });
+}
+
+/**
+ * The backup copy a save replaces, from its conditional headers:
+ * `If-Match: "<updatedAt>"` for the copy saved then, `If-None-Match: *` for
+ * none saved yet. Without either (older apps), any copy is replaced.
+ */
+function expectedCopy(headers: Record<string, string | string[] | undefined>): { updatedAt: string | null } | undefined {
+  const header = (name: string) => {
+    const value = headers[name];
+    return (Array.isArray(value) ? value[0] : value)?.trim();
+  };
+  const match = header('if-match');
+  if (match && match !== '*') return { updatedAt: match.replace(/^W\//, '').replace(/^"(.*)"$/, '$1') };
+  if (header('if-none-match') === '*') return { updatedAt: null };
+  return undefined;
 }

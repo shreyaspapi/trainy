@@ -52,7 +52,7 @@ import type { Clock } from '../../domain/time.js';
 export interface RoutedProvider {
   provider: RailProvider;
   /** The provider's own request budget; omitted for one without a quota (sample). */
-  budget?: RequestBudget;
+  budget?: Pick<RequestBudget, 'available' | 'snapshot'>;
   circuit: CircuitBreaker;
 }
 

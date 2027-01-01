@@ -6,12 +6,24 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 
-/** A Trainy account (Sign in with Apple). It holds no email or name. */
+/** A Trainy account (Sign in with Apple). */
 @Serializable
 data class AccountDTO(
     val id: String,
     val createdAt: String,
+    /**
+     * Where Trainy may reply to the user's support requests: typed in the app,
+     * or else shared through Sign in with Apple. Missing from older servers.
+     */
+    val email: String? = null,
 )
+
+@Serializable(with = ContactEmailRequest.Serializer::class)
+@KeepGeneratedSerializer
+internal data class ContactEmailRequest(val email: String?) {
+    // `"email": null` removes it, so the key is always sent.
+    internal object Serializer : NullsKeptSerializer<ContactEmailRequest>(generatedSerializer(), setOf("email"))
+}
 
 @Serializable
 data class SessionDTO(
@@ -147,6 +159,10 @@ suspend fun TrainyAPI.signInWithApple(identityToken: String, authorizationCode: 
 
 suspend fun TrainyAPI.account(token: String): AccountDTO =
     send("GET", "v1/me", AccountDTO.serializer(), token = token)
+
+/** Sets the email to reply to for support; `null` removes it. */
+suspend fun TrainyAPI.setEmail(email: String?, token: String): AccountDTO =
+    send("PUT", "v1/me/email", ContactEmailRequest(email), ContactEmailRequest.serializer(), AccountDTO.serializer(), token = token)
 
 suspend fun TrainyAPI.syncedData(token: String): SyncedDTO =
     send("GET", "v1/me/data", SyncedDTO.serializer(), token = token)

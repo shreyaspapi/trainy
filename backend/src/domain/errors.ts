@@ -4,6 +4,7 @@ export type ErrorCode =
   | 'unauthorized'
   | 'not_found'
   | 'not_running'
+  | 'conflict'
   | 'rate_limited'
   | 'upstream_unavailable'
   | 'internal';
@@ -13,6 +14,7 @@ const HTTP_STATUS: Record<ErrorCode, number> = {
   unauthorized: 401,
   not_found: 404,
   not_running: 404,
+  conflict: 409,
   rate_limited: 429,
   upstream_unavailable: 503,
   internal: 500,
@@ -62,6 +64,13 @@ export class NotFoundError extends AppError {
 export class NotRunningError extends AppError {
   constructor(message: string, options?: { cause?: unknown }) {
     super('not_running', message, options);
+  }
+}
+
+/** What the request would replace changed since the client read it (a backup saved by another phone). */
+export class ConflictError extends AppError {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super('conflict', message, options);
   }
 }
 

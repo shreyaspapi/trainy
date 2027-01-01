@@ -2,8 +2,8 @@ import AuthenticationServices
 import SwiftUI
 import TrainyCore
 
-/// Apple's own button. Asks only for the first name (to fill it in if it's
-/// empty); Trainy never asks for the email.
+/// Apple's own button. Asks for the first name (to fill it in if it's empty)
+/// and the email, which Trainy keeps only to answer support requests.
 struct AppleSignInButton: View {
     @Environment(AppStore.self) private var store
     var onSignedIn: () -> Void = {}
@@ -13,7 +13,7 @@ struct AppleSignInButton: View {
     var body: some View {
         VStack(spacing: 8) {
             SignInWithAppleButton(.signIn) { request in
-                request.requestedScopes = [.fullName]
+                request.requestedScopes = [.fullName, .email]
             } onCompletion: { result in
                 switch result {
                 case .success(let authorization):
@@ -55,7 +55,10 @@ struct AppleSignInButton: View {
 /// The Account card on Profile.
 struct AccountCard: View {
     @Environment(AppStore.self) private var store
+    @State private var confirmSignOut = false
     @State private var confirmDelete = false
+    @State private var editingEmail = false
+    @State private var emailDraft = ""
     @State private var working = false
     @State private var failure: String?
 
@@ -80,12 +83,28 @@ struct AccountCard: View {
                 }
                 Divider()
                 Button {
-                    working = true
-                    Task {
-                        await store.signOut()
-                        working = false
-                    }
+                    emailDraft = store.accountEmail ?? ""
+                    editingEmail = true
                 } label: {
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Support email").foregroundStyle(Color.primary)
+                            Text(store.accountEmail ?? "Add one so Trainy can reply when you ask for help.")
+                                .font(.footnote)
+                                .foregroundStyle(Color.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        Spacer(minLength: 6)
+                        Text(store.accountEmail == nil ? "Add" : "Edit").foregroundStyle(Color.accentBlue)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(working)
+                Divider()
+                Button { confirmSignOut = true } label: {
                     Text("Sign Out")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
@@ -113,6 +132,26 @@ struct AccountCard: View {
                 AppleSignInButton()
             }
         }
+        .alert("Support email", isPresented: $editingEmail) {
+            TextField("you@example.com", text: $emailDraft)
+                .textContentType(.emailAddress)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Save") { saveEmail(emailDraft) }
+            if store.accountEmail != nil {
+                Button("Remove", role: .destructive) { saveEmail("") }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Used only to reply when you contact Trainy for support. Friends never see it, and Trainy sends no marketing email.")
+        }
+        .confirmationDialog("Sign out of Trainy?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+            Button("Sign Out", role: .destructive) { signOut() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your trains, friends and Passport are backed up, then removed from this iPhone. Sign in again to get them back.")
+        }
         .confirmationDialog("Delete your Trainy account?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Account", role: .destructive) { delete() }
             Button("Cancel", role: .cancel) {}
@@ -124,6 +163,32 @@ struct AccountCard: View {
     private var syncText: String {
         guard let date = store.lastSynced else { return String(localized: "Backing up your trains, friends and Passport.") }
         return String(localized: "Backed up \(date.formatted(.relative(presentation: .named))).")
+    }
+
+    private func saveEmail(_ text: String) {
+        working = true
+        failure = nil
+        Task {
+            do {
+                try await store.setAccountEmail(text)
+            } catch {
+                failure = AppStore.describe(error)
+            }
+            working = false
+        }
+    }
+
+    private func signOut() {
+        working = true
+        failure = nil
+        Task {
+            do {
+                try await store.signOut()
+            } catch {
+                failure = AppStore.describe(error)
+            }
+            working = false
+        }
     }
 
     private func delete() {

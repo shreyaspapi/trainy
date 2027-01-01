@@ -145,6 +145,19 @@ describe('RailRadarClient', () => {
     });
   });
 
+  it('logs the shape of a payload it cannot read, never its values', async () => {
+    const logger = spyLogger();
+    const { fetch } = fakeFetch(() =>
+      jsonResponse(okEnvelope({ holder: 'A Passenger', '8524631907': { berth: 23 }, list: [{ coach: 'B4' }], none: null })),
+    );
+    await clientWith(fetch, { logger }).get('/x', {}, Thing).catch(() => undefined);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ shape: { holder: 'string', '##########': { berth: 'number' }, list: [{ coach: 'string' }], none: 'null' } }),
+      expect.any(String),
+    );
+    expect(logger.lines()).not.toMatch(/A Passenger|B4|8524631907/);
+  });
+
   describe('budget hooks', () => {
     it('calls beforeRequest for every attempt, retries included', async () => {
       const beforeRequest = vi.fn();

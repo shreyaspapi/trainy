@@ -23,7 +23,7 @@ describe('loadConfig', () => {
       upstreamPerMinute: 300,
       paceBurst: undefined,
       irctcdev: {
-        apiKey: undefined,
+        apiKeys: [],
         baseUrl: 'https://api.irctc.dev',
         monthlyBudget: 10_000,
         timeoutMs: 5000,
@@ -33,7 +33,7 @@ describe('loadConfig', () => {
       providerOrder: ['irctcdev', 'railradar'],
       providerOrderOverrides: {},
       enrich: true,
-      stationPoll: { cycleMinutes: 180, stations: undefined },
+      stationPoll: { cycleMinutes: 720, stations: undefined },
       circuitFailures: 3,
       circuitCooldownMs: 60_000,
       production: false,
@@ -61,6 +61,7 @@ describe('loadConfig', () => {
         RAILRADAR_PER_MINUTE: '60',
         RAILRADAR_PACE_BURST: '500',
         IRCTCDEV_API_KEY: ' id_test_key ',
+        IRCTCDEV_API_KEY_2: ' id_test_key_2 ',
         IRCTCDEV_BASE_URL: 'http://localhost:4011',
         IRCTCDEV_MONTHLY_BUDGET: '100000',
         IRCTCDEV_TIMEOUT_MS: '3000',
@@ -111,7 +112,7 @@ describe('loadConfig', () => {
       upstreamPerMinute: 60,
       paceBurst: 500,
       irctcdev: {
-        apiKey: 'id_test_key',
+        apiKeys: ['id_test_key', 'id_test_key_2'],
         baseUrl: 'http://localhost:4011',
         monthlyBudget: 100_000,
         timeoutMs: 3000,
@@ -250,7 +251,7 @@ describe('.env.example', () => {
 
   it('parses as it is, with no key set (sample provider)', () => {
     const config = loadConfig(example);
-    expect(config.irctcdev.apiKey).toBeUndefined();
+    expect(config.irctcdev.apiKeys).toEqual([]);
     expect(config.railradarApiKey).toBeUndefined();
     expect(config.providerOrder).toEqual(['irctcdev', 'railradar']);
     expect(config.providerOrderOverrides).toEqual({});

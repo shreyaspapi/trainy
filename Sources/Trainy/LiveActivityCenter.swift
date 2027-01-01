@@ -189,9 +189,7 @@ final class LiveActivityCenter {
     func start(trip: Trip, train: TrainDTO) -> Bool {
         guard isEnabled else { return false }
         if isActive(trip.id) { return true }
-        var info = TrainActivityAttributes.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode)
-        // "Left 17:00" on the Lock Screen card.
-        info.departure = WidgetTrain.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: Date()).departure
+        let info = trip.liveActivityAttributes(train: train)
         let state = TrainLiveState.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: Date())
         guard !state.isFinished else { return false }
         do {
@@ -342,7 +340,7 @@ final class LiveActivityCenter {
     /// Trains set to go live that aren't live yet: the ones the server may start.
     private func startTrips(_ store: AppStore) -> [ActivityTrip] {
         store.trips
-            .filter { !$0.hasArrived && $0.statusValue != tr("Cancelled") && !$0.journeyDate.isEmpty }
+            .filter { !$0.hasArrived && !$0.isCancelled && !$0.journeyDate.isEmpty }
             .filter { !isActive($0.id) && isPlanned($0.id) }
             .map { ActivityTrip(trainNumber: $0.number, date: $0.journeyDate, fromCode: $0.fromCode, toCode: $0.toCode) }
     }
@@ -417,6 +415,14 @@ final class LiveActivityCenter {
                 }
                 continue
             }
+            // A booking added since it started can name other stops than the
+            // train's ends. An activity's stops can't change, so it starts
+            // again with the booked ones rather than count down to the wrong stop.
+            if let trip = store.trips.first(where: { $0.id == info.tripID }),
+               trip.fromCode != info.fromCode || trip.toCode != info.toCode {
+                restart(activity, trip: trip, train: train)
+                continue
+            }
             let state = TrainLiveState.make(train: train, fromCode: info.fromCode, toCode: info.toCode, now: now)
             if state.isFinished {
                 let policy: ActivityUIDismissalPolicy = state.status == .arrived ? .after(now.addingTimeInterval(30 * 60)) : .default
@@ -431,6 +437,17 @@ final class LiveActivityCenter {
             }
         }
         startDue(store, now: now)
+    }
+
+    /// Ends `activity` and starts one for `trip`'s own stops in its place.
+    private func restart(_ activity: Activity<TrainActivityAttributes>, trip: Trip, train: TrainDTO) {
+        Task {
+            await end(activity, final: nil, policy: .immediate)
+            // Arrived at the booked stop already: nothing to follow.
+            let state = TrainLiveState.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: Date())
+            guard !state.isFinished else { return }
+            start(trip: trip, train: train)
+        }
     }
 
     private func startDue(_ store: AppStore, now: Date) {
@@ -496,7 +513,7 @@ struct LiveActivityControl: View {
     }
 
     var body: some View {
-        if !trip.hasArrived, trip.statusValue != tr("Cancelled") {
+        if !trip.hasArrived, !trip.isCancelled {
             let on = center.isActive(trip.id) || (farOff && center.isPlanned(trip.id))
             Button(action: toggle) {
                 HStack(spacing: 12) {
@@ -547,5 +564,41 @@ struct LiveActivityControl: View {
         } else {
             startProblem = center.isEnabled ? .failed : .disabled
         }
+    }
+}
+
+extension Trip {
+    /// The fixed part of this trip's Live Activity, with what only the app
+    /// knows: the departure time, the seat and the boarding line.
+    func liveActivityAttributes(train: TrainDTO) -> TrainActivityAttributes {
+        var info = TrainActivityAttributes.make(train: train, fromCode: fromCode, toCode: toCode)
+        // The departure time on the Lock Screen card when a push doesn't give it.
+        info.departure = WidgetTrain.make(train: train, fromCode: fromCode, toCode: toCode, now: Date()).departure
+        info.seat = liveActivitySeat
+        info.boardingNote = liveActivityNote
+        return info
+    }
+
+    /// Coach and berth for the Lock Screen card: `B4 · 23`.
+    var liveActivitySeat: String? {
+        seat.map { "\($0.coach) · \($0.berth)" }
+    }
+
+    /// The Lock Screen card's line before departure: `Chart prepared · Coach
+    /// B4 in the middle`, or whichever half is known.
+    var liveActivityNote: String? {
+        var parts: [String] = []
+        if chartPrepared { parts.append("Chart prepared") }
+        if let coach = seat?.coach {
+            if let position = coachPosition, coaches.count > 1 {
+                // Where to stand, as in the train's sheet.
+                let share = Double(position - 1) / Double(coaches.count - 1)
+                let place = share < 0.34 ? "near the engine" : (share < 0.67 ? "in the middle" : "towards the rear")
+                parts.append("Coach \(coach) \(place)")
+            } else {
+                parts.append("Coach \(coach)")
+            }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

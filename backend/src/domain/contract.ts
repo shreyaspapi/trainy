@@ -33,12 +33,16 @@ export type Meta = z.infer<typeof MetaSchema>;
 
 export const envelopeOf = <T extends z.ZodType>(data: T) => z.strictObject({ data, meta: MetaSchema });
 
-/** `unauthorized` was added in December 2026 with accounts. */
+/**
+ * `unauthorized` was added in December 2026 with accounts; `conflict` in
+ * January 2027, for a backup saved over a copy another phone had changed.
+ */
 export const ErrorCodeSchema = z.enum([
   'bad_request',
   'unauthorized',
   'not_found',
   'not_running',
+  'conflict',
   'rate_limited',
   'upstream_unavailable',
   'internal',
@@ -434,6 +438,16 @@ export type ShareHidden = z.infer<typeof ShareHiddenSchema>;
 export const AccountSchema = z.strictObject({
   id: z.uuid(),
   createdAt: isoTimestamp,
+  /**
+   * The email Trainy may use to answer the user's support requests, or `null`.
+   * Added January 2027; never shown to friends or used for anything else.
+   */
+  email: z.string().nullable(),
+});
+
+/** `PUT /v1/me/email`: the support email typed in the app; `null` removes it. */
+export const ContactEmailSchema = z.strictObject({
+  email: z.email().max(254).nullable(),
 });
 export type Account = z.infer<typeof AccountSchema>;
 

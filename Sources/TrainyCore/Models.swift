@@ -131,6 +131,8 @@ public struct Trip: Identifiable {
     public var journeyDate: String = ""
     /// True once the train has reached the destination.
     public var hasArrived: Bool = false
+    /// True when the train doesn't run.
+    public var isCancelled: Bool = false
     /// True when this trip comes from the built-in sample set, not the server.
     public var isSample: Bool = false
     /// When the train is expected to leave the traveller's station and reach
@@ -139,6 +141,12 @@ public struct Trip: Identifiable {
     public var arrTime: Date? = nil
     public var fromCoordinate: Coordinate? = nil
     public var toCoordinate: Coordinate? = nil
+    /// When the train is booked to leave the traveller's station and reach
+    /// theirs. `depTime` and `arrTime` move with a delay; these do not.
+    public var depScheduledTime: Date? = nil
+    public var arrScheduledTime: Date? = nil
+    /// How many minutes late the train runs, the figure `statusValue` shows.
+    public var delayMinutes: Int = 0
 
     public var nextStop: Stop? { stops.first { $0.state == .next } }
 

@@ -121,3 +121,7 @@ node index.js check
 ```
 
 See `tools/appstore/README.md` for every command, and for the steps that still have to be done in the web UI.
+
+## License
+
+Trainy is open source under the [Apache License 2.0](LICENSE). The Trainy name, logo and app icon are not covered by the license, so a fork has to ship under its own name (see [NOTICE](NOTICE)).

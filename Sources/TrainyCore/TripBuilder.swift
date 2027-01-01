@@ -255,11 +255,15 @@ public enum TripBuilder {
             passengers: passengers,
             journeyDate: train.date,
             hasArrived: hasArrived,
+            isCancelled: cancelled,
             isSample: false,
             depTime: depExpected,
             arrTime: arrExpected,
             fromCoordinate: origin.flatMap(coordinate(of:)),
-            toCoordinate: dest.flatMap(coordinate(of:))
+            toCoordinate: dest.flatMap(coordinate(of:)),
+            depScheduledTime: depScheduled,
+            arrScheduledTime: arrScheduled,
+            delayMinutes: delay
         )
     }
 
@@ -567,6 +571,18 @@ public enum TripBuilder {
         guard train.live != nil else { return nil }
         let stop = train.stops.last { $0.code == toCode }
         return max(0, Int((stop?.delayMinutes ?? train.live?.delayMinutes ?? 0).rounded()))
+    }
+
+    /// A trip that ended more than three hours ago leaves My Trains for the
+    /// Passport: one that arrived, or one whose train was cancelled (the
+    /// Passport keeps those apart from journeys made).
+    public static func belongsInPassport(_ trip: Trip, train: TrainDTO, now: Date) -> Bool {
+        // The traveller's own two stops, not the train's: a ticket for part
+        // of the route is over at its own destination.
+        let dest = ends(of: train, fromCode: trip.fromCode, toCode: trip.toCode).dest
+        let end = dest?.expectedArrival ?? dest?.scheduledArrival ?? dest?.expectedDeparture ?? dest?.scheduledDeparture
+        guard trip.hasArrived || trip.isCancelled, let end else { return false }
+        return now.timeIntervalSince(end) > 3 * 3600
     }
 
     /// The finished journey for the Passport. `seenDelay` is the last delay a

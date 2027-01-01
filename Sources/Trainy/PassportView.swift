@@ -21,7 +21,8 @@ struct PassportView: View {
     @State private var showSharing = false
     @State private var passportFriend: FriendTrip?
     /// A picture of the passport card, for sharing.
-    @State private var cardImage: Image?
+    @State private var cardImage: UIImage?
+    @State private var showShare = false
 
     private var allTrips: [PastTrip] { store.pastTrips }
     private var shownTrips: [PastTrip] { Passport.sorted(allTrips, by: sort) }
@@ -63,6 +64,9 @@ struct PassportView: View {
         .fullScreenCover(item: $report) { ReportCover(page: $0) }
         .sheet(isPresented: $showProfile) { ProfileView() }
         .sheet(isPresented: $showSharing) { PassportSharingView() }
+        .sheet(isPresented: $showShare) {
+            PassportShareSheet(card: cardImage, message: "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train.")
+        }
         .fullScreenCover(item: $passportFriend) { friend in
             FriendPassportView(code: friend.shareCode ?? friend.id, name: friend.name, initials: friend.initials, color: Color(hex: friend.colorHex))
         }
@@ -82,30 +86,21 @@ struct PassportView: View {
         .environment(\.colorScheme, .dark)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
-        cardImage = renderer.uiImage.map { Image(uiImage: $0) }
+        cardImage = renderer.uiImage
     }
 
     private var header: some View {
         HStack(spacing: 10) {
             Text("Passport").font(.largeTitle.bold())
             Spacer()
-            if let card = cardImage {
-                ShareLink(
-                    item: card,
-                    message: Text("My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train."),
-                    preview: SharePreview("My Trainy Passport", image: card)
-                ) {
-                    CircleIcon(systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Share passport")
-            } else {
-                ShareLink(item: String(localized: "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train.")) {
-                    CircleIcon(systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Share passport")
+            Button {
+                if cardImage == nil { renderCard() }
+                showShare = true
+            } label: {
+                CircleIcon(systemImage: "square.and.arrow.up")
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Share passport")
             Button { showProfile = true } label: {
                 Avatar(initials: store.initials, color: Color(hex: 0xE2B340), size: 40)
                     // 44pt to touch, like the round buttons beside it.
@@ -430,7 +425,8 @@ struct PassportDetailView: View {
     @State private var topic: PassportTopic?
     @State private var report: ReportPage?
     /// A picture of the card for the chosen period, for sharing.
-    @State private var cardImage: Image?
+    @State private var cardImage: UIImage?
+    @State private var showShare = false
 
     /// The purple of the bar, a shade darker than the top of the card.
     static let ink = Color(hex: 0x1B0868)
@@ -490,6 +486,9 @@ struct PassportDetailView: View {
             PassportStatsView(topic: topic, trips: Passport.sorted(trips, by: .date), title: stats.title.capitalized)
         }
         .fullScreenCover(item: $report) { ReportCover(page: $0) }
+        .sheet(isPresented: $showShare) {
+            PassportShareSheet(card: cardImage, message: "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train.")
+        }
     }
 
     // MARK: Top bar
@@ -529,19 +528,15 @@ struct PassportDetailView: View {
             .background(Self.lilac.opacity(0.4), in: Circle())
     }
 
-    @ViewBuilder private func share(stats: PassportStats) -> some View {
-        let message = String(localized: "My Trainy Passport: \(stats.trips) trips, \(stats.distance) by train.")
-        if let card = cardImage {
-            ShareLink(item: card, message: Text(message), preview: SharePreview("My Trainy Passport", image: card)) {
-                roundIcon("square.and.arrow.up")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Share passport")
-        } else {
-            ShareLink(item: message) { roundIcon("square.and.arrow.up") }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Share passport")
+    private func share(stats: PassportStats) -> some View {
+        Button {
+            if cardImage == nil { renderCard(stats: stats, insights: Passport.insights(periodTrips)) }
+            showShare = true
+        } label: {
+            roundIcon("square.and.arrow.up")
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Share passport")
     }
 
     private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
@@ -576,7 +571,7 @@ struct PassportDetailView: View {
         .environment(\.colorScheme, .dark)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
-        cardImage = renderer.uiImage.map { Image(uiImage: $0) }
+        cardImage = renderer.uiImage
     }
 
     // MARK: More stats
@@ -819,14 +814,25 @@ struct PassportSections: View {
     let insights: PassportInsights
     let period: String
     @State private var byWeekday = true
+    @State private var showAllStates = false
 
     /// Drawn on the white page of the passport details, like Flighty's.
     static let bar = Color(hex: 0x6B2BD9)
     private static let track = Color(hex: 0xC4B5F7)
+    /// The fill of the region cells under States & UTs.
+    private static let cell = Color(hex: 0xF4F0FF)
 
     var body: some View {
         VStack(spacing: 0) {
             tripsSection
+            if !insights.topRoutes.isEmpty {
+                Divider()
+                routesSection
+            }
+            if !insights.states.isEmpty {
+                Divider()
+                statesSection
+            }
             Divider()
             distanceSection
             Divider()
@@ -912,6 +918,128 @@ struct PassportSections: View {
             String(localized: "May"), String(localized: "June"), String(localized: "July"), String(localized: "August"),
             String(localized: "September"), String(localized: "October"), String(localized: "November"), String(localized: "December"),
         ], values).map { "\($0) \($1)" }.joined(separator: ", "))
+    }
+
+    // MARK: Top Routes
+
+    private var routesSection: some View {
+        let routes = Array(insights.topRoutes.prefix(6))
+        let top = max(1, routes.first?.trips ?? 1)
+        let shared = routes.prefix(3).map { "\($0.key) (\(tripCount($0.trips)))" }.joined(separator: ", ")
+        return section(
+            "Top Routes",
+            share: "My top train routes (\(period)): \(shared). Tracked with Trainy."
+        ) {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(routes, id: \.key) { route in
+                    HStack(spacing: 10) {
+                        Text(route.key)
+                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(width: 104, alignment: .leading)
+                        GeometryReader { geo in
+                            HStack(spacing: 6) {
+                                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                    .fill(Self.bar)
+                                    .frame(width: max(6, (geo.size.width - 34) * CGFloat(route.trips) / CGFloat(top)), height: 10)
+                                Text("\(route.trips)")
+                                    .font(.footnote.monospacedDigit())
+                                    .foregroundStyle(Color.secondary)
+                                    .lineLimit(1)
+                            }
+                            .frame(maxHeight: .infinity, alignment: .center)
+                        }
+                        .frame(height: 20)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(route.key.replacingOccurrences(of: "–", with: " to ")), \(tripCount(route.trips))")
+                }
+            }
+            .padding(.top, 6)
+        }
+    }
+
+    // MARK: States & UTs
+
+    private var statesSection: some View {
+        let states = insights.states
+        let shown = showAllStates ? states : Array(states.prefix(3))
+        return section(
+            "States & UTs",
+            share: "I have been to \(states.count) of India's \(Passport.stateCount) states and UTs by train (\(period)). Tracked with Trainy."
+        ) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("\(states.count)").font(.system(size: 56, weight: .bold).monospacedDigit())
+                Text("of \(Passport.stateCount)").font(.system(size: 22)).foregroundStyle(Color.secondary)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(states.count) of \(Passport.stateCount) states and union territories")
+            VStack(spacing: 0) {
+                ForEach(shown, id: \.name) { state in
+                    HStack(spacing: 12) {
+                        Text(state.code)
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Self.bar)
+                            .frame(width: 28, height: 28)
+                            .background(Self.bar.opacity(0.12), in: Circle())
+                        Text(state.name).font(.body).lineLimit(1).minimumScaleFactor(0.8)
+                        Spacer(minLength: 8)
+                        Text(tripCount(state.trips)).font(.subheadline).foregroundStyle(Color.secondary)
+                    }
+                    .padding(.vertical, 7)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(state.name), \(tripCount(state.trips))")
+                }
+            }
+            if states.count > 3 {
+                Button {
+                    withAnimation(.snappy) { showAllStates.toggle() }
+                } label: {
+                    Text(showAllStates ? "Show Less" : "Show All")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Self.bar)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(showAllStates ? "Show fewer states" : "Show all \(states.count) states and union territories")
+            }
+            let regions = insights.regions
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                ForEach(Array(stride(from: 0, to: regions.count, by: 3)), id: \.self) { start in
+                    GridRow {
+                        ForEach(regions[start..<min(start + 3, regions.count)], id: \.name) { region in
+                            regionCell(region)
+                        }
+                    }
+                }
+            }
+            .padding(.top, 6)
+        }
+    }
+
+    private func regionCell(_ region: PassportRegion) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(region.name).font(.caption).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(region.visited)")
+                    .font(.title.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(region.visited == 0 ? Color.secondary : Color.primary)
+                Spacer(minLength: 0)
+                Text("of \(region.total)").font(.caption2).foregroundStyle(Color.secondary)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Self.cell, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(region.name): \(region.visited) of \(region.total) states and union territories visited")
+    }
+
+    private func tripCount(_ count: Int) -> String {
+        count == 1 ? "1 trip" : "\(count) trips"
     }
 
     // MARK: Distance

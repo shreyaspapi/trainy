@@ -34,6 +34,7 @@
  * (the app's own ongoing notification) get the same content state as a Live
  * Activity update. Each platform is watched only while its sender is set up.
  */
+import { createHash } from 'node:crypto';
 import type { PnrStatus, Train } from '../domain/contract.js';
 import type { Timetable } from '../domain/model.js';
 import { runsOn } from '../domain/refresh.js';
@@ -118,6 +119,23 @@ export const FAR_DEPARTURE_MS = 2 * HOUR_MS;
 const LIVE_ACTIVITY_STALE_MS = 30 * MINUTE_MS;
 const LIVE_ACTIVITY_DISMISS_MS = 15 * MINUTE_MS;
 const SEND_CONCURRENCY = 10;
+/** How long APNs keeps trying to reach a phone that is off: past this, an alert about the moment only misleads. */
+const ALERT_TTL_MS = HOUR_MS;
+/** ...except for news that stays true. */
+const LASTING_ALERT_TTL_MS = 12 * HOUR_MS;
+const LASTING_ALERTS: ReadonlySet<AlertKind> = new Set(['cancelled', 'chart', 'friendCancelled', 'friendArrived']);
+/** Alerts where a later one makes the earlier one wrong: it replaces it on the phone instead of joining it. */
+const REPLACES: Partial<Record<AlertKind, string>> = {
+  platform: 'platform',
+  delay: 'delay',
+  approaching: 'arriving',
+  nextStop: 'arriving',
+  arrival: 'arriving',
+  friendPlatform: 'platform',
+  friendDelay: 'delay',
+  friendApproaching: 'arriving',
+  friendArrived: 'arriving',
+};
 
 export interface PushWatcherOptions {
   rail: RailService;
@@ -143,6 +161,8 @@ export interface TickStats {
   removed: number;
   /** Runs left out because of `maxRuns`. */
   skippedRuns: number;
+  /** Why sends failed, by APNs or FCM reason (`Timeout`, `BadTopic`...). Empty when none did. */
+  failures: Record<string, number>;
 }
 
 interface RunWork {
@@ -188,7 +208,24 @@ interface Alert {
 }
 
 /** Failures worth trying again on the next tick. */
-const isTransient = (result: PushResult): boolean => !result.ok && (result.status === 0 || result.status === 429 || result.status >= 500);
+const isTransient = (result: PushResult): boolean =>
+  !result.ok &&
+  (result.status === 0 ||
+    result.status === 429 ||
+    result.status >= 500 ||
+    // Our own key was refused: nothing was wrong with the alert.
+    (result.status === 403 && (result.reason?.endsWith('ProviderToken') ?? false)));
+
+function countFailure(stats: TickStats, result: PushResult): void {
+  if (result.ok) return;
+  stats.failed += 1;
+  const reason = result.reason ?? `HTTP ${result.status}`;
+  stats.failures[reason] = (stats.failures[reason] ?? 0) + 1;
+}
+
+/** Same thread and subject, same id: 32 hex characters, well inside APNs' 64 bytes whatever the thread. */
+const collapseIdOf = (threadId: string, subject: string): string =>
+  createHash('sha256').update(`${threadId}|${subject}`).digest('hex').slice(0, 32);
 
 const seconds = (ms: number): number => Math.floor(ms / 1000);
 
@@ -283,7 +320,7 @@ export class PushWatcher {
 
   /** One pass over every registration. Overlapping calls return at once. */
   async tick(): Promise<TickStats> {
-    const stats: TickStats = { runs: 0, alerts: 0, liveActivityUpdates: 0, liveActivityStarts: 0, failed: 0, removed: 0, skippedRuns: 0 };
+    const stats: TickStats = { runs: 0, alerts: 0, liveActivityUpdates: 0, liveActivityStarts: 0, failed: 0, removed: 0, skippedRuns: 0, failures: {} };
     if (!this.enabled || this.running) return stats;
     this.running = true;
     try {
@@ -302,7 +339,8 @@ export class PushWatcher {
         await this.watchRun(run, now, stats);
       }
       if (stats.alerts + stats.liveActivityUpdates + stats.liveActivityStarts + stats.failed + stats.removed > 0) {
-        this.logger.info({ ...stats }, 'push tick');
+        if (stats.failed > 0) this.logger.warn({ ...stats }, 'push tick');
+        else this.logger.info({ ...stats }, 'push tick');
       }
       return stats;
     } finally {
@@ -691,7 +729,9 @@ export class PushWatcher {
     stats: TickStats,
     friend: Record<string, string> = {},
   ): Promise<boolean> {
+    const now = this.clock.now();
     for (const { kind, title, body, apply } of alerts) {
+      const subject = REPLACES[kind];
       const result =
         device.platform === 'android'
           ? await this.fcm.send({
@@ -704,10 +744,12 @@ export class PushWatcher {
               pushType: 'alert',
               topic: this.topic,
               priority: 10,
+              expiresAt: now + (LASTING_ALERTS.has(kind) ? LASTING_ALERT_TTL_MS : ALERT_TTL_MS),
+              ...(subject === undefined ? {} : { collapseId: collapseIdOf(threadId, subject) }),
               payload: { aps: { alert: { title, body }, sound: 'default', 'thread-id': threadId }, ...payload },
             });
       if (result.ok) stats.alerts += 1;
-      else stats.failed += 1;
+      else countFailure(stats, result);
       if (!result.ok && result.unregistered) {
         if (this.push.repository.devices.delete(device.token)) stats.removed += 1;
         this.push.repository.liveUpdates.delete(device.token);
@@ -785,10 +827,12 @@ export class PushWatcher {
       pushType: 'liveactivity',
       topic: `${this.topic}.push-type.liveactivity`,
       priority: ending || isImportant(last?.state ?? null, state, now) ? 10 : 5,
+      // An update is stale after half an hour; the end must reach a phone that was off, or the card stays.
+      expiresAt: now + (ending ? LASTING_ALERT_TTL_MS : LIVE_ACTIVITY_STALE_MS),
       payload: { aps },
     });
     if (result.ok) stats.liveActivityUpdates += 1;
-    else stats.failed += 1;
+    else countFailure(stats, result);
 
     const activities = this.push.repository.liveActivities;
     if (!result.ok && isTransient(result)) return;
@@ -837,6 +881,7 @@ export class PushWatcher {
       pushType: 'liveactivity',
       topic: `${this.topic}.push-type.liveactivity`,
       priority: 10,
+      expiresAt: now + START_LEAD_MS,
       payload: {
         aps: {
           timestamp: seconds(now),
@@ -852,7 +897,7 @@ export class PushWatcher {
       },
     });
     if (result.ok) stats.liveActivityStarts += 1;
-    else stats.failed += 1;
+    else countFailure(stats, result);
     if (!result.ok && isTransient(result)) return;
     if (!result.ok && result.unregistered) {
       if (this.push.repository.startTokens.delete(record.token)) stats.removed += 1;
@@ -895,7 +940,7 @@ export class PushWatcher {
       ttlSeconds: seconds(LIVE_ACTIVITY_STALE_MS),
     });
     if (result.ok) stats.liveActivityUpdates += 1;
-    else stats.failed += 1;
+    else countFailure(stats, result);
 
     if (!result.ok && isTransient(result)) return;
     if (!result.ok && result.unregistered) {

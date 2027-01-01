@@ -29,7 +29,9 @@ const data: SyncData = {
 const fakeVerifier = {
   verify: async (token: string) => {
     if (!token.startsWith('apple:')) throw new UnauthorizedError('Sign in with Apple could not be checked. Please try again.');
-    return { sub: token.slice('apple:'.length), audience: BUNDLE };
+    // `apple:<sub>#<email>` stands for a token carrying the email claim.
+    const [sub, email] = token.slice('apple:'.length).split('#');
+    return { sub: sub!, audience: BUNDLE, ...(email ? { email } : {}) };
   },
 };
 
@@ -79,6 +81,12 @@ describe('JwksAppleIdentityVerifier', () => {
 
   it('accepts a token Apple signed for our app', async () => {
     expect(await verifier.verify(await sign({ sub: '001234.abcd', aud: BUNDLE }))).toEqual({ sub: '001234.abcd', audience: BUNDLE });
+    // With the email scope, the shared address comes along.
+    expect(await verifier.verify(await sign({ sub: '001234.abcd', aud: BUNDLE, email: 'abc@privaterelay.appleid.com' }))).toEqual({
+      sub: '001234.abcd',
+      audience: BUNDLE,
+      email: 'abc@privaterelay.appleid.com',
+    });
   });
 
   it.each([
@@ -185,6 +193,55 @@ describe('AccountService', () => {
     expect(accounts.synced(await accounts.authenticate(token)).data).toEqual(data);
   });
 
+  it("keeps a support email: Apple's, unless one was typed in the app", async () => {
+    const { accounts } = setup();
+    const first = await accounts.signInWithApple('apple:u1#abc@privaterelay.appleid.com');
+    expect(first.account.email).toBe('abc@privaterelay.appleid.com');
+    // Signing in without the claim keeps it.
+    expect((await accounts.signInWithApple('apple:u1')).account.email).toBe('abc@privaterelay.appleid.com');
+
+    const typed = await accounts.setEmail(await accounts.authenticate(first.token), 'me@example.com');
+    expect(typed.email).toBe('me@example.com');
+    // Apple's never replaces one the user typed.
+    expect((await accounts.signInWithApple('apple:u1#abc@privaterelay.appleid.com')).account.email).toBe('me@example.com');
+
+    expect((await accounts.setEmail(await accounts.authenticate(first.token), null)).email).toBeNull();
+    expect((await accounts.signInWithApple('apple:u1#abc@privaterelay.appleid.com')).account.email).toBe('abc@privaterelay.appleid.com');
+  });
+
+  it('refuses a save over a copy another phone has replaced', async () => {
+    const { accounts, clock } = setup();
+    const { token } = await accounts.signInWithApple('apple:u1');
+    const me = async () => accounts.authenticate(token);
+    // Nothing saved yet: only a save expecting none goes through.
+    const first = await accounts.saveData(await me(), data, { updatedAt: null });
+    expect(first.updatedAt).toBe(NOW);
+    await expect(accounts.saveData(await me(), data, { updatedAt: null })).rejects.toMatchObject({ code: 'conflict', httpStatus: 409 });
+
+    // Another phone saves within the same second: the stamp still moves on.
+    const other = await accounts.saveData(await me(), { ...data, friendCodes: [] }, { updatedAt: NOW });
+    expect(other.updatedAt).toBe('2026-12-10T12:00:01+05:30');
+    // This phone still holds the first copy: refused, and the other phone's save stays.
+    await expect(accounts.saveData(await me(), data, { updatedAt: NOW })).rejects.toMatchObject({ code: 'conflict' });
+    expect(accounts.synced(await me()).data?.friendCodes).toEqual([]);
+
+    clock.advance(60_000);
+    const later = await accounts.saveData(await me(), data, { updatedAt: other.updatedAt });
+    expect(later.updatedAt).toBe('2026-12-10T12:01:00+05:30');
+    // Without a copy named (older apps), any copy is replaced.
+    await expect(accounts.saveData(await me(), data)).resolves.toBeDefined();
+  });
+
+  it('lets only one of two saves over the same copy through', async () => {
+    const { accounts } = setup();
+    const { token } = await accounts.signInWithApple('apple:u1');
+    const [a, b] = await Promise.allSettled([
+      accounts.saveData(await accounts.authenticate(token), data, { updatedAt: null }),
+      accounts.saveData(await accounts.authenticate(token), { ...data, name: 'Other' }, { updatedAt: null }),
+    ]);
+    expect([a.status, b.status].sort()).toEqual(['fulfilled', 'rejected']);
+  });
+
   it('deletes everything, including the share, and revokes the Apple grant', async () => {
     const { accounts, shares, revoker, repository } = setup();
     const { token, account } = await accounts.signInWithApple('apple:u1', 'code-1');
@@ -260,6 +317,26 @@ describe('account routes', () => {
     expect(saved.status).toBe(200);
     expect(saved.body.data).toEqual({ data, updatedAt: NOW });
     expect((await call('GET', '/v1/me/data', session.token)).body.data.data).toEqual(data);
+
+    // A save naming an older copy is refused with 409; naming the current one goes through.
+    const conditional = async (headers: Record<string, string>) =>
+      test.app.inject({ method: 'PUT', url: '/v1/me/data', payload: data, headers: { authorization: `Bearer ${session.token}`, ...headers } });
+    const stale = await conditional({ 'if-none-match': '*' });
+    expect(stale.statusCode).toBe(409);
+    expect(ErrorEnvelopeSchema.parse(stale.json()).error.code).toBe('conflict');
+    const current = await conditional({ 'if-match': `"${saved.body.data.updatedAt}"` });
+    expect(current.statusCode).toBe(200);
+    expect((await conditional({ 'if-match': `"${saved.body.data.updatedAt}"` })).statusCode).toBe(409);
+
+    // The support email typed in the app.
+    expect(session.account.email).toBeNull();
+    const email = await call('PUT', '/v1/me/email', session.token, { email: 'me@example.com' });
+    expect(email.status).toBe(200);
+    expect(email.body.data.email).toBe('me@example.com');
+    expect((await call('GET', '/v1/me', session.token)).body.data.email).toBe('me@example.com');
+    expect((await call('PUT', '/v1/me/email', session.token, { email: 'not an email' })).status).toBe(400);
+    expect((await call('PUT', '/v1/me/email', undefined, { email: 'me@example.com' })).status).toBe(401);
+    expect((await call('PUT', '/v1/me/email', session.token, { email: null })).body.data.email).toBeNull();
 
     expect((await call('POST', '/v1/auth/signout', session.token)).status).toBe(204);
     expect((await call('GET', '/v1/me', session.token)).status).toBe(401);

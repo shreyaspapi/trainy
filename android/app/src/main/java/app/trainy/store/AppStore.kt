@@ -40,6 +40,7 @@ import app.trainy.core.TrainyAPI
 import app.trainy.core.TrainyJson
 import app.trainy.core.Trip
 import app.trainy.core.TripBuilder
+import app.trainy.core.account
 import app.trainy.core.addingTimeInterval
 import app.trainy.core.characters
 import app.trainy.core.deleteAccount
@@ -50,6 +51,7 @@ import app.trainy.core.hide
 import app.trainy.core.isNumber
 import app.trainy.core.prefix
 import app.trainy.core.saveData
+import app.trainy.core.setEmail
 import app.trainy.core.share
 import app.trainy.core.signInWithApple
 import app.trainy.core.signOut
@@ -527,6 +529,7 @@ class AppStore(context: Context) {
             // the server instead, which signs out in pushSync/pullSync.
             // Changes made on another phone, at most every few minutes.
             if (session != null && Instant.now().timeIntervalSince(lastPull) > 300) pullSync()
+            readAccountOnce()
             failedFetches = 0
             loadTrips(api)
             linkFriends(api)
@@ -1268,6 +1271,47 @@ class AppStore(context: Context) {
     val isSignedIn: Boolean get() = session != null
 
     /**
+     * The email Trainy replies to for support: typed on Profile, or else the
+     * one shared through Sign in with Apple. `null` until the account is read.
+     */
+    var accountEmail: String? by mutableStateOf(null)
+        private set
+    private var readAccount = false
+
+    /** Sets (or, when blank, removes) the email Trainy replies to for support. */
+    suspend fun setAccountEmail(text: String): Unit = onMain {
+        val session = session ?: return@onMain
+        val trimmed = text.trim()
+        try {
+            val account = api().setEmail(trimmed.ifEmpty { null }, token = session.token)
+            if (this@AppStore.session?.token != session.token) return@onMain
+            accountEmail = account.email
+        } catch (e: APIError) {
+            when (e.kind) {
+                APIError.Kind.unauthorized -> { sessionExpired(); throw e }
+                APIError.Kind.badRequest -> throw APIError(APIError.Kind.badRequest, "That doesn't look like an email address.")
+                else -> throw e
+            }
+        }
+    }
+
+    /** Once a launch: the account's support email, for Profile. */
+    private suspend fun readAccountOnce() {
+        val session = session ?: return
+        if (readAccount) return
+        val account = try {
+            api().account(token = session.token)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
+        if (this.session?.token != session.token) return
+        readAccount = true
+        accountEmail = account.email
+    }
+
+    /**
      * Signs in with what Apple's web flow returned, then joins this phone's
      * trains with the account's: nothing on either side is lost.
      * Swift `signIn(with: ASAuthorizationAppleIDCredential)`. The Apple user id
@@ -1292,6 +1336,8 @@ class AppStore(context: Context) {
         }
         session = AccountSession(token = created.token, accountID = created.account.id, appleUserID = appleUserID)
         accountNotice = null
+        accountEmail = created.account.email
+        readAccount = true
         // Apple shares the name only on the very first sign-in.
         if (userName.trimmingWhitespaces().isEmpty() && !givenName.isNullOrEmpty()) userName = givenName
         setSynced(updatedAt = null, hash = null)
@@ -1336,6 +1382,8 @@ class AppStore(context: Context) {
     private fun endSession() {
         syncTask?.cancel()
         session = null
+        accountEmail = null
+        readAccount = false
         lastSynced = null
         setSynced(updatedAt = null, hash = null)
     }

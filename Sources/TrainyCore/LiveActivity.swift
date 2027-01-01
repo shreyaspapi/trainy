@@ -7,7 +7,12 @@ import Foundation
 //     { "status": "upcoming" | "running" | "arrived" | "cancelled",
 //       "delayMinutes": Int, "nextStopName": String?, "nextStopArrival": Double?,
 //       "destinationArrival": Double, "platform": String?, "progress": Double,
-//       "updatedAt": Double }
+//       "updatedAt": Double,
+//       "originDeparture": Double?, "originDelayMinutes": Int?,
+//       "destinationDelayMinutes": Int? }
+//
+// The last three are newer and optional: a push without them still decodes,
+// and the Lock Screen then works them out from the others.
 //
 // Times are Unix seconds kept as `Double`, not `Date`: ActivityKit decodes
 // pushes with a plain `JSONDecoder`, which would read a `Date` as seconds
@@ -41,10 +46,18 @@ public struct TrainLiveState: Codable, Hashable, Sendable {
     public var progress: Double
     /// When this was worked out, Unix seconds.
     public var updatedAt: Double
+    /// Expected (or actual) departure from your station, Unix seconds. Nil
+    /// in pushes from servers that don't send it.
+    public var originDeparture: Double?
+    /// Minutes late leaving your station (0 or less is on time); nil when not known.
+    public var originDelayMinutes: Int?
+    /// Minutes late expected at your destination; nil when not known.
+    public var destinationDelayMinutes: Int?
 
     public init(
         status: Status, delayMinutes: Int, nextStopName: String?, nextStopArrival: Double?,
-        destinationArrival: Double, platform: String?, progress: Double, updatedAt: Double
+        destinationArrival: Double, platform: String?, progress: Double, updatedAt: Double,
+        originDeparture: Double? = nil, originDelayMinutes: Int? = nil, destinationDelayMinutes: Int? = nil
     ) {
         self.status = status
         self.delayMinutes = delayMinutes
@@ -54,6 +67,31 @@ public struct TrainLiveState: Codable, Hashable, Sendable {
         self.platform = platform
         self.progress = progress
         self.updatedAt = updatedAt
+        self.originDeparture = originDeparture
+        self.originDelayMinutes = originDelayMinutes
+        self.destinationDelayMinutes = destinationDelayMinutes
+    }
+
+    // Optional keys are read with `decodeIfPresent`, so older pushes without
+    // them still decode.
+    private enum CodingKeys: String, CodingKey {
+        case status, delayMinutes, nextStopName, nextStopArrival, destinationArrival, platform, progress, updatedAt
+        case originDeparture, originDelayMinutes, destinationDelayMinutes
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        status = try c.decode(Status.self, forKey: .status)
+        delayMinutes = try c.decode(Int.self, forKey: .delayMinutes)
+        nextStopName = try c.decodeIfPresent(String.self, forKey: .nextStopName)
+        nextStopArrival = try c.decodeIfPresent(Double.self, forKey: .nextStopArrival)
+        destinationArrival = try c.decode(Double.self, forKey: .destinationArrival)
+        platform = try c.decodeIfPresent(String.self, forKey: .platform)
+        progress = try c.decode(Double.self, forKey: .progress)
+        updatedAt = try c.decode(Double.self, forKey: .updatedAt)
+        originDeparture = try c.decodeIfPresent(Double.self, forKey: .originDeparture)
+        originDelayMinutes = try c.decodeIfPresent(Int.self, forKey: .originDelayMinutes)
+        destinationDelayMinutes = try c.decodeIfPresent(Int.self, forKey: .destinationDelayMinutes)
     }
 
     public var nextStopDate: Date? { nextStopArrival.map(Date.init(timeIntervalSince1970:)) }
@@ -63,7 +101,12 @@ public struct TrainLiveState: Codable, Hashable, Sendable {
     /// `On time`, `25m late`, `1h 5m late`, `Cancelled`.
     public var delayText: String {
         if status == .cancelled { return tr("Cancelled") }
-        return delayMinutes <= 0 ? tr("On time") : tr("%@ late", Format.span(minutes: delayMinutes))
+        return Self.lateness(delayMinutes)
+    }
+
+    /// `On time`, `4m late`, `1h 5m late`.
+    public static func lateness(_ minutes: Int) -> String {
+        minutes <= 0 ? tr("On time") : tr("%@ late", Format.span(minutes: minutes))
     }
 
     /// True once there is nothing left to follow.
@@ -101,8 +144,17 @@ public struct TrainActivityAttributes: Codable, Hashable, Sendable {
     /// Set when the app starts the Live Activity; nil when the server starts
     /// it with a push (it doesn't send this), and then the line is left out.
     public var departure: Double?
+    /// Coach and berth from the booking, `B4 · 23`. Set by the app when it
+    /// starts the Live Activity; nil without a seat or when the server starts it.
+    public var seat: String?
+    /// A line about boarding for before departure, such as `Chart prepared ·
+    /// Coach B4 in the middle`. Set by the app, like `seat`.
+    public var boardingNote: String?
 
-    public init(trainNumber: String, trainName: String, date: String, fromCode: String, toCode: String, fromName: String, toName: String, departure: Double? = nil) {
+    public init(
+        trainNumber: String, trainName: String, date: String, fromCode: String, toCode: String, fromName: String, toName: String,
+        departure: Double? = nil, seat: String? = nil, boardingNote: String? = nil
+    ) {
         self.trainNumber = trainNumber
         self.trainName = trainName
         self.date = date
@@ -111,6 +163,8 @@ public struct TrainActivityAttributes: Codable, Hashable, Sendable {
         self.fromName = fromName
         self.toName = toName
         self.departure = departure
+        self.seat = seat
+        self.boardingNote = boardingNote
     }
 
     /// Same id as the app's `Trip.id`.
@@ -263,6 +317,10 @@ extension TrainLiveState {
             delay = 0
         }
 
+        // Each end on its own, for the Lock Screen's two columns.
+        let originDelay = status == .cancelled ? nil : (origin.delayMinutes ?? (status == .upcoming ? delay : nil))
+        let destinationDelay = status == .cancelled ? nil : (dest.delayMinutes ?? delay)
+
         return TrainLiveState(
             status: status,
             delayMinutes: Int(delay.rounded()),
@@ -271,7 +329,10 @@ extension TrainLiveState {
             destinationArrival: (arrExpected ?? now).timeIntervalSince1970,
             platform: platform.flatMap { $0.isEmpty || $0 == "–" ? nil : $0 },
             progress: progress,
-            updatedAt: updatedAt
+            updatedAt: updatedAt,
+            originDeparture: depExpected?.timeIntervalSince1970,
+            originDelayMinutes: originDelay.map { Int($0.rounded()) },
+            destinationDelayMinutes: destinationDelay.map { Int($0.rounded()) }
         )
     }
 }
@@ -522,6 +583,68 @@ public struct WidgetLines: Sendable {
         case .arrived: return 1
         case .upcoming, .cancelled: return 0
         case .running: return guessed ? 0 : min(1, max(0, state.progress))
+        }
+    }
+
+    // MARK: The Lock Screen card
+
+    /// When the train leaves (or left) your station: the reading's own time,
+    /// else its expected departure while not yet gone, else the time the app
+    /// put on the card when it started it. Nil when none of those is known.
+    public var departureTime: Date? {
+        let seconds = state.originDeparture ?? (state.status == .upcoming ? state.nextStopArrival : nil) ?? departure
+        return seconds.map(Date.init(timeIntervalSince1970:))
+    }
+
+    /// Minutes late leaving your station; nil when not known or not running.
+    /// An older push doesn't say once the train has left.
+    public var departureDelay: Int? {
+        guard phase != .cancelled else { return nil }
+        return state.originDelayMinutes ?? (state.status == .upcoming ? state.delayMinutes : nil)
+    }
+
+    /// Minutes late expected at your destination; nil when it is not running.
+    /// An older push gives only the delay now, which stands in for it.
+    public var arrivalDelay: Int? {
+        guard phase != .cancelled else { return nil }
+        return state.destinationDelayMinutes ?? state.delayMinutes
+    }
+
+    /// `On time`, `4m late` under the departure time.
+    public var departureStatus: String? { departureDelay.map(TrainLiveState.lateness) }
+
+    /// `On time`, `24m late` under the arrival time.
+    public var arrivalStatus: String? { arrivalDelay.map(TrainLiveState.lateness) }
+
+    /// Under the countdown while moving: `To New Delhi · Platform 3`.
+    public var destinationLine: String {
+        // Taken to be on its way, the platform is still the one you board at.
+        guard !guessed, let platform else { return "To \(info.toName)" }
+        return "To \(info.toName) · Platform \(platform)"
+    }
+
+    /// The bottom band's heading once it is over: `Arrived on time`,
+    /// `Arrived 24m late`, `Cancelled`. Nil before then (the card counts down instead).
+    public var endedTitle: String? {
+        switch phase {
+        case .arrived:
+            let late = arrivalDelay ?? state.delayMinutes
+            return late <= 0 ? "Arrived on time" : "Arrived \(Format.span(minutes: late)) late"
+        case .cancelled:
+            return "Cancelled"
+        case .upcoming, .running:
+            return nil
+        }
+    }
+
+    /// The bottom band's second line: the boarding note (or where you board)
+    /// before departure, where it got in after.
+    public var bandLine: String {
+        switch phase {
+        case .upcoming: return info.boardingNote ?? "From \(info.fromName)"
+        case .running: return destinationLine
+        case .arrived: return "At \(info.toName)"
+        case .cancelled: return "This train is not running"
         }
     }
 

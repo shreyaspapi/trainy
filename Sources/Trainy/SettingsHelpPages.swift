@@ -190,6 +190,11 @@ struct WhatsNewPage: View {
     }
 
     private let items: [Item] = [
+        Item(symbol: "tram.fill", title: String(localized: "A clearer train page"), detail: String(localized: "A coloured band shows how your train is doing, late times are in orange, and platform and coach show as yellow chips.")),
+        Item(symbol: "doc.on.clipboard", title: String(localized: "Copy and paste your PNR"), detail: String(localized: "Copy a saved PNR in one tap, or paste a copied PNR to add your booking.")),
+        Item(symbol: "lock.iphone", title: String(localized: "New Lock Screen card"), detail: String(localized: "Big station codes, the delay at each end, and a progress line while you travel.")),
+        Item(symbol: "map.fill", title: String(localized: "Top routes and states"), detail: String(localized: "Your Passport now shows the routes you take most and the states and UTs you have visited.")),
+        Item(symbol: "square.and.arrow.up", title: String(localized: "Share your Passport"), detail: String(localized: "Preview your card, add a holo finish, then save, copy or share it.")),
         Item(symbol: "ticket.fill", title: String(localized: "PNR on a train you follow"), detail: String(localized: "Adding your PNR to a train already in My Trains now saves your booking, coach and seat.")),
         Item(symbol: "gift.fill", title: String(localized: "Free for everyone"), detail: String(localized: "Every feature, including platform and coach alerts, is now free. No purchases, no ads.")),
         Item(symbol: "map.fill", title: String(localized: "Stations and running trains"), detail: String(localized: "Explore every station on the map, see which ones are running late, and find trains moving right now.")),
@@ -210,7 +215,7 @@ struct WhatsNewPage: View {
     ]
 
     /// The release these notes are for.
-    private static let version = "1.1.4"
+    private static let version = "1.1.5"
 
     var body: some View {
         SettingsPageScaffold(title: String(localized: "What's New"), intro: String(localized: "Version \(Self.version)")) {

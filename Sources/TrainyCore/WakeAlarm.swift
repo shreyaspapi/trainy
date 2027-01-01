@@ -18,6 +18,22 @@ public enum WakeAlarm {
         return fire > now.addingTimeInterval(60) ? fire : nil
     }
 
+    /// The same for a followed train: none once it has arrived or been cancelled.
+    public static func fireDate(for trip: Trip, now: Date) -> Date? {
+        guard !trip.hasArrived, !trip.isCancelled, !trip.isSample else { return nil }
+        return fireDate(departure: trip.depTime, arrival: trip.arrTime, now: now)
+    }
+
+    /// Whether an alarm already set for `fire` stays as it is. `next` is when
+    /// it should ring by the latest reading, if at all.
+    public static func keeps(fire: Date, next: Date?, cancelled: Bool, now: Date) -> Bool {
+        // Ringing now: never silenced from here.
+        if fire <= now { return true }
+        if let next { return abs(next.timeIntervalSince(fire)) < tolerance }
+        // `next` is also nil just before the alarm rings, which must not stop it.
+        return !cancelled && fire < now.addingTimeInterval(10 * 60)
+    }
+
     /// What the alarm says.
     public static func title(station: String) -> String {
         tr("Wake up: %@ in 45 min", station)

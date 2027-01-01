@@ -2,7 +2,8 @@
  * The numbers behind the admin dashboard, worked out from what the server
  * already stores. Counts and dates only: no tokens, no Apple IDs, no PNRs.
  * Share names are included because they are the names people chose to show
- * their friends.
+ * their friends. Signed-in accounts are listed by the name they typed into
+ * the app, with dates and counts, so the owner can see who has signed up.
  */
 import type { StoredAccount } from '../accounts/AccountRepository.js';
 import type { StoredShare } from '../domain/contract.js';
@@ -14,6 +15,8 @@ import type { DayUsage } from './UsageTracker.js';
 
 /** Days in the daily series. */
 export const ADMIN_DAYS = 30;
+/** Most accounts listed by name. */
+export const ADMIN_ACCOUNT_ROWS = 200;
 const DAY_MS = 24 * 60 * 60_000;
 
 export interface AdminStatsInput {
@@ -26,6 +29,8 @@ export interface AdminStatsInput {
   shares: StoredShare[];
   usage: Record<string, DayUsage>;
   providers: ProviderStatus[];
+  /** The Sign in with Apple client the Android app uses (the Services ID); other accounts signed in on iPhone. */
+  androidClientId?: string;
 }
 
 export interface AdminDay {
@@ -73,7 +78,24 @@ export interface AdminStats {
   builds: Array<{ build: string; clients: number }>;
   recentShares: Array<{ name: string; createdAt: string; updatedAt: string; trips: number; followers: number; passport: boolean }>;
   recentDevices: Array<{ platform: string; createdAt: string; updatedAt: string; trips: number; friendTrips: number; validated: boolean }>;
+  /** Signed-in accounts, newest first, at most `ADMIN_ACCOUNT_ROWS`. `name` is empty until the app first saves its data. */
+  accounts: AdminAccount[];
   providers: ProviderStatus[];
+}
+
+export interface AdminAccount {
+  name: string;
+  /** For answering support requests; empty when none was shared. */
+  email: string;
+  /** Where the account last signed in. */
+  platform: 'ios' | 'android';
+  createdAt: string;
+  lastUsedAt: string;
+  /** Trains followed now, journeys in the Passport, and friends followed. */
+  trips: number;
+  pastTrips: number;
+  friends: number;
+  sharing: boolean;
 }
 
 const dayOf = (iso: string): string => {
@@ -171,6 +193,20 @@ export function buildAdminStats(input: AdminStatsInput): AdminStats {
         trips: d.trips.length,
         friendTrips: d.friendTrips.length,
         validated: d.validated,
+      })),
+    accounts: [...input.accounts]
+      .sort(latest)
+      .slice(0, ADMIN_ACCOUNT_ROWS)
+      .map((a) => ({
+        name: a.data?.name.trim() ?? '',
+        email: a.email ?? '',
+        platform: input.androidClientId !== undefined && a.clientId === input.androidClientId ? 'android' : 'ios',
+        createdAt: a.createdAt,
+        lastUsedAt: lastUsed(a),
+        trips: a.data?.savedTrips.length ?? 0,
+        pastTrips: a.data?.pastTrips.length ?? 0,
+        friends: a.data?.friendCodes.length ?? 0,
+        sharing: Boolean(a.data?.myShare),
       })),
     providers: input.providers,
   };

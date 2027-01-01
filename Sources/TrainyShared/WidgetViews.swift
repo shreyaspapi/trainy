@@ -1,10 +1,11 @@
 import SwiftUI
 import TrainyCore
 
-// The departure-board pieces the Live Activity, the Dynamic Island and the
-// widgets are drawn with: big station codes, a yellow track with the train
-// on it, a status pill and the NEXT STOP / ARRIVES IN / PLATFORM cells. The
-// app draws its Settings previews with the same views.
+// The departure-board pieces the Dynamic Island and the widgets are drawn
+// with: big station codes, a yellow track with the train on it, a status
+// pill and the NEXT STOP / ARRIVES IN / PLATFORM cells. The Lock Screen Live
+// Activity has its own card, `LiveActivityCard`. The app draws its Settings
+// previews with the same views.
 
 /// The yellow square with a tram, as on every train in the app.
 public struct WidgetTramBadge: View {
@@ -169,8 +170,8 @@ public func widgetLabelled(_ line: String) -> Text {
 }
 
 /// The big departure-board card: train and status, the track between the
-/// two codes, when it left and arrives, then the three cells. The Lock
-/// Screen Live Activity, the medium widget and the large widget's top card.
+/// two codes, when it left and arrives, then the three cells. The medium
+/// widget and the large widget's top card.
 public struct WidgetJourneyCard: View {
     let lines: WidgetLines
     let countdown: Text
@@ -244,6 +245,274 @@ public struct WidgetBoardCells: View {
             WidgetCell(String(localized: "Platform"), lines.platform ?? "–", tint: lines.platform == nil ? .white : TrainyPalette.yellow)
                 .fixedSize()
         }
+    }
+}
+
+// MARK: Lock Screen Live Activity
+
+/// The Lock Screen Live Activity: the train and your seat, both ends with
+/// their times and delays, then a curved line with the time left while it
+/// moves, or a tinted band before departure and once it is over. Draws its
+/// own padding so the band can run to the card's edges.
+public struct LiveActivityCard: View {
+    let lines: WidgetLines
+    var note: String?
+
+    /// `note` (such as "Updated 22:10") says the reading is old.
+    public init(lines: WidgetLines, note: String? = nil) {
+        self.lines = lines
+        self.note = note
+    }
+
+    private var tint: Color { TrainyPalette.color(for: lines.state) }
+    private static let secondary = Color.white.opacity(0.6)
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 3) {
+                header
+                ends
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 13)
+            if lines.phase == .running {
+                moving
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .padding(.bottom, 11)
+            } else {
+                band.padding(.top, 11)
+            }
+        }
+        .foregroundStyle(Color.white)
+    }
+
+    /// `12951 · Mumbai Rajdhani` and `B4 · 23`.
+    private var header: some View {
+        HStack(spacing: 8) {
+            Text("\(lines.info.trainNumber) · \(lines.info.trainName)")
+                .lineLimit(1)
+            Spacer(minLength: 6)
+            if let seat = lines.info.seat {
+                Text(seat)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityLabel("Seat \(seat)")
+            }
+        }
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(Self.secondary)
+    }
+
+    /// `MMCT 17:04 · · 🚆 · · 08:56 NDLS`, each end's delay under it.
+    private var ends: some View {
+        let cancelled = lines.phase == .cancelled
+        let departColor = cancelled ? TrainyPalette.bad : lines.departureDelay.map(TrainyPalette.color(delayMinutes:)) ?? tint
+        let arriveColor = cancelled ? TrainyPalette.bad : lines.arrivalDelay.map(TrainyPalette.color(delayMinutes:)) ?? tint
+        let departTime = lines.departureTime.map { IST.time($0) }
+        let arriveTime = IST.time(lines.state.destinationDate)
+        return VStack(spacing: 1) {
+            HStack(spacing: 6) {
+                Group {
+                    if let departTime {
+                        Text("\(lines.info.fromCode) \(Text(departTime).foregroundStyle(departColor))")
+                    } else {
+                        Text(lines.info.fromCode)
+                    }
+                }
+                .layoutPriority(1)
+                ViewThatFits(in: .horizontal) {
+                    Text("· ·  \(Image(systemName: "tram.fill"))  · ·")
+                    Image(systemName: "tram.fill")
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Self.secondary)
+                .frame(maxWidth: .infinity)
+                Text("\(Text(arriveTime).foregroundStyle(arriveColor)) \(lines.info.toCode)")
+                    .layoutPriority(1)
+            }
+            .font(.system(size: 22, weight: .bold).monospacedDigit())
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            if lines.departureStatus != nil || lines.arrivalStatus != nil {
+                HStack(spacing: 8) {
+                    if let status = lines.departureStatus {
+                        Text(status).foregroundStyle(departColor)
+                    }
+                    Spacer(minLength: 6)
+                    if let status = lines.arrivalStatus {
+                        Text(status).foregroundStyle(arriveColor)
+                    }
+                }
+                .font(.system(size: 13, weight: .medium))
+                .lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(endsLabel(departTime: departTime, arriveTime: arriveTime))
+    }
+
+    private func endsLabel(departTime: String?, arriveTime: String) -> String {
+        let from = [lines.info.fromName, departTime.map { lines.phase == .running || lines.phase == .arrived ? "left \($0)" : "leaves \($0)" }, lines.departureStatus]
+        let to = [lines.info.toName, lines.phase == .arrived ? "arrived \(arriveTime)" : "arrives \(arriveTime)", lines.arrivalStatus]
+        return "From \(from.compactMap { $0 }.joined(separator: ", ")). To \(to.compactMap { $0 }.joined(separator: ", "))."
+    }
+
+    /// The curve with the train on it, the time left and where to.
+    private var moving: some View {
+        VStack(spacing: 2) {
+            WidgetJourneyCurve(progress: lines.progress, tint: tint)
+                .frame(height: 20)
+            VStack(spacing: 2) {
+                countdown
+                Text(caption)
+                    .font(.system(size: 10, weight: .semibold))
+                    .kerning(0.6)
+                    .textCase(.uppercase)
+                    .foregroundStyle(Self.secondary)
+                    .lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var countdown: some View {
+        Group {
+            if let target = lines.countdownTarget, target > Date() {
+                // Counts down by itself between pushes.
+                Text(timerInterval: Date()...target, countsDown: true, showsHours: true)
+            } else {
+                Text("Arriving now")
+            }
+        }
+        .font(.system(size: 17, weight: .semibold).monospacedDigit())
+        .foregroundStyle(tint)
+        .multilineTextAlignment(.center)
+        .lineLimit(1)
+    }
+
+    private var caption: String {
+        note.map { "To \(lines.info.toName) · \($0)" } ?? lines.destinationLine
+    }
+
+    /// Before departure: `Departs in 2:36:00` and the platform. After:
+    /// `Arrived 24m late` or `Cancelled`.
+    private var band: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                bandTitle
+                    .font(.system(size: 17, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(tint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(note ?? lines.bandLine)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.white.opacity(0.7))
+                    .lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 6)
+            if lines.phase != .cancelled, let platform = lines.platform {
+                Text("PF \(platform)")
+                    .font(.system(size: 15, weight: .bold).monospacedDigit())
+                    .foregroundStyle(TrainyPalette.onYellow)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(TrainyPalette.yellow, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityLabel("Platform \(platform)")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 11)
+        .frame(maxWidth: .infinity)
+        .background(tint.opacity(0.2))
+    }
+
+    @ViewBuilder private var bandTitle: some View {
+        if let ended = lines.endedTitle {
+            Text(ended)
+        } else if let target = lines.countdownTarget, target > Date() {
+            Text("Departs in \(Text(timerInterval: Date()...target, countsDown: true, showsHours: true))")
+        } else if let time = lines.departureTime {
+            Text("Departs \(IST.time(time))")
+        } else {
+            Text("Not left yet")
+        }
+    }
+}
+
+/// A gentle hump from one end of the journey to the other: a faint track,
+/// the part travelled in `tint` and a dot where the train is now.
+public struct WidgetJourneyCurve: View {
+    let progress: Double
+    let tint: Color
+
+    public init(progress: Double, tint: Color) {
+        self.progress = progress
+        self.tint = tint
+    }
+
+    private static let dot: CGFloat = 8
+
+    public var body: some View {
+        GeometryReader { geo in
+            let curve = Self.curve(in: geo.size)
+            let share = min(1, max(0, progress))
+            let travelled = curve.trimmedPath(from: 0, to: share)
+            let here = share > 0 ? (travelled.currentPoint ?? Self.point(at: share, in: geo.size)) : Self.point(at: 0, in: geo.size)
+            ZStack(alignment: .topLeading) {
+                curve.stroke(Color.white.opacity(0.22), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                travelled.stroke(tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                Circle()
+                    .fill(tint)
+                    .frame(width: Self.dot, height: Self.dot)
+                    .position(here)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Journey progress")
+        .accessibilityValue("\(Int((min(1, max(0, progress)) * 100).rounded())) percent of the way")
+    }
+
+    /// Both ends low, the middle at the top, inset so the dot fits.
+    private static func ends(in size: CGSize) -> (start: CGPoint, c1: CGPoint, c2: CGPoint, end: CGPoint) {
+        let inset = dot / 2
+        let low = max(inset, size.height - inset)
+        // A cubic with both control points at `lift` peaks a quarter of the
+        // way from the ends' height to it, so this puts the top at `inset`.
+        let lift = (4 * inset - low) / 3
+        let width = max(0, size.width - 2 * inset)
+        return (
+            CGPoint(x: inset, y: low),
+            CGPoint(x: inset + width * 0.3, y: lift),
+            CGPoint(x: inset + width * 0.7, y: lift),
+            CGPoint(x: inset + width, y: low)
+        )
+    }
+
+    static func curve(in size: CGSize) -> Path {
+        let p = ends(in: size)
+        var path = Path()
+        path.move(to: p.start)
+        path.addCurve(to: p.end, control1: p.c1, control2: p.c2)
+        return path
+    }
+
+    /// The point `t` of the way along the curve's parameter: close to the
+    /// same share of its length for a curve this gentle.
+    static func point(at t: Double, in size: CGSize) -> CGPoint {
+        let p = ends(in: size)
+        let u = 1 - t
+        let a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t
+        return CGPoint(
+            x: a * p.start.x + b * p.c1.x + c * p.c2.x + d * p.end.x,
+            y: a * p.start.y + b * p.c1.y + c * p.c2.y + d * p.end.y
+        )
     }
 }
 
@@ -419,7 +688,7 @@ public enum WidgetSample {
             info: TrainActivityAttributes(
                 trainNumber: "12951", trainName: "Mumbai Rajdhani", date: IST.isoDay(now),
                 fromCode: "MMCT", toCode: "NDLS", fromName: "Mumbai Central", toName: "New Delhi",
-                departure: t - (5 * 60 + 10) * 60
+                departure: t - (5 * 60 + 10) * 60, seat: "B4 · 23"
             ),
             departure: t - (5 * 60 + 10) * 60,
             state: TrainLiveState(

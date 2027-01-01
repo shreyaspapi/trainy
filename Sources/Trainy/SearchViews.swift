@@ -559,10 +559,12 @@ struct StationPicker: View {
 struct AddTrainView: View {
     /// Adds the train to the Friends tab under a friend's name instead of My Trains.
     var forFriend = false
+    /// A PNR pasted in already: it is looked up straight away.
+    var pnr = ""
 
     var body: some View {
         SheetScaffold(title: forFriend ? String(localized: "Add a Friend's Train") : String(localized: "Add Train")) {
-            AddTrainContent(forFriend: forFriend)
+            AddTrainContent(text: pnr, autoSearch: pnr.count == 10, forFriend: forFriend)
         }
         .scrollDismissesKeyboard(.interactively)
     }

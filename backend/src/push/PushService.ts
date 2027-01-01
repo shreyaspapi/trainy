@@ -15,7 +15,8 @@
  * environment, and is watched only while that device is validated.
  *
  * A device registration and a push-to-start token are removed 30 days after
- * their last update; a Live Activity 2 days after its last update, or as soon
+ * their last update, or after their last upcoming trip when that is later
+ * (tickets are sold 60 days ahead, and the app may not be opened in between); a Live Activity 2 days after its last update, or as soon
  * as its journey ends.
  *
  * Android: a device registers with `platform: "android"` and its FCM token.
@@ -25,7 +26,7 @@
  * device registration with that same token.
  */
 import { BadRequestError, NotFoundError, RateLimitedError } from '../domain/errors.js';
-import { DAY_MS, toIstIso, type Clock } from '../domain/time.js';
+import { DAY_MS, istMidnightMs, toIstIso, type Clock } from '../domain/time.js';
 import { isForeignToken, type PushSender } from './ApnsSender.js';
 import { isForeignFcmToken, type FcmPushSender } from './FcmSender.js';
 import {
@@ -46,6 +47,17 @@ import type { PushRepository } from './PushRepository.js';
 
 export const DEVICE_IDLE_MS = 30 * DAY_MS;
 export const LIVE_ACTIVITY_MAX_MS = 2 * DAY_MS;
+/** A trip is over at most this long after its start date (runs take under three days, plus lateness). */
+const TRIP_SPAN_MS = 4 * DAY_MS;
+/** However far off its trips are, a registration nobody touches goes after this long. */
+export const DEVICE_IDLE_MAX_MS = 120 * DAY_MS;
+
+/** When a registration with `trips`, last touched at `updatedAt`, is no longer needed. */
+function idleUntil(updatedAt: string, trips: ReadonlyArray<{ date: string }>): number {
+  const touched = Date.parse(updatedAt);
+  const lastTrip = Math.max(0, ...trips.map((trip) => istMidnightMs(trip.date) + TRIP_SPAN_MS));
+  return Math.max(touched + DEVICE_IDLE_MS, Math.min(lastTrip, touched + DEVICE_IDLE_MAX_MS));
+}
 
 export interface DeviceTripInput extends PushTrip {
   pnr: string | null;
@@ -340,19 +352,19 @@ export class PushService {
     this.repository.liveUpdates.delete(token);
   }
 
-  /** Drops devices and start tokens not updated for 30 days and Live Activities and Live Updates older than 2 days. Answers how many went. */
+  /** Drops devices and start tokens past `idleUntil` and Live Activities and Live Updates older than 2 days. Answers how many went. */
   removeExpired(): number {
     const now = this.clock.now();
     const { devices, liveActivities, startTokens, liveUpdates } = this.repository;
     let removed = 0;
     for (const device of devices.list()) {
-      if (now - Date.parse(device.updatedAt) > DEVICE_IDLE_MS && devices.delete(device.token)) removed += 1;
+      if (now > idleUntil(device.updatedAt, [...device.trips, ...device.friendTrips]) && devices.delete(device.token)) removed += 1;
     }
     for (const activity of liveActivities.list()) {
       if (now - Date.parse(activity.updatedAt) > LIVE_ACTIVITY_MAX_MS && liveActivities.delete(activity.token)) removed += 1;
     }
     for (const start of startTokens.list()) {
-      if (now - Date.parse(start.updatedAt) > DEVICE_IDLE_MS && startTokens.delete(start.token)) removed += 1;
+      if (now > idleUntil(start.updatedAt, start.trips) && startTokens.delete(start.token)) removed += 1;
     }
     for (const record of liveUpdates.list()) {
       if (now - Date.parse(record.updatedAt) > LIVE_ACTIVITY_MAX_MS && liveUpdates.delete(record.token)) removed += 1;

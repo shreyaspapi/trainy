@@ -49,6 +49,8 @@ object AppleSignIn {
             .appendQueryParameter("redirect_uri", redirect)
             .appendQueryParameter("response_type", "code id_token")
             .appendQueryParameter("response_mode", "form_post")
+            // The email comes in Apple's identity token; Trainy keeps it only to answer support requests.
+            .appendQueryParameter("scope", "email")
             .appendQueryParameter("state", newState)
             .build()
         CustomTabsIntent.Builder()

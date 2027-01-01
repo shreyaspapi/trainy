@@ -3,8 +3,10 @@
  * station delay board (`GET /v1/stations/stats`) has data whether or not
  * anyone has opened those stations lately.
  *
- * One board at a time, spread evenly: with 60 hubs and a 3 hour cycle that is
- * one board every 3 minutes, about 480 provider requests a day. The boards go
+ * One board at a time, spread evenly: with 60 hubs and a 12 hour cycle that is
+ * one board every 12 minutes, about 120 provider requests a day. It shares the
+ * month's quota with live status and PNR lookups, which matter more, so keep
+ * it a small part of that. The boards go
  * through `RailService`, so they are cached, counted against each provider's
  * budget and recorded by the stats observer like any other board read.
  */

@@ -9,6 +9,8 @@ public struct APIError: Error, Equatable {
         case badRequest, unauthorized, notFound, rateLimited, upstreamUnavailable, server, offline, decoding
         /// The train is known but does not leave on the date asked for.
         case notRunning
+        /// The backup changed on the server since this phone last read it.
+        case conflict
     }
 
     public let kind: Kind
@@ -99,7 +101,16 @@ public struct TrainyAPI: Sendable {
     /// train leaves that station (a booking's boarding date), and the server
     /// works out the run's start date from the timetable.
     public func train(number: String, date: String? = nil, from: String? = nil) async throws -> TrainDTO {
-        try await get("v1/trains/\(number)", query: ["date": date, "from": date == nil ? nil : from?.uppercased()])
+        try await trainReading(number: number, date: date, from: from).train
+    }
+
+    /// The same, with how fresh the server says the answer is. A train read
+    /// while the provider was down can be an old reading the server kept.
+    public func trainReading(number: String, date: String? = nil, from: String? = nil) async throws -> (train: TrainDTO, meta: ResponseMeta?) {
+        let (data, status) = try await raw("GET", "v1/trains/\(number)", query: ["date": date, "from": date == nil ? nil : from?.uppercased()])
+        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+        let train = try Self.unwrap(TrainDTO.self, from: data)
+        return (train, try? Self.decoder.decode(MetaEnvelope.self, from: data).meta)
     }
 
     public func runningTrains() async throws -> [RunningTrain] {
@@ -278,6 +289,10 @@ public struct TrainyAPI: Sendable {
         let data: T
     }
 
+    private struct MetaEnvelope: Decodable {
+        let meta: ResponseMeta
+    }
+
     private struct ErrorEnvelope: Decodable {
         struct Body: Decodable {
             let code: String
@@ -331,6 +346,7 @@ public struct TrainyAPI: Sendable {
         case ("not_running", _): kind = .notRunning
         case ("rate_limited", _), (nil, 429): kind = .rateLimited
         case ("upstream_unavailable", _), (nil, 502), (nil, 503), (nil, 504): kind = .upstreamUnavailable
+        case ("conflict", _), (nil, 409): kind = .conflict
         default: kind = .server
         }
         return APIError(kind: kind, message: body?.error.message ?? tr("The server answered with an error (%lld).", status))

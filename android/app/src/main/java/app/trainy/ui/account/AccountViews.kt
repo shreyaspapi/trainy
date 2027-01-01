@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Error
@@ -26,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +48,8 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.trainy.services.AppleSignIn
@@ -129,6 +133,7 @@ fun AccountCard(modifier: Modifier = Modifier) {
     val store = LocalAppStore.current
     val scope = rememberCoroutineScope()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var editingEmail by rememberSaveable { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
 
@@ -153,6 +158,27 @@ fun AccountCard(modifier: Modifier = Modifier) {
                 }
             }
             HorizontalDivider(Modifier.padding(top = 12.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = !working, role = Role.Button) { editingEmail = true }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Support email"), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        store.accountEmail ?: tr("Add one so Trainy can reply when you ask for help."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(if (store.accountEmail == null) tr("Add") else tr("Edit"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            HorizontalDivider()
             CardAction(tr("Sign out"), MaterialTheme.colorScheme.primary, enabled = !working) {
                 working = true
                 scope.launch {
@@ -173,6 +199,28 @@ fun AccountCard(modifier: Modifier = Modifier) {
             )
             SignInWithAppleButton(onSignedIn = {})
         }
+    }
+
+    if (editingEmail) {
+        SupportEmailDialog(
+            current = store.accountEmail,
+            onDismiss = { editingEmail = false },
+            onSave = { text ->
+                editingEmail = false
+                working = true
+                failure = null
+                scope.launch {
+                    try {
+                        withContext(NonCancellable) { store.setAccountEmail(text) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        failure = AppStore.describe(e)
+                    }
+                    working = false
+                }
+            },
+        )
     }
 
     if (confirmDelete) {
@@ -218,6 +266,44 @@ private fun syncText(date: Instant?): String {
     val millis = date.toEpochMilli()
     if (now - millis < DateUtils.MINUTE_IN_MILLIS) return tr("Backed up just now.")
     return tr("Backed up %@.", DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS).toString())
+}
+
+/** The email Trainy replies to for support; saving it blank removes it. */
+@Composable
+private fun SupportEmailDialog(current: String?, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var draft by rememberSaveable { mutableStateOf(current ?: "") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Support email") },
+        text = {
+            Column {
+                Text(
+                    "Used only to reply when you contact Trainy for support. Friends never see it, and Trainy sends no marketing email.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    singleLine = true,
+                    placeholder = { Text("you@example.com") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(draft) }) { Text("Save") } },
+        dismissButton = {
+            Row {
+                if (current != null) {
+                    TextButton(
+                        onClick = { onSave("") },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) { Text("Remove") }
+                }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        },
+    )
 }
 
 /** Figma 58: deleting the account, which can't be undone. */
