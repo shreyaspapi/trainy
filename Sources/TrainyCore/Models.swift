@@ -131,6 +131,8 @@ public struct Trip: Identifiable {
     public var journeyDate: String = ""
     /// True once the train has reached the destination.
     public var hasArrived: Bool = false
+    /// True when the train doesn't run.
+    public var isCancelled: Bool = false
     /// True when this trip comes from the built-in sample set, not the server.
     public var isSample: Bool = false
     /// When the train is expected to leave the traveller's station and reach

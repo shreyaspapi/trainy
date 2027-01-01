@@ -342,7 +342,7 @@ final class LiveActivityCenter {
     /// Trains set to go live that aren't live yet: the ones the server may start.
     private func startTrips(_ store: AppStore) -> [ActivityTrip] {
         store.trips
-            .filter { !$0.hasArrived && $0.statusValue != "Cancelled" && !$0.journeyDate.isEmpty }
+            .filter { !$0.hasArrived && !$0.isCancelled && !$0.journeyDate.isEmpty }
             .filter { !isActive($0.id) && isPlanned($0.id) }
             .map { ActivityTrip(trainNumber: $0.number, date: $0.journeyDate, fromCode: $0.fromCode, toCode: $0.toCode) }
     }
@@ -417,6 +417,14 @@ final class LiveActivityCenter {
                 }
                 continue
             }
+            // A booking added since it started can name other stops than the
+            // train's ends. An activity's stops can't change, so it starts
+            // again with the booked ones rather than count down to the wrong stop.
+            if let trip = store.trips.first(where: { $0.id == info.tripID }),
+               trip.fromCode != info.fromCode || trip.toCode != info.toCode {
+                restart(activity, trip: trip, train: train)
+                continue
+            }
             let state = TrainLiveState.make(train: train, fromCode: info.fromCode, toCode: info.toCode, now: now)
             if state.isFinished {
                 let policy: ActivityUIDismissalPolicy = state.status == .arrived ? .after(now.addingTimeInterval(30 * 60)) : .default
@@ -431,6 +439,17 @@ final class LiveActivityCenter {
             }
         }
         startDue(store, now: now)
+    }
+
+    /// Ends `activity` and starts one for `trip`'s own stops in its place.
+    private func restart(_ activity: Activity<TrainActivityAttributes>, trip: Trip, train: TrainDTO) {
+        Task {
+            await end(activity, final: nil, policy: .immediate)
+            // Arrived at the booked stop already: nothing to follow.
+            let state = TrainLiveState.make(train: train, fromCode: trip.fromCode, toCode: trip.toCode, now: Date())
+            guard !state.isFinished else { return }
+            start(trip: trip, train: train)
+        }
     }
 
     private func startDue(_ store: AppStore, now: Date) {
@@ -496,7 +515,7 @@ struct LiveActivityControl: View {
     }
 
     var body: some View {
-        if !trip.hasArrived, trip.statusValue != "Cancelled" {
+        if !trip.hasArrived, !trip.isCancelled {
             let on = center.isActive(trip.id) || (farOff && center.isPlanned(trip.id))
             Button(action: toggle) {
                 HStack(spacing: 12) {
