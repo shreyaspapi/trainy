@@ -2,7 +2,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { androidAppleRedirect, parseFormBody } from '../accounts/AppleWebRedirect.js';
-import { SyncDataSchema, type Health, type Meta } from '../domain/contract.js';
+import { ContactEmailSchema, SyncDataSchema, type Health, type Meta } from '../domain/contract.js';
 import { BadRequestError, UnauthorizedError, UpstreamUnavailableError } from '../domain/errors.js';
 import { startDateAt } from '../domain/refresh.js';
 import { istDateOf, toIstIso } from '../domain/time.js';
@@ -262,6 +262,12 @@ export function registerRoutes(app: FastifyInstance, deps: AppDeps): void {
     const account = await accounts.authenticate(bearerToken(request.headers.authorization));
     await accounts.delete(account);
     return reply.status(204).send();
+  });
+
+  app.put('/v1/me/email', async (request) => {
+    const account = await accounts.authenticate(bearerToken(request.headers.authorization));
+    const { email } = parseRequest(ContactEmailSchema, request.body);
+    return fresh(await accounts.setEmail(account, email?.trim() ?? null));
   });
 
   app.get('/v1/me/data', async (request) => {

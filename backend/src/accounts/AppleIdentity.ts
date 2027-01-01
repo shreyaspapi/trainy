@@ -27,6 +27,11 @@ export interface AppleIdentity {
   sub: string;
   /** The bundle ID (iOS) or Services ID (web flow, Android) the token was issued to. */
   audience: string;
+  /**
+   * The email the user shared with Trainy (often an Apple relay address), when
+   * they allowed the email scope. Kept only to answer support requests.
+   */
+  email?: string;
 }
 
 export interface AppleIdentityVerifier {
@@ -53,7 +58,8 @@ export class JwksAppleIdentityVerifier implements AppleIdentityVerifier {
       });
       if (typeof payload.sub !== 'string' || payload.sub.length === 0) throw new Error('no subject');
       const audience = Array.isArray(payload.aud) ? payload.aud[0] : payload.aud;
-      return { sub: payload.sub, audience: audience ?? '' };
+      const email = typeof payload.email === 'string' && payload.email.length <= 254 ? payload.email : undefined;
+      return { sub: payload.sub, audience: audience ?? '', ...(email ? { email } : {}) };
     } catch (error) {
       throw new UnauthorizedError('Sign in with Apple could not be checked. Please try again.', { cause: error });
     }

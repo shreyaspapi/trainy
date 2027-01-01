@@ -59,7 +59,16 @@ export class AccountService {
       clientId: identity.audience,
       data: null,
       dataUpdatedAt: null,
+      email: null,
+      emailSource: null,
     };
+
+    // The email shared through Sign in with Apple, for support. One typed in
+    // the app is what the user asked to be reached at, so it stays.
+    if (identity.email && account.emailSource !== 'app') {
+      account.email = identity.email;
+      account.emailSource = 'apple';
+    }
 
     // The token's audience is the client the code was issued to: the bundle ID
     // on iOS, the Services ID for the web flow (Android). The refresh token can
@@ -101,7 +110,19 @@ export class AccountService {
   }
 
   view(account: StoredAccount): Account {
-    return { id: account.id, createdAt: account.createdAt };
+    return { id: account.id, createdAt: account.createdAt, email: account.email ?? null };
+  }
+
+  /** Sets (or, with `null`, removes) the email typed in the app for support. */
+  async setEmail(account: StoredAccount, email: string | null): Promise<Account> {
+    return this.oneAtATime(account.id, async () => {
+      const current = await this.repository.get(account.id);
+      if (!current) throw new UnauthorizedError();
+      current.email = email;
+      current.emailSource = email === null ? null : 'app';
+      await this.repository.save(current);
+      return this.view(current);
+    });
   }
 
   synced(account: StoredAccount): Synced {

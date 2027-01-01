@@ -468,6 +468,7 @@ final class AppStore {
             let health = try await self.api(timeout: 6).health()
             status = .online(provider: health.provider, used: health.budget?.used, limit: health.budget?.limit)
             await checkAppleSignIn()
+            await readAccountOnce()
             // Changes made on another phone, at most every few minutes.
             if session != nil, Date().timeIntervalSince(lastPull) > 300 { await pullSync() }
             failedFetches = 0
@@ -1259,6 +1260,35 @@ final class AppStore {
 
     var isSignedIn: Bool { session != nil }
 
+    /// The email Trainy replies to for support: typed on Profile, or else the
+    /// one shared through Sign in with Apple. `nil` until the account is read.
+    private(set) var accountEmail: String?
+    @ObservationIgnored private var readAccount = false
+
+    /// Sets (or, when blank, removes) the email Trainy replies to for support.
+    func setAccountEmail(_ text: String) async throws {
+        guard let session else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            let account = try await api().setEmail(trimmed.isEmpty ? nil : trimmed, token: session.token)
+            guard self.session?.token == session.token else { return }
+            accountEmail = account.email
+        } catch let error as APIError where error.kind == .unauthorized {
+            sessionExpired(token: session.token)
+            throw error
+        } catch let error as APIError where error.kind == .badRequest {
+            throw APIError(kind: .badRequest, message: "That doesn't look like an email address.")
+        }
+    }
+
+    /// Once a launch: the account's support email, for Profile.
+    private func readAccountOnce() async {
+        guard let session, !readAccount else { return }
+        guard let account = try? await api().account(token: session.token), self.session?.token == session.token else { return }
+        readAccount = true
+        accountEmail = account.email
+    }
+
     /// Signs in with what Apple returned, then joins this phone's trains with
     /// the account's: nothing on either side is lost. Lists left by another
     /// account are cleared instead, never joined.
@@ -1289,6 +1319,8 @@ final class AppStore {
         }
         session = AccountSession(token: created.token, accountID: created.account.id, appleUserID: credential.user)
         accountNotice = nil
+        accountEmail = created.account.email
+        readAccount = true
         // Apple shares the name only on the very first sign-in.
         if userName.trimmingCharacters(in: .whitespaces).isEmpty, let given = credential.fullName?.givenName, !given.isEmpty {
             userName = given
@@ -1362,6 +1394,8 @@ final class AppStore {
     private func endSession() {
         syncTask?.cancel()
         session = nil
+        accountEmail = nil
+        readAccount = false
         lastSynced = nil
         setSynced(at: nil, hash: nil)
     }

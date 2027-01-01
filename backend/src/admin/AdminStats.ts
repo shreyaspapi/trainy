@@ -85,6 +85,8 @@ export interface AdminStats {
 
 export interface AdminAccount {
   name: string;
+  /** For answering support requests; empty when none was shared. */
+  email: string;
   /** Where the account last signed in. */
   platform: 'ios' | 'android';
   createdAt: string;
@@ -197,6 +199,7 @@ export function buildAdminStats(input: AdminStatsInput): AdminStats {
       .slice(0, ADMIN_ACCOUNT_ROWS)
       .map((a) => ({
         name: a.data?.name.trim() ?? '',
+        email: a.email ?? '',
         platform: input.androidClientId !== undefined && a.clientId === input.androidClientId ? 'android' : 'ios',
         createdAt: a.createdAt,
         lastUsedAt: lastUsed(a),
