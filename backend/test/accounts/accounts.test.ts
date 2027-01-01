@@ -29,7 +29,9 @@ const data: SyncData = {
 const fakeVerifier = {
   verify: async (token: string) => {
     if (!token.startsWith('apple:')) throw new UnauthorizedError('Sign in with Apple could not be checked. Please try again.');
-    return { sub: token.slice('apple:'.length), audience: BUNDLE };
+    // `apple:<sub>#<email>` stands for a token carrying the email claim.
+    const [sub, email] = token.slice('apple:'.length).split('#');
+    return { sub: sub!, audience: BUNDLE, ...(email ? { email } : {}) };
   },
 };
 
@@ -79,6 +81,12 @@ describe('JwksAppleIdentityVerifier', () => {
 
   it('accepts a token Apple signed for our app', async () => {
     expect(await verifier.verify(await sign({ sub: '001234.abcd', aud: BUNDLE }))).toEqual({ sub: '001234.abcd', audience: BUNDLE });
+    // With the email scope, the shared address comes along.
+    expect(await verifier.verify(await sign({ sub: '001234.abcd', aud: BUNDLE, email: 'abc@privaterelay.appleid.com' }))).toEqual({
+      sub: '001234.abcd',
+      audience: BUNDLE,
+      email: 'abc@privaterelay.appleid.com',
+    });
   });
 
   it.each([
@@ -183,6 +191,22 @@ describe('AccountService', () => {
     expect(accounts.synced(await accounts.authenticate(token))).toEqual({ data: null, updatedAt: null });
     expect(await accounts.saveData(await accounts.authenticate(token), data)).toEqual({ data, updatedAt: NOW });
     expect(accounts.synced(await accounts.authenticate(token)).data).toEqual(data);
+  });
+
+  it("keeps a support email: Apple's, unless one was typed in the app", async () => {
+    const { accounts } = setup();
+    const first = await accounts.signInWithApple('apple:u1#abc@privaterelay.appleid.com');
+    expect(first.account.email).toBe('abc@privaterelay.appleid.com');
+    // Signing in without the claim keeps it.
+    expect((await accounts.signInWithApple('apple:u1')).account.email).toBe('abc@privaterelay.appleid.com');
+
+    const typed = await accounts.setEmail(await accounts.authenticate(first.token), 'me@example.com');
+    expect(typed.email).toBe('me@example.com');
+    // Apple's never replaces one the user typed.
+    expect((await accounts.signInWithApple('apple:u1#abc@privaterelay.appleid.com')).account.email).toBe('me@example.com');
+
+    expect((await accounts.setEmail(await accounts.authenticate(first.token), null)).email).toBeNull();
+    expect((await accounts.signInWithApple('apple:u1#abc@privaterelay.appleid.com')).account.email).toBe('abc@privaterelay.appleid.com');
   });
 
   it('refuses a save over a copy another phone has replaced', async () => {
@@ -303,6 +327,16 @@ describe('account routes', () => {
     const current = await conditional({ 'if-match': `"${saved.body.data.updatedAt}"` });
     expect(current.statusCode).toBe(200);
     expect((await conditional({ 'if-match': `"${saved.body.data.updatedAt}"` })).statusCode).toBe(409);
+
+    // The support email typed in the app.
+    expect(session.account.email).toBeNull();
+    const email = await call('PUT', '/v1/me/email', session.token, { email: 'me@example.com' });
+    expect(email.status).toBe(200);
+    expect(email.body.data.email).toBe('me@example.com');
+    expect((await call('GET', '/v1/me', session.token)).body.data.email).toBe('me@example.com');
+    expect((await call('PUT', '/v1/me/email', session.token, { email: 'not an email' })).status).toBe(400);
+    expect((await call('PUT', '/v1/me/email', undefined, { email: 'me@example.com' })).status).toBe(401);
+    expect((await call('PUT', '/v1/me/email', session.token, { email: null })).body.data.email).toBeNull();
 
     expect((await call('POST', '/v1/auth/signout', session.token)).status).toBe(204);
     expect((await call('GET', '/v1/me', session.token)).status).toBe(401);

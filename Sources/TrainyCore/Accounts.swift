@@ -1,9 +1,22 @@
 import Foundation
 
-/// A Trainy account (Sign in with Apple). It holds no email or name.
+/// A Trainy account (Sign in with Apple).
 public struct AccountDTO: Codable, Hashable, Sendable {
     public let id: String
     public let createdAt: String
+    /// Where Trainy may reply to the user's support requests: typed in the
+    /// app, or else shared through Sign in with Apple. Missing from older servers.
+    public let email: String?
+}
+
+private struct ContactEmailRequest: Encodable {
+    let email: String?
+
+    // `"email": null` removes it, so the key is always sent.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(["email": email])
+    }
 }
 
 public struct SessionDTO: Codable, Sendable {
@@ -226,6 +239,11 @@ extension TrainyAPI {
 
     public func account(token: String) async throws -> AccountDTO {
         try await send("GET", "v1/me", token: token)
+    }
+
+    /// Sets the email to reply to for support; `nil` removes it.
+    public func setEmail(_ email: String?, token: String) async throws -> AccountDTO {
+        try await send("PUT", "v1/me/email", ContactEmailRequest(email: email), token: token)
     }
 
     public func syncedData(token: String) async throws -> SyncedDTO {

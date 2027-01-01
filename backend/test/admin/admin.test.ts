@@ -58,6 +58,8 @@ describe('admin stats', () => {
           clientId: 'in.co.trainy.app',
           data: null,
           dataUpdatedAt: null,
+          email: null,
+          emailSource: null,
         },
         {
           id: '00000000-0000-4000-8000-000000000002',
@@ -75,6 +77,8 @@ describe('admin stats', () => {
             myShare: null,
           },
           dataUpdatedAt: '2026-12-11T10:05:00+05:30',
+          email: 'asha@example.com',
+          emailSource: 'app',
         },
       ],
       devices: [
@@ -112,8 +116,8 @@ describe('admin stats', () => {
   it('lists accounts by name, newest first, without Apple IDs, tokens or PNRs', () => {
     const stats = twoAccounts();
     expect(stats.accounts).toEqual([
-      { name: 'Asha', platform: 'android', createdAt: '2026-12-11T10:00:00+05:30', lastUsedAt: '2026-12-11T10:00:00+05:30', trips: 1, pastTrips: 3, friends: 2, sharing: false },
-      { name: '', platform: 'ios', createdAt: '2026-12-10T21:03:00+05:30', lastUsedAt: '2026-12-12T09:00:00+05:30', trips: 0, pastTrips: 0, friends: 0, sharing: false },
+      { name: 'Asha', email: 'asha@example.com', platform: 'android', createdAt: '2026-12-11T10:00:00+05:30', lastUsedAt: '2026-12-11T10:00:00+05:30', trips: 1, pastTrips: 3, friends: 2, sharing: false },
+      { name: '', email: '', platform: 'ios', createdAt: '2026-12-10T21:03:00+05:30', lastUsedAt: '2026-12-12T09:00:00+05:30', trips: 0, pastTrips: 0, friends: 0, sharing: false },
     ]);
     const text = JSON.stringify(stats);
     for (const secret of ['secret-refresh-token', '8524631907', 'ABC234', '00000000-0000-4000-8000-000000000002', 'f'.repeat(64)]) expect(text).not.toContain(secret);

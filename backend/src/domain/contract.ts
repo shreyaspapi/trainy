@@ -438,6 +438,16 @@ export type ShareHidden = z.infer<typeof ShareHiddenSchema>;
 export const AccountSchema = z.strictObject({
   id: z.uuid(),
   createdAt: isoTimestamp,
+  /**
+   * The email Trainy may use to answer the user's support requests, or `null`.
+   * Added January 2027; never shown to friends or used for anything else.
+   */
+  email: z.string().nullable(),
+});
+
+/** `PUT /v1/me/email`: the support email typed in the app; `null` removes it. */
+export const ContactEmailSchema = z.strictObject({
+  email: z.email().max(254).nullable(),
 });
 export type Account = z.infer<typeof AccountSchema>;
 

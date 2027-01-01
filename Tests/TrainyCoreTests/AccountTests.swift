@@ -160,4 +160,21 @@ import Testing
         #expect(deleting.requests.first?.httpMethod == "DELETE")
         #expect(deleting.requests.first?.url?.path == "/v1/me")
     }
+
+    @Test func supportEmailIsSetAndRemoved() async throws {
+        let reply = #"{"data":{"id":"8f1c2d9e-1111-4222-8333-444455556666","createdAt":"2026-12-10T12:00:00+05:30","email":"me@example.com"}}"#
+        let stub = StubTransport(Data(reply.utf8))
+        let api = TrainyAPI(baseURL: base, transport: stub)
+        let account = try await api.setEmail("me@example.com", token: "tok")
+        #expect(account.email == "me@example.com")
+        #expect(stub.requests.last?.httpMethod == "PUT")
+        #expect(stub.requests.last?.url?.path == "/v1/me/email")
+        #expect(stub.requests.last?.value(forHTTPHeaderField: "Authorization") == "Bearer tok")
+        #expect(String(data: stub.requests.last?.httpBody ?? Data(), encoding: .utf8) == #"{"email":"me@example.com"}"#)
+        _ = try await api.setEmail(nil, token: "tok")
+        #expect(String(data: stub.requests.last?.httpBody ?? Data(), encoding: .utf8) == #"{"email":null}"#)
+        // Older servers leave it out.
+        let old = try Fixtures.decode(AccountDTO.self, #"{"id":"x","createdAt":"2026-12-10T12:00:00+05:30"}"#)
+        #expect(old.email == nil)
+    }
 }

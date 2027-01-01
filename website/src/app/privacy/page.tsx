@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="31 December 2026">
+    <LegalPage title="Privacy Policy" updated="1 January 2027">
       <section>
         <p>
           Trainy is an app for following Indian trains, on iPhone and on Android. It has no ads, does not track you
@@ -66,13 +66,16 @@ export default function PrivacyPage() {
         <h2>Sign in with Apple</h2>
         <p>
           Signing in is needed to follow friends and to back up your data. From Apple we receive an anonymous user
-          identifier and, if you choose to share it, your name. We do not ask for your email address. On Android, you
-          sign in on Apple&apos;s website in a browser tab, and Apple sends the result to our server, which passes it
-          back to the app.
+          identifier and, if you choose to share them, your name and email address. With Hide My Email, the address is
+          one Apple makes for Trainy that forwards to you. On Android, you sign in on Apple&apos;s website in a browser
+          tab, and Apple sends the result to our server, which passes it back to the app.
         </p>
         <p className="mt-3">While you are signed in, your account stores:</p>
         <ul className="mt-2">
           <li>your name</li>
+          <li>
+            your email address: the one you shared through Sign in with Apple, or one you entered in Profile instead
+          </li>
           <li>the trains you follow, with their PNRs</li>
           <li>the share codes of friends you follow, and trains you added for friends</li>
           <li>your Passport history of past journeys</li>
@@ -81,6 +84,11 @@ export default function PrivacyPage() {
         <p className="mt-3">
           This is used only to restore and sync your data on your devices. It is not used for advertising and is not
           shared with anyone.
+        </p>
+        <p className="mt-3">
+          Your email address is used only to reply when you contact us for support, or to tell you about a problem with
+          your account. We do not send marketing email, friends never see it, and it is not shared with anyone. You can
+          change or remove it in Profile at any time, and it is deleted with your account.
         </p>
       </section>
 

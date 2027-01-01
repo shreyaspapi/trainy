@@ -24,6 +24,10 @@ export const StoredAccountSchema = z.strictObject({
   clientId: z.string(),
   data: SyncDataSchema.nullable(),
   dataUpdatedAt: z.string().nullable(),
+  /** Where to answer a support request: typed in the app, or else shared through Sign in with Apple. Missing in older records. */
+  email: z.string().max(254).nullable().default(null),
+  /** Whether `email` was typed in the app (which Apple's never replaces) or came from Apple. */
+  emailSource: z.enum(['app', 'apple']).nullable().default(null),
 });
 export type StoredAccount = z.infer<typeof StoredAccountSchema>;
 

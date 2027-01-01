@@ -68,6 +68,8 @@ interface AdminStats {
   /** Missing from a server that has not been updated yet. */
   accounts?: Array<{
     name: string;
+    /** For support replies; missing from servers before January 2027. */
+    email?: string;
     platform: "ios" | "android";
     createdAt: string;
     lastUsedAt: string;
@@ -478,14 +480,15 @@ function Stats({ stats }: { stats: AdminStats }) {
               {stats.accounts.length === totals.accounts
                 ? `All ${totals.accounts}, newest first.`
                 : `The newest ${stats.accounts.length} of ${totals.accounts}.`}{" "}
-              The name is the one they typed into the app. Trainy never collects email addresses.
+              The name is the one they typed into the app. The email is for answering their support requests only: one
+              they typed in the app, or the one they shared through Sign in with Apple (often an Apple relay address).
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
+                  <TableHead>Name and email</TableHead>
                   <TableHead>Signed in on</TableHead>
                   <TableHead className="hidden sm:table-cell">Joined</TableHead>
                   <TableHead>Last active</TableHead>
@@ -497,12 +500,21 @@ function Stats({ stats }: { stats: AdminStats }) {
               <TableBody>
                 {stats.accounts.map((account, i) => (
                   <TableRow key={`${account.createdAt}-${i}`}>
-                    <TableCell className="max-w-48 truncate">
-                      {account.name || <span className="text-muted-foreground">No name</span>}
-                      {account.sharing && (
-                        <Badge variant="secondary" className="ml-2">
-                          Sharing
-                        </Badge>
+                    <TableCell className="max-w-56">
+                      <div className="truncate">
+                        {account.name || <span className="text-muted-foreground">No name</span>}
+                        {account.sharing && (
+                          <Badge variant="secondary" className="ml-2">
+                            Sharing
+                          </Badge>
+                        )}
+                      </div>
+                      {account.email ? (
+                        <a href={`mailto:${account.email}`} className="block truncate text-xs text-muted-foreground hover:underline">
+                          {account.email}
+                        </a>
+                      ) : (
+                        <span className="block text-xs text-muted-foreground">No email</span>
                       )}
                     </TableCell>
                     <TableCell>
